@@ -332,7 +332,8 @@ async function leggiUno(token: string, f: Record<string, any>): Promise<string> 
 
 async function giro(limite: number) {
   const token = await tokenGoogle();
-  const coda = await db(`drive_pdf?stato=eq.da_leggere&select=drive_id,nome,md5,parent_id,tentativi,motivo&order=tentativi.asc,dimensione.asc.nullslast,drive_id.asc&limit=${limite}`);
+  // Ogni lettore prenota i suoi file: piu' lettori insieme non prendono mai lo stesso.
+  const coda = await db("rpc/prendi_pdf", { method: "POST", body: JSON.stringify({ p_limite: limite }) });
   const conteggi: Record<string, number> = {}; let fatti = 0;
   for (const f of coda) { const e = await leggiUno(token, f); conteggi[e] = (conteggi[e] ?? 0) + 1; fatti++; }
   return { ok: true, in_coda: coda.length, fatti, conteggi };
