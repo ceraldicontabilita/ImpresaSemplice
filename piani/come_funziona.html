@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come funziona ImpresaSemplice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Idea: un registro contabile. Carta grigio-verde, inchiostro scuro, un solo accento verde petrolio; cifre in mono. */
+:root{
+  --carta:#f3f5f3; --scheda:#ffffff; --inchiostro:#16211d; --tenue:#5b6a64; --linea:#d5ddd9;
+  --accento:#0f6b5c; --accento-bg:#dcefe9; --ok:#1d7a3e; --ok-bg:#e0f1e5; --att:#9a6200; --att-bg:#fbefd2; --stop:#a63a2b; --stop-bg:#f8e0db;
+  --display:"IBM Plex Serif",Georgia,serif; --corpo:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --carta:#101714; --scheda:#18211d; --inchiostro:#e6eee9; --tenue:#98a9a1; --linea:#2c3a34;
+  --accento:#52c4ac; --accento-bg:#17352e; --ok:#6fd08b; --ok-bg:#183323; --att:#e9b954; --att-bg:#3a2d10; --stop:#ee8d7d; --stop-bg:#3d1f1a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --carta:#101714; --scheda:#18211d; --inchiostro:#e6eee9; --tenue:#98a9a1; --linea:#2c3a34;
+  --accento:#52c4ac; --accento-bg:#17352e; --ok:#6fd08b; --ok-bg:#183323; --att:#e9b954; --att-bg:#3a2d10; --stop:#ee8d7d; --stop-bg:#3d1f1a; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--carta);color:var(--inchiostro);font:16px/1.55 var(--corpo)}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:30px} h2{font-size:22px} h3{font-size:17px;font-family:var(--corpo);font-weight:600}
+p{margin:0} .tenue{color:var(--tenue)} .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+section{display:flex;flex-direction:column;gap:14px}
+.sopra{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accento)}
+.scheda{background:var(--scheda);border:1px solid var(--linea);border-radius:8px;padding:16px}
+.regola{border-left:3px solid var(--accento);padding:2px 0 2px 14px;font-size:17px}
+/* passi */
+.passi{display:flex;flex-wrap:wrap;gap:8px}
+.passi button{font:500 14px var(--corpo);color:var(--inchiostro);background:var(--scheda);border:1px solid var(--linea);border-radius:6px;padding:8px 12px;cursor:pointer}
+.passi button[aria-selected="true"]{background:var(--accento);color:#fff;border-color:var(--accento)}
+:root[data-theme="dark"] .passi button[aria-selected="true"]{color:#08140f}
+.passi button:focus-visible,.chip:focus-visible{outline:2px solid var(--accento);outline-offset:2px}
+.mov{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:center;padding:12px 14px;border:1px solid var(--linea);border-radius:8px;background:var(--carta)}
+.mov .imp{font-weight:500;text-align:right}
+.stato{display:inline-block;font:500 12px var(--corpo);padding:3px 9px;border-radius:99px;white-space:nowrap}
+.s-att{background:var(--att-bg);color:var(--att)} .s-ok{background:var(--ok-bg);color:var(--ok)} .s-chiede{background:var(--accento-bg);color:var(--accento)}
+.dueco{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.dueco{grid-template-columns:1fr}.mov{grid-template-columns:1fr auto}.mov .desc{grid-column:1/-1;order:3}}
+.cosa{display:flex;flex-direction:column;gap:8px}
+.cosa ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+/* strada */
+.strada{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chip{font:500 13px var(--mono);background:var(--accento-bg);color:var(--accento);border:1px solid transparent;border-radius:6px;padding:6px 9px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--accento)}
+.freccia{color:var(--tenue)}
+/* tabella */
+.tab{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:620px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--linea)}
+th{font:500 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--tenue)}
+.pronto{color:var(--ok)} .manca{color:var(--att)}
+svg text{font-family:var(--corpo)}
+.legenda{font-size:13.5px;color:var(--tenue)}
+</style>
+</head>
+<body>
+<main>
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="sopra">ImpresaSemplice · come lo costruisco</span>
+  <h1>La banca è il centro. Tutto il resto si aggancia a lei, nell'ordine in cui arriva.</h1>
+  <p class="tenue">Ti spiego come ho capito il gestionale: cosa succede quando carichi un estratto conto, come i documenti si trovano da soli anche se arrivano dopo, e come da una pagina arrivi al dato che ti serve e torni indietro. I movimenti e gli importi nelle schermate sono esempi inventati, servono solo a far vedere il meccanismo.</p>
+</header>
+
+<section>
+  <span class="sopra">1 · Il principio</span>
+  <p class="regola">Ogni cosa entra una sola volta, dall'originale su Drive. Ogni altra pagina mostra un collegamento a quel dato, mai una copia che puoi riscrivere.</p>
+  <p class="tenue">Per questo l'ordine di arrivo non conta. Se la fattura arriva prima della banca, o la banca prima della fattura, il risultato è lo stesso: il movimento e il documento si trovano appena sono entrambi nel sistema.</p>
+</section>
+
+<section>
+  <span class="sopra">2 · Carichi un estratto conto</span>
+  <h2>Il movimento senza fattura resta aperto e aspetta</h2>
+  <p class="tenue">Premi un passo per vedere come cambia lo stesso movimento.</p>
+  <div class="passi" role="tablist" aria-label="Passi">
+    <button role="tab" aria-selected="true" data-p="0">1 · Carichi l'estratto</button>
+    <button role="tab" aria-selected="false" data-p="1">2 · Passano i giorni</button>
+    <button role="tab" aria-selected="false" data-p="2">3 · Arriva la fattura</button>
+    <button role="tab" aria-selected="false" data-p="3">4 · Due candidati</button>
+  </div>
+  <div class="scheda" style="display:flex;flex-direction:column;gap:14px" aria-live="polite">
+    <div class="mov">
+      <span class="mono tenue">14/03/2026</span>
+      <span class="desc">Bonifico a favore di <b>Molino Rossi S.r.l.</b> · causale «saldo fattura»</span>
+      <span class="mono imp">−1.234,56 €</span>
+      <span class="tenue" style="font-size:13px">Banca › Da collegare</span>
+      <span id="stato-riga"></span>
+      <span class="mono tenue" id="giorni" style="font-size:13px;text-align:right"></span>
+    </div>
+    <div class="dueco">
+      <div class="cosa"><h3>Cosa fa il gestionale</h3><ul id="fa"></ul></div>
+      <div class="cosa"><h3>Cosa vedi tu</h3><ul id="vedi"></ul></div>
+    </div>
+  </div>
+  <p class="legenda">Se prima arriva la fattura e poi l'estratto, il confronto parte quando entra l'estratto. Stesso motore, stessa regola.</p>
+</section>
+
+<section>
+  <span class="sopra">3 · I collegamenti</span>
+  <h2>Cosa prova cosa</h2>
+  <p class="tenue">Ogni movimento in banca viene spiegato da un documento. Il tipo di documento dipende da che cosa è il movimento.</p>
+  <div class="scheda" style="padding:8px">
+  <svg viewBox="0 0 720 400" role="img" aria-label="Il movimento in banca al centro, collegato a fatture, F24, cedolini, corrispettivi e POS, cartelle e rate, assegni e bonifici" width="100%">
+    <g stroke="var(--linea)" stroke-width="1.5" fill="none">
+      <path d="M300 170 L170 80"/><path d="M420 170 L550 80"/><path d="M290 200 L150 200"/><path d="M430 200 L570 200"/><path d="M300 230 L170 320"/><path d="M420 230 L550 320"/>
+    </g>
+    <rect x="270" y="160" width="180" height="80" rx="10" fill="var(--accento)"/>
+    <text x="360" y="195" text-anchor="middle" font-size="16" font-weight="600" fill="#fff">Movimento in banca</text>
+    <text x="360" y="216" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".9">dall'estratto conto</text>
+    <g font-size="13.5" fill="var(--inchiostro)">
+      <rect x="40" y="40" width="190" height="64" rx="8" fill="var(--scheda)" stroke="var(--linea)"/><text x="135" y="66" text-anchor="middle" font-weight="600">Fatture e fornitori</text><text x="135" y="86" text-anchor="middle" font-size="12" fill="var(--tenue)">numero, IBAN, importo</text>
+      <rect x="490" y="40" width="190" height="64" rx="8" fill="var(--scheda)" stroke="var(--linea)"/><text x="585" y="66" text-anchor="middle" font-weight="600">F24 e quietanze</text><text x="585" y="86" text-anchor="middle" font-size="12" fill="var(--tenue)">la quietanza prova il pagamento</text>
+      <rect x="0" y="168" width="150" height="64" rx="8" fill="var(--scheda)" stroke="var(--linea)"/><text x="75" y="194" text-anchor="middle" font-weight="600">Cedolini</text><text x="75" y="214" text-anchor="middle" font-size="12" fill="var(--tenue)">stipendi del mese</text>
+      <rect x="570" y="168" width="150" height="64" rx="8" fill="var(--scheda)" stroke="var(--linea)"/><text x="645" y="194" text-anchor="middle" font-weight="600">Corrispettivi e POS</text><text x="645" y="214" text-anchor="middle" font-size="12" fill="var(--tenue)">cassa del giorno</text>
+      <rect x="40" y="296" width="190" height="64" rx="8" fill="var(--scheda)" stroke="var(--linea)"/><text x="135" y="322" text-anchor="middle" font-weight="600">Cartelle, rate, PagoPA</text><text x="135" y="342" text-anchor="middle" font-size="12" fill="var(--tenue)">codice atto o bollettino</text>
+      <rect x="490" y="296" width="190" height="64" rx="8" fill="var(--scheda)" stroke="var(--linea)"/><text x="585" y="322" text-anchor="middle" font-weight="600">Assegni e bonifici</text><text x="585" y="342" text-anchor="middle" font-size="12" fill="var(--tenue)">ricevuta e fattura pagata</text>
+    </g>
+  </svg>
+  </div>
+  <p class="legenda">Fatture, F24 e cedolini li ho già in lettura. Le righe della banca da agganciare sono la parte che costruisco adesso.</p>
+</section>
+
+<section>
+  <span class="sopra">4 · Quando si aggancia da solo</span>
+  <h2>Tre casi, e il terzo non si forza mai</h2>
+  <div class="scheda tab">
+  <table>
+    <thead><tr><th>Caso</th><th>Cosa succede</th><th>Perché</th></tr></thead>
+    <tbody>
+      <tr><td><span class="stato s-ok">Da solo</span></td><td>C'è un solo documento che corrisponde al centesimo e porta un segno che lo lega al movimento: numero fattura nella causale, IBAN del fornitore, codice atto, codice del bollettino.</td><td>Il segno rende il legame sicuro. Resta scritto il motivo, e puoi scollegare.</td></tr>
+      <tr><td><span class="stato s-chiede">Chiede a te</span></td><td>I candidati sono più d'uno, oppure c'è solo l'importo uguale. Il movimento resta in «Da collegare» con l'elenco dei candidati e scegli tu.</td><td>È la regola del vecchio gestionale: se i candidati sono più d'uno non si sceglie.</td></tr>
+      <tr><td><span class="stato s-att">Aspetta</span></td><td>Nessun documento. Il movimento resta aperto, con i giorni di attesa, e si riprova ogni volta che entra un documento nuovo.</td><td>Non si inventa una fattura e non si chiude un movimento per "pulire" la lista.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="legenda">Per le imposte vale la regola più stretta che hai già scritto: la quietanza da sola prova il pagamento, e importo e data da soli non bastano. Le fatture con l'IBAN del fornitore sono una mia proposta: dimmi se la accetti.</p>
+</section>
+
+<section>
+  <span class="sopra">5 · Da una pagina all'altra</span>
+  <h2>Ogni cifra è un collegamento, e «Indietro» ti riporta dove eri</h2>
+  <p class="tenue">Esempio di percorso dal Fisco fino al foglio della banca. Premi un passo per vedere cosa trovi.</p>
+  <div class="strada" id="strada"></div>
+  <div class="scheda" id="dettaglio" style="min-height:96px" aria-live="polite"></div>
+  <ul class="tenue" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+    <li>In ogni scheda c'è un riquadro «Collegato a» con i documenti e i movimenti che la provano.</li>
+    <li>«Indietro» torna alla pagina di partenza con gli stessi filtri e la stessa posizione.</li>
+    <li>Un importo da inserire a mano apre il tastierino numerico. Le date sono gg/mm/aaaa ovunque.</li>
+  </ul>
+</section>
+
+<section>
+  <span class="sopra">6 · A che punto sono</span>
+  <h2>Cosa funziona oggi e cosa manca</h2>
+  <div class="scheda tab">
+  <table>
+    <thead><tr><th>Parte</th><th>Stato</th><th>Cosa manca</th></tr></thead>
+    <tbody>
+      <tr><td>Lettura F24, 770, cedolini</td><td class="pronto">In linea</td><td>Le tabelle sul database non sono ancora create (0026), quindi le pagine non mostrano dati veri.</td></tr>
+      <tr><td>Fornitori e dizionario articoli</td><td class="pronto">Pagine pronte</td><td>Tabelle 0025 da creare.</td></tr>
+      <tr><td>Prodotti e Ricette del Menu</td><td class="pronto">Pagine pronte</td><td>Tabelle 0027 da creare. Le ricette complete vanno ancora caricate.</td></tr>
+      <tr><td>Banca › Da collegare</td><td class="manca">Da costruire</td><td>Il motore di aggancio e la pagina. Serve una nuova migrazione, la propongo dopo le tre di sopra.</td></tr>
+      <tr><td>Fisco › Avvisi, cartelle, rate, rottamazioni</td><td class="manca">Da costruire</td><td>Il vecchio gestionale ha questa pagina con 25 avvisi, 8 piani e 3 rottamazioni. Mancano i lettori dei PDF di avvisi, cartelle e rateizzazioni.</td></tr>
+      <tr><td>Lotti, Menu cassa, B&amp;B, Bilancio, Personale</td><td class="manca">Da costruire</td><td>Dopo banca e fisco, nell'ordine che confermi.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="regola">Per sbloccare tutto mi serve una cosa sola da te: eseguire nell'editor SQL di Supabase le migrazioni 0025, 0026 e 0027, in quest'ordine. Io non posso farlo, il sistema di sicurezza me lo impedisce.</p>
+</section>
+
+</main>
+<script>
+(function(){
+  var passi=[
+    {stato:'<span class="stato s-att">Senza documento</span>',giorni:'oggi',
+     fa:['Controlla che i saldi dell\'estratto tornino al centesimo. Se non tornano, l\'estratto non entra.','Scrive ogni movimento nella banca, uno per riga, con il rimando al PDF originale su Drive.','Cerca subito un documento per ogni riga. Dove non trova niente, la lascia aperta.'],
+     vedi:['La riga compare in Banca › Da collegare.','Nessun errore rosso: «senza documento» è uno stato normale, non un guasto.','Il totale delle righe aperte è sempre visibile in cima.']},
+    {stato:'<span class="stato s-att">In attesa</span>',giorni:'12 giorni',
+     fa:['Non fa niente di inventato: niente fattura finta, niente chiusura forzata.','Conta i giorni di attesa.','Ogni volta che entra un documento nuovo, ricontrolla le righe aperte.'],
+     vedi:['La riga resta dove è, con i giorni di attesa.','Puoi ordinare per attesa e vedere prima le più vecchie.','Se un movimento non ha documento perché non deve averlo, lo segni tu: resta scritto chi e quando.']},
+    {stato:'<span class="stato s-ok">Collegato da solo</span>',giorni:'chiuso',
+     fa:['Legge l\'XML della fattura che hai messo in «00 DA LEGGERE».','Trova una sola riga aperta con importo uguale al centesimo e IBAN del fornitore.','Collega, segna la fattura come pagata alla data del movimento e scrive il motivo del collegamento.'],
+     vedi:['La riga sparisce da «Da collegare».','Nella fattura compare «Pagata con il movimento del 14/03/2026».','Un tasto Scollega, se il collegamento non ti torna. Nulla viene cancellato.']},
+    {stato:'<span class="stato s-chiede">Scegli tu</span>',giorni:'2 candidati',
+     fa:['Trova due fatture dello stesso fornitore con lo stesso importo.','Non ne sceglie una a caso: la riga resta aperta con i due candidati affiancati.','Dopo la tua scelta, l\'altra fattura torna disponibile per un altro movimento.'],
+     vedi:['Sulla riga: «Due fatture possibili».','Le vedi affiancate, con numero, data e riga d\'acquisto.','Un tocco su quella giusta, e il collegamento è fatto con il tuo nome.']}
+  ];
+  var tabs=document.querySelectorAll('.passi button');
+  function mostra(i){
+    var p=passi[i];
+    document.getElementById('stato-riga').innerHTML=p.stato;
+    document.getElementById('giorni').textContent=p.giorni;
+    document.getElementById('fa').innerHTML=p.fa.map(function(t){return '<li>'+t+'</li>'}).join('');
+    document.getElementById('vedi').innerHTML=p.vedi.map(function(t){return '<li>'+t+'</li>'}).join('');
+    tabs.forEach(function(b,k){b.setAttribute('aria-selected',k===i?'true':'false')});
+  }
+  tabs.forEach(function(b){b.addEventListener('click',function(){mostra(+b.dataset.p)})});
+  mostra(0);
+
+  var strada=[
+    {n:'Tributo 6099, 02/2025',t:'Fisco › Tributi',d:'Per ogni codice tributo e periodo: dovuto, versato e differenza. Il versato è un collegamento al modello F24 che lo contiene.'},
+    {n:'F24 del 17/02/2025',t:'Scheda F24',d:'Tutte le righe del modello, importo totale e quietanza. Da qui vai alla quietanza e al movimento in banca che l\'ha pagato.'},
+    {n:'Quietanza (PDF)',t:'Originale su Drive',d:'Il documento ufficiale. È la prova del pagamento: se c\'è, il tributo risulta pagato.'},
+    {n:'Movimento 17/02/2025',t:'Banca',d:'L\'addebito in banca con la stessa data e lo stesso totale. Mostra il riquadro «Collegato a» con F24 e quietanza.'},
+    {n:'Estratto conto di febbraio',t:'Originale su Drive',d:'Il PDF da cui è stato letto il movimento, aperto alla pagina giusta.'}
+  ];
+  var box=document.getElementById('strada'),det=document.getElementById('dettaglio');
+  strada.forEach(function(s,i){
+    var b=document.createElement('button');b.className='chip';b.type='button';b.textContent=s.n;b.setAttribute('aria-pressed','false');
+    b.addEventListener('click',function(){
+      box.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false')});
+      b.setAttribute('aria-pressed','true');
+      det.innerHTML='<h3>'+s.t+'</h3><p class="tenue" style="margin-top:6px">'+s.d+'</p>'+(i>0?'<p class="mono tenue" style="margin-top:10px;font-size:13px">← Indietro: '+strada[i-1].n+'</p>':'');
+    });
+    box.appendChild(b);
+    if(i<strada.length-1){var a=document.createElement('span');a.className='freccia';a.textContent='→';a.setAttribute('aria-hidden','true');box.appendChild(a);}
+  });
+  box.querySelector('.chip').click();
+})();
+</script>
+</body>
+</html>
