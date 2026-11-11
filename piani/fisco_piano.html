@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fisco e tributi — piano</title>
+<style>
+:root{--fg:#1d2433;--mu:#5b6475;--bd:#dfe3ea;--bg:#f7f8fa;--ok:#1f7a4d;--wa:#a35d00;--ko:#b3261e;--ac:#2f5bd3}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--fg);background:#fff}
+main{max-width:1040px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 10px;border-bottom:1px solid var(--bd);padding-bottom:6px}
+h3{font-size:15px;margin:0 0 6px}p{margin:6px 0}.mu{color:var(--mu)}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
+.chain span{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font-size:14px}
+.chain b{color:var(--mu);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{border:1px solid var(--bd);border-radius:10px;padding:14px;background:#fff}
+.card ul{margin:6px 0 0;padding-left:18px}.card li{margin:2px 0}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.fatto{background:#e6f4ec;color:var(--ok)}.pronto{background:#fff3e0;color:var(--wa)}.nuovo{background:#eef2fd;color:var(--ac)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid var(--bd);padding:7px 8px;vertical-align:top}
+th{background:var(--bg);font-weight:600}
+.az{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.az div{border-left:4px solid var(--bd);padding:8px 12px;background:var(--bg);border-radius:6px}
+.az .p{border-color:var(--ko)}.az .c{border-color:var(--ac)}.az .i{border-color:var(--wa)}.az .v{border-color:#8a93a3}
+ol li{margin:4px 0}
+</style>
+</head>
+<body><main>
+<h1>Fisco e tributi — come lo costruisco</h1>
+<p class="mu">Ricavato dal vecchio gestionale (AGENT_RULES §4 e i servizi fascicolo_tributo, cartelle_pagamento, piano_tributi), letto senza modificarlo. Nel nuovo sistema i dati entrano solo dai PDF originali su Drive.</p>
+
+<h2>L'idea: ogni pagamento appartiene a una posizione</h2>
+<p>Ogni tributo dovuto (dal 770, dalla LIPE, dai cedolini) ha la sua scadenza. La quietanza F24 lo chiude. Se non si chiude in tempo, la stessa posizione prosegue con l'avviso bonario, poi la cartella, poi il piano di rate, e ogni rata ha la sua quietanza. Il <b>fascicolo</b> mette tutta la catena su una sola pagina, in ordine di data.</p>
+<div class="chain">
+<span>Obbligo<br><b>770 · LIPE · cedolino</b></span>→
+<span>Scadenza<br><b>16 del mese dopo…</b></span>→
+<span>Quietanza F24<br><b>in tempo / tardi / ravveduta</b></span>→
+<span>Avviso bonario<br><b>36-bis, codice atto</b></span>→
+<span>Cartella<br><b>numero completo</b></span>→
+<span>Piano rate / rottamazione<br><b>lettera di accoglimento</b></span>→
+<span>Rata<br><b>sua quietanza, sua banca</b></span>
+</div>
+
+<h2>Cosa c'è già su Drive</h2>
+<p class="mu">Conteggio per nome file nella coda dei PDF (da confermare con la lettura del contenuto).</p>
+<table>
+<tr><th>Documento</th><th>File</th><th>Stato nel nuovo sistema</th></tr>
+<tr><td>Quietanze F24</td><td>1.810</td><td>Lette: telematici 2018-2026 e sportello in lettura <span class="tag fatto">fatto</span></td></tr>
+<tr><td>Dichiarazioni 770</td><td>121 documenti</td><td>24 dichiarazioni, controllo con gli F24 <span class="tag fatto">fatto</span></td></tr>
+<tr><td>Avvisi bonari e comunicazioni</td><td>182</td><td>Da leggere <span class="tag nuovo">nuovo</span></td></tr>
+<tr><td>Cartelle esattoriali</td><td>93</td><td>Da leggere <span class="tag nuovo">nuovo</span></td></tr>
+<tr><td>Rateizzazioni, dilazioni, piani</td><td>91</td><td>Da leggere <span class="tag nuovo">nuovo</span></td></tr>
+<tr><td>LIPE e liquidazioni IVA</td><td>87</td><td>Da leggere <span class="tag nuovo">nuovo</span></td></tr>
+<tr><td>Rottamazioni</td><td>19</td><td>Da leggere <span class="tag nuovo">nuovo</span></td></tr>
+<tr><td>Diffide INPS</td><td>17</td><td>Da leggere <span class="tag nuovo">nuovo</span></td></tr>
+</table>
+
+<h2>Le pagine della sezione «Fisco»</h2>
+<div class="grid">
+<div class="card"><h3>Tributi per codice e periodo <span class="tag nuovo">nuovo</span></h3>
+<ul><li>Una riga per codice e periodo: dovuto, versato, prova.</li><li>Clic sul pagato → apre la quietanza.</li><li>Se manca la quietanza mostra dove è finito il tributo (avviso, cartella), non «omesso».</li></ul></div>
+<div class="card"><h3>F24 e quietanze <span class="tag pronto">pronta</span></h3>
+<ul><li>Telematici e sportello, righe e sezioni, PDF originale.</li></ul></div>
+<div class="card"><h3>770 e controllo <span class="tag pronto">pronta</span></h3>
+<ul><li>Righi del 770 contro la data vera dell'F24: pagato, in ritardo, non trovato.</li></ul></div>
+<div class="card"><h3>Avvisi bonari <span class="tag nuovo">nuovo</span></h3>
+<ul><li>Lettera letta per rigo, codice atto, scadenza (30/60/90 giorni, sospensione 1/8–4/9).</li><li>Ogni rigo con la sua azione (sotto).</li><li>Pagamenti col codice atto (9001/9002) e rate.</li></ul></div>
+<div class="card"><h3>Cartelle esattoriali <span class="tag nuovo">nuovo</span></h3>
+<ul><li>Numero completo, ente, tributi e anni contenuti, importi separati.</li><li>Prima di dirla «da pagare» cerca se il tributo era già pagato o ravveduto: allora è «possibile non dovuta, da verificare».</li><li>Residuo zero sul portale non vale pagata.</li></ul></div>
+<div class="card"><h3>Rate e rottamazioni <span class="tag nuovo">nuovo</span></h3>
+<ul><li>Piano → rate solo dalla lettera di accoglimento; senza lettera la chiede.</li><li>Rata condivisa tra cartelle: riparto dal piano, al centesimo.</li><li>Ogni rata: scadenza, codice RAV/pagoPA, ricevuta, banca.</li></ul></div>
+<div class="card"><h3>Fascicolo <span class="tag nuovo">nuovo</span></h3>
+<ul><li>Per una posizione: tutta la catena in ordine di data, con il PDF di ogni pezzo.</li><li>Stato del fascicolo = stato del pezzo peggiore.</li><li>Scarico ZIP con indice, sola lettura.</li></ul></div>
+<div class="card"><h3>IVA e LIPE <span class="tag nuovo">nuovo</span></h3>
+<ul><li>La LIPE del commercialista vince; da lì il tributo atteso (6001-6012).</li><li>Nostro calcolo solo per elencare le fatture che sembrano mancare.</li></ul></div>
+<div class="card"><h3>INPS: diffide e dilazioni <span class="tag nuovo">nuovo</span></h3>
+<ul><li>Ogni periodo DM10 è un'obbligazione; la diffida prova solo la pretesa.</li><li>Istanza ≠ accoglimento: le rate nascono solo dalla lettera.</li></ul></div>
+<div class="card"><h3>Calendario fiscale <span class="tag nuovo">nuovo</span></h3>
+<ul><li>Tributi attesi ogni mese, poi si attende la quietanza.</li><li>Rosso solo quando l'importo dovuto è noto.</li></ul></div>
+</div>
+
+<h2>Le azioni su ogni rigo di un avviso o di una cartella</h2>
+<div class="az">
+<div class="p"><b>Paga</b><br>Nessuna quietanza con quel codice e periodo, oppure pagato tardi senza ravvedimento sufficiente.</div>
+<div class="c"><b>Chiedi correzione (CIVIS)</b><br>Versato con lo stesso importo ma codice, periodo o anno sbagliati; oppure pagato in tempo / ravveduto secondo la quietanza. Si allegano le quietanze.</div>
+<div class="i"><b>770 integrativo</b><br>La quietanza c'è ma il 770 dichiara altro importo o altra data.</div>
+<div class="v"><b>Da verificare</b><br>Dati mancanti, rigo del 770 non in archivio, addebito in banca senza quietanza. Il totale resta ignoto, mai zero.</div>
+</div>
+
+<h2>Regole che porto dal vecchio gestionale</h2>
+<ul>
+<li>Il tributo è pagato con la sola quietanza. Il modello F24 o l'addebito in banca da soli no.</li>
+<li>Nessun collegamento per solo importo o data: servono codice, sezione, periodo; al centesimo.</li>
+<li>Una quietanza si usa una volta sola; se va bene per due righe, entrambe restano da verificare.</li>
+<li>Assenza di documento = «prova non presente in archivio», non omesso pagamento.</li>
+<li>Scadenze, sanzioni ridotte (10% fino al 31/08/2024, 8,33% dopo) e codici sanzione (8906 prima del 03/07/2023, poi 8947…) in tabelle per data di validità, non nel codice.</li>
+<li>La data di notifica non si inventa: senza, la scadenza resta vuota con il motivo.</li>
+<li>Le pagine fiscali leggono e mostrano; non inviano nulla agli enti.</li>
+</ul>
+
+<h2>Ordine di lavoro</h2>
+<ol>
+<li><b>Lettura dei PDF</b>: avvisi, cartelle, piani, rottamazioni, LIPE, diffide — nella stessa coda che ha già letto F24 e 770. I file restano dove sono; quelli non leggibili si conservano.</li>
+<li><b>Tabelle</b> (migrazione 0027, la applico solo con il tuo consenso): atti (avviso/cartella/diffida/rottamazione), righe dell'atto, piani, rate, collegamenti con le quietanze (automatico o confermato da te).</li>
+<li><b>Controllo automatico</b>: per ogni rigo cerca le quietanze e dà l'azione; per ogni rata cerca la sua quietanza.</li>
+<li><b>Pagine</b>: Tributi per codice, Avvisi, Cartelle, Rate, Fascicolo; poi IVA/LIPE, INPS, Calendario.</li>
+</ol>
+</main></body></html>
