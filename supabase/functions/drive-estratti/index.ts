@@ -127,8 +127,19 @@ function formatoDi(righe: Riga[]): string | null {
 function leggiBpm(righe: Riga[]): Estratto {
   const e: Estratto = { formato: "bpm", banca: "Banco BPM", movimenti: [], non_lette: [], motivo_scarto: null, intestazione: null };
   let iniC: bigint | null = null, finC: bigint | null = null, somma = 0n, ultimo: Mov | null = null, paginaUltimo = 0;
+  let xCredito: number | null = null;
   for (let k = 0; k < righe.length; k++) {
-    const r = righe[k];
+    let r = righe[k];
+    // Formato BPM vecchio (fino al 2020): le tre date stanno in una cella sola («03/10/20 03/10/20 03/10/20»)
+    // e l'importo sta nella colonna «A VOSTRO DEBITO» o «A VOSTRO CREDITO».
+    const iVostro = r.celle.map((c, i) => (c === "A VOSTRO" ? i : -1)).filter((i) => i >= 0);
+    if (iVostro.length === 2) xCredito = r.xs[iVostro[1]];
+    let vecchio = false;
+    if (/^\d{2}\/\d{2}\/\d{2}(\s+\d{2}\/\d{2}\/\d{2}){1,2}$/.test(r.celle[0] ?? "")) {
+      const dd = r.celle[0].split(/\s+/);
+      r = { ...r, celle: [...dd, ...r.celle.slice(1)], xs: [...dd.map(() => r.xs[0]), ...r.xs.slice(1)] };
+      vecchio = true;
+    }
     if (!e.iban) { const u = r.celle.join("").replace(/\s+/g, ""); if (/^IT\d{2}[A-Z]\d{22}$/.test(u)) e.iban = u; }
     if (!e.data_fine) { const m = r.testo.match(/^AL (\d{2})\.(\d{2})\.(\d{4})$/); if (m) e.data_fine = `${m[3]}-${m[2]}-${m[1]}`; }
     if (e.intestazione === null && /^Intestato a$/i.test(r.testo)) {
@@ -138,8 +149,9 @@ function leggiBpm(righe: Riga[]): Estratto {
     const date: string[] = [];
     while (date.length < 3 && r.celle[date.length] && dataIso(r.celle[date.length])) date.push(dataIso(r.celle[date.length])!);
     const resto = r.celle.slice(date.length).join(" ").trim();
-    const saldo = resto.match(/^(-\s?)?([\d.]+,\d{2})\s+SALDO (INIZIALE|FINALE) A VOSTRO (CREDITO|DEBITO)/);
-    if (date.length >= 1 && saldo) {
+    // «0,00 SALDO INIZIALE» senza «A VOSTRO ...»: conto appena aperto, saldo zero.
+    const saldo = resto.match(/^(-\s?)?([\d.]+,\d{2})\s+SALDO (INIZIALE|FINALE)(?: A VOSTRO (CREDITO|DEBITO))?/);
+    if (date.length >= 1 && saldo && (saldo[4] || /^0,00$/.test(saldo[2]))) {
       let c = centesimi(saldo[2]); if (c === null) { e.non_lette.push(r.testo); continue; }
       if (saldo[4] === "DEBITO" || saldo[1]) c = -c;
       if (saldo[3] === "INIZIALE") { if (iniC === null) { iniC = c; e.data_inizio = date[0]; } }
@@ -147,10 +159,13 @@ function leggiBpm(righe: Riga[]): Estratto {
       ultimo = null; continue;
     }
     if (date.length >= 2) {
-      const usc = resto.match(/^-\s?([\d.]+,\d{2})\s+(.+)$/), ent = resto.match(/^([\d.]+,\d{2})\s+(.+)$/);
+      const usc = resto.match(/^-\s?([\d.]+,\d{2})\s+(.+)$/) ?? resto.match(/^([\d.]+,\d{2})-\s+(.+)$/);
+      const ent = usc ? null : resto.match(/^([\d.]+,\d{2})\s+(.+)$/);
       const c = usc ? centesimi(usc[1]) : ent ? centesimi(ent[1]) : null;
       if (c === null || c === 0n) { e.non_lette.push(r.testo); ultimo = null; continue; }
-      const imp = usc ? -c : c; somma += imp;
+      // formato vecchio senza segno: decide la colonna (a sinistra di «A VOSTRO CREDITO» = addebito)
+      const addebito = !!usc || (vecchio && xCredito !== null && r.xs[date.length] < xCredito - 4);
+      const imp = addebito ? -c : c; somma += imp;
       ultimo = { d: date[0], v: date[1], i: euro(imp), t: (usc ? usc[2] : ent![2]).trim() };
       paginaUltimo = r.pagina; e.movimenti.push(ultimo); continue;
     }
