@@ -19,7 +19,8 @@ begin
   if array_length(v_cfs, 1) > 1 then return 'più dipendenti nello stesso PDF: da dividere'; end if;
   v_cf := v_cfs[1];
   if v_nuovo then
-    m := regexp_match(t, '(?:PERIODO DI RIFERIMENTO|PERIODOsDIsRETRIBUZIONE)[\s\S]{0,300}?(?i:(Gennaio|Febbraio|Marzo|Aprile|Maggio|Giugno|Luglio|Agosto|Settembre|Ottobre|Novembre|Dicembre|Tredicesima|Quattordicesima)) (\d{4})');
+    -- (Postgres accetta al massimo 255 ripetizioni in {m,n})
+    m := regexp_match(t, '(?:PERIODO DI RIFERIMENTO|PERIODOsDIsRETRIBUZIONE)[\s\S]{0,250}?(Gennaio|Febbraio|Marzo|Aprile|Maggio|Giugno|Luglio|Agosto|Settembre|Ottobre|Novembre|Dicembre|Tredicesima|Quattordicesima) (\d{4})', 'i');
   else
     m := regexp_match(t, '(?i)(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE|TREDICESIMA|QUATTORDICESIMA) (\d{4})');
   end if;
@@ -29,8 +30,12 @@ begin
                     when t ~ 'DATA: \d\d/\d\d/\d{4} ORA' then 'formato B' else 'altro' end;
   v_nome := substring(t from '\d\d/\d\d/\d{4} ([A-Z'' ]+?) \d\d/\d\d/\d{4} ' || v_cf);
   if v_nuovo then
-    v_nome := coalesce(v_nome, substring(t from '\d{6}/\d{7}/\d{10}/\s*\n([A-Z][A-Z'' ]+?)\n'));
-    v_netto := public.importo_it(substring(t from 'NETTOsDELsMESE\s*\n([\d.]+,\d{2}) '));
+    v_nome := coalesce(v_nome, substring(t from '\d{6}/\d{7}/\d{10}/\s*\n([A-Z][A-Z'' ]+?)\n'),
+                       substring(t from 'COGNOMEsEsNOME[^\n]*\n([A-Z][A-Z'' ]+?)\n'));
+    -- il netto può essere negativo («-1,15 €»); se dopo NETTO DEL MESE non c'è nessuna cifra il netto è zero
+    m := regexp_match(t, 'NETTOsDELsMESE\s*\n(-?)([\d.]+,\d{2}) ');
+    v_netto := public.importo_it(m[2]) * case when m[1] = '-' then -1 else 1 end;
+    if v_netto is null and t ~ 'NETTOsDELsMESE\s*\nCOMUNICAZIONI' then v_netto := 0; end if;
   else
     v_netto := public.importo_it(substring(t from 'TOTALE NETTO\s*\n[-\d.,]+ [-\d.,]+ ([\d.]+,\d{2})[+]'));
   end if;
@@ -45,7 +50,11 @@ begin
   else
     select * into v_esist from public.cedolini where codice_fiscale = v_cf and anno = v_anno and mese = v_mese;
     if found then
-      if v_esist.documento_id = p_documento then return 'già letto'; end if;
+      if v_esist.documento_id = p_documento then
+        update public.cedolini set nominativo = coalesce(nominativo, v_nome), netto = coalesce(netto, v_netto)
+        where id = v_esist.id and (nominativo is null or netto is null);
+        return 'già letto';
+      end if;
       update public.documenti set tipo = 'cedolino', esito_lettura = 'scartato',
         motivo = format('stesso cedolino %s/%s di %s già presente da un altro file', lpad(v_mese::text, 2, '0'), v_anno, v_cf)
       where id = p_documento;
