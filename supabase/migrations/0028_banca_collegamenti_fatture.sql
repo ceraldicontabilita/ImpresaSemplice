@@ -32,13 +32,27 @@ revoke insert, update, delete, truncate on public.banca_collegamenti from anon, 
 
 -- Candidati per un movimento: fatture del verso giusto (uscita = fattura ricevuta, entrata = emessa),
 -- dell'anno 2026, con importo esatto (netto da pagare o totale) e data della fattura non successiva al movimento.
+-- Due segni, ognuno come parola intera nella causale:
+-- numero_in_causale = il numero della fattura (almeno 4 caratteri);
+-- nome_in_causale = la prima parola significativa della denominazione del fornitore (es. ENEL da «Enel Energia S.p.A.»).
 create function public.banca_candidati(p_movimento bigint)
-returns table (fattura_id uuid, numero text, data date, importo numeric, numero_in_causale boolean)
+returns table (fattura_id uuid, numero text, data date, importo numeric, numero_in_causale boolean, nome_in_causale boolean)
 language sql stable security definer set search_path = ''
 as $$
   select f.id, f.numero, f.data, coalesce(f.netto_da_pagare, f.totale),
          upper(m.descrizione) ~ ('(^|[^A-Z0-9])' || regexp_replace(upper(f.numero), '([^A-Z0-9])', '\\\1', 'g') || '([^A-Z0-9]|$)')
-           and length(f.numero) >= 4
+           and length(f.numero) >= 4,
+         exists (
+           select 1 from public.soggetti s,
+             lateral (
+               select w from regexp_split_to_table(upper(regexp_replace(s.denominazione, '[^A-Za-z0-9]+', ' ', 'g')), ' ') w
+               where length(w) >= 4 and w ~ '[A-Z]'
+                 and w not in ('SRLS', 'SRL', 'SPA', 'SNC', 'SAS', 'SOCIETA', 'ITALIA', 'DITTA', 'BRANCH')
+               limit 1
+             ) k
+           where s.id = f.soggetto_id
+             and upper(m.descrizione) ~ ('(^|[^A-Z0-9])' || k.w || '([^A-Z0-9]|$)')
+         )
   from public.movimenti_banca m
   join public.fatture f
     on f.data >= date '2026-01-01'
@@ -61,21 +75,23 @@ declare
   n integer := 0;
 begin
   with candidati as (
-    select m.id as movimento_id, x.fattura_id, abs(m.importo) as importo, x.numero, x.numero_in_causale,
+    select m.id as movimento_id, x.fattura_id, abs(m.importo) as importo, x.numero_in_causale, x.nome_in_causale,
            count(*) over (partition by m.id) as n_candidati
     from public.movimenti_banca m
     cross join lateral public.banca_candidati(m.id) x
     where m.data_contabile >= date '2026-01-01'
       and not exists (select 1 from public.banca_collegamenti b where b.movimento_id = m.id and b.annullato_il is null)
   ), sicuri as (
-    select movimento_id, fattura_id, importo
+    select movimento_id, fattura_id, importo,
+           case when numero_in_causale then 'numero fattura nella causale'
+                else 'nome del fornitore nella causale' end as segno
     from candidati
-    where n_candidati = 1 and numero_in_causale
+    where n_candidati = 1 and (numero_in_causale or nome_in_causale)
       and not exists (select 1 from public.banca_collegamenti b where b.fattura_id = candidati.fattura_id and b.annullato_il is null)
   ), inseriti as (
     insert into public.banca_collegamenti (movimento_id, fattura_id, importo, esito, motivo)
     select movimento_id, fattura_id, importo, 'automatico',
-           'Numero fattura nella causale, importo esatto, unico candidato'
+           'Importo esatto al centesimo, unico candidato, ' || segno
     from sicuri
     on conflict do nothing
     returning 1
