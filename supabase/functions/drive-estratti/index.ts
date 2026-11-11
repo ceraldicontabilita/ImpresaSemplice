@@ -1,5 +1,5 @@
 // Lettore degli estratti conto PDF da Drive (sola lettura su Drive).
-// azioni: prova {id, pagina?, cerca?} | inventario | leggi {limite}
+// azioni: prova {id, pagina?, cerca?} | inventario | inventario_tutti | leggi {limite}
 // Ogni PDF letto resta nel database con il suo testo e i riferimenti (anche se non e' un estratto):
 // nessun documento si scarta. Un estratto entra solo se saldo iniziale + movimenti = saldo finale.
 // Un file per volta: leggere un PDF costa calcolo e la funzione ha un limite per chiamata.
@@ -12,6 +12,8 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const BUDGET_MS = 40_000;
 const MAX_TENTATIVI = 3;
 const Q_PDF = "mimeType='application/pdf' and trashed=false and fullText contains 'estratto conto'";
+// Tutti i PDF: ogni documento entra con il suo testo e i riferimenti, poi si riconosce per tipo.
+const Q_TUTTI = "mimeType='application/pdf' and trashed=false";
 
 const risposta = (obj: unknown, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -266,13 +268,13 @@ async function prova(corpo: Record<string, any>) {
   return out;
 }
 
-async function inventario(inizio: number) {
-  if (await impostazione("drive_pdf_inventario_completato")) return { ok: true, gia_completo: true };
+async function inventario(inizio: number, q = Q_PDF, chiave = "drive_pdf") {
+  if (await impostazione(`${chiave}_inventario_completato`)) return { ok: true, gia_completo: true };
   const token = await tokenGoogle();
-  let pageToken = await impostazione("drive_pdf_page_token");
+  let pageToken = await impostazione(`${chiave}_page_token`);
   let pagine = 0, visti = 0, finito = false;
   while (Date.now() - inizio < BUDGET_MS) {
-    const p = new URLSearchParams({ q: Q_PDF, pageSize: "1000", fields: "nextPageToken,files(id,name,md5Checksum,size,parents)", supportsAllDrives: "true", includeItemsFromAllDrives: "true" });
+    const p = new URLSearchParams({ q, pageSize: "1000", fields: "nextPageToken,files(id,name,md5Checksum,size,parents)", supportsAllDrives: "true", includeItemsFromAllDrives: "true" });
     if (pageToken) p.set("pageToken", pageToken);
     const r = await fetch(`https://www.googleapis.com/drive/v3/files?${p}`, { headers: { Authorization: `Bearer ${token}` } });
     const j = await r.json();
@@ -281,9 +283,9 @@ async function inventario(inizio: number) {
     if (righe.length) await db("drive_pdf?on_conflict=drive_id", { method: "POST", body: JSON.stringify(righe) }, "resolution=ignore-duplicates,return=minimal");
     pagine++; visti += righe.length;
     if (!j.nextPageToken) { finito = true; break; }
-    pageToken = j.nextPageToken; await salvaImpostazione("drive_pdf_page_token", pageToken!);
+    pageToken = j.nextPageToken; await salvaImpostazione(`${chiave}_page_token`, pageToken!);
   }
-  if (finito) await salvaImpostazione("drive_pdf_inventario_completato", new Date().toISOString());
+  if (finito) await salvaImpostazione(`${chiave}_inventario_completato`, new Date().toISOString());
   return { ok: true, pagine, visti, finito };
 }
 
@@ -312,7 +314,7 @@ async function leggiUno(token: string, f: Record<string, any>): Promise<string> 
     const estratti = leggi(righe);
     const testo = righe.map((r) => r.testo).join("\n");
     const motivo = !testo.trim() ? "PDF senza testo leggibile (forse una scansione): conservato, da leggere con il riconoscimento del testo"
-      : formato ? null : "non è un estratto di conto corrente BPM o BNL: conservato con testo e riferimenti";
+      : formato ? null : "conservato con testo e riferimenti: tipo da riconoscere";
     const esito = await db("rpc/carica_documento_banca", { method: "POST", body: JSON.stringify({ p: {
       nome: f.nome, sha256: esadecimale(await crypto.subtle.digest("SHA-256", bytes)), md5: f.md5, drive_id: f.drive_id, parent_id: f.parent_id,
       dimensione: bytes.length, testo, pagine: righe.length ? righe[righe.length - 1].pagina : 0, motivo,
@@ -345,6 +347,7 @@ Deno.serve(async (req: Request) => {
     const azione = String(corpo.azione ?? "");
     if (azione === "prova") return risposta(await prova(corpo));
     if (azione === "inventario") return risposta(await inventario(inizio));
+    if (azione === "inventario_tutti") return risposta(await inventario(inizio, Q_TUTTI, "drive_pdf_tutti"));
     if (azione === "leggi") return risposta(await giro(Math.min(Math.max(Number(corpo.limite ?? 1), 1), 3)));
     return risposta({ ok: false, errore: "azione non valida" }, 400);
   } catch (e) {
