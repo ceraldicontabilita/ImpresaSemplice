@@ -62,6 +62,25 @@ alter table public.banca_collegamenti enable row level security;
 create policy lettura_ammessi on public.banca_collegamenti for select to authenticated using ((select public.ammesso()));
 revoke insert, update, delete, truncate on public.banca_collegamenti from anon, authenticated;
 
+-- Anagrafica fornitori: il metodo di pagamento si legge QUI, mai dalla fattura.
+-- Caricata dal titolare (export anagrafica, novembre 2026). Un fornitore «Cassa» non ha pagamenti in banca;
+-- «non si paga» non ha pagamenti da agganciare.
+create table public.anagrafica_fornitori (
+  soggetto_id uuid primary key references public.soggetti(id) on delete restrict,
+  denominazione_anagrafica text not null,
+  partita_iva text not null,
+  codice_fiscale text,
+  metodo_pagamento text not null check (metodo_pagamento in ('Banca', 'Cassa', 'Misto', 'non si paga')),
+  escluso_magazzino boolean not null default false,
+  cessato boolean not null default false,
+  dati_incompleti boolean not null default false,
+  iban text,
+  caricato_il timestamptz not null default now()
+);
+alter table public.anagrafica_fornitori enable row level security;
+create policy lettura_ammessi on public.anagrafica_fornitori for select to authenticated using ((select public.ammesso()));
+revoke insert, update, delete, truncate on public.anagrafica_fornitori from anon, authenticated;
+
 -- Candidati per un movimento: fatture del verso giusto (uscita = fattura ricevuta, entrata = emessa),
 -- dell'anno 2026, con importo esatto (netto da pagare o totale) e data della fattura non successiva al movimento.
 -- Due segni, ognuno come parola intera nella causale:
@@ -94,6 +113,11 @@ as $$
   where m.id = p_movimento
     and m.data_contabile >= date '2026-01-01'
     and not exists (select 1 from public.banca_collegamenti c where c.fattura_id = f.id and c.annullato_il is null)
+    and not exists (
+      select 1 from public.anagrafica_fornitori a
+       where a.soggetto_id = f.soggetto_id
+         and (a.metodo_pagamento = 'non si paga' or (f.verso = 'ricevuta' and a.metodo_pagamento = 'Cassa'))
+    )
 $$;
 revoke execute on function public.banca_candidati(bigint) from public, anon;
 grant execute on function public.banca_candidati(bigint) to authenticated;
