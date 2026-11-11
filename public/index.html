@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImpresaSemplice</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --card:#fffdf8; --ink:#1d2327; --muted:#59636b; --line:#d9d2c3;
+    --accent:#0b5d4e; --on-accent:#ffffff; --accent-soft:#dcefe9;
+    --warn:#9a3b12; --warn-soft:#fbe6d9; --neg:#9a1c1c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:840px;margin:0 auto;padding:12px 12px 80px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px 10px}
+  header b{font-size:1.2rem}
+  h1{font-size:1.3rem;margin:.2em 0 .5em}
+  h2{font-size:1.05rem;margin:1.2em 0 .4em}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+  .muted{color:var(--muted);font-size:.9rem}
+  label{display:block;font-size:.9rem;color:var(--muted);margin:10px 0 4px}
+  input,select{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:48px}
+  button{font:inherit;font-weight:700;min-height:48px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
+  button.sec{background:var(--card);color:var(--accent)}
+  button.small{min-height:40px;padding:6px 12px;font-size:.9rem}
+  button:disabled{opacity:.55}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row > *{flex:1 1 140px}
+  .tabs{display:flex;gap:6px;margin:4px 0 8px}
+  .tabs button{flex:1;background:var(--card);color:var(--accent)}
+  .tabs button.on{background:var(--accent);color:var(--on-accent)}
+  .tot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .tot div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .tot span{display:block;font-size:.8rem;color:var(--muted)}
+  .tot b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+  .inv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0;font-weight:400;min-height:0}
+  .inv .f{font-weight:700;overflow-wrap:anywhere}
+  .inv .a{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .inv .m{font-size:.86rem;color:var(--muted)}
+  .neg{color:var(--neg)}
+  .tag{display:inline-block;font-size:.74rem;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--warn-soft);color:var(--warn);margin-left:6px;vertical-align:1px}
+  .tag.info{background:var(--accent-soft);color:var(--accent)}
+  .msg{padding:10px 12px;border-radius:10px;margin:8px 0;background:var(--warn-soft);color:var(--warn);font-weight:600}
+  .msg.ok{background:var(--accent-soft);color:var(--accent)}
+  table{border-collapse:collapse;width:100%;font-size:.9rem}
+  th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  th{font-size:.76rem;color:var(--muted);text-transform:uppercase}
+  .tw{overflow-x:auto}
+  a.btn{display:inline-block;text-decoration:none;font-weight:700;min-height:48px;line-height:26px;padding:10px 16px;border-radius:10px;background:var(--accent);color:var(--on-accent)}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <header><b>ImpresaSemplice</b><button id="esci" class="sec small" hidden>Esci</button></header>
+  <div id="avviso" class="msg" hidden></div>
+
+  <!-- ACCESSO -->
+  <section id="v-accesso" hidden>
+    <div class="card">
+      <h1>Entra</h1>
+      <form id="f-accesso">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" inputmode="email" required>
+        <label for="pw">Password</label>
+        <input id="pw" type="password" autocomplete="current-password" minlength="8" required>
+        <div class="row" style="margin-top:14px">
+          <button type="submit" id="b-entra">Entra</button>
+          <button type="button" id="b-registra" class="sec">Prima volta: crea l'accesso</button>
+        </div>
+      </form>
+      <p class="muted">La prima volta scrivete email e una password a vostra scelta (almeno 8 caratteri) e toccate «Prima volta». Arriva un'email di conferma: toccate il link, poi tornate qui ed entrate. Legge i dati solo un indirizzo ammesso.</p>
+    </div>
+  </section>
+
+  <!-- ELENCO -->
+  <section id="v-elenco" hidden>
+    <div class="tabs">
+      <button id="t-ricevuta" class="on">Ricevute</button>
+      <button id="t-emessa">Emesse</button>
+      <button id="t-stato">Caricamento</button>
+    </div>
+    <div id="p-fatture">
+      <div class="row">
+        <select id="mese" aria-label="Mese"></select>
+        <input id="cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca">
+      </div>
+      <div class="tot">
+        <div><span>Fatture del mese</span><b id="n-mese">–</b></div>
+        <div><span>Totale del mese</span><b id="t-mese">–</b></div>
+        <div><span>Imponibile</span><b id="i-mese">–</b></div>
+        <div><span>IVA</span><b id="v-mese">–</b></div>
+      </div>
+      <p id="nota-mese" class="muted"></p>
+      <div id="lista"></div>
+    </div>
+    <div id="p-stato" hidden>
+      <div class="card">
+        <h2 style="margin-top:0">File XML letti da Drive</h2>
+        <div class="tw"><table id="tab-stato"></table></div>
+        <p class="muted">«letto» = fattura entrata. «copia» = stesso contenuto di un file già letto. «scartato» = non è entrato, con il motivo. «in coda» = ancora da leggere.</p>
+        <button id="b-aggiorna" class="sec small">Aggiorna</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DETTAGLIO -->
+  <section id="v-dettaglio" hidden>
+    <button id="b-indietro" class="sec">‹ Indietro</button>
+    <div class="card" id="d-testa"></div>
+    <div class="card"><h2 style="margin-top:0">Righe</h2><div class="tw"><table id="d-righe"></table></div></div>
+    <div class="card"><h2 style="margin-top:0">IVA</h2><div class="tw"><table id="d-iva"></table></div></div>
+    <div class="card"><h2 style="margin-top:0">Pagamento chiesto dal fornitore</h2><div class="tw"><table id="d-scad"></table></div></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+  const URL_DB = "https://qswbzkfyphpzivjogthe.supabase.co";
+  const CHIAVE_PUBBLICA = "sb_publishable_8HozqKCYGdsUh2ai1Euk8g_QvlqG2ir"; // chiave pubblica: da sola non legge nulla
+  const $ = (id) => document.getElementById(id);
+  const avviso = (testo, ok) => { const a = $("avviso"); a.textContent = testo || ""; a.hidden = !testo; a.className = "msg" + (ok ? " ok" : ""); };
+  if (!window.supabase) { avviso("La pagina non è riuscita a caricarsi del tutto. Ricaricate."); return; }
+  const db = window.supabase.createClient(URL_DB, CHIAVE_PUBBLICA);
+
+  const euro = (v) => v === null || v === undefined ? "non indicato"
+    : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  const num = (v, max = 3) => v === null || v === undefined ? "" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: max });
+  const data = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
+  const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+  const nomeMese = (m) => MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4);
+  const el = (tag, attrs = {}, testo) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (testo !== undefined) e.textContent = testo; return e; };
+
+  let verso = "ricevuta", mesi = [], righeMese = [];
+
+  function mostra(vista) {
+    ["v-accesso", "v-elenco", "v-dettaglio"].forEach((v) => $(v).hidden = v !== vista);
+    $("esci").hidden = vista === "v-accesso";
+    window.scrollTo(0, 0);
+  }
+
+  async function caricaMesi() {
+    avviso("");
+    const { data: d, error } = await db.from("fatture_mesi").select("*").eq("verso", verso).order("mese", { ascending: false });
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    mesi = d || [];
+    const sel = $("mese"); sel.replaceChildren();
+    if (!mesi.length) {
+      sel.append(el("option", { value: "" }, "Nessuna fattura"));
+      righeMese = []; disegna();
+      const { data: u } = await db.auth.getUser();
+      $("nota-mese").textContent = "Nessun dato visibile. Se le fatture ci sono ma non le vedete, l'indirizzo " + (u?.user?.email || "") + " non è tra quelli ammessi.";
+      return;
+    }
+    mesi.forEach((m) => sel.append(el("option", { value: m.mese }, nomeMese(m.mese) + " (" + m.fatture + ")")));
+    await caricaMese();
+  }
+
+  async function caricaMese() {
+    const m = $("mese").value; if (!m) return;
+    const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
+    const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
+    const { data: d, error } = await db.from("fatture_elenco").select("*").eq("verso", verso)
+      .gte("data", m + "-01").lte("data", fine).order("data", { ascending: false }).order("numero").limit(2000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    righeMese = d || [];
+    const r = mesi.find((x) => x.mese === m) || {};
+    $("n-mese").textContent = r.fatture ?? "–";
+    $("t-mese").textContent = euro(r.totale); $("i-mese").textContent = euro(r.imponibile); $("v-mese").textContent = euro(r.imposta);
+    const note = [];
+    if (a < 2026) note.push("Anno precedente al 2026: dato storico, solo per confronto.");
+    if (r.senza_importo) note.push(r.senza_importo + " fatture senza importo leggibile: fuori dal totale.");
+    $("nota-mese").textContent = note.join(" ");
+    disegna();
+  }
+
+  function disegna() {
+    const q = $("cerca").value.trim().toLowerCase();
+    const lista = $("lista"); lista.replaceChildren();
+    const visibili = righeMese.filter((f) => !q || (f.denominazione || "").toLowerCase().includes(q) || (f.numero || "").toLowerCase().includes(q) || (f.partita_iva || "").includes(q));
+    if (!visibili.length) { lista.append(el("p", { class: "muted" }, righeMese.length ? "Nessuna fattura con questa ricerca." : "")); return; }
+    visibili.forEach((f) => {
+      const b = el("button", { class: "inv", type: "button" });
+      const nome = el("span", { class: "f" }, f.denominazione);
+      if (f.nota_credito) nome.append(el("span", { class: "tag" }, "nota di credito"));
+      const imp = el("span", { class: "a" + (Number(f.importo) < 0 ? " neg" : "") }, euro(f.importo));
+      const meta = el("span", { class: "m" }, "n. " + f.numero + " · " + data(f.data));
+      const tipo = el("span", { class: "m", style: "text-align:right" }, f.totale_scritto ? "" : (f.importo === null ? "" : "da riepilogo IVA"));
+      b.append(nome, imp, meta, tipo);
+      b.addEventListener("click", () => apri(f));
+      lista.append(b);
+    });
+  }
+
+  function tabella(t, intest, righe) {
+    t.replaceChildren();
+    if (!righe.length) { t.append(el("caption", { class: "muted", style: "text-align:left" }, "Niente nel documento.")); return; }
+    const tr = el("tr"); intest.forEach(([txt, n]) => tr.append(el("th", n ? { class: "n" } : {}, txt))); t.append(tr);
+    righe.forEach((r) => { const x = el("tr"); r.forEach((c, i) => x.append(el("td", intest[i][1] ? { class: "n" } : {}, c))); t.append(x); });
+  }
+
+  async function apri(f) {
+    mostra("v-dettaglio"); avviso("");
+    const t = $("d-testa"); t.replaceChildren();
+    t.append(el("h1", {}, f.denominazione));
+    t.append(el("p", { class: "muted" }, "P.IVA " + (f.partita_iva || "non indicata") + (f.codice_fiscale && f.codice_fiscale !== f.partita_iva ? " · C.F. " + f.codice_fiscale : "")));
+    t.append(el("p", {}, (f.nota_credito ? "Nota di credito" : "Fattura") + " n. " + f.numero + " del " + data(f.data) + " (" + f.tipo_documento + ")"));
+    const g = el("div", { class: "tot" });
+    [["Importo" + (f.totale_scritto ? "" : " (da riepilogo IVA)"), euro(f.importo)], ["Imponibile", euro(f.imponibile)], ["IVA", euro(f.imposta)], ["Ritenuta", f.ritenuta === null ? "nessuna" : euro(f.ritenuta)]]
+      .forEach(([a, b]) => { const d = el("div"); d.append(el("span", {}, a), el("b", {}, b)); g.append(d); });
+    t.append(g);
+    if (f.causale) t.append(el("p", { class: "muted" }, "Causale: " + f.causale));
+    if (f.drive_id) t.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(f.drive_id) + "/view" }, "Apri originale su Drive"));
+    else t.append(el("p", { class: "muted" }, "Originale su Drive: non disponibile."));
+    t.append(el("p", { class: "muted" }, "File: " + f.nome_file));
+
+    const [r, i, s] = await Promise.all([
+      db.from("fatture_righe").select("*").eq("fattura_id", f.id).order("numero_linea"),
+      db.from("fatture_iva").select("*").eq("fattura_id", f.id).order("aliquota_iva"),
+      db.from("fatture_scadenze").select("*").eq("fattura_id", f.id).order("scadenza"),
+    ]);
+    const err = r.error || i.error || s.error; if (err) avviso("Lettura non riuscita: " + err.message);
+    tabella($("d-righe"), [["Descrizione"], ["Q.tà", 1], ["Prezzo", 1], ["Totale", 1], ["IVA", 1]],
+      (r.data || []).map((x) => [x.descrizione || "", num(x.quantita) + (x.unita_misura ? " " + x.unita_misura : ""), num(x.prezzo_unitario, 4), x.prezzo_totale === null ? "" : euro(x.prezzo_totale), x.aliquota_iva === null ? (x.natura || "") : num(x.aliquota_iva) + "%"]));
+    tabella($("d-iva"), [["Aliquota"], ["Imponibile", 1], ["Imposta", 1]],
+      (i.data || []).map((x) => [num(x.aliquota_iva) + "%" + (x.natura ? " (" + x.natura + ")" : ""), euro(x.imponibile), euro(x.imposta)]));
+    const MP = { MP01: "contanti", MP02: "assegno", MP05: "bonifico", MP08: "carta", MP12: "RIBA", MP19: "SEPA", MP23: "PagoPA" };
+    tabella($("d-scad"), [["Modalità"], ["Scadenza"], ["Importo", 1], ["IBAN"]],
+      (s.data || []).map((x) => [x.modalita ? (MP[x.modalita] || x.modalita) : "", data(x.scadenza), x.importo === null ? "" : euro(x.importo), x.iban || ""]));
+  }
+
+  async function caricaStato() {
+    const { data: d, error } = await db.from("caricamento_stato").select("*").order("file", { ascending: false });
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    tabella($("tab-stato"), [["Esito"], ["Motivo"], ["File", 1]], (d || []).map((x) => [x.esito, x.motivo, num(x.file)]));
+  }
+
+  function scheda(quale) {
+    ["ricevuta", "emessa", "stato"].forEach((s) => $("t-" + s).classList.toggle("on", s === quale));
+    $("p-fatture").hidden = quale === "stato"; $("p-stato").hidden = quale !== "stato";
+    if (quale === "stato") caricaStato(); else { verso = quale; caricaMesi(); }
+  }
+
+  $("t-ricevuta").addEventListener("click", () => scheda("ricevuta"));
+  $("t-emessa").addEventListener("click", () => scheda("emessa"));
+  $("t-stato").addEventListener("click", () => scheda("stato"));
+  $("b-aggiorna").addEventListener("click", caricaStato);
+  $("mese").addEventListener("change", caricaMese);
+  $("cerca").addEventListener("input", disegna);
+  $("b-indietro").addEventListener("click", () => mostra("v-elenco"));
+  $("esci").addEventListener("click", async () => { await db.auth.signOut(); });
+
+  $("f-accesso").addEventListener("submit", async (e) => {
+    e.preventDefault(); avviso(""); $("b-entra").disabled = true;
+    const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pw").value });
+    $("b-entra").disabled = false;
+    if (error) avviso(error.message.includes("confirmed") ? "L'email non è ancora confermata: toccate il link arrivato per posta." : "Accesso non riuscito: email o password non corrette.");
+  });
+  $("b-registra").addEventListener("click", async () => {
+    avviso("");
+    if (!$("f-accesso").reportValidity()) return;
+    $("b-registra").disabled = true;
+    const { error } = await db.auth.signUp({ email: $("email").value.trim(), password: $("pw").value, options: { emailRedirectTo: location.origin } });
+    $("b-registra").disabled = false;
+    if (error) avviso("Creazione non riuscita: " + error.message);
+    else avviso("Vi ho mandato un'email di conferma. Toccate il link, poi tornate qui ed entrate.", true);
+  });
+
+  db.auth.onAuthStateChange((_evento, sessione) => {
+    if (sessione) { mostra("v-elenco"); setTimeout(() => scheda("ricevuta"), 0); }
+    else mostra("v-accesso");
+  });
+  db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });
+})();
+</script>
+</body>
+</html>
