@@ -180,7 +180,17 @@ function importoConSegno(t: string): bigint | null {
 function leggiBnl(righe: Riga[]): Estratto {
   const e: Estratto = { formato: "bnl", banca: "BNL", movimenti: [], non_lette: [], motivo_scarto: null, intestazione: null };
   let iniC: bigint | null = null, finC: bigint | null = null, somma = 0n, ultimo: Mov | null = null, xEntrata = 506;
-  for (const r of righe) {
+  for (const r0 of righe) {
+    // Sul bordo sinistro (x < 45) BNL stampa una scritta verticale («9.5», «ver.», «-», «AQTMPL01»):
+    // se cade all'altezza di un movimento diventa la prima cella e la riga andrebbe persa. Si toglie.
+    let r = r0;
+    if (r0.xs[0] < 45) {
+      // ...a volte la scritta si attacca alla data nella stessa cella: «10.3 07/08/2023».
+      const m = r0.celle[0].match(/^\S+\s+(\d{2}\/\d{2}\/\d{4})$/);
+      const k = r0.xs.findIndex((x) => x >= 45);
+      if (m) { const celle = [m[1], ...r0.celle.slice(1)]; r = { ...r0, celle, testo: celle.join(" ") }; }
+      else if (k > 0) r = { ...r0, celle: r0.celle.slice(k), xs: r0.xs.slice(k), x: r0.xs[k], testo: r0.celle.slice(k).join(" ") };
+    }
     if (!e.iban && /^IBAN/.test(r.celle[0] ?? "") && r.celle[1]) { const u = r.celle[1].replace(/\s+/g, ""); if (/^IT\d{2}[A-Z][0-9A-Z]{22}$/.test(u)) e.iban = u; }
     if (e.intestazione === null && r.x >= 340 && /S\.?R\.?L\.?|S\.?P\.?A\.?|S\.?N\.?C\.?|S\.?A\.?S\.?/.test(r.testo) && !/BNL|Banca/.test(r.testo)) e.intestazione = r.testo;
     const ini = r.celle[0]?.match(/^Quale era il saldo iniziale al (\d{2}\/\d{2}\/\d{4})\?$/i);
