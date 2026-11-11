@@ -1,4 +1,3 @@
--- NON ANCORA APPLICATA (in attesa del permesso del titolare sul connettore).
 -- Nuove regole di riconoscimento, scritte sui testi dei PDF letti dopo l'11/11 mattina.
 -- Dopo l'applicazione: i documenti non riconosciuti si riguardano (guardato_il = null).
 create or replace function public.classifica_testo(p_testo text, p_nome text)
@@ -7,8 +6,8 @@ returns text language sql immutable set search_path = '' as $$
     when p_testo is null or length(p_testo) < 30 then null
     when p_testo ~ 'Estratto conto DM\d+ \|' then 'INPS DM10'
     -- tipi trovati nei PDF letti dopo l'11/11 mattina (cedolini, ricevute Entratel, INPS, comunicazioni)
-    when p_testo ~* 'LIBRO UNICO DEL LAVORO|BOLLO ISTITUTO \d|Autorizzazione numerazione unitaria' then 'Personale - cedolini (LUL)'
-    when p_testo ~* 'NUMERO GIORNATE CIG' then 'Personale - prospetti paghe'
+    -- i cedolini (Libro Unico) NON si riconoscono qui: li tratta il lettore dei cedolini
+    -- (divisione per codice fiscale; prima di 12/2022 per i Ceraldi e di 01/2023 per gli altri vanno in Copie da eliminare)
     when p_testo ~* 'Ricevuta Comunicazione Obbligatoria' then 'Personale - comunicazioni obbligatorie'
     when p_testo ~ '^QR Code valido dal' then 'Personale - presenze'
     when p_testo ~* 'Versamento unificato - F24' then 'F24 - ricevute Entratel'
