@@ -78,7 +78,7 @@ begin
     end if;
     v_doc := xmlparse(document v_txt);
     if (xpath('local-name(/*)', v_doc))[1]::text <> 'FatturaElettronica' then
-      raise exception 'SCARTO:XML che non è una fattura elettronica';
+      raise exception 'SCARTO:XML che non è una fattura elettronica (tipo: %)', left((xpath('local-name(/*)', v_doc))[1]::text, 60);
     end if;
 
     select * into strict h from xmltable(
