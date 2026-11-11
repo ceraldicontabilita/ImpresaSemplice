@@ -10,5 +10,9 @@ Nuovo gestionale, indipendente da GestionaleCloud.
 - **Pagine**: `public/index.html`, sito statico su Render. Accesso con email e password (Supabase Auth);
   legge solo chi è in `public.utenti_ammessi`. Nessuna chiave segreta nelle pagine.
 
-Le migrazioni SQL e il codice della funzione `drive-fatture` oggi stanno nel progetto Supabase
-(cronologia delle migrazioni e funzioni): vanno ancora copiati in questo deposito.
+Il codice del database sta in `supabase/migrations/` e il lettore di Drive in
+`supabase/functions/drive-fatture/`. Fa fede quello che è applicato nel progetto Supabase:
+ogni modifica va applicata lì e salvata qui nello stesso passo.
+
+Regole di lavoro: dati solo dagli originali; il dato mancante resta vuoto, mai zero;
+ogni area si chiude quando i totali coincidono con gli originali; una modifica per volta, con la prova.
