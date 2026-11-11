@@ -1,4 +1,4 @@
--- Lettore delle fatture elettroniche (stato finale: comprende la correzione delle
+-- Lettore delle fatture elettroniche (stato finale, richiede registra_testo della 0007: comprende la correzione delle
 -- codifiche non UTF-8 e la rilettura dei documenti rimasti in errore).
 
 create table public.impostazioni (
@@ -209,7 +209,7 @@ begin
       v_esito := 'scartato'; v_motivo := 'stessa fattura già presente, letta da un altro file';
     when others then
       if sqlerrm like 'SCARTO:%' then
-        v_esito := 'scartato'; v_motivo := substr(sqlerrm, 8);
+        v_esito := 'conservato'; v_motivo := substr(sqlerrm, 8);
       else
         v_esito := 'errore'; v_motivo := sqlstate || ' ' || sqlerrm;
       end if;
@@ -217,9 +217,11 @@ begin
 
   if v_esito <> 'letto' then
     insert into public.documenti(sha256, tipo, nome_file, mime, dimensione, letto_il, esito_lettura, motivo)
-    values (v_sha, 'da_classificare', p_nome, null, length(v_bytes), now(), v_esito, v_motivo)
+    values (v_sha, case when v_motivo like 'XML che non è una fattura elettronica (tipo: DatiCorrispettivi)%' then 'corrispettivo_xml' else 'da_classificare' end,
+            p_nome, 'application/xml', length(v_bytes), now(), v_esito, v_motivo)
     returning id into v_docid;
     v_n := 0;
+    if v_txt is not null then perform public.registra_testo(v_docid, v_txt, null); end if;
   end if;
 
   if p_drive_id is not null then
