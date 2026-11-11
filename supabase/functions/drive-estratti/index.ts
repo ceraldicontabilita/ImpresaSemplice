@@ -1,6 +1,7 @@
 // Lettore degli estratti conto PDF da Drive (sola lettura su Drive).
 // azioni: prova {id, pagina?, cerca?} | inventario | leggi {limite}
-// Un estratto entra nel database solo se saldo iniziale + movimenti = saldo finale (lo ricontrolla il database).
+// Ogni PDF letto resta nel database con il suo testo e i riferimenti (anche se non e' un estratto):
+// nessun documento si scarta. Un estratto entra solo se saldo iniziale + movimenti = saldo finale.
 // Un file per volta: leggere un PDF costa calcolo e la funzione ha un limite per chiamata.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -178,8 +179,6 @@ function importoConSegno(t: string): bigint | null {
 }
 function leggiBnl(righe: Riga[]): Estratto {
   const e: Estratto = { formato: "bnl", banca: "BNL", movimenti: [], non_lette: [], motivo_scarto: null, intestazione: null };
-  const numeri = new Set(righe.map((r) => r.testo.match(/^ESTRATTO CONTO N\. (\d+\/\d{4})$/)?.[1]).filter(Boolean));
-  if (numeri.size > 1) { e.motivo_scarto = `il file contiene ${numeri.size} estratti uniti: si leggono dai file singoli`; e.formato = "bnl_unito"; return e; }
   let iniC: bigint | null = null, finC: bigint | null = null, somma = 0n, ultimo: Mov | null = null, xEntrata = 506;
   for (const r of righe) {
     if (!e.iban && /^IBAN/.test(r.celle[0] ?? "") && r.celle[1]) { const u = r.celle[1].replace(/\s+/g, ""); if (/^IT\d{2}[A-Z][0-9A-Z]{22}$/.test(u)) e.iban = u; }
@@ -212,12 +211,29 @@ function leggiBnl(righe: Riga[]): Estratto {
   return e;
 }
 
-function leggi(righe: Riga[]): Estratto {
-  const f = formatoDi(righe);
-  if (f === "bpm") return leggiBpm(righe);
-  if (f === "bnl") return leggiBnl(righe);
-  return { formato: f, movimenti: [], non_lette: [], motivo_scarto: f ? `formato ${f} non ancora letto` : "formato non riconosciuto" };
+// Un PDF BNL puo' unire piu' estratti: ogni pagina porta in testa «ESTRATTO CONTO N. x/aaaa».
+function sezioniBnl(righe: Riga[]): Riga[][] {
+  const gruppi = new Map<string, Riga[]>(); let corrente = "";
+  for (const r of righe) {
+    const m = r.testo.match(/^ESTRATTO CONTO N\. (\d+\/\d{4})$/); if (m) corrente = m[1];
+    if (!gruppi.has(corrente)) gruppi.set(corrente, []);
+    gruppi.get(corrente)!.push(r);
+  }
+  const testa = gruppi.get("") ?? []; gruppi.delete("");
+  return gruppi.size ? [...gruppi.values()].map((g, i) => (i === 0 ? [...testa, ...g] : g)) : [righe];
 }
+
+function leggi(righe: Riga[]): Estratto[] {
+  const f = formatoDi(righe);
+  if (f === "bpm") return [leggiBpm(righe)];
+  if (f === "bnl") {
+    const sezioni = sezioniBnl(righe);
+    const iban = leggiBnl(righe).iban;
+    return sezioni.map((g) => { const e = leggiBnl(g); if (!e.iban && iban) { e.iban = iban; if (e.motivo_scarto === "IBAN non letto") e.motivo_scarto = null; } return e; });
+  }
+  return [];
+}
+
 
 async function scarica(token: string, id: string): Promise<Uint8Array> {
   const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } });
@@ -231,9 +247,10 @@ async function prova(corpo: Record<string, any>) {
   const bytes = await scarica(token, String(corpo.id));
   const t = Date.now();
   const righe = await righePdf(bytes);
-  const e = leggi(righe);
-  const out: Record<string, unknown> = { ok: true, pagine: righe.length ? righe[righe.length - 1].pagina : 0, ms_lettura: Date.now() - t, ...e,
-    movimenti: e.movimenti.length, primi: e.movimenti.slice(0, 3), ultimi: e.movimenti.slice(-3), non_lette: e.non_lette.slice(0, Number(corpo.max_non_lette ?? 25)), tot_non_lette: e.non_lette.length };
+  const estratti = leggi(righe);
+  const out: Record<string, unknown> = { ok: true, pagine: righe.length ? righe[righe.length - 1].pagina : 0, ms_lettura: Date.now() - t, formato: formatoDi(righe),
+    estratti: estratti.map((e) => ({ ...e, movimenti: e.movimenti.length, primi: e.movimenti.slice(0, 3), ultimi: e.movimenti.slice(-3),
+      non_lette: e.non_lette.slice(0, Number(corpo.max_non_lette ?? 25)), tot_non_lette: e.non_lette.length })) };
   if (corpo.pagina) out.righe_pagina = righe.filter((r) => r.pagina === Number(corpo.pagina)).slice(Number(corpo.da ?? 0), Number(corpo.da ?? 0) + Number(corpo.righe ?? 60)).map((r) => r.celle.map((c, i) => `${r.xs[i]}:${c}`).join(" | "));
   if (corpo.cerca) out.trovate = righe.filter((r) => r.testo.includes(String(corpo.cerca))).slice(0, 15).map((r) => `p${r.pagina} ` + r.celle.map((c, i) => `${r.xs[i]}:${c}`).join(" | "));
   return out;
@@ -280,16 +297,20 @@ async function leggiUno(token: string, f: Record<string, any>): Promise<string> 
       }
     }
     const bytes = await scarica(token, f.drive_id);
-    const e = leggi(await righePdf(bytes));
-    if (e.formato !== "bpm" && e.formato !== "bnl") {
-      const esito = e.formato ? "in_attesa_lettore" : "non_riconosciuto";
-      await segna(f.drive_id, { stato: "fatto", esito, motivo: e.motivo_scarto }); return esito;
-    }
-    const esito = await db("rpc/carica_estratto", { method: "POST", body: JSON.stringify({ p: {
-      nome: f.nome, sha256: esadecimale(await crypto.subtle.digest("SHA-256", bytes)), md5: f.md5, drive_id: f.drive_id, parent_id: f.parent_id, dimensione: bytes.length,
-      banca: e.banca, iban: e.iban, intestazione: e.intestazione, data_inizio: e.data_inizio, data_fine: e.data_fine,
-      saldo_iniziale: e.saldo_iniziale, saldo_finale: e.saldo_finale, movimenti: e.movimenti, motivo_scarto: e.motivo_scarto } }) });
-    await segna(f.drive_id, { stato: "fatto", esito: esito.esito, motivo: esito.motivo ?? null });
+    const righe = await righePdf(bytes);
+    const formato = formatoDi(righe);
+    const estratti = leggi(righe);
+    const testo = righe.map((r) => r.testo).join("\n");
+    const motivo = !testo.trim() ? "PDF senza testo leggibile (forse una scansione): conservato, da leggere con il riconoscimento del testo"
+      : formato ? null : "non è un estratto di conto corrente BPM o BNL: conservato con testo e riferimenti";
+    const esito = await db("rpc/carica_documento_banca", { method: "POST", body: JSON.stringify({ p: {
+      nome: f.nome, sha256: esadecimale(await crypto.subtle.digest("SHA-256", bytes)), md5: f.md5, drive_id: f.drive_id, parent_id: f.parent_id,
+      dimensione: bytes.length, testo, pagine: righe.length ? righe[righe.length - 1].pagina : 0, motivo,
+      estratti: estratti.map((e) => ({ banca: e.banca, iban: e.iban, intestazione: e.intestazione, data_inizio: e.data_inizio, data_fine: e.data_fine,
+        saldo_iniziale: e.saldo_iniziale, saldo_finale: e.saldo_finale, movimenti: e.movimenti, motivo_scarto: e.motivo_scarto })) } }) });
+    const nota = [esito.estratti_entrati ? `${esito.estratti_entrati} estratti entrati` : null, esito.gia_presenti ? `${esito.gia_presenti} già presenti` : null,
+      esito.non_entrati ? `${esito.non_entrati} non entrati: ${(esito.note ?? []).join("; ")}` : null].filter(Boolean).join("; ");
+    await segna(f.drive_id, { stato: "fatto", esito: esito.esito, motivo: nota || motivo });
     return esito.esito;
   } catch (err) {
     await segna(f.drive_id, { stato: tentativi >= MAX_TENTATIVI ? "errore" : "da_leggere", esito: "errore_tecnico", motivo: String((err as Error).message ?? err).slice(0, 300) });
