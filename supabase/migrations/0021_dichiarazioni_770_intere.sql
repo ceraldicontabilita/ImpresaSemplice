@@ -1,4 +1,3 @@
--- DA APPLICARE (in attesa di conferma del titolare).
 -- Un PDF può essere la dichiarazione 770 intera: se un suo quadro è già presente da un file a parte,
 -- la dichiarazione intera non si scarta (contiene anche gli altri quadri); si scarta solo il file
 -- che contiene quel solo quadro (p.unico = true).
