@@ -76,7 +76,7 @@ declare
 begin
   with candidati as (
     select m.id as movimento_id, x.fattura_id, abs(m.importo) as importo, x.numero_in_causale, x.nome_in_causale,
-           count(*) over (partition by m.id) as n_candidati
+           count(*) filter (where x.numero_in_causale or x.nome_in_causale) over (partition by m.id) as n_segni
     from public.movimenti_banca m
     cross join lateral public.banca_candidati(m.id) x
     where m.data_contabile >= date '2026-01-01'
@@ -86,12 +86,12 @@ begin
            case when numero_in_causale then 'numero fattura nella causale'
                 else 'nome del fornitore nella causale' end as segno
     from candidati
-    where n_candidati = 1 and (numero_in_causale or nome_in_causale)
+    where n_segni = 1 and (numero_in_causale or nome_in_causale)
       and not exists (select 1 from public.banca_collegamenti b where b.fattura_id = candidati.fattura_id and b.annullato_il is null)
   ), inseriti as (
     insert into public.banca_collegamenti (movimento_id, fattura_id, importo, esito, motivo)
     select movimento_id, fattura_id, importo, 'automatico',
-           'Importo esatto al centesimo, unico candidato, ' || segno
+           'Importo esatto al centesimo, unico candidato con segno: ' || segno
     from sicuri
     on conflict do nothing
     returning 1
