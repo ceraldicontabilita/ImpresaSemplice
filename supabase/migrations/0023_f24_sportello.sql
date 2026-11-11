@@ -1,4 +1,3 @@
--- DA APPLICARE insieme alla 0022 (in attesa di conferma del titolare).
 -- F24 pagati allo sportello (banca o posta): il PDF dell'Agenzia è la «COPIA PER IL SOGGETTO CHE EFFETTUA IL VERSAMENTO».
 -- Contiene i tributi, il saldo finale, la data del versamento e ABI/CAB nella riga sotto «tratto / emesso su»
 -- («1 5 1 1 2 0 2 2 36081 40029» = 15/11/2022, ABI 36081, CAB 40029). Non contiene il protocollo:
