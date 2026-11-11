@@ -29,7 +29,7 @@
   .row{display:flex;gap:8px;flex-wrap:wrap}
   .row > *{flex:1 1 140px}
   .tabs{display:flex;gap:6px;margin:4px 0 8px}
-  .tabs button{flex:1;background:var(--card);color:var(--accent)}
+  .tabs button{flex:1;background:var(--card);color:var(--accent);padding:10px 6px;font-size:.95rem}
   .tabs button.on{background:var(--accent);color:var(--on-accent)}
   .tot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
   .tot div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
@@ -81,6 +81,7 @@
     <div class="tabs">
       <button id="t-ricevuta" class="on">Ricevute</button>
       <button id="t-emessa">Emesse</button>
+      <button id="t-banca">Banca</button>
       <button id="t-stato">Caricamento</button>
     </div>
     <div id="p-fatture">
@@ -97,7 +98,15 @@
       <p id="nota-mese" class="muted"></p>
       <div id="lista"></div>
     </div>
+    <div id="p-banca" hidden>
+      <div id="lista-conti"></div>
+      <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
+    </div>
     <div id="p-stato" hidden>
+      <div class="card">
+        <h2 style="margin-top:0">Estratti conto PDF letti da Drive</h2>
+        <div class="tw"><table id="tab-stato-estratti"></table></div>
+      </div>
       <div class="card">
         <h2 style="margin-top:0">File XML letti da Drive</h2>
         <div class="tw"><table id="tab-stato"></table></div>
@@ -105,6 +114,21 @@
         <button id="b-aggiorna" class="sec small">Aggiorna</button>
       </div>
     </div>
+  </section>
+
+  <!-- CONTO -->
+  <section id="v-conto" hidden>
+    <button class="sec indietro-elenco">‹ Indietro</button>
+    <div class="card" id="c-testa"></div>
+    <div id="c-estratti"></div>
+  </section>
+
+  <!-- ESTRATTO -->
+  <section id="v-estratto" hidden>
+    <button id="b-indietro-conto" class="sec">‹ Indietro</button>
+    <div class="card" id="e-testa"></div>
+    <input id="e-cerca" type="search" placeholder="Cerca nei movimenti" aria-label="Cerca nei movimenti" style="margin:8px 0">
+    <div id="e-movimenti"></div>
   </section>
 
   <!-- DETTAGLIO -->
@@ -138,7 +162,7 @@
   let verso = "ricevuta", mesi = [], righeMese = [];
 
   function mostra(vista) {
-    ["v-accesso", "v-elenco", "v-dettaglio"].forEach((v) => $(v).hidden = v !== vista);
+    ["v-accesso", "v-elenco", "v-dettaglio", "v-conto", "v-estratto"].forEach((v) => $(v).hidden = v !== vista);
     $("esci").hidden = vista === "v-accesso";
     window.scrollTo(0, 0);
   }
@@ -233,21 +257,102 @@
       (s.data || []).map((x) => [x.modalita ? (MP[x.modalita] || x.modalita) : "", data(x.scadenza), x.importo === null ? "" : euro(x.importo), x.iban || ""]));
   }
 
+  let contoAperto = null, movimentiEstratto = [];
+  const ok = (cond) => el("span", { class: "tag" + (cond ? " info" : "") }, cond ? "quadra" : "da verificare");
+
+  async function caricaBanca() {
+    avviso("");
+    const { data: d, error } = await db.from("conti_riepilogo").select("*").order("banca").order("iban");
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    const l = $("lista-conti"); l.replaceChildren();
+    if (!d || !d.length) { l.append(el("p", { class: "muted" }, "Nessun estratto ancora entrato. La lettura da Drive è in corso: guardate la scheda Caricamento.")); return; }
+    d.forEach((c) => {
+      const b = el("button", { class: "inv", type: "button" });
+      const nome = el("span", { class: "f" }, c.banca);
+      if (c.salti_di_saldo > 0) nome.append(el("span", { class: "tag" }, c.salti_di_saldo + " salti di saldo"));
+      b.append(nome, el("span", { class: "a" + (Number(c.ultimo_saldo) < 0 ? " neg" : "") }, euro(c.ultimo_saldo)));
+      b.append(el("span", { class: "m" }, c.iban), el("span", { class: "m", style: "text-align:right" }, "al " + data(c.al)));
+      b.append(el("span", { class: "m" }, c.estratti + " estratti dal " + data(c.dal) + " · " + num(c.movimenti) + " movimenti"), el("span"));
+      b.addEventListener("click", () => apriConto(c));
+      l.append(b);
+    });
+  }
+
+  async function apriConto(c) {
+    contoAperto = c; mostra("v-conto"); avviso("");
+    const t = $("c-testa"); t.replaceChildren();
+    t.append(el("h1", {}, c.banca), el("p", { class: "muted" }, c.iban + (c.intestazione ? " · " + c.intestazione : "")));
+    const g = el("div", { class: "tot" });
+    [["Ultimo saldo", euro(c.ultimo_saldo) + " al " + data(c.al)], ["Estratti", String(c.estratti)], ["Dal", data(c.dal)], ["Salti di saldo", String(c.salti_di_saldo)]]
+      .forEach(([a, b]) => { const x = el("div"); x.append(el("span", {}, a), el("b", {}, b)); g.append(x); });
+    t.append(g);
+    const { data: d, error } = await db.from("estratti_elenco").select("*").eq("conto_id", c.id).order("data_fine", { ascending: false });
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    const l = $("c-estratti"); l.replaceChildren();
+    (d || []).forEach((x) => {
+      const b = el("button", { class: "inv", type: "button" });
+      const titolo = el("span", { class: "f" }, data(x.data_inizio) + " – " + data(x.data_fine));
+      const salto = x.saldo_finale_precedente !== null && Number(x.saldo_finale_precedente) !== Number(x.saldo_iniziale);
+      if (salto) titolo.append(el("span", { class: "tag" }, "salto di saldo"));
+      b.append(titolo, el("span", { class: "a" + (Number(x.saldo_finale) < 0 ? " neg" : "") }, euro(x.saldo_finale)));
+      b.append(el("span", { class: "m" }, "da " + euro(x.saldo_iniziale) + " · " + x.movimenti + " movimenti"), el("span", { class: "m", style: "text-align:right" }, "quadra"));
+      if (salto) b.append(el("span", { class: "m", style: "grid-column:1/-1;color:var(--warn)" }, "L'estratto precedente (al " + data(x.fine_precedente) + ") chiude a " + euro(x.saldo_finale_precedente) + ", questo parte da " + euro(x.saldo_iniziale) + "."));
+      b.addEventListener("click", () => apriEstratto(x));
+      l.append(b);
+    });
+  }
+
+  async function apriEstratto(x) {
+    mostra("v-estratto"); avviso("");
+    const t = $("e-testa"); t.replaceChildren();
+    t.append(el("h1", {}, x.banca + " · " + data(x.data_inizio) + " – " + data(x.data_fine)), el("p", { class: "muted" }, x.iban));
+    const g = el("div", { class: "tot" });
+    [["Saldo iniziale", euro(x.saldo_iniziale)], ["Saldo finale", euro(x.saldo_finale)], ["Entrate", euro(x.entrate)], ["Uscite", euro(x.uscite)]]
+      .forEach(([a, b]) => { const y = el("div"); y.append(el("span", {}, a), el("b", {}, b)); g.append(y); });
+    t.append(g);
+    t.append(el("p", { class: "muted" }, "Controllo: " + euro(x.saldo_iniziale) + " + " + euro(Number(x.entrate) + Number(x.uscite)) + " = " + euro(x.saldo_finale) + " ✓"));
+    if (x.drive_id) t.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view" }, "Apri estratto originale su Drive"));
+    t.append(el("p", { class: "muted" }, "File: " + x.nome_file));
+    $("e-cerca").value = "";
+    const { data: d, error } = await db.from("movimenti_banca").select("riga,data_contabile,data_valuta,importo,descrizione").eq("estratto_id", x.id).order("riga").limit(5000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    movimentiEstratto = d || []; disegnaMovimenti();
+  }
+
+  function disegnaMovimenti() {
+    const q = $("e-cerca").value.trim().toLowerCase();
+    const l = $("e-movimenti"); l.replaceChildren();
+    movimentiEstratto.filter((m) => !q || m.descrizione.toLowerCase().includes(q) || String(m.importo).includes(q.replace(",", "."))).forEach((m) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "m" }, data(m.data_contabile) + (m.data_valuta && m.data_valuta !== m.data_contabile ? " · valuta " + data(m.data_valuta) : "")),
+        el("span", { class: "a" + (Number(m.importo) < 0 ? " neg" : "") }, euro(m.importo)),
+        el("span", { style: "grid-column:1/-1;overflow-wrap:anywhere" }, m.descrizione));
+      l.append(r);
+    });
+  }
+
   async function caricaStato() {
+    const e = await db.from("caricamento_estratti").select("*").order("file", { ascending: false });
+    if (!e.error) tabella($("tab-stato-estratti"), [["Esito"], ["Motivo"], ["File", 1]], (e.data || []).map((x) => [x.esito, x.motivo, num(x.file)]));
     const { data: d, error } = await db.from("caricamento_stato").select("*").order("file", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     tabella($("tab-stato"), [["Esito"], ["Motivo"], ["File", 1]], (d || []).map((x) => [x.esito, x.motivo, num(x.file)]));
   }
 
   function scheda(quale) {
-    ["ricevuta", "emessa", "stato"].forEach((s) => $("t-" + s).classList.toggle("on", s === quale));
-    $("p-fatture").hidden = quale === "stato"; $("p-stato").hidden = quale !== "stato";
-    if (quale === "stato") caricaStato(); else { verso = quale; caricaMesi(); }
+    ["ricevuta", "emessa", "banca", "stato"].forEach((s) => $("t-" + s).classList.toggle("on", s === quale));
+    $("p-fatture").hidden = quale === "stato" || quale === "banca";
+    $("p-banca").hidden = quale !== "banca"; $("p-stato").hidden = quale !== "stato";
+    if (quale === "stato") caricaStato(); else if (quale === "banca") caricaBanca(); else { verso = quale; caricaMesi(); }
   }
 
   $("t-ricevuta").addEventListener("click", () => scheda("ricevuta"));
   $("t-emessa").addEventListener("click", () => scheda("emessa"));
   $("t-stato").addEventListener("click", () => scheda("stato"));
+  $("t-banca").addEventListener("click", () => scheda("banca"));
+  document.querySelectorAll(".indietro-elenco").forEach((b) => b.addEventListener("click", () => mostra("v-elenco")));
+  $("b-indietro-conto").addEventListener("click", () => contoAperto ? apriConto(contoAperto) : mostra("v-elenco"));
+  $("e-cerca").addEventListener("input", disegnaMovimenti);
   $("b-aggiorna").addEventListener("click", caricaStato);
   $("mese").addEventListener("change", caricaMese);
   $("cerca").addEventListener("input", disegna);
