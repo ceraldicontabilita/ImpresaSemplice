@@ -39,6 +39,9 @@ begin
   select p_documento, k, v from (
     select 'iban' k, m[1] v from regexp_matches(regexp_replace(t, '(IT\d{2}) ?([A-Z]) ?(\d{5}) ?(\d{5}) ?([0-9A-Z]{12})', '\1\2\3\4\5', 'g'), '\m(IT\d{2}[A-Z]\d{10}[0-9A-Z]{12})\M', 'g') m
     union select 'partita_iva', m[1] from regexp_matches(t, '(?:P\.? ?IVA|PARTITA IVA|IVA:?|IT)\s*:?\s*(\d{11})\M', 'g') m
+    -- XML (fatture, corrispettivi, metadati SdI): partita IVA e codice fiscale nei loro campi
+    union select 'partita_iva', m[1] from regexp_matches(t, '<(?:[A-Z0-9]+:)?(?:IDCODICE|PARTITAIVA|IDFISCALEIVA)>\s*(\d{11})\s*<', 'g') m
+    union select 'codice_fiscale', m[1] from regexp_matches(t, '<(?:[A-Z0-9]+:)?CODICEFISCALE>\s*([A-Z0-9]{11,16})\s*<', 'g') m
     union select 'codice_fiscale', m[1] from regexp_matches(t, '\m([A-Z]{6}\d{2}[A-EHLMPRST]\d{2}[A-Z]\d{3}[A-Z])\M', 'g') m
     union select 'codice_avviso', m[1] from regexp_matches(regexp_replace(t, '(\d{4}) (\d{4}) (\d{4}) (\d{4}) (\d{2})', '\1\2\3\4\5', 'g'), '\m([0-3]\d{17})\M', 'g') m
     union select 'targa', m[1] from regexp_matches(t, '\m([A-HJ-NPR-TV-Z]{2}\d{3}[A-HJ-NPR-TV-Z]{2})\M', 'g') m
