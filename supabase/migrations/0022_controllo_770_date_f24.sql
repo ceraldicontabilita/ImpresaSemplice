@@ -33,23 +33,35 @@ with r as (
 ), anni_f24 as (
   select min(data_versamento) as dal, max(data_versamento) as al from public.f24
 ), m as (
-  select r.*, f.data_versamento as f24_data, f.debito as f24_importo, f.protocollo as f24_protocollo
+  select r.*, coalesce(f.data_versamento, g.data_versamento) as f24_data, coalesce(f.debito, g.debito) as f24_importo,
+         coalesce(f.protocollo, g.protocollo) as f24_protocollo
   from r
   left join lateral (
     select fx.data_versamento, rr.debito, fx.protocollo
     from public.f24_righe rr join public.f24 fx on fx.id = rr.f24_id
     where rr.codice = r.tributo and rr.debito > 0
-      and (case when r.tributo ~ '^38' then rr.debito in (r.versato, r.ritenute)
+      and (case when r.tributo ~ '^38' then rr.debito in (r.versato, r.ritenute, r.versato + coalesce(r.interessi, 0))
                 else rr.mese = r.mese and rr.anno = r.anno end)
     order by abs(fx.data_versamento - coalesce(r.data_versamento, r.scadenza)), (rr.debito = r.versato) desc
     limit 1
   ) f on true
+  -- addizionali pagate su più righe dello stesso F24 (più comuni, o interessi a parte): conta la somma del giorno
+  left join lateral (
+    select fx.data_versamento, sum(rr.debito) as debito, min(fx.protocollo) as protocollo
+    from public.f24_righe rr join public.f24 fx on fx.id = rr.f24_id
+    where f.data_versamento is null and r.tributo ~ '^38' and rr.codice = r.tributo and rr.debito > 0
+      and fx.data_versamento between coalesce(r.data_versamento, r.scadenza) - 40 and coalesce(r.data_versamento, r.scadenza) + 40
+    group by fx.data_versamento
+    having sum(rr.debito) in (r.versato, r.ritenute, r.versato + coalesce(r.interessi, 0))
+    order by abs(fx.data_versamento - coalesce(r.data_versamento, r.scadenza))
+    limit 1
+  ) g on true
 )
 select anno_imposta, identificativo, data_invio, quadro, modulo, n, sezione, mese, anno, tributo,
   ritenute, versato, interessi, ravvedimento, data_versamento, scadenza, sostituito,
   f24_data, f24_importo, f24_protocollo,
   (f24_data is not null and f24_data <> data_versamento) as data_diversa,
-  (f24_importo is not null and f24_importo <> versato) as importo_diverso,
+  (f24_importo is not null and f24_importo not in (versato, versato + coalesce(interessi, 0))) as importo_diverso,
   case
     when coalesce(versato, 0) = 0 then 'non versato'
     when f24_data is null and (data_versamento < (select dal from anni_f24) or data_versamento > (select al from anni_f24)) then 'F24 non ancora scaricato'
