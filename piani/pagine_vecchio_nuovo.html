@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le pagine del gestionale: vecchio e nuovo</title>
+<style>:root{--fg:#1d2433;--mu:#5b6475;--bd:#dfe3ea;--bg:#f7f8fa;--ok:#1f7a4d;--wa:#a35d00}*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:var(--fg)}main{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:18px;margin:30px 0 10px;border-bottom:1px solid var(--bd);padding-bottom:6px}.mu{color:var(--mu)}
+.kpi{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.kpi div{border:1px solid var(--bd);border-radius:10px;padding:10px 14px;background:var(--bg)}.kpi b{display:block;font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.sez{border:1px solid var(--bd);border-radius:10px;padding:12px}.sez h3{margin:0 0 6px;font-size:15px}
+.sch{display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-top:1px dashed var(--bd);font-size:14px}.t{font-size:12px;border-radius:99px;padding:0 8px;white-space:nowrap}
+.f{background:#e6f4ec;color:var(--ok)}.d{background:#fff3e0;color:var(--wa)}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{text-align:left;border-bottom:1px solid var(--bd);padding:6px;vertical-align:top}th{background:var(--bg);position:sticky;top:0}
+input{width:100%;padding:10px;font:inherit;border:1px solid var(--bd);border-radius:8px;margin:6px 0}code{font-size:12px;color:var(--mu)}</style></head><body><main>
+<h1>Le pagine del gestionale: vecchio e nuovo</h1>
+<p class="mu">Elenco ricavato dal codice del vecchio gestionale (Gestionale, HR, Lotti, Menu, B&amp;B). Ogni pagina vecchia è assegnata a una scheda del nuovo. Più pagine vecchie che fanno la stessa cosa diventano una sola scheda, con un interruttore o un filtro al posto di bottoni ripetuti.</p>
+<div class="kpi"><div><b>181</b>pagine nel vecchio</div><div><b>37</b>schede nel nuovo</div><div><b>11</b>sezioni</div><div><b>3</b>tolte</div><div><b>8</b>schede già funzionanti</div></div>
+<h2>Regole uguali per tutte le pagine</h2><ul>
+<li><b>Importi a mano</b>: toccando il campo si apre un tastierino numerico grande (0-9, virgola, cancella, OK); l'importo si salva al centesimo.</li>
+<li><b>Date</b>: sempre <b>gg/mm/aaaa</b>, come in contabilità. Anche la data si scrive con il tastierino; le barre si mettono da sole.</li>
+<li><b>Un solo posto per ogni comando</b>: un'azione sta nella scheda dove serve; le altre pagine ci portano con un collegamento, non ripetono il bottone.</li>
+<li><b>Pagine corte</b>: in cima tre o quattro numeri, poi l'elenco con ricerca; il dettaglio si apre toccando la riga.</li></ul>
+<h2>Il nuovo gestionale</h2><div class="grid">
+<div class="sez"><h3>Oggi</h3>
+<div class="sch"><span>Da fare <span class="mu">· 4 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+<div class="sez"><h3>Documenti</h3>
+<div class="sch"><span>Caricamento <span class="mu">· 5 vecchie</span></span><span class="t f">funziona</span></div>
+<div class="sch"><span>Archivio <span class="mu">· 2 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+<div class="sez"><h3>Acquisti e vendite</h3>
+<div class="sch"><span>Fatture <span class="mu">· 4 vecchie</span></span><span class="t f">funziona</span></div>
+<div class="sch"><span>Fornitori <span class="mu">· 2 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Cassa <span class="mu">· 4 vecchie</span></span><span class="t f">funziona</span></div>
+</div>
+<div class="sez"><h3>Banca e pagamenti</h3>
+<div class="sch"><span>Conti <span class="mu">· 3 vecchie</span></span><span class="t f">funziona</span></div>
+<div class="sch"><span>Da collegare <span class="mu">· 9 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Da pagare <span class="mu">· 2 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+<div class="sez"><h3>Fisco</h3>
+<div class="sch"><span>Tributi <span class="mu">· 9 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>F24 <span class="mu">· 3 vecchie</span></span><span class="t f">funziona</span></div>
+<div class="sch"><span>770 e dichiarazioni <span class="mu">· 1 vecchie</span></span><span class="t f">funziona</span></div>
+<div class="sch"><span>IVA <span class="mu">· 1 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Avvisi e cartelle <span class="mu">· 5 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>INPS <span class="mu">· 4 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+<div class="sez"><h3>Bilancio</h3>
+<div class="sch"><span>Registrazioni <span class="mu">· 4 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Bilancio <span class="mu">· 3 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Beni, mutui e noleggi <span class="mu">· 7 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Previsioni <span class="mu">· 4 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+<div class="sez"><h3>Personale</h3>
+<div class="sch"><span>Collaboratori <span class="mu">· 8 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Presenze <span class="mu">· 5 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Paghe <span class="mu">· 11 vecchie</span></span><span class="t f">funziona</span></div>
+</div>
+<div class="sez"><h3>Lotti</h3>
+<div class="sch"><span>Fornitori e dizionario <span class="mu">· 8 vecchie</span></span><span class="t f">funziona</span></div>
+<div class="sch"><span>Magazzino <span class="mu">· 6 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Ricette <span class="mu">· 2 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Produzione <span class="mu">· 5 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Etichette <span class="mu">· 2 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>HACCP <span class="mu">· 12 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+<div class="sez"><h3>Menu</h3>
+<div class="sch"><span>Prodotti <span class="mu">· 5 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Carta e QR <span class="mu">· 4 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Cassa e sale <span class="mu">· 4 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+<div class="sez"><h3>B&amp;B</h3>
+<div class="sch"><span>Strutture <span class="mu">· 5 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Albergatore <span class="mu">· 4 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Banco <span class="mu">· 1 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+<div class="sez"><h3>Impostazioni</h3>
+<div class="sch"><span>Utenti e accessi <span class="mu">· 3 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Collegamenti <span class="mu">· 5 vecchie</span></span><span class="t d">da costruire</span></div>
+<div class="sch"><span>Sistema <span class="mu">· 12 vecchie</span></span><span class="t d">da costruire</span></div>
+</div>
+</div><h2>Pagina per pagina</h2><input id="q" type="search" placeholder="Cerca una pagina vecchia o una scheda nuova"><div style="overflow-x:auto"><table id="t"><tr><th>App vecchia</th><th>Pagina vecchia</th><th>Va in</th><th>Note</th></tr>
+<tr><td>Gestionale</td><td><b>Dashboard</b> <code>/</code><br><span class="mu">Dove sta l&#x27;attività adesso: liquidità, incassi, spese, e le cose che chiedono una risposta.</span></td><td>Oggi › Da fare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Alert</b> <code>/dashboard/alerts</code><br><span class="mu">Le segnalazioni aperte, ognuna con i record che la causano.</span></td><td>Oggi › Da fare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Inserisci</b> <code>/rapido</code><br><span class="mu">Una riga alla volta, con il minimo indispensabile: data, importo, conto, categoria.</span></td><td>Banca e pagamenti › Conti</td><td>Diventa il tasto «+ Movimento» dentro Conti (con tastierino).</td></tr>
+<tr><td>Gestionale</td><td><b>Importa</b> <code>/documenti/import</code><br><span class="mu">La porta unica dei documenti: ogni file entra da qui, e l&#x27;impronta impedisce che entri due volte.</span></td><td>Documenti › Caricamento</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Ricevute</b> <code>/fatture</code><br><span class="mu">Le fatture ricevute dell&#x27;anno, con fornitore, importo e stato del pagamento.</span></td><td>Acquisti e vendite › Fatture</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Estere</b> <code>/fatture-estere-verifica</code><br><span class="mu">Le fatture dall&#x27;estero lette dal file: si confermano qui, e la conferma rifà conto e registrazione.</span></td><td>Acquisti e vendite › Fatture</td><td>Interruttore nella pagina Fatture.</td></tr>
+<tr><td>Gestionale</td><td><b>Emesse</b> <code>/fatture/emesse</code><br><span class="mu">Le fatture fatte dopo lo scontrino, collegate al corrispettivo del giorno: non aumentano le entrate.</span></td><td>Acquisti e vendite › Fatture</td><td>Interruttore Ricevute / Emesse / Estere nella stessa pagina.</td></tr>
+<tr><td>Gestionale</td><td><b>Righe acquisti</b> <code>/fatture/righe</code><br><span class="mu">Le righe lette dalle fatture ricevute, con originale, pagamenti dichiarati e classificazioni da verificare.</span></td><td>Acquisti e vendite › Fatture</td><td>Si apre dalla fattura: niente pagina a parte.</td></tr>
+<tr><td>Gestionale</td><td><b>Corrispettivi</b> <code>/fatture/corrispettivi</code><br><span class="mu">Le chiusure giornaliere del registratore di cassa: l&#x27;unica fonte dei ricavi.</span></td><td>Acquisti e vendite › Cassa</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Fornitori</b> <code>/fornitori</code><br><span class="mu">Chi ti fattura, con partita IVA, metodo di pagamento e quanto hai comprato.</span></td><td>Acquisti e vendite › Fornitori</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Archivio</b> <code>/documenti/archivio</code><br><span class="mu">Tutti i documenti archiviati, cercabili per nome, tipo e data.</span></td><td>Documenti › Archivio</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Atti amministrativi</b> <code>/documenti/atti</code><br><span class="mu">Gli atti amministrativi ricevuti: avvisi, cartelle, comunicazioni degli enti.</span></td><td>Documenti › Archivio</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Posta in arrivo</b> <code>/documenti/posta</code><br><span class="mu">Ogni email letta dal gestionale: dove è finito ogni allegato o perché è stato scartato.</span></td><td>Documenti › Caricamento</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Visure</b> <code>/strumenti/visure</code><br><span class="mu">Le visure delle aziende con cui lavori, lette dal registro imprese.</span></td><td>Acquisti e vendite › Fornitori</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Noleggi</b> <code>/noleggio</code><br><span class="mu">Le auto a noleggio: contratti, costi, verbali e chi le guidava.</span></td><td>Bilancio › Beni, mutui e noleggi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Fascicoli noleggio</b> <code>/noleggio/fascicoli</code><br><span class="mu">Documenti per veicolo, fatture, pagamenti, comunicazioni e controlli.</span></td><td>Bilancio › Beni, mutui e noleggi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Auto e conducenti</b> <code>/noleggio/posizione</code><br><span class="mu">Assegnazioni dei veicoli e posizione dei conducenti.</span></td><td>Bilancio › Beni, mutui e noleggi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Verbali dei noleggi</b> <code>/noleggio/verbali</code><br><span class="mu">Multe, documenti e riscontri dei pagamenti.</span></td><td>Bilancio › Beni, mutui e noleggi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Costi dei noleggi</b> <code>/noleggio/costi</code><br><span class="mu">Canoni, pedaggi, riparazioni e altri costi.</span></td><td>Bilancio › Beni, mutui e noleggi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Prima nota</b> <code>/prima-nota</code><br><span class="mu">Un conto alla volta, in ordine, con il saldo che cammina.</span></td><td>Banca e pagamenti › Conti</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Verifica e pulizia prima nota</b> <code>/prima-nota/pulizia</code><br><span class="mu">Controlla le registrazioni e valuta le correzioni proposte.</span></td><td>Bilancio › Registrazioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Movimenti banca</b> <code>/riconciliazione/movimenti-banca</code><br><span class="mu">I movimenti dell&#x27;estratto conto come li ha scritti la banca.</span></td><td>Banca e pagamenti › Conti</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Riepilogo</b> <code>/riconciliazione</code><br><span class="mu">Ogni movimento della banca contro il documento che lo giustifica. Se i candidati sono più d&#x27;uno non si sceglie.</span></td><td>Banca e pagamenti › Da collegare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Banca</b> <code>/riconciliazione/banca</code><br><span class="mu">I movimenti della banca ancora senza documento, con i candidati trovati.</span></td><td>Banca e pagamenti › Da collegare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Stipendi</b> <code>/riconciliazione/stipendi</code><br><span class="mu">I bonifici degli stipendi contro i cedolini del mese.</span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Documenti</b> <code>/riconciliazione/documenti</code><br><span class="mu">I documenti di pagamento (ricevute, quietanze) da collegare al movimento in banca.</span></td><td>Banca e pagamenti › Da collegare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Coerenza POS</b> <code>/riconciliazione/coerenza-pos</code><br><span class="mu">Il registratore di cassa, il terminale e la banca devono raccontare lo stesso giorno.</span></td><td>Acquisti e vendite › Cassa</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Assegni</b> <code>/riconciliazione/assegni</code><br><span class="mu">Gli assegni emessi, la fattura che pagano e il giorno in cui la banca li ha addebitati.</span></td><td>Banca e pagamenti › Da collegare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Bonifici</b> <code>/riconciliazione/archivio-bonifici</code><br><span class="mu">I bonifici disposti, con la ricevuta e la fattura o lo stipendio che pagano.</span></td><td>Banca e pagamenti › Da collegare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Distinta bonifici</b> <code>/distinta-bonifici</code><br><span class="mu">Le fatture da pagare in un file per la banca: un bonifico per fornitore, il pagamento lo fai tu.</span></td><td>Banca e pagamenti › Da pagare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Pagamenti confermati</b> <code>/pagamenti-confermati</code><br><span class="mu">Come hai detto di aver pagato le fatture: anteprima per metodo e uscite di cassa, poi «Applica».</span></td><td>Banca e pagamenti › Da pagare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>PagoPA</b> <code>/riconciliazione/pagopa</code><br><span class="mu">I pagamenti PagoPA e l&#x27;avviso che chiudono.</span></td><td>Banca e pagamenti › Da collegare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>PayPal</b> <code>/riconciliazione/paypal</code><br><span class="mu">PayPal non è un conto, è un passaggio: ogni acquisto ha il pagamento e la provvista.</span></td><td>Banca e pagamenti › Da collegare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Regole banca</b> <code>/riconciliazione/regole-banca</code><br><span class="mu">Le regole imparate per riconoscere da sole le causali della banca.</span></td><td>Banca e pagamenti › Da collegare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Piano dei conti</b> <code>/contabilita</code><br><span class="mu">Il piano dei conti CEE su cui si registra ogni scrittura.</span></td><td>Bilancio › Registrazioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Bilancio</b> <code>/contabilita/bilancio</code><br><span class="mu">Stato patrimoniale e conto economico, letti dal libro giornale.</span></td><td>Bilancio › Bilancio</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Cespiti</b> <code>/contabilita/cespiti</code><br><span class="mu">I beni che durano più di un anno e la quota di ammortamento di ognuno.</span></td><td>Bilancio › Beni, mutui e noleggi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Finanziaria</b> <code>/contabilita/finanziaria</code><br><span class="mu">Liquidità, debiti e crediti in un colpo d&#x27;occhio.</span></td><td>Bilancio › Bilancio</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Mutui</b> <code>/contabilita/mutui</code><br><span class="mu">I mutui e i finanziamenti, rata per rata, con il debito che resta.</span></td><td>Bilancio › Beni, mutui e noleggi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Budget</b> <code>/contabilita/budget</code><br><span class="mu">Quanto pensavi di spendere e incassare, contro quanto è successo.</span></td><td>Bilancio › Previsioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Utile obiettivo</b> <code>/contabilita/utile</code><br><span class="mu">Quanto manca all&#x27;utile che ti sei dato come obiettivo.</span></td><td>Bilancio › Previsioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Previsioni acquisti</b> <code>/contabilita/previsioni-acquisti</code><br><span class="mu">Che cosa comprerai nei prossimi mesi, stimato da quello che hai comprato.</span></td><td>Bilancio › Previsioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Dati ISA</b> <code>/contabilita/dati-isa</code><br><span class="mu">I dati che servono agli indici sintetici di affidabilità fiscale.</span></td><td>Bilancio › Previsioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Avanzata</b> <code>/contabilita/avanzata</code><br><span class="mu">Gli strumenti di contabilità meno frequenti, per chi sa cosa cerca.</span></td><td>Bilancio › Registrazioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Chiusura esercizio</b> <code>/contabilita/chiusura</code><br><span class="mu">La chiusura dell&#x27;esercizio: checklist, anteprima, conferma.</span></td><td>Bilancio › Bilancio</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Tributi e cartelle</b> <code>/tributi-cartelle</code><br><span class="mu">Tributi per mese: atteso, versato e differenza; cartelle e prove collegate ai documenti originali.</span></td><td>Fisco › Avvisi e cartelle</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Scadenze</b> <code>/scadenze</code><br><span class="mu">Che cosa va pagato o presentato, e entro quando.</span></td><td>Fisco › Tributi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>F24</b> <code>/riconciliazione/f24</code><br><span class="mu">Modelli F24, quietanze ufficiali e riscontri bancari, mantenuti distinti.</span></td><td>Fisco › F24</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Calendario fiscale</b> <code>/contabilita/calendario</code><br><span class="mu">Le scadenze fiscali dell&#x27;anno, una per riga, con quello che le soddisfa.</span></td><td>Fisco › Tributi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Gestione IVA</b> <code>/iva</code><br><span class="mu">Liquidazioni, LIPE, credito e debito periodo per periodo.</span></td><td>Fisco › IVA</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Situazione fiscale</b> <code>/situazione-fiscale</code><br><span class="mu">Che cosa dovevi versare, che cosa risulta versato e con quale prova: tributo per tributo, F24 per F24.</span></td><td>Fisco › Tributi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Piano dei tributi</b> <code>/situazione-fiscale/piano</code><br><span class="mu">Scadenze e documenti fiscali nel piano annuale.</span></td><td>Fisco › Tributi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Tributi per codice e periodo</b> <code>/situazione-fiscale/tributi</code><br><span class="mu">Cerca un tributo e consulta i periodi con le relative prove.</span></td><td>Fisco › Tributi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Ritenute</b> <code>/situazione-fiscale/ritenute</code><br><span class="mu">Ritenute fiscali, versamenti e documenti.</span></td><td>Fisco › Tributi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Dilazioni INPS</b> <code>/situazione-fiscale/dilazioni-inps</code><br><span class="mu">Piani di dilazione e rate dei contributi.</span></td><td>Fisco › INPS</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Dilazioni pagate</b> <code>/situazione-fiscale/dilazioni-pagate</code><br><span class="mu">Pagamenti confermati nell’elenco, piani collegati e riscontri documentali.</span></td><td>Fisco › INPS</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Avvisi, rate, rottamazioni</b> <code>/situazione-fiscale/fascicolo-riscossione</code><br><span class="mu">Ogni avviso bonario con i pagamenti, ogni piano con cartelle e rate, ogni rottamazione con le cartelle.</span></td><td>Fisco › Avvisi e cartelle</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Dichiarazioni fiscali</b> <code>/situazione-fiscale/dichiarazioni</code><br><span class="mu">Dichiarazioni e documenti originali.</span></td><td>Fisco › 770 e dichiarazioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>F24 e quietanze</b> <code>/situazione-fiscale/f24</code><br><span class="mu">Consulta i modelli e le prove documentali dei versamenti.</span></td><td>Fisco › F24</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Cassetto fiscale</b> <code>/situazione-fiscale/cassetto</code><br><span class="mu">Distingue fonti storiche, versamenti F23 e conferme di invio senza duplicare pagamenti.</span></td><td>Fisco › F24</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Cerca codici tributo</b> <code>/situazione-fiscale/codici-tributo</code><br><span class="mu">Trova il significato e il contesto di un codice.</span></td><td>Fisco › Tributi</td><td>Ricerca dentro Tributi.</td></tr>
+<tr><td>Gestionale</td><td><b>Confronto delle fonti fiscali</b> <code>/situazione-fiscale/confronto-fonti</code><br><span class="mu">Verifica le differenze tra documenti e riscontri.</span></td><td>Fisco › Tributi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Collegamenti con la riscossione</b> <code>/situazione-fiscale/crosswalk-riscossione</code><br><span class="mu">Legami documentati tra tributi e posizioni della riscossione.</span></td><td>Fisco › Avvisi e cartelle</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Diffide INPS</b> <code>/situazione-fiscale/diffide-inps</code><br><span class="mu">Diffide ricevute e documenti a supporto.</span></td><td>Fisco › INPS</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Contributi INPS</b> <code>/situazione-fiscale/archivio-inps</code><br><span class="mu">Archivio dei contributi e documenti collegati.</span></td><td>Fisco › INPS</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Riscossione</b> <code>/situazione-fiscale/riscossione</code><br><span class="mu">Cartelle, atti e posizioni documentate.</span></td><td>Fisco › Avvisi e cartelle</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Agenzia Riscossione</b> <code>/situazione-fiscale/ader</code><br><span class="mu">Situazioni acquisite dal portale della riscossione.</span></td><td>Fisco › Avvisi e cartelle</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Commercialista</b> <code>/strumenti/commercialista</code><br><span class="mu">Quello che serve al commercialista, pronto da mandare.</span></td><td>Fisco › Tributi</td><td>Tasto «Prepara per il commercialista» dentro Tributi.</td></tr>
+<tr><td>Gestionale</td><td><b>Pianificazione</b> <code>/strumenti/pianificazione</code><br><span class="mu">Le attività programmate e il loro stato.</span></td><td>Oggi › Da fare</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Controllo mensile</b> <code>/contabilita/controllo</code><br><span class="mu">Il registratore di cassa, il terminale POS e la banca devono raccontare lo stesso mese. Qui si vede dove non tornano.</span></td><td>Acquisti e vendite › Cassa</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Verifica bilancio</b> <code>/contabilita/verifica</code><br><span class="mu">Il saldo di ogni conto, dare contro avere: se non quadra, qui si vede dove.</span></td><td>Bilancio › Registrazioni</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Verifica coerenza</b> <code>/strumenti</code><br><span class="mu">I controlli di coerenza fra archivi: quello che dovrebbe coincidere e non coincide.</span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Agenti</b> <code>/agenti</code><br><span class="mu">Per ogni settore: cosa ha letto e associato l&#x27;ultimo giro, cosa è fermo, e le proposte dell&#x27;AI sui documenti che i lettori non riconoscono.</span></td><td>Documenti › Caricamento</td><td>Stato delle letture nella pagina Caricamento.</td></tr>
+<tr><td>Gestionale</td><td><b>Apprendimento e verifiche</b> <code>/learning-machine</code><br><span class="mu">Consulta le regole apprese e gli elementi da verificare.</span></td><td>Banca e pagamenti › Da collegare</td><td>Le regole imparate si vedono accanto al movimento collegato.</td></tr>
+<tr><td>Gestionale</td><td><b>Mappa del gestionale</b> <code>/mappa-gestionale</code><br><span class="mu">Come si collegano fonti, documenti, movimenti e controlli.</span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Sistema</b> <code>/admin</code><br><span class="mu">La configurazione tecnica: integrazioni, scheduler, manutenzione.</span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Manutenzione dati</b> <code>/admin/manutenzione</code><br><span class="mu">Prova ed esegui i lavori di sistemazione dei dati: archivio storico dei cedolini in HR, riordino del Drive.</span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Utenti</b> <code>/utenti</code><br><span class="mu">Chi può entrare nel gestionale e con quale ruolo.</span></td><td>Impostazioni › Utenti e accessi</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Sicurezza MFA</b> <code>/admin/mfa</code><br><span class="mu">Il secondo fattore di accesso per gli amministratori.</span></td><td><i>tolta</i></td><td>Tolta: hai chiesto di non avere la verifica in due passaggi.</td></tr>
+<tr><td>Gestionale</td><td><b>Elaborazioni</b> <code>/admin/elaborazioni</code><br><span class="mu">Le elaborazioni in sottofondo: che cosa gira, che cosa è finito, che cosa è fallito.</span></td><td>Documenti › Caricamento</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Elaborazione dei documenti</b> <code>/admin/batch-processor</code><br><span class="mu">Consulta e gestisci le elaborazioni dei documenti.</span></td><td>Documenti › Caricamento</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Integrazioni</b> <code>/integrazioni</code><br><span class="mu">Da dove arrivano i documenti da fuori: OpenAPI e mittenti email.</span></td><td>Impostazioni › Collegamenti</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Mittenti email</b> <code>/integrazioni/mittenti-email</code><br><span class="mu">Mittenti riconosciuti per acquisire i documenti dalla posta.</span></td><td>Impostazioni › Collegamenti</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Email automatica</b> <code>/impostazioni-f24-email</code><br><span class="mu">Come il gestionale scarica da solo gli F24 dalla posta: casella, mittenti, ultime scansioni.</span></td><td>Impostazioni › Collegamenti</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Assistente AI</b> <code>/impostazioni-ai</code><br><span class="mu">Come si comporta l&#x27;assistente e che cosa può leggere.</span></td><td>Impostazioni › Collegamenti</td><td></td></tr>
+<tr><td>Gestionale</td><td><b>Notifiche Telegram</b> <code>/impostazioni-notifiche</code><br><span class="mu">Quali avvisi arrivano sul telefono e se devono suonare.</span></td><td>Impostazioni › Collegamenti</td><td></td></tr>
+<tr><td>HR</td><td><b>Pannello di controllo</b> <code></code><br><span class="mu"></span></td><td>Personale › Collaboratori</td><td></td></tr>
+<tr><td>HR</td><td><b>Anagrafica</b> <code></code><br><span class="mu"></span></td><td>Personale › Collaboratori</td><td></td></tr>
+<tr><td>HR</td><td><b>Assunzione e contratti</b> <code></code><br><span class="mu"></span></td><td>Personale › Collaboratori</td><td></td></tr>
+<tr><td>HR</td><td><b>Documenti del collaboratore</b> <code></code><br><span class="mu"></span></td><td>Personale › Collaboratori</td><td></td></tr>
+<tr><td>HR</td><td><b>Fascicolo mensile</b> <code></code><br><span class="mu"></span></td><td>Personale › Collaboratori</td><td></td></tr>
+<tr><td>HR</td><td><b>Posizione collaboratore</b> <code></code><br><span class="mu"></span></td><td>Personale › Collaboratori</td><td></td></tr>
+<tr><td>HR</td><td><b>Presenze</b> <code></code><br><span class="mu"></span></td><td>Personale › Presenze</td><td></td></tr>
+<tr><td>HR</td><td><b>Timbrature</b> <code></code><br><span class="mu"></span></td><td>Personale › Presenze</td><td></td></tr>
+<tr><td>HR</td><td><b>Turni</b> <code></code><br><span class="mu"></span></td><td>Personale › Presenze</td><td></td></tr>
+<tr><td>HR</td><td><b>Ferie e permessi</b> <code></code><br><span class="mu"></span></td><td>Personale › Presenze</td><td></td></tr>
+<tr><td>HR</td><td><b>Missioni</b> <code></code><br><span class="mu"></span></td><td>Personale › Presenze</td><td></td></tr>
+<tr><td>HR</td><td><b>Archivio paghe / cedolini</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>Archivio completo salari</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>Stipendio da pagare</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>Bonifici effettuati</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>Bonifici da associare</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>Acconti</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>13ª e 14ª</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>TFR</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>Calcola F24 paghe</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>Conciliazione / bonus</b> <code></code><br><span class="mu"></span></td><td>Personale › Paghe</td><td></td></tr>
+<tr><td>HR</td><td><b>Diagnostica</b> <code></code><br><span class="mu"></span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>HR</td><td><b>Portale del dipendente</b> <code></code><br><span class="mu"></span></td><td>Personale › Collaboratori</td><td></td></tr>
+<tr><td>HR</td><td><b>Impostazioni del personale</b> <code></code><br><span class="mu"></span></td><td>Impostazioni › Utenti e accessi</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Home Lotti</b> <code>dashboard</code><br><span class="mu"></span></td><td>Oggi › Da fare</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Fornitori</b> <code>fornitori</code><br><span class="mu"></span></td><td>Lotti › Fornitori e dizionario</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Dizionario</b> <code>dizionario</code><br><span class="mu"></span></td><td>Lotti › Fornitori e dizionario</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Fornitori del magazzino</b> <code>fornitori_magazzino</code><br><span class="mu"></span></td><td>Lotti › Fornitori e dizionario</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Schede tecniche</b> <code>schede_tecniche</code><br><span class="mu"></span></td><td>Lotti › Fornitori e dizionario</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Cataloghi esterni</b> <code>cataloghi_esterni</code><br><span class="mu"></span></td><td>Lotti › Fornitori e dizionario</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Listino</b> <code>listino</code><br><span class="mu"></span></td><td>Menu › Prodotti</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Sconti e omaggi merce</b> <code>sconti_merce</code><br><span class="mu"></span></td><td>Lotti › Fornitori e dizionario</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Comparatore prezzi</b> <code>comparatore</code><br><span class="mu"></span></td><td>Lotti › Fornitori e dizionario</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Materie prime</b> <code>materie</code><br><span class="mu"></span></td><td>Lotti › Fornitori e dizionario</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Magazzino prodotti</b> <code>magazzino_prodotti</code><br><span class="mu"></span></td><td>Lotti › Magazzino</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Movimenti magazzino</b> <code>movimenti_magazzino</code><br><span class="mu"></span></td><td>Lotti › Magazzino</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Ricezione merce</b> <code>ricezione_merce</code><br><span class="mu"></span></td><td>Lotti › Magazzino</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Merce ferma</b> <code>merce_ferma</code><br><span class="mu"></span></td><td>Lotti › Magazzino</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Ordini / richieste merce</b> <code>ordini</code><br><span class="mu"></span></td><td>Lotti › Magazzino</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Ordini hotel</b> <code>ordini_hotel</code><br><span class="mu"></span></td><td>B&amp;B › Banco</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Prodotti</b> <code>prodotti</code><br><span class="mu"></span></td><td>Menu › Prodotti</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Ricette</b> <code>ricette</code><br><span class="mu"></span></td><td>Lotti › Ricette</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Calcolatore impasti</b> <code>calcolatore_impasti</code><br><span class="mu"></span></td><td>Lotti › Ricette</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Allergeni</b> <code>allergeni</code><br><span class="mu"></span></td><td>Menu › Prodotti</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Produzione consigliata</b> <code>produzione_consigliata</code><br><span class="mu"></span></td><td>Lotti › Produzione</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Cosa usare oggi</b> <code>cosa_usare_oggi</code><br><span class="mu"></span></td><td>Lotti › Produzione</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Lotti prodotti</b> <code>lotti</code><br><span class="mu"></span></td><td>Lotti › Produzione</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Storico produzioni</b> <code>storico_produzioni</code><br><span class="mu"></span></td><td>Lotti › Produzione</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Gelati</b> <code>gelati</code><br><span class="mu"></span></td><td>Lotti › Produzione</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Stampanti</b> <code>stampanti</code><br><span class="mu"></span></td><td>Lotti › Etichette</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Mappa tracciabilità</b> <code>mappa_tracciabilita</code><br><span class="mu"></span></td><td>Lotti › Etichette</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Temperature frigo</b> <code>temp_positive</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Temperature congelatori</b> <code>temp_negative</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Temperature di cottura</b> <code>temp_cottura</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Controllo olio</b> <code>controllo_olio</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Sanificazione</b> <code>sanificazione</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Disinfestazione</b> <code>disinfestazione</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Attrezzature</b> <code>attrezzature</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Registro HACCP</b> <code>registro_haccp</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>HACCP (indice)</b> <code>haccp_hub</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Configurazione HACCP</b> <code>haccp_configurazione</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Attendibilità HACCP</b> <code>attendibilita_haccp</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Anomalie</b> <code>anomalie</code><br><span class="mu"></span></td><td>Lotti › HACCP</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Personale di laboratorio</b> <code>personale</code><br><span class="mu"></span></td><td>Personale › Collaboratori</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Corrispettivi</b> <code>corrispettivi</code><br><span class="mu"></span></td><td>Acquisti e vendite › Cassa</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Controllo dati</b> <code>controllo_dati</code><br><span class="mu"></span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Collaudi</b> <code>collaudi</code><br><span class="mu"></span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Backup</b> <code>backup</code><br><span class="mu"></span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Backoffice</b> <code>backoffice</code><br><span class="mu"></span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Attività backoffice</b> <code>attivita_backoffice</code><br><span class="mu"></span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Configura</b> <code>configura</code><br><span class="mu"></span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Impostazioni Lotti</b> <code>impostazioni</code><br><span class="mu"></span></td><td>Impostazioni › Sistema</td><td></td></tr>
+<tr><td>Lotti</td><td><b>Guida</b> <code>guida</code><br><span class="mu"></span></td><td><i>tolta</i></td><td>Guida e manuale: la spiegazione sta in ogni pagina.</td></tr>
+<tr><td>Lotti</td><td><b>Manuale</b> <code>manuale</code><br><span class="mu"></span></td><td><i>tolta</i></td><td>Guida e manuale: la spiegazione sta in ogni pagina.</td></tr>
+<tr><td>Menu</td><td><b>Gestione menu (prodotti)</b> <code>/admin</code><br><span class="mu"></span></td><td>Menu › Prodotti</td><td></td></tr>
+<tr><td>Menu</td><td><b>Da completare</b> <code>/admin/da-completare</code><br><span class="mu"></span></td><td>Menu › Prodotti</td><td></td></tr>
+<tr><td>Menu</td><td><b>QR del menu</b> <code>/admin/qrcode</code><br><span class="mu"></span></td><td>Menu › Carta e QR</td><td></td></tr>
+<tr><td>Menu</td><td><b>Carta pubblica</b> <code>/carta</code><br><span class="mu"></span></td><td>Menu › Carta e QR</td><td></td></tr>
+<tr><td>Menu</td><td><b>Cassa</b> <code>/admin/cassa</code><br><span class="mu"></span></td><td>Menu › Cassa e sale</td><td></td></tr>
+<tr><td>Menu</td><td><b>Sale e tavoli</b> <code>/admin/sale</code><br><span class="mu"></span></td><td>Menu › Cassa e sale</td><td></td></tr>
+<tr><td>Menu</td><td><b>Ordini</b> <code>/admin/ordini</code><br><span class="mu"></span></td><td>Menu › Cassa e sale</td><td></td></tr>
+<tr><td>Menu</td><td><b>Monitor cucina</b> <code>/admin/cucina</code><br><span class="mu"></span></td><td>Menu › Cassa e sale</td><td></td></tr>
+<tr><td>Menu</td><td><b>Magazzino bar</b> <code>/admin/magazzino</code><br><span class="mu"></span></td><td>Lotti › Magazzino</td><td></td></tr>
+<tr><td>Menu</td><td><b>Accesso menu</b> <code>/admin/login</code><br><span class="mu"></span></td><td>Impostazioni › Utenti e accessi</td><td></td></tr>
+<tr><td>Menu</td><td><b>Privacy</b> <code>/privacy</code><br><span class="mu"></span></td><td>Menu › Carta e QR</td><td></td></tr>
+<tr><td>Menu</td><td><b>Cookie</b> <code>/cookie</code><br><span class="mu"></span></td><td>Menu › Carta e QR</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>Titolare: strutture</b> <code>#/titolare</code><br><span class="mu"></span></td><td>B&amp;B › Strutture</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>Titolare: impostazioni e offerte</b> <code>#/titolare/impostazioni</code><br><span class="mu"></span></td><td>B&amp;B › Strutture</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>Hotel</b> <code>#/hotel</code><br><span class="mu"></span></td><td>B&amp;B › Strutture</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>Albergatore</b> <code>#/albergatore</code><br><span class="mu"></span></td><td>B&amp;B › Albergatore</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>QR ospite</b> <code>#/ospite</code><br><span class="mu"></span></td><td>B&amp;B › Albergatore</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>QR asporto</b> <code>#/asporto</code><br><span class="mu"></span></td><td>B&amp;B › Albergatore</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>Invito struttura</b> <code>#/invito</code><br><span class="mu"></span></td><td>B&amp;B › Strutture</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>Recupero accesso</b> <code>#/recupero</code><br><span class="mu"></span></td><td>B&amp;B › Albergatore</td><td></td></tr>
+<tr><td>B&amp;B</td><td><b>Recensioni</b> <code>#/recensioni</code><br><span class="mu"></span></td><td>B&amp;B › Strutture</td><td></td></tr>
+</table></div><script>q.oninput=()=>{const v=q.value.toLowerCase();[...t.rows].slice(1).forEach(r=>r.hidden=v&&!r.textContent.toLowerCase().includes(v))}</script></main></body></html>

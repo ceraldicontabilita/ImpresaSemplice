@@ -60,6 +60,20 @@
   .vuota dl{margin:8px 0 0}
   .vuota dt{font-size:.8rem;color:var(--muted);text-transform:uppercase;margin-top:10px}
   .vuota dd{margin:2px 0 0}
+  .tast{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+  .tast > div{background:var(--card);width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:12px;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
+  .tast .vis{font-size:1.9rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;min-height:56px}
+  .tast .tit{font-size:.9rem;color:var(--muted);margin:0 0 6px}
+  .tast .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .tast .g button{min-height:60px;font-size:1.5rem;background:var(--card);color:var(--ink);border-color:var(--line)}
+  .tast .g button.ok{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  input.importo,input.datait{cursor:pointer;font-variant-numeric:tabular-nums}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chips button{min-height:40px;padding:6px 10px;font-size:.88rem;font-weight:600;background:var(--card);color:var(--ink);border-color:var(--line)}
+  .chips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .chips button.prop{border-style:dashed;border-color:var(--accent)}
+  label.ck{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:1rem;margin:6px 0}
+  label.ck input{width:24px;min-height:24px;height:24px}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -116,7 +130,7 @@
       <p class="muted">Netto del mese per dipendente (13 = tredicesima, 14 = quattordicesima). <span class="tag">manca</span> = mese senza cedolino tra il primo e l'ultimo dell'anno. Da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
     </div>
     <div id="p-associa" hidden>
-      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="prodotti">Prodotti da associare</button></div>
+      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="prodotti">Da associare</button><button type="button" data-modo="dizionario">Dizionario</button></div>
       <div id="as-fornitori">
         <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
         <div class="row"><select id="as-stato" aria-label="Fornitori"><option value="da_decidere">Da decidere</option><option value="merce">Merce</option><option value="non_merce">Non è merce</option></select>
@@ -128,13 +142,42 @@
         <datalist id="as-nomi"></datalist>
         <div id="as-lista-p"></div>
       </div>
-    </div>
-    <div id="p-dizionario" hidden>
+    <div id="as-dizionario" hidden>
       <input id="diz-cerca" type="search" placeholder="Cerca un nome nostro" aria-label="Cerca nel dizionario">
       <div id="diz-lista"></div>
       <p class="muted">Ogni nome nostro unisce i prodotti di più fornitori: il magazzino li scarica insieme, dalla fattura più vecchia. «Togli» rimette il prodotto in coda.</p>
     </div>
+    </div>
+    <div id="p-prodotti" hidden>
+      <div class="tot">
+        <div><span>Prodotti</span><b id="pr-n">–</b></div>
+        <div><span>Da completare</span><b id="pr-dc">–</b></div>
+      </div>
+      <div class="row">
+        <input id="pr-cerca" type="search" placeholder="Cerca prodotto o codice" aria-label="Cerca prodotto">
+        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">Tutti</option><option value="dc">Da completare</option><option value="ricetta">Li produciamo (da ricetta)</option><option value="diretto">Non li produciamo</option></select>
+      </div>
+      <div class="row" style="margin:8px 0">
+        <button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
+        <button type="button" id="pr-diretto" class="sec">+ Prodotto che non produciamo</button>
+      </div>
+      <div id="pr-scelta" class="card" hidden>
+        <b>Scegli la ricetta</b>
+        <input id="pr-cerca-r" type="search" placeholder="Cerca ricetta" aria-label="Cerca ricetta" style="margin-top:6px">
+        <div id="pr-lista-r"></div>
+      </div>
+      <div id="pr-lista"></div>
+      <p class="muted">Un solo prodotto per Menu, Lotti, B&amp;B e Cassa. Quelli che produciamo nascono dalla ricetta e ne prendono ingredienti e allergeni proposti; bibite e caffè si inseriscono qui. Senza prezzo banco la vendita al banco è bloccata; senza prezzo tavolo il prodotto non compare ai clienti.</p>
+    </div>
+    <div id="p-ricette" hidden>
+      <div class="row">
+        <input id="ri-cerca" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta">
+        <select id="ri-filtro" aria-label="Quali ricette"><option value="tutte">Tutte</option><option value="menu">Nel Menu</option><option value="nonmenu">Non nel Menu</option><option value="semi">Preparazioni interne</option></select>
+      </div>
+      <div id="ri-lista"></div>
+    </div>
     <div id="p-fatture">
+      <div class="tabs" id="fat-verso"><button type="button" data-verso="ricevuta" class="on">Ricevute</button><button type="button" data-verso="emessa">Emesse</button></div>
       <div class="row">
         <select id="mese" aria-label="Mese"></select>
         <input id="cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca">
@@ -178,6 +221,39 @@
     </div>
   </section>
 
+  <!-- SCHEDA PRODOTTO -->
+  <section id="v-prodotto" hidden>
+    <button class="sec indietro-elenco">‹ Indietro</button>
+    <div class="card" id="pp-testa"></div>
+    <div class="card">
+      <label for="pp-nome">Nome nel Menu</label><input id="pp-nome" type="text">
+      <label for="pp-cat">Categoria</label>
+      <div class="row"><select id="pp-cat"></select><button type="button" id="pp-cat-nuova" class="sec small" style="flex:0 0 auto">+ Nuova</button></div>
+      <div class="row">
+        <div><label for="pp-banco">Prezzo banco</label><input id="pp-banco" class="importo" readonly inputmode="none" placeholder="non deciso"></div>
+        <div><label for="pp-tavolo">Prezzo tavolo</label><input id="pp-tavolo" class="importo" readonly inputmode="none" placeholder="non deciso"></div>
+      </div>
+      <label for="pp-vis">Quando si vede</label>
+      <select id="pp-vis"><option value="sempre">Sempre</option><option value="orario">Solo in un orario</option><option value="esaurito">Nascosto: esaurito</option><option value="stagione">Di stagione (nascosto fuori stagione)</option><option value="nascosto">Nascosto</option></select>
+      <div class="row" id="pp-orario" hidden><div><label for="pp-dalle">Dalle</label><input id="pp-dalle" type="time"></div><div><label for="pp-alle">Alle</label><input id="pp-alle" type="time"></div></div>
+      <label class="ck"><input id="pp-sala" type="checkbox"> Al tavolo</label>
+      <label class="ck"><input id="pp-asporto" type="checkbox"> Al banco e da asporto</label>
+      <label class="ck"><input id="pp-bb" type="checkbox"> Nelle colazioni B&amp;B (prezzo banco)</label>
+      <label>Allergeni</label>
+      <p class="muted" id="pp-all-nota" style="margin:0"></p>
+      <div class="chips" id="pp-all"></div>
+      <label class="ck"><input id="pp-all-ok" type="checkbox"> Confermo questi allergeni (nessuno selezionato = nessun allergene)</label>
+      <div class="row" style="margin-top:12px"><button type="button" id="pp-salva">Salva</button></div>
+    </div>
+  </section>
+
+  <!-- SCHEDA RICETTA -->
+  <section id="v-ricetta" hidden>
+    <button class="sec indietro-elenco">‹ Indietro</button>
+    <div class="card" id="rr-testa"></div>
+    <div class="card"><h2 style="margin-top:0">Ingredienti</h2><div class="tw"><table id="rr-righe"></table></div></div>
+  </section>
+
   <!-- CONTO -->
   <section id="v-conto" hidden>
     <button class="sec indietro-elenco">‹ Indietro</button>
@@ -201,6 +277,10 @@
     <div class="card"><h2 style="margin-top:0">IVA</h2><div class="tw"><table id="d-iva"></table></div></div>
     <div class="card"><h2 style="margin-top:0">Pagamento chiesto dal fornitore</h2><div class="tw"><table id="d-scad"></table></div></div>
   </section>
+  <div id="tast" class="tast" hidden><div role="dialog" aria-modal="true" aria-labelledby="tast-tit">
+    <p class="tit" id="tast-tit"></p><div class="vis" id="tast-vis"></div>
+    <div class="g" id="tast-g"></div>
+  </div></div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -224,7 +304,7 @@
   let verso = "ricevuta", mesi = [], righeMese = [];
 
   function mostra(vista) {
-    ["v-accesso", "v-elenco", "v-dettaglio", "v-conto", "v-estratto"].forEach((v) => $(v).hidden = v !== vista);
+    ["v-accesso", "v-elenco", "v-dettaglio", "v-conto", "v-estratto", "v-prodotto", "v-ricetta"].forEach((v) => $(v).hidden = v !== vista);
     $("esci").hidden = vista === "v-accesso";
     window.scrollTo(0, 0);
   }
@@ -567,9 +647,9 @@
   let asFornitori = [], asCoda = [], nomiNostri = [];
   function modoAssocia(m) {
     $("as-modo").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.modo === m));
-    $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti";
+    $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti"; $("as-dizionario").hidden = m !== "dizionario";
     ricorda("associa_modo", m);
-    if (m === "fornitori") caricaFornitoriLotti(); else caricaCoda();
+    if (m === "fornitori") caricaFornitoriLotti(); else if (m === "dizionario") caricaDizionario(); else caricaCoda();
   }
   async function caricaAssocia() { modoAssocia(ricorda("associa_modo") || "fornitori"); }
   async function caricaFornitoriLotti() {
@@ -674,40 +754,298 @@
     });
   }
 
+  // ── Tastierino: ogni importo e ogni data scritti a mano ───────────────────
+  // input.importo: valore in data-valore con il punto (12.50), mostrato «12,50 €». Vuoto = non deciso.
+  // input.datait: valore in data-valore come aaaa-mm-gg, mostrato gg/mm/aaaa.
+  const mostraImporto = (v) => v === "" || v === undefined || v === null ? "" : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  function impostaCampo(inp, v) {
+    inp.dataset.valore = v ?? "";
+    inp.value = inp.classList.contains("datait") ? (v ? data(v) : "") : mostraImporto(v);
+  }
+  const valoreCampo = (inp) => inp.dataset.valore === "" || inp.dataset.valore === undefined ? null : inp.dataset.valore;
+  let tastCampo = null, tastTesto = "";
+  function tastDisegna() {
+    const d = tastCampo.classList.contains("datait");
+    if (d) { const c = tastTesto.padEnd(8, "_"); $("tast-vis").textContent = c.slice(0, 2) + "/" + c.slice(2, 4) + "/" + c.slice(4, 8); }
+    else $("tast-vis").textContent = (tastTesto || "0") + " €";
+  }
+  function apriTastierino(inp) {
+    tastCampo = inp;
+    const v = valoreCampo(inp);
+    if (inp.classList.contains("datait")) tastTesto = v ? v.slice(8, 10) + v.slice(5, 7) + v.slice(0, 4) : "";
+    else tastTesto = v ? String(Number(v).toFixed(2)).replace(".", ",").replace(/,00$/, "") : "";
+    const lab = document.querySelector('label[for="' + inp.id + '"]');
+    $("tast-tit").textContent = (lab ? lab.textContent : "") + (inp.classList.contains("datait") ? " (gg/mm/aaaa)" : "");
+    const g = $("tast-g"); g.replaceChildren();
+    const tasti = ["1", "2", "3", "4", "5", "6", "7", "8", "9", inp.classList.contains("datait") ? "" : ",", "0", "⌫", "Vuoto", "Annulla", "OK"];
+    tasti.forEach((t) => {
+      const b = el("button", { type: "button" }, t); if (t === "OK") b.className = "ok";
+      if (t === "") { b.disabled = true; b.style.visibility = "hidden"; }
+      b.addEventListener("click", () => tastPremi(t)); g.append(b);
+    });
+    tastDisegna(); $("tast").hidden = false;
+  }
+  function tastPremi(t) {
+    const d = tastCampo.classList.contains("datait");
+    if (t === "Annulla") { $("tast").hidden = true; return; }
+    if (t === "Vuoto") { impostaCampo(tastCampo, ""); $("tast").hidden = true; tastCampo.dispatchEvent(new Event("change")); return; }
+    if (t === "⌫") tastTesto = tastTesto.slice(0, -1);
+    else if (t === ",") { if (!tastTesto.includes(",")) tastTesto = (tastTesto || "0") + ","; }
+    else if (t === "OK") {
+      let v = "";
+      if (d) {
+        if (tastTesto.length !== 8) { $("tast-vis").textContent = "Data incompleta"; return; }
+        const iso = tastTesto.slice(4) + "-" + tastTesto.slice(2, 4) + "-" + tastTesto.slice(0, 2);
+        const x = new Date(iso + "T12:00:00Z");
+        if (isNaN(x) || x.toISOString().slice(0, 10) !== iso) { $("tast-vis").textContent = "Data non valida"; return; }
+        v = iso;
+      } else if (tastTesto) {
+        const n = Number(tastTesto.replace(",", "."));
+        if (!isFinite(n)) return;
+        v = n.toFixed(2);
+      }
+      impostaCampo(tastCampo, v); $("tast").hidden = true; tastCampo.dispatchEvent(new Event("change")); return;
+    } else if (/\d/.test(t)) {
+      if (d) { if (tastTesto.length < 8) tastTesto += t; }
+      else { const dec = tastTesto.split(",")[1]; if ((dec === undefined || dec.length < 2) && tastTesto.replace(",", "").length < 9) tastTesto = (tastTesto === "0" ? "" : tastTesto) + t; }
+    }
+    tastDisegna();
+  }
+  document.addEventListener("click", (e) => { const i = e.target.closest("input.importo, input.datait"); if (i) { e.preventDefault(); apriTastierino(i); } });
+  document.addEventListener("keydown", (e) => {
+    if ($("tast").hidden) return;
+    if (/^\d$/.test(e.key)) tastPremi(e.key); else if (e.key === "," || e.key === ".") tastPremi(",");
+    else if (e.key === "Backspace") tastPremi("⌫"); else if (e.key === "Enter") tastPremi("OK"); else if (e.key === "Escape") tastPremi("Annulla");
+    else return;
+    e.preventDefault();
+  });
+  $("tast").addEventListener("click", (e) => { if (e.target.id === "tast") $("tast").hidden = true; });
+
+  // ── Menu: prodotti ────────────────────────────────────────────────────────
+  const ATTIVA = "Questa pagina si attiva quando le tabelle del Menu sono nel database.";
+  let prodotti = [], ricette = [], categorie = [], allergeniElenco = [], prodottoAperto = null;
+  async function caricaCategorie() {
+    const [c, a] = await Promise.all([db.from("menu_categorie").select("*").order("ordine"), db.from("allergeni").select("*").order("ordine")]);
+    categorie = c.data || []; allergeniElenco = a.data || [];
+  }
+  async function caricaProdotti() {
+    $("pr-scelta").hidden = true;
+    const { data: d, error } = await db.from("menu_prodotti_elenco").select("*").order("nome");
+    if (error) { avviso(ATTIVA + " (" + error.message + ")"); prodotti = []; disegnaProdotti(); return; }
+    prodotti = d || []; await caricaCategorie(); disegnaProdotti();
+  }
+  function disegnaProdotti() {
+    const q = $("pr-cerca").value.trim().toLowerCase(), f = $("pr-filtro").value;
+    $("pr-n").textContent = prodotti.length; $("pr-dc").textContent = prodotti.filter((x) => (x.da_completare || []).length).length;
+    const l = $("pr-lista"); l.replaceChildren();
+    const vis = prodotti.filter((x) => (!q || x.nome.toLowerCase().includes(q) || x.codice.toLowerCase().includes(q))
+      && (f === "tutti" || (f === "dc" ? (x.da_completare || []).length : x.origine === f)));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
+    let cat = null;
+    vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome)).forEach((x) => {
+      if (x.categoria !== cat) { cat = x.categoria; l.append(el("h2", {}, cat || "Senza categoria")); }
+      const r = el("button", { type: "button", class: "inv" + ((x.da_completare || []).length ? " giallo" : "") });
+      r.append(el("span", { class: "f" }, x.nome), el("span", { class: "a" }, x.prezzo_banco ? euro(x.prezzo_banco) : "—"));
+      const m = el("span", { class: "m", style: "grid-column:1/-1" }, x.codice + " · " + (x.origine === "ricetta" ? "da ricetta" : "non lo produciamo")
+        + (x.prezzo_tavolo ? " · tavolo " + euro(x.prezzo_tavolo) : "") + (x.visibilita !== "sempre" ? " · " + x.visibilita : ""));
+      (x.da_completare || []).forEach((t) => m.append(el("span", { class: "tag" }, t)));
+      r.append(m); r.addEventListener("click", () => apriProdotto(x)); l.append(r);
+    });
+  }
+  async function sceltaRicetta() {
+    const box = $("pr-scelta"); box.hidden = !box.hidden; if (box.hidden) return;
+    const { data: d, error } = await db.from("ricette_elenco").select("id,nome,base_nome,semilavorato,prodotto_id").is("prodotto_id", null).eq("semilavorato", false).eq("nascosta", false).order("nome");
+    if (error) { avviso(ATTIVA + " (" + error.message + ")"); return; }
+    ricette = d || []; disegnaSceltaRicetta();
+  }
+  function disegnaSceltaRicetta() {
+    const q = $("pr-cerca-r").value.trim().toLowerCase(), l = $("pr-lista-r"); l.replaceChildren();
+    const vis = ricette.filter((r) => !q || r.nome.toLowerCase().includes(q));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, ricette.length ? "Nessuna ricetta con questa ricerca." : "Tutte le ricette sono già nel Menu (le preparazioni interne non ci vanno).")); return; }
+    vis.slice(0, 60).forEach((r) => {
+      const b = el("button", { type: "button", class: "inv" }); b.append(el("span", { class: "f" }, r.nome), el("span", { class: "m" }, r.base_nome ? "da " + r.base_nome : ""));
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        const { data: id, error } = await db.rpc("menu_da_ricetta", { p_ricetta: r.id });
+        if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
+        await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
+      });
+      l.append(b);
+    });
+  }
+  async function nuovoDiretto() {
+    const nome = prompt("Nome del prodotto (per esempio: Caffè, Coca-Cola 33 cl)");
+    if (!nome || !nome.trim()) return;
+    const { data: id, error } = await db.rpc("menu_nuovo_diretto", { p_nome: nome.trim() });
+    if (error) { avviso("Non salvato: " + error.message); return; }
+    await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
+  }
+  function apriProdotto(x) {
+    prodottoAperto = x; mostra("v-prodotto"); avviso("");
+    const t = $("pp-testa"); t.replaceChildren(el("h1", {}, x.nome));
+    t.append(el("p", { class: "muted" }, x.codice + " · " + (x.origine === "ricetta" ? "lo produciamo: ingredienti e allergeni vengono dalla ricetta" : "non lo produciamo: si gestisce da qui")));
+    if (x.origine === "ricetta") {
+      const a = el("button", { type: "button", class: "sec small" }, "Apri la ricetta «" + (x.ricetta_nome || "") + "»");
+      a.addEventListener("click", () => apriRicettaDaId(x.ricetta_id)); t.append(a);
+    }
+    if ((x.da_completare || []).length) t.append(el("p", { class: "msg" }, "Da completare: " + x.da_completare.join(", ") + "."));
+    $("pp-nome").value = x.nome;
+    const c = $("pp-cat"); c.replaceChildren(el("option", { value: "" }, "Senza categoria"));
+    categorie.forEach((k) => c.append(el("option", { value: k.id }, k.nome))); c.value = x.categoria_id ?? "";
+    impostaCampo($("pp-banco"), x.prezzo_banco); impostaCampo($("pp-tavolo"), x.prezzo_tavolo);
+    $("pp-vis").value = x.visibilita; $("pp-orario").hidden = x.visibilita !== "orario";
+    $("pp-dalle").value = (x.dalle || "").slice(0, 5); $("pp-alle").value = (x.alle || "").slice(0, 5);
+    $("pp-sala").checked = x.sala; $("pp-asporto").checked = x.asporto; $("pp-bb").checked = x.bb;
+    const scelti = new Set(x.allergeni || []), proposti = new Set(x.allergeni_proposti || []);
+    $("pp-all-nota").textContent = x.allergeni === null || !x.allergeni_confermati
+      ? (x.origine === "ricetta" ? "Non ancora confermati. Tratteggiati: proposti dagli ingredienti della ricetta, da controllare." : "Non ancora compilati: un dato mancante non vuol dire «nessun allergene».")
+      : (scelti.size ? "Confermati." : "Confermato: nessun allergene.");
+    if (x.allergeni === null) proposti.forEach((a) => scelti.add(a));
+    const ch = $("pp-all"); ch.replaceChildren();
+    allergeniElenco.forEach((a) => {
+      const b = el("button", { type: "button", "data-codice": a.codice }, a.nome);
+      b.classList.toggle("on", scelti.has(a.codice)); b.classList.toggle("prop", proposti.has(a.codice));
+      b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = true; }); ch.append(b);
+    });
+    $("pp-all-ok").checked = false;
+  }
+  async function salvaProdotto() {
+    const x = prodottoAperto; if (!x) return;
+    const campi = {
+      nome: $("pp-nome").value.trim(), categoria_id: $("pp-cat").value || null,
+      prezzo_banco: valoreCampo($("pp-banco")), prezzo_tavolo: valoreCampo($("pp-tavolo")),
+      visibilita: $("pp-vis").value, dalle: $("pp-vis").value === "orario" ? $("pp-dalle").value || null : null, alle: $("pp-vis").value === "orario" ? $("pp-alle").value || null : null,
+      sala: $("pp-sala").checked, asporto: $("pp-asporto").checked, bb: $("pp-bb").checked,
+    };
+    // Salvare un prezzo non conferma gli allergeni: si mandano solo se confermati.
+    if ($("pp-all-ok").checked) campi.allergeni = [...$("pp-all").querySelectorAll("button.on")].map((b) => b.dataset.codice);
+    if (campi.prezzo_banco !== null && Number(campi.prezzo_banco) <= 0) { avviso("Il prezzo banco deve essere maggiore di zero, oppure vuoto."); return; }
+    if (campi.prezzo_tavolo !== null && Number(campi.prezzo_tavolo) <= 0) { avviso("Il prezzo tavolo deve essere maggiore di zero, oppure vuoto."); return; }
+    $("pp-salva").disabled = true;
+    const { error } = await db.rpc("menu_salva_prodotto", { p_id: x.id, p_letto: x.aggiornato_il, p_campi: campi });
+    $("pp-salva").disabled = false;
+    if (error) { avviso("Non salvato: " + error.message); return; }
+    await caricaProdotti(); const p = prodotti.find((y) => y.id === x.id); if (p) apriProdotto(p);
+    avviso("Salvato.", true);
+  }
+  $("pp-cat-nuova").addEventListener("click", async () => {
+    const nome = prompt("Nome della nuova categoria"); if (!nome || !nome.trim()) return;
+    const { data: id, error } = await db.rpc("menu_nuova_categoria", { p_nome: nome.trim() });
+    if (error) { avviso("Non salvato: " + error.message); return; }
+    await caricaCategorie(); $("pp-cat").append(el("option", { value: id }, nome.trim())); $("pp-cat").value = id;
+  });
+  $("pp-vis").addEventListener("change", () => { $("pp-orario").hidden = $("pp-vis").value !== "orario"; });
+  $("pp-salva").addEventListener("click", salvaProdotto);
+  $("pr-cerca").addEventListener("input", disegnaProdotti); $("pr-filtro").addEventListener("change", disegnaProdotti);
+  $("pr-da-ricetta").addEventListener("click", sceltaRicetta); $("pr-cerca-r").addEventListener("input", disegnaSceltaRicetta);
+  $("pr-diretto").addEventListener("click", nuovoDiretto);
+
+  // ── Lotti: ricette ────────────────────────────────────────────────────────
+  let ricetteTutte = [];
+  async function caricaRicette() {
+    const { data: d, error } = await db.from("ricette_elenco").select("*").eq("nascosta", false).order("nome");
+    if (error) { avviso("Questa pagina si attiva quando le tabelle delle ricette sono nel database. (" + error.message + ")"); ricetteTutte = []; disegnaRicette(); return; }
+    ricetteTutte = d || []; disegnaRicette();
+  }
+  function disegnaRicette() {
+    const q = $("ri-cerca").value.trim().toLowerCase(), f = $("ri-filtro").value, l = $("ri-lista"); l.replaceChildren();
+    const vis = ricetteTutte.filter((r) => (!q || r.nome.toLowerCase().includes(q) || (r.righe || []).some((i) => (i.testo + " " + (i.nome || "")).toLowerCase().includes(q)))
+      && (f === "tutte" || (f === "menu" && r.prodotto_id) || (f === "nonmenu" && !r.prodotto_id && !r.semilavorato) || (f === "semi" && r.semilavorato)));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, ricetteTutte.length ? "Nessuna ricetta con questa ricerca." : "Nessuna ricetta nel database.")); return; }
+    vis.forEach((r) => {
+      const b = el("button", { type: "button", class: "inv" });
+      b.append(el("span", { class: "f" }, r.nome), el("span", { class: "m", style: "text-align:right" }, r.ingredienti + " ingr."));
+      const m = el("span", { class: "m", style: "grid-column:1/-1" }, [r.base_nome ? "variante di " + r.base_nome : "", r.porzioni ? r.porzioni + " pezzi per dose" : ""].filter(Boolean).join(" · "));
+      if (r.prodotto_codice) m.append(el("span", { class: "tag info" }, "nel Menu " + r.prodotto_codice));
+      if (r.semilavorato) m.append(el("span", { class: "tag" }, "preparazione interna"));
+      b.append(m); b.addEventListener("click", () => apriRicetta(r)); l.append(b);
+    });
+  }
+  async function apriRicettaDaId(id) {
+    const { data: d, error } = await db.from("ricette_elenco").select("*").eq("id", id).maybeSingle();
+    if (error || !d) { avviso("Ricetta non trovata."); return; }
+    apriRicetta(d);
+  }
+  function apriRicetta(r) {
+    mostra("v-ricetta"); avviso("");
+    const t = $("rr-testa"); t.replaceChildren(el("h1", {}, r.nome));
+    t.append(el("p", { class: "muted" }, [r.base_nome ? "Variante di " + r.base_nome + (r.extra_per === "pezzo" ? ": qui solo gli extra per pezzo" : "") : "", r.porzioni ? r.porzioni + " pezzi per dose" : "", r.peso_pezzo_g ? num(r.peso_pezzo_g) + " g a pezzo" : ""].filter(Boolean).join(" · ")));
+    if (r.prodotto_id) {
+      const b = el("button", { type: "button", class: "sec small" }, "Apri nel Menu (" + r.prodotto_codice + ")");
+      b.addEventListener("click", async () => { await caricaProdotti(); const p = prodotti.find((x) => x.id === r.prodotto_id); if (p) apriProdotto(p); });
+      t.append(b);
+    } else if (!r.semilavorato) {
+      const b = el("button", { type: "button", class: "small" }, "Metti nel Menu");
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        const { data: id, error } = await db.rpc("menu_da_ricetta", { p_ricetta: r.id });
+        if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
+        await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
+      });
+      t.append(b);
+    }
+    const tb = $("rr-righe"); tb.replaceChildren();
+    const h = el("tr"); ["Ingrediente", "Nome nostro", "Quantità"].forEach((x, i) => h.append(el("th", i === 2 ? { class: "n" } : {}, x))); tb.append(h);
+    (r.righe || []).forEach((i) => {
+      const tr = el("tr"); tr.append(el("td", {}, i.testo), el("td", {}, i.nome || "—"), el("td", { class: "n" }, i.q === null ? "non scritta" : num(i.q) + " " + (i.u || "")));
+      tb.append(tr);
+    });
+    if (!(r.righe || []).length) tb.append(el("caption", { class: "muted" }, r.base_nome ? "Nessun extra: è la ricetta base." : "Nessun ingrediente scritto."));
+  }
+  $("ri-cerca").addEventListener("input", disegnaRicette); $("ri-filtro").addEventListener("change", disegnaRicette);
+
   // ── Sezioni e schede ─────────────────────────────────────────────────────
   // Le schede senza «pannello» sono pagine create e ancora vuote: dicono cosa conterranno.
   const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
   const SEZIONI = [
     { id: "oggi", nome: "Oggi", schede: [
-      { id: "dafare", nome: "Da fare", vuota: VUOTA("Da fare", "Le cose da sistemare oggi: prodotti nuovi da associare, F24 non trovati, documenti da guardare, estratti e cedolini mancanti.", "Tutte le altre sezioni.", "Pagina creata: si riempie quando sono pronte le sezioni.") } ] },
-    { id: "contabilita", nome: "Contabilità", schede: [
-      { id: "ricevuta", nome: "Ricevute", pannello: "fatture" },
-      { id: "emessa", nome: "Emesse", pannello: "fatture" },
-      { id: "cassa", nome: "Cassa", pannello: "cassa" },
-      { id: "banca", nome: "Banca", pannello: "banca" },
-      { id: "f24", nome: "F24", pannello: "f24" },
-      { id: "770", nome: "770", pannello: "770" },
-      { id: "avvisi", nome: "Avvisi", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle e rateazioni, collegati ai versamenti.", "PDF conservati.", "Pagina creata: lettore da costruire.") } ] },
-    { id: "personale", nome: "Personale", schede: [
-      { id: "cedolini", nome: "Cedolini", pannello: "cedolini" },
-      { id: "dipendenti", nome: "Dipendenti", vuota: VUOTA("Dipendenti", "Anagrafica dei dipendenti ricavata dai documenti.", "Cedolini e comunicazioni obbligatorie.", "Pagina creata: da costruire.") },
-      { id: "stipendi", nome: "Stipendi pagati", vuota: VUOTA("Stipendi pagati", "Il netto di ogni cedolino confrontato con il bonifico in banca.", "Cedolini e movimenti della banca.", "Si fa dopo la pagina Cedolini.") } ] },
-    { id: "lotti", nome: "Lotti", schede: [
-      { id: "associa", nome: "Da associare", pannello: "associa" },
-      { id: "dizionario", nome: "Dizionario", pannello: "dizionario" },
-      { id: "magazzino", nome: "Magazzino", vuota: VUOTA("Magazzino", "Per ogni nome nostro i carichi delle fatture dal 1° settembre 2026, dal più vecchio: quantità rimasta e lotto del fornitore. Carico a mano per la merce senza fattura, come le fragole con lo scontrino. Le fatture più vecchie servono solo al dizionario.", "Fatture (quantità dalla confezione) e carichi manuali.", "Pagina creata: da costruire.") },
-      { id: "ricette", nome: "Ricette", vuota: VUOTA("Ricette", "Impasti base, ricette base (crema, punch, bagne) e varianti con solo gli extra per pezzo. Pezzi calcolati dal sistema: peso dell'impasto diviso peso per pezzo.", "Ricettario (documento «ricettario/stato»).", "Pagina creata: da costruire.") },
-      { id: "produzione", nome: "Produzione", vuota: VUOTA("Produzione", "Si sceglie la ricetta e le dosi, si vede lo scarico FIFO in anteprima e si crea il lotto: il gestionale registra cosa si è usato davvero.", "Ricette e magazzino.", "Si fa dopo Magazzino e Ricette.") },
-      { id: "etichette", nome: "Etichette", vuota: VUOTA("Etichette", "L'etichetta del lotto con, per ogni ingrediente, il consumo registrato alla produzione: prodotto come scritto in fattura, fornitore, numero e data fattura, quantità, lotto del fornitore. Un dato mancante resta vuoto; il FIFO di oggi non si usa mai per ricostruire una produzione passata.", "Lotti di produzione.", "Si fa dopo Produzione.") },
-      { id: "stampanti", nome: "Stampanti", vuota: VUOTA("Stampanti", "La stampante per reparto e categoria (Pasticceria 192.168.1.23; Rosticceria da configurare) e la modalità di stampa di questo dispositivo: finestra, agente PC, Epson diretta, RawBT.", "Configurazione.", "Pagina creata: da costruire.") } ] },
-    { id: "menu", nome: "Menu", schede: [
-      { id: "carta", nome: "Carta", vuota: VUOTA("Carta", "I prodotti in vendita con orari, prezzi e allergeni.", "Ricette e corrispettivi.", "Pagina creata: da costruire.") },
-      { id: "vetrina", nome: "Vetrina", vuota: VUOTA("Vetrina del giorno", "Cosa c'è oggi, dai lotti prodotti.", "Produzione.", "Si fa dopo Produzione.") } ] },
-    { id: "bb", nome: "B&B", schede: [
-      { id: "convenzioni", nome: "Convenzioni", vuota: VUOTA("Convenzioni e colazioni", "Strutture convenzionate, colazioni servite e fatturazione.", "Fatture emesse e registrazioni del bar.", "Pagina creata: da costruire.") } ] },
+      { id: "dafare", nome: "Da fare", vuota: VUOTA("Da fare", "Una sola lista: tributi in scadenza, F24 non trovati, prodotti da associare, documenti da guardare, estratti e cedolini mancanti, stipendi da pagare. Ogni voce porta alla scheda dove si risolve.", "Tutte le sezioni.", "Si riempie man mano che le sezioni sono pronte.") } ] },
     { id: "documenti", nome: "Documenti", schede: [
       { id: "stato", nome: "Caricamento", pannello: "stato" },
-      { id: "conservati", nome: "Conservati", vuota: VUOTA("Conservati", "I documenti tenuti con il loro testo e i riferimenti ma non ancora letti come tipo: da riconoscere o da leggere con l'OCR.", "Tutti i PDF del Drive.", "Pagina creata: da costruire.") } ] },
+      { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
+    { id: "vendite", nome: "Acquisti e vendite", schede: [
+      { id: "fatture", nome: "Fatture", pannello: "fatture" },
+      { id: "fornitori", nome: "Fornitori", vuota: VUOTA("Fornitori", "Chi ti fattura: partita IVA, quanto hai comprato per anno, come lo paghi, ultime fatture.", "Fatture XML.", "Da costruire.") },
+      { id: "cassa", nome: "Cassa", pannello: "cassa" } ] },
+    { id: "banca", nome: "Banca e pagamenti", schede: [
+      { id: "conti", nome: "Conti", pannello: "banca" },
+      { id: "collegare", nome: "Da collegare", vuota: VUOTA("Da collegare", "Ogni movimento della banca con il documento che lo giustifica: fattura, F24, cedolino, PagoPA, PayPal, assegno, bonifico. Se i candidati sono più d'uno non si sceglie da soli.", "Estratti conto e documenti.", "Da costruire.") },
+      { id: "pagare", nome: "Da pagare", vuota: VUOTA("Da pagare", "Le fatture da pagare per scadenza, la distinta dei bonifici per la banca e i pagamenti già confermati.", "Fatture e banca.", "Da costruire.") } ] },
+    { id: "fisco", nome: "Fisco", schede: [
+      { id: "tributi", nome: "Tributi", vuota: VUOTA("Tributi", "Ogni tributo per codice e periodo: dovuto, versato, prova. Scadenze e calendario fiscale nello stesso elenco.", "770, LIPE, cedolini, F24.", "Da costruire.") },
+      { id: "f24", nome: "F24", pannello: "f24" },
+      { id: "770", nome: "770 e dichiarazioni", pannello: "770" },
+      { id: "iva", nome: "IVA", vuota: VUOTA("IVA", "LIPE del commercialista periodo per periodo, l'IVA da versare (6001-6012) e le fatture che sembrano mancare.", "LIPE e fatture.", "Da costruire.") },
+      { id: "avvisi", nome: "Avvisi e cartelle", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle, rate e rottamazioni, ognuno con il suo fascicolo e le quietanze collegate.", "PDF su Drive.", "Da costruire.") },
+      { id: "inps", nome: "INPS", vuota: VUOTA("INPS", "Diffide, dilazioni e contributi versati.", "PDF INPS e F24.", "Da costruire.") } ] },
+    { id: "bilancio", nome: "Bilancio", schede: [
+      { id: "registrazioni", nome: "Registrazioni", vuota: VUOTA("Registrazioni", "Piano dei conti e prima nota, con la verifica dare-avere.", "Fatture, cassa, banca, cedolini.", "Da costruire.") },
+      { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
+      { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") },
+      { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Registrazioni.", "Da costruire.") } ] },
+    { id: "personale", nome: "Personale", schede: [
+      { id: "collaboratori", nome: "Collaboratori", vuota: VUOTA("Collaboratori", "Anagrafica, contratti, documenti e fascicolo di ogni collaboratore.", "Cedolini e comunicazioni obbligatorie.", "Da costruire.") },
+      { id: "presenze", nome: "Presenze", vuota: VUOTA("Presenze", "Timbrature, turni, ferie e permessi.", "Timbrature.", "Da costruire.") },
+      { id: "cedolini", nome: "Paghe", pannello: "cedolini" } ] },
+    { id: "lotti", nome: "Lotti", schede: [
+      { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
+      { id: "magazzino", nome: "Magazzino", vuota: VUOTA("Magazzino", "Per ogni nome nostro i carichi delle fatture dal 1° settembre 2026, dal più vecchio, con il lotto del fornitore. Carico a mano per la merce senza fattura.", "Fatture e carichi manuali.", "Da costruire.") },
+      { id: "ricette", nome: "Ricette", pannello: "ricette" },
+      { id: "produzione", nome: "Produzione", vuota: VUOTA("Produzione", "Si sceglie ricetta e dosi, si vede lo scarico dal magazzino e si crea il lotto: si registra cosa si è usato davvero.", "Ricette e magazzino.", "Da costruire.") },
+      { id: "etichette", nome: "Etichette", vuota: VUOTA("Etichette e stampanti", "L'etichetta del lotto con il consumo registrato alla produzione; un dato mancante resta vuoto. Le stampanti per reparto (Pasticceria 192.168.1.23).", "Lotti di produzione.", "Da costruire.") },
+      { id: "haccp", nome: "HACCP", vuota: VUOTA("HACCP", "Temperature, cottura, olio, sanificazione, disinfestazione, attrezzature e registro.", "Registrazioni dei reparti.", "Da costruire.") } ] },
+    { id: "menu", nome: "Menu", schede: [
+      { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
+      { id: "carta", nome: "Carta e QR", vuota: VUOTA("Carta e QR", "La carta che vedono i clienti, con orari, prezzi e allergeni, e il QR da stampare.", "Prodotti del Menu.", "Da costruire.") },
+      { id: "sale", nome: "Cassa e sale", vuota: VUOTA("Cassa e sale", "Cassa al banco, tavoli, ordini e monitor della cucina.", "Prodotti del Menu.", "Da costruire.") } ] },
+    { id: "bb", nome: "B&B", schede: [
+      { id: "strutture", nome: "Strutture", vuota: VUOTA("Strutture", "Alberghi convenzionati, offerte colazione da 4, 5, 6, 7 e 12 € con i prodotti scelti dal Menu ai prezzi banco.", "Menu e fatture emesse.", "Da costruire.") },
+      { id: "albergatore", nome: "Albergatore", vuota: VUOTA("Albergatore", "La pagina dell'albergatore: borsellino, QR ospite per camera e QR asporto.", "Wallet e Menu.", "Da costruire.") },
+      { id: "banco", nome: "Banco", vuota: VUOTA("Banco", "Lettura del QR al banco, consegna e consegna parziale.", "QR emessi.", "Da costruire.") } ] },
+    { id: "impostazioni", nome: "Impostazioni", schede: [
+      { id: "utenti", nome: "Utenti e accessi", vuota: VUOTA("Utenti e accessi", "Chi entra e con quale ruolo; PIN dei collaboratori.", "Utenti ammessi.", "Da costruire.") },
+      { id: "collegamenti", nome: "Collegamenti", vuota: VUOTA("Collegamenti", "Drive, posta, notifiche.", "Configurazione.", "Da costruire.") },
+      { id: "sistema", nome: "Sistema", vuota: VUOTA("Sistema", "Letture in corso, controlli di coerenza, manutenzione.", "Database.", "Da costruire.") } ] },
   ];
   const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   let sezioneAperta = null;
@@ -723,7 +1061,7 @@
   }
 
   function sezione(id) {
-    const z = SEZIONI.find((x) => x.id === id) || SEZIONI[1];
+    const z = SEZIONI.find((x) => x.id === id) || SEZIONI[2];
     sezioneAperta = z.id; ricorda("sezione", z.id); disegnaSezioni();
     const n = $("schede"); n.replaceChildren();
     const s0 = z.schede.find((x) => x.id === ricorda("scheda_" + z.id)) || z.schede[0];
@@ -740,16 +1078,22 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "banca", "stato", "f24", "770", "cedolini", "associa", "dizionario"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "banca", "stato", "f24", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
-    const caricatori = { f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, dizionario: caricaDizionario };
+    const caricatori = { f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
     else if (s.pannello === "banca") caricaBanca();
     else if (s.pannello === "cassa") caricaCassa();
-    else { verso = s.id; caricaMesi(); }
+    else versoFatture(ricorda("fatture_verso") || "ricevuta");
+  }
+
+  function versoFatture(v) {
+    verso = v; ricorda("fatture_verso", v);
+    $("fat-verso").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.verso === v));
+    caricaMesi();
   }
 
   function disegnaVuota(v) {
@@ -761,6 +1105,7 @@
     $("p-vuota").replaceChildren(c);
   }
 
+  $("fat-verso").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => versoFatture(b.dataset.verso)));
   $("mese-cassa").addEventListener("change", caricaMeseCassa);
   $("f24-anno").addEventListener("change", disegnaF24); $("f24-cerca").addEventListener("input", disegnaF24);
   $("d770-anno").addEventListener("change", disegna770); $("d770-filtro").addEventListener("change", disegna770);
@@ -794,7 +1139,7 @@
   });
 
   db.auth.onAuthStateChange((_evento, sessione) => {
-    if (sessione) { mostra("v-elenco"); setTimeout(() => sezione(ricorda("sezione") || "contabilita"), 0); }
+    if (sessione) { mostra("v-elenco"); setTimeout(() => sezione(ricorda("sezione") || "vendite"), 0); }
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });
