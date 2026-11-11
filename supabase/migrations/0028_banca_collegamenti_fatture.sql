@@ -9,9 +9,14 @@
 -- 3. aspetta: nessun candidato. Resta in «Da collegare».
 -- Il sistema ricontrolla le righe aperte a ogni fattura nuova (trigger su fatture).
 
+-- Un collegamento è una quota di pagamento: un movimento può pagare più fatture, una fattura
+-- può essere pagata da più movimenti (parziali). Il pagamento per cassa non ha movimento:
+-- ha fonte 'cassa' e una data (data del pagamento, o data della fattura se non si conosce).
 create table public.banca_collegamenti (
   id bigint generated always as identity primary key,
-  movimento_id bigint not null references public.movimenti_banca(id) on delete restrict,
+  fonte text not null default 'banca' check (fonte in ('banca', 'cassa')),
+  movimento_id bigint references public.movimenti_banca(id) on delete restrict,
+  data_pagamento date,
   fattura_id uuid not null references public.fatture(id) on delete restrict,
   importo numeric(14,2) not null check (importo > 0),
   esito text not null check (esito in ('automatico', 'titolare')),
@@ -19,12 +24,39 @@ create table public.banca_collegamenti (
   creato_il timestamptz not null default now(),
   annullato_il timestamptz,
   annullato_motivo text,
-  check ((annullato_il is null) = (annullato_motivo is null))
+  check ((annullato_il is null) = (annullato_motivo is null)),
+  check ((fonte = 'banca') = (movimento_id is not null)),
+  check (fonte = 'banca' or data_pagamento is not null)
 );
--- Finché non esistono pagamenti cumulativi: un movimento ha al più un collegamento attivo,
--- e una fattura al più un pagamento attivo.
-create unique index banca_collegamenti_movimento_attivo on public.banca_collegamenti(movimento_id) where annullato_il is null;
-create unique index banca_collegamenti_fattura_attiva on public.banca_collegamenti(fattura_id) where annullato_il is null;
+create index banca_collegamenti_movimento_idx on public.banca_collegamenti(movimento_id);
+create index banca_collegamenti_fattura_idx on public.banca_collegamenti(fattura_id);
+
+-- Nessuna quota può superare il movimento o la fattura (somma dei collegamenti attivi, al centesimo).
+create function public.banca_controlla_quote()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.annullato_il is not null then
+    return new;
+  end if;
+  if new.movimento_id is not null and (
+       select coalesce(sum(c.importo), 0) from public.banca_collegamenti c
+        where c.movimento_id = new.movimento_id and c.annullato_il is null
+     ) > (select abs(m.importo) from public.movimenti_banca m where m.id = new.movimento_id) + 0.005 then
+    raise exception 'Il movimento % non basta a coprire tutte le quote', new.movimento_id;
+  end if;
+  if (
+       select coalesce(sum(c.importo), 0) from public.banca_collegamenti c
+        where c.fattura_id = new.fattura_id and c.annullato_il is null
+     ) > (select coalesce(f.netto_da_pagare, f.totale) from public.fatture f where f.id = new.fattura_id) + 0.005 then
+    raise exception 'La fattura % è già coperta dalle quote registrate', new.fattura_id;
+  end if;
+  return new;
+end;
+$$;
+create trigger banca_collegamenti_quote after insert or update on public.banca_collegamenti
+  for each row execute function public.banca_controlla_quote();
 
 alter table public.banca_collegamenti enable row level security;
 create policy lettura_ammessi on public.banca_collegamenti for select to authenticated using ((select public.ammesso()));
