@@ -54,6 +54,12 @@
   th{font-size:.76rem;color:var(--muted);text-transform:uppercase}
   .tw{overflow-x:auto}
   a.btn{display:inline-block;text-decoration:none;font-weight:700;min-height:48px;line-height:26px;padding:10px 16px;border-radius:10px;background:var(--accent);color:var(--on-accent)}
+  .tabs.sez{margin-bottom:2px}
+  .tabs#schede button{font-weight:600;font-size:.88rem;min-height:40px}
+  .vuota h1{margin-top:0}
+  .vuota dl{margin:8px 0 0}
+  .vuota dt{font-size:.8rem;color:var(--muted);text-transform:uppercase;margin-top:10px}
+  .vuota dd{margin:2px 0 0}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -82,13 +88,9 @@
 
   <!-- ELENCO -->
   <section id="v-elenco" hidden>
-    <div class="tabs">
-      <button id="t-ricevuta" class="on">Ricevute</button>
-      <button id="t-emessa">Emesse</button>
-      <button id="t-cassa">Cassa</button>
-      <button id="t-banca">Banca</button>
-      <button id="t-stato">Caricamento</button>
-    </div>
+    <nav class="tabs sez" id="sezioni" aria-label="Sezioni"></nav>
+    <nav class="tabs" id="schede" aria-label="Schede"></nav>
+    <div id="p-vuota" hidden></div>
     <div id="p-fatture">
       <div class="row">
         <select id="mese" aria-label="Mese"></select>
@@ -392,18 +394,91 @@
     tabella($("tab-stato"), [["Esito"], ["Motivo"], ["File", 1]], (d || []).map((x) => [x.esito, x.motivo, num(x.file)]));
   }
 
-  function scheda(quale) {
-    ["ricevuta", "emessa", "cassa", "banca", "stato"].forEach((s) => $("t-" + s).classList.toggle("on", s === quale));
-    $("p-fatture").hidden = !(quale === "ricevuta" || quale === "emessa");
-    $("p-cassa").hidden = quale !== "cassa"; $("p-banca").hidden = quale !== "banca"; $("p-stato").hidden = quale !== "stato";
-    if (quale === "stato") caricaStato(); else if (quale === "banca") caricaBanca(); else if (quale === "cassa") caricaCassa(); else { verso = quale; caricaMesi(); }
+  // ── Sezioni e schede ─────────────────────────────────────────────────────
+  // Le schede senza «pannello» sono pagine create e ancora vuote: dicono cosa conterranno.
+  const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
+  const SEZIONI = [
+    { id: "oggi", nome: "Oggi", schede: [
+      { id: "dafare", nome: "Da fare", vuota: VUOTA("Da fare", "Le cose da sistemare oggi: prodotti nuovi da associare, F24 non trovati, documenti da guardare, estratti e cedolini mancanti.", "Tutte le altre sezioni.", "Pagina creata: si riempie quando sono pronte le sezioni.") } ] },
+    { id: "contabilita", nome: "Contabilità", schede: [
+      { id: "ricevuta", nome: "Ricevute", pannello: "fatture" },
+      { id: "emessa", nome: "Emesse", pannello: "fatture" },
+      { id: "cassa", nome: "Cassa", pannello: "cassa" },
+      { id: "banca", nome: "Banca", pannello: "banca" },
+      { id: "f24", nome: "F24", vuota: VUOTA("F24", "I versamenti per anno, telematici e allo sportello, con le righe per codice tributo e il confronto con la banca.", "Quietanze dell'Agenzia e copie di sportello, lette da Drive.", "I dati sono già letti: la pagina è da fare.") },
+      { id: "770", nome: "770", vuota: VUOTA("770 e controlli", "Per ogni rigo del 770: pagato, pagato in ritardo, non versato, F24 non trovato. Lo stesso controllo che fa l'Agenzia.", "Quadri ST e SV dei 770 e F24.", "I dati sono già letti: la pagina è da fare.") },
+      { id: "avvisi", nome: "Avvisi", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle e rateazioni, collegati ai versamenti.", "PDF conservati.", "Pagina creata: lettore da costruire.") } ] },
+    { id: "personale", nome: "Personale", schede: [
+      { id: "cedolini", nome: "Cedolini", vuota: VUOTA("Cedolini", "Per dipendente e mese: netto e mesi mancanti. Da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.", "Cedolini PDF divisi per codice fiscale.", "I dati sono già letti: la pagina è da fare.") },
+      { id: "dipendenti", nome: "Dipendenti", vuota: VUOTA("Dipendenti", "Anagrafica dei dipendenti ricavata dai documenti.", "Cedolini e comunicazioni obbligatorie.", "Pagina creata: da costruire.") },
+      { id: "stipendi", nome: "Stipendi pagati", vuota: VUOTA("Stipendi pagati", "Il netto di ogni cedolino confrontato con il bonifico in banca.", "Cedolini e movimenti della banca.", "Si fa dopo la pagina Cedolini.") } ] },
+    { id: "lotti", nome: "Lotti", schede: [
+      { id: "associa", nome: "Da associare", vuota: VUOTA("Da associare", "Ogni prodotto nuovo che arriva in fattura chiede «a quale nome nostro lo associo?», con le proposte a parola intera. Tre scelte: associa a un nome, crea un nome nuovo, escludi. Finché non è associato non si scarica in automatico.", "Righe delle fatture XML, in automatico all'arrivo.", "Pagina creata: la coda si costruisce adesso.") },
+      { id: "dizionario", nome: "Dizionario", vuota: VUOTA("Dizionario", "I nomi nostri (per esempio «ricotta zuccherata») con tutti i prodotti dei fornitori uniti. I prodotti diversi restano separati.", "Associazioni confermate dal titolare.", "Pagina creata: da costruire.") },
+      { id: "magazzino", nome: "Magazzino", vuota: VUOTA("Magazzino", "Per ogni nome nostro i carichi delle fatture dal 1° settembre 2026, dal più vecchio: quantità rimasta e lotto del fornitore. Carico a mano per la merce senza fattura, come le fragole con lo scontrino. Le fatture più vecchie servono solo al dizionario.", "Fatture (quantità dalla confezione) e carichi manuali.", "Pagina creata: da costruire.") },
+      { id: "ricette", nome: "Ricette", vuota: VUOTA("Ricette", "Impasti base, ricette base (crema, punch, bagne) e varianti con solo gli extra per pezzo. Pezzi calcolati dal sistema: peso dell'impasto diviso peso per pezzo.", "Ricettario (documento «ricettario/stato»).", "Pagina creata: da costruire.") },
+      { id: "produzione", nome: "Produzione", vuota: VUOTA("Produzione", "Si sceglie la ricetta e le dosi, si vede lo scarico FIFO in anteprima e si crea il lotto: il gestionale registra cosa si è usato davvero.", "Ricette e magazzino.", "Si fa dopo Magazzino e Ricette.") },
+      { id: "etichette", nome: "Etichette", vuota: VUOTA("Etichette", "L'etichetta del lotto con, per ogni ingrediente, il consumo registrato alla produzione: prodotto come scritto in fattura, fornitore, numero e data fattura, quantità, lotto del fornitore. Un dato mancante resta vuoto; il FIFO di oggi non si usa mai per ricostruire una produzione passata.", "Lotti di produzione.", "Si fa dopo Produzione.") },
+      { id: "stampanti", nome: "Stampanti", vuota: VUOTA("Stampanti", "La stampante per reparto e categoria (Pasticceria 192.168.1.23; Rosticceria da configurare) e la modalità di stampa di questo dispositivo: finestra, agente PC, Epson diretta, RawBT.", "Configurazione.", "Pagina creata: da costruire.") } ] },
+    { id: "menu", nome: "Menu", schede: [
+      { id: "carta", nome: "Carta", vuota: VUOTA("Carta", "I prodotti in vendita con orari, prezzi e allergeni.", "Ricette e corrispettivi.", "Pagina creata: da costruire.") },
+      { id: "vetrina", nome: "Vetrina", vuota: VUOTA("Vetrina del giorno", "Cosa c'è oggi, dai lotti prodotti.", "Produzione.", "Si fa dopo Produzione.") } ] },
+    { id: "bb", nome: "B&B", schede: [
+      { id: "convenzioni", nome: "Convenzioni", vuota: VUOTA("Convenzioni e colazioni", "Strutture convenzionate, colazioni servite e fatturazione.", "Fatture emesse e registrazioni del bar.", "Pagina creata: da costruire.") } ] },
+    { id: "documenti", nome: "Documenti", schede: [
+      { id: "stato", nome: "Caricamento", pannello: "stato" },
+      { id: "conservati", nome: "Conservati", vuota: VUOTA("Conservati", "I documenti tenuti con il loro testo e i riferimenti ma non ancora letti come tipo: da riconoscere o da leggere con l'OCR.", "Tutti i PDF del Drive.", "Pagina creata: da costruire.") } ] },
+  ];
+  const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+  let sezioneAperta = null;
+
+  function disegnaSezioni() {
+    const n = $("sezioni"); n.replaceChildren();
+    SEZIONI.forEach((z) => {
+      const b = el("button", { type: "button" }, z.nome);
+      b.classList.toggle("on", z.id === sezioneAperta);
+      b.addEventListener("click", () => sezione(z.id));
+      n.append(b);
+    });
   }
 
-  $("t-ricevuta").addEventListener("click", () => scheda("ricevuta"));
-  $("t-emessa").addEventListener("click", () => scheda("emessa"));
-  $("t-stato").addEventListener("click", () => scheda("stato"));
-  $("t-banca").addEventListener("click", () => scheda("banca"));
-  $("t-cassa").addEventListener("click", () => scheda("cassa"));
+  function sezione(id) {
+    const z = SEZIONI.find((x) => x.id === id) || SEZIONI[1];
+    sezioneAperta = z.id; ricorda("sezione", z.id); disegnaSezioni();
+    const n = $("schede"); n.replaceChildren();
+    const s0 = z.schede.find((x) => x.id === ricorda("scheda_" + z.id)) || z.schede[0];
+    z.schede.forEach((s) => {
+      const b = el("button", { type: "button", "data-scheda": s.id }, s.nome);
+      b.addEventListener("click", () => scheda(z, s));
+      n.append(b);
+    });
+    n.hidden = z.schede.length < 2;
+    scheda(z, s0);
+  }
+
+  function scheda(z, s) {
+    ricorda("scheda_" + z.id, s.id);
+    $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
+    $("p-fatture").hidden = s.pannello !== "fatture";
+    $("p-cassa").hidden = s.pannello !== "cassa"; $("p-banca").hidden = s.pannello !== "banca"; $("p-stato").hidden = s.pannello !== "stato";
+    $("p-vuota").hidden = !s.vuota;
+    avviso("");
+    if (s.vuota) disegnaVuota(s.vuota);
+    else if (s.pannello === "stato") caricaStato();
+    else if (s.pannello === "banca") caricaBanca();
+    else if (s.pannello === "cassa") caricaCassa();
+    else { verso = s.id; caricaMesi(); }
+  }
+
+  function disegnaVuota(v) {
+    const c = el("div", { class: "card vuota" });
+    c.append(el("h1", {}, v.titolo));
+    const dl = el("dl");
+    [["Cosa ci sarà", v.cosa], ["Da dove vengono i dati", v.fonte], ["A che punto è", v.stato]].forEach(([a, b]) => dl.append(el("dt", {}, a), el("dd", {}, b)));
+    c.append(dl);
+    $("p-vuota").replaceChildren(c);
+  }
+
   $("mese-cassa").addEventListener("change", caricaMeseCassa);
   document.querySelectorAll(".indietro-elenco").forEach((b) => b.addEventListener("click", () => mostra("v-elenco")));
   $("b-indietro-conto").addEventListener("click", () => contoAperto ? apriConto(contoAperto) : mostra("v-elenco"));
@@ -431,7 +506,7 @@
   });
 
   db.auth.onAuthStateChange((_evento, sessione) => {
-    if (sessione) { mostra("v-elenco"); setTimeout(() => scheda("ricevuta"), 0); }
+    if (sessione) { mostra("v-elenco"); setTimeout(() => sezione(ricorda("sezione") || "contabilita"), 0); }
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });

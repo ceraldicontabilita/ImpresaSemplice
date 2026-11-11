@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImpresaSemplice – mappa delle pagine</title>
+<style>
+  :root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1d2327;--muted:#59636b;--line:#d9d2c3;--accent:#0b5d4e;--soft:#dcefe9;--warn:#9a3b12;--warnsoft:#fbe6d9;--giallo:#6b4e00;--giallosoft:#fff1c2;--grigio:#eceae4}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1150px;margin:0 auto;padding:24px 18px 60px}
+  h1{font-size:26px;margin:0 0 4px} h2{font-size:19px;margin:30px 0 10px} h3{font-size:16px;margin:0 0 4px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .legenda{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px}
+  .t-ok{background:var(--soft);color:var(--accent)} .t-dati{background:var(--giallosoft);color:var(--giallo)} .t-vuota{background:var(--grigio);color:var(--muted)} .t-dopo{background:var(--warnsoft);color:var(--warn)}
+  .sezione{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .sezione > h2{margin:0 0 4px}
+  .pagine{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+  .pag{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .pag h3{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .pag p{margin:4px 0;font-size:14px}
+  .pag .fonte{font-size:12.5px;color:var(--muted)}
+  .barra{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;margin:10px 0}
+  .barra span{padding:8px 12px;border-radius:9px;border:1.5px solid var(--accent);color:var(--accent);font-weight:700;font-size:14px}
+  .barra span.on{background:var(--accent);color:#fff}
+  ol li{margin:0 0 8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>ImpresaSemplice: mappa delle pagine</h1>
+  <p class="muted">Tutte le sezioni del nuovo gestionale, cosa mostra ogni pagina e da dove prende i dati. Le pagine si creano subito, anche vuote, e si riempiono una alla volta. Aggiornata all'11/11/2026.</p>
+
+  <div class="legenda">
+    <span class="tag t-ok">pronta</span> pagina con i dati
+    <span class="tag t-dati">dati letti</span> i dati sono nel database, la pagina è da fare
+    <span class="tag t-vuota">vuota</span> pagina creata, dati e lettore da costruire
+    <span class="tag t-dopo">dopo</span> serve prima un'altra pagina
+  </div>
+
+  <h2>Come si muove chi usa il gestionale</h2>
+  <p class="small muted">In alto le sezioni, sotto le schede della sezione aperta. Pensato per il telefono e il tablet.</p>
+  <div class="barra"><span>Oggi</span><span>Contabilità</span><span>Personale</span><span class="on">Lotti</span><span>Menu</span><span>B&amp;B</span><span>Documenti</span></div>
+  <div class="barra" style="margin-top:-4px"><span class="on">Da associare</span><span>Dizionario</span><span>Magazzino</span><span>Ricette</span><span>Produzione</span><span>Etichette</span><span>Stampanti</span></div>
+
+  <div class="sezione">
+    <h2>Oggi</h2>
+    <p class="muted small">La prima cosa che si vede: cosa c'è da fare, non i numeri.</p>
+    <div class="pagine">
+      <div class="pag"><h3>Da fare <span class="tag t-vuota">vuota</span></h3><p>Prodotti nuovi da associare, F24 non trovati, documenti da guardare, estratti mancanti, mesi di cedolini mancanti.</p><p class="fonte">Da: tutte le altre sezioni.</p></div>
+    </div>
+  </div>
+
+  <div class="sezione">
+    <h2>Contabilità</h2>
+    <div class="pagine">
+      <div class="pag"><h3>Fatture ricevute <span class="tag t-ok">pronta</span></h3><p>Per mese, con righe, IVA e pagamento chiesto.</p><p class="fonte">Da: XML su Drive.</p></div>
+      <div class="pag"><h3>Fatture emesse <span class="tag t-ok">pronta</span></h3><p>Come sopra, per le fatture fatte da noi.</p><p class="fonte">Da: XML su Drive.</p></div>
+      <div class="pag"><h3>Cassa <span class="tag t-ok">pronta</span></h3><p>Chiusure del registratore con il controllo di ogni chiusura.</p><p class="fonte">Da: XML dei corrispettivi.</p></div>
+      <div class="pag"><h3>Banca <span class="tag t-ok">pronta</span></h3><p>Conti, estratti che quadrano, movimenti, salti di saldo.</p><p class="fonte">Da: estratti PDF BPM e BNL.</p></div>
+      <div class="pag"><h3>F24 <span class="tag t-dati">dati letti</span></h3><p>Versamenti per anno (telematici e allo sportello), righe per codice tributo, confronto con la banca.</p><p class="fonte">Da: quietanze dell'Agenzia e copie di sportello.</p></div>
+      <div class="pag"><h3>770 e controlli <span class="tag t-dati">dati letti</span></h3><p>Per ogni rigo del 770: pagato, in ritardo, non versato, F24 non trovato. Come fa l'Agenzia.</p><p class="fonte">Da: quadri ST/SV dei 770 e F24.</p></div>
+      <div class="pag"><h3>Avvisi e cartelle <span class="tag t-vuota">vuota</span></h3><p>Avvisi bonari, cartelle e rateazioni, collegati ai versamenti.</p><p class="fonte">Da: PDF conservati.</p></div>
+    </div>
+  </div>
+
+  <div class="sezione">
+    <h2>Personale</h2>
+    <div class="pagine">
+      <div class="pag"><h3>Cedolini <span class="tag t-dati">dati letti</span></h3><p>Per dipendente e mese: netto, mesi mancanti; da dicembre 2022 per i Ceraldi, dal 2023 per tutti.</p><p class="fonte">Da: cedolini PDF divisi per codice fiscale.</p></div>
+      <div class="pag"><h3>Dipendenti <span class="tag t-vuota">vuota</span></h3><p>Anagrafica ricavata dai cedolini e dalle comunicazioni obbligatorie.</p><p class="fonte">Da: cedolini e UNILAV.</p></div>
+      <div class="pag"><h3>Stipendi pagati <span class="tag t-dopo">dopo</span></h3><p>Netto del cedolino confrontato con i bonifici in banca.</p><p class="fonte">Da: cedolini e movimenti banca.</p></div>
+    </div>
+  </div>
+
+  <div class="sezione">
+    <h2>Lotti</h2>
+    <p class="muted small">Si riempie da solo quando arrivano le fatture: ogni riga di fattura di un fornitore di merce diventa un prodotto da associare e, per le fatture dal 1° settembre 2026, un carico di magazzino. Le fatture più vecchie servono solo al dizionario.</p>
+    <div class="pagine">
+      <div class="pag"><h3>Da associare <span class="tag t-vuota">vuota</span></h3><p>Ogni prodotto nuovo in fattura chiede «a quale nome nostro lo associo?», con le proposte a parola intera. Tre scelte: associa, nuovo nome, escludi.</p><p class="fonte">Da: righe delle fatture XML, in automatico.</p></div>
+      <div class="pag"><h3>Dizionario <span class="tag t-vuota">vuota</span></h3><p>I nomi nostri (es. ricotta zuccherata) con tutti i prodotti dei fornitori uniti; prodotti diversi restano separati.</p><p class="fonte">Da: associazioni confermate dal titolare.</p></div>
+      <div class="pag"><h3>Magazzino <span class="tag t-vuota">vuota</span></h3><p>Per nome nostro: carichi delle fatture dal 1° settembre 2026, dal più vecchio, quantità rimasta, lotto del fornitore, carico manuale con scontrino.</p><p class="fonte">Da: fatture (quantità dalla confezione) e carichi manuali.</p></div>
+      <div class="pag"><h3>Ricette <span class="tag t-vuota">vuota</span></h3><p>Impasti base, ricette base (crema, punch, bagne), varianti con solo gli extra per pezzo; pezzi calcolati dal sistema.</p><p class="fonte">Da: Ricettario (documento «ricettario/stato»).</p></div>
+      <div class="pag"><h3>Produzione <span class="tag t-dopo">dopo</span></h3><p>Scegli ricetta e dosi: anteprima dello scarico FIFO, poi «crea lotto» registra cosa si è usato.</p><p class="fonte">Da: ricette e magazzino.</p></div>
+      <div class="pag"><h3>Etichette <span class="tag t-dopo">dopo</span></h3><p>Etichetta del lotto con, per ogni ingrediente, il consumo registrato: prodotto in fattura, fornitore, numero e data fattura, quantità, lotto.</p><p class="fonte">Da: lotti di produzione.</p></div>
+      <div class="pag"><h3>Stampanti <span class="tag t-vuota">vuota</span></h3><p>Stampante per reparto e categoria (Pasticceria 192.168.1.23; Rosticceria da configurare) e modalità di stampa del dispositivo.</p><p class="fonte">Da: configurazione.</p></div>
+    </div>
+  </div>
+
+  <div class="sezione">
+    <h2>Menu</h2>
+    <div class="pagine">
+      <div class="pag"><h3>Carta <span class="tag t-vuota">vuota</span></h3><p>Prodotti in vendita con orari (es. avocado toast dalle 9:07), prezzi e allergeni.</p><p class="fonte">Da: ricette con menu e corrispettivi.</p></div>
+      <div class="pag"><h3>Vetrina del giorno <span class="tag t-dopo">dopo</span></h3><p>Cosa c'è oggi, dai lotti prodotti.</p><p class="fonte">Da: produzione.</p></div>
+    </div>
+  </div>
+
+  <div class="sezione">
+    <h2>B&amp;B</h2>
+    <div class="pagine">
+      <div class="pag"><h3>Convenzioni e colazioni <span class="tag t-vuota">vuota</span></h3><p>Strutture convenzionate, colazioni servite, fatturazione.</p><p class="fonte">Da: fatture emesse e registrazioni del bar.</p></div>
+    </div>
+  </div>
+
+  <div class="sezione">
+    <h2>Documenti</h2>
+    <div class="pagine">
+      <div class="pag"><h3>Caricamento <span class="tag t-ok">pronta</span></h3><p>Stato della lettura dei file XML e PDF da Drive.</p><p class="fonte">Da: lettori di Drive.</p></div>
+      <div class="pag"><h3>Conservati <span class="tag t-vuota">vuota</span></h3><p>Documenti tenuti con testo e riferimenti ma non ancora letti come tipo: da riconoscere o da leggere con l'OCR.</p><p class="fonte">Da: tutti i PDF del Drive.</p></div>
+    </div>
+  </div>
+
+  <h2>In che ordine si riempiono</h2>
+  <ol>
+    <li><b>Struttura</b>: tutte le sezioni e schede sul sito, anche vuote (adesso).</li>
+    <li><b>Lotti – Da associare e Dizionario</b>: i prodotti dalle fatture entrano da soli in coda; tu associ.</li>
+    <li><b>Lotti – Magazzino</b>: carichi dalle fatture con quantità dalla confezione e lotto; carico manuale.</li>
+    <li><b>Contabilità – F24 e 770</b>: le pagine dei dati già letti.</li>
+    <li><b>Personale – Cedolini</b>.</li>
+    <li><b>Lotti – Ricette, Produzione, Etichette, Stampanti</b>.</li>
+    <li><b>Oggi</b>, <b>Menu</b>, <b>B&amp;B</b>.</li>
+  </ol>
+  <p class="muted small">Ogni modifica al database passa da una migrazione nel repository ImpresaSemplice e dalla tua conferma su Supabase. Niente pull request per ora: si lavora direttamente sul nuovo.</p>
+</main>
+</body>
+</html>

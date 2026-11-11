@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotti in ImpresaSemplice – piano</title>
+<style>
+  :root { --bg:#f7f5f0; --carta:#fff; --ink:#1f2328; --tenue:#5d6670; --linea:#e2ddd2; --verde:#2f6f4f; --verdechiaro:#e6f1ea; --ambra:#9a6a12; --ambrachiaro:#fbf1dc; --rosso:#a3392b; --rossochiaro:#f8e4e0; --blu:#2b5a8a; --bluchiaro:#e4edf7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:36px 0 12px; }
+  h3 { font-size:16px; margin:0 0 6px; }
+  p { margin:6px 0; }
+  .sotto { color:var(--tenue); }
+  .riquadro { background:var(--carta); border:1px solid var(--linea); border-radius:12px; padding:16px 18px; }
+  .griglia { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); }
+  .flusso { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+  .passo { flex:1 1 150px; background:var(--carta); border:1px solid var(--linea); border-radius:10px; padding:10px 12px; position:relative; }
+  .passo b { display:block; font-size:14px; }
+  .passo span { font-size:13px; color:var(--tenue); }
+  .passo .n { position:absolute; top:-10px; left:10px; background:var(--verde); color:#fff; font-size:12px; border-radius:10px; padding:0 8px; }
+  .freccia { align-self:center; color:var(--tenue); font-size:20px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { color:var(--tenue); font-weight:600; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; }
+  .ok { background:var(--verdechiaro); color:var(--verde); }
+  .att { background:var(--ambrachiaro); color:var(--ambra); }
+  .err { background:var(--rossochiaro); color:var(--rosso); }
+  .inf { background:var(--bluchiaro); color:var(--blu); }
+  .schermo { background:#fff; border:1px solid #cfc8b8; border-radius:14px; padding:12px; box-shadow:0 1px 0 rgba(0,0,0,.04); }
+  .schermo .barra { font-size:12px; color:var(--tenue); border-bottom:1px solid var(--linea); padding-bottom:6px; margin-bottom:8px; }
+  .riga { display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:5px 0; border-bottom:1px dashed var(--linea); }
+  .riga:last-child { border-bottom:0; }
+  .bott { display:inline-block; font-size:13px; padding:6px 10px; border-radius:8px; background:var(--verde); color:#fff; margin-top:8px; }
+  .bott.sec { background:#fff; color:var(--verde); border:1px solid var(--verde); }
+  .etichetta { width:100%; max-width:300px; margin:0 auto; background:#fff; border:1px dashed #999; padding:10px 12px; font:12px/1.35 "Courier New",monospace; }
+  .etichetta .tit { font:700 15px/1.2 system-ui,sans-serif; }
+  ol.fasi { padding-left:20px; margin:0; }
+  ol.fasi li { margin:0 0 10px; }
+  .nota { font-size:13px; color:var(--tenue); }
+  code { background:#f0ece3; padding:0 4px; border-radius:4px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lotti nel nuovo gestionale</h1>
+  <p class="sotto">Piano di lavoro per ImpresaSemplice, dal 11/11/2026. I dati entrano solo dalle fatture XML su Drive e dal Ricettario; dal vecchio GestionaleCloud si copia solo la logica della stampa.</p>
+
+  <h2>Come passa un prodotto, dalla fattura all'etichetta</h2>
+  <div class="flusso">
+    <div class="passo"><span class="n">1</span><b>Fattura XML</b><span>già letta: 39.469 righe con descrizione, quantità, unità</span></div>
+    <div class="freccia">→</div>
+    <div class="passo"><span class="n">2</span><b>Associazione</b><span>ogni prodotto nuovo chiede «a quale nome nostro lo associo?»</span></div>
+    <div class="freccia">→</div>
+    <div class="passo"><span class="n">3</span><b>Magazzino</b><span>carico per riga di fattura, con lotto fornitore e confezione</span></div>
+    <div class="freccia">→</div>
+    <div class="passo"><span class="n">4</span><b>Produzione</b><span>ricetta × dosi; si scala FIFO dalla fattura più vecchia</span></div>
+    <div class="freccia">→</div>
+    <div class="passo"><span class="n">5</span><b>Lotto ed etichetta</b><span>ingredienti con fattura, quantità e lotto fornitore</span></div>
+    <div class="freccia">→</div>
+    <div class="passo"><span class="n">6</span><b>Stampa dal tablet</b><span>Epson di rete in ePOS-Print, 80 mm</span></div>
+  </div>
+
+  <h2>Cosa c'è già nei dati (verificato)</h2>
+  <div class="griglia">
+    <div class="riquadro">
+      <h3>Il lotto del fornitore sta nella descrizione</h3>
+      <table>
+        <tr><th>Fornitore</th><th>Riga in fattura</th></tr>
+        <tr><td>Laricogar</td><td>RICOTTA FULVI INCARTATA <b>LOTTO 243</b></td></tr>
+        <tr><td>Laricogar</td><td>RICOTTA OMOGENEIZZATA II SECCHIO 5KG <b>LOTTO 22-09-2026</b></td></tr>
+        <tr><td>ME.PA.</td><td>WHITE CREAM RICOTTA CONGELATA CF 6 KG <span class="tag att">nessun lotto</span></td></tr>
+      </table>
+      <p class="nota">Quando la riga non lo dice, il lotto resta vuoto. Più avanti si rilegge anche il campo AltriDatiGestionali dell'XML, dove alcuni fornitori scrivono il lotto.</p>
+    </div>
+    <div class="riquadro">
+      <h3>Le quantità si ricavano dalla confezione</h3>
+      <table>
+        <tr><th>Fattura</th><th>Quantità per le dosi</th></tr>
+        <tr><td>5,00 KG · RICOTTA FULVI</td><td>5 kg <span class="tag ok">letta</span></td></tr>
+        <tr><td>2 Confezioni · CF 6 KG</td><td>2 × 6 kg = 12 kg <span class="tag ok">letta</span></td></tr>
+        <tr><td>CANNOLI MAX SCURI X 100PZ</td><td>100 pz per confezione <span class="tag ok">letta</span></td></tr>
+        <tr><td>MASCARPONE YMA (senza peso)</td><td><span class="tag att">da verificare</span></td></tr>
+      </table>
+    </div>
+    <div class="riquadro">
+      <h3>Ricettario: 4 associazioni da correggere</h3>
+      <p class="nota">Nel documento «ricettario/stato» (28 ricette modificate) ci sono 8 associazioni fornitore → nome nostro. Queste 4 sono quasi certamente sbagliate:</p>
+      <table>
+        <tr><td>I Cozzolino · Prezzemolo</td><td>→ mascarpone <span class="tag err">?</span></td></tr>
+        <tr><td>F.lli Fiorentino · Farina 0 Caputo kg 25</td><td>→ mascarpone <span class="tag err">?</span></td></tr>
+        <tr><td>F.lli Fiorentino · Zucchero Eridania kg 25</td><td>→ mascarpone <span class="tag err">?</span></td></tr>
+        <tr><td>Naturissime · Uova fresche L da 180</td><td>→ mascarpone <span class="tag err">?</span></td></tr>
+      </table>
+      <p class="nota">Non le carico così: le metto nella coda «da associare».</p>
+    </div>
+  </div>
+
+  <h2>Le schermate</h2>
+  <div class="griglia">
+    <div class="schermo">
+      <div class="barra">Lotti · Da associare <span class="tag att">12 prodotti nuovi</span></div>
+      <div class="riga"><span><b>RICOTTA FULVI INCARTATA</b><br><span class="nota">Laricogar · FPR 249/26 del 30/09/2026 · 5 kg</span></span></div>
+      <div class="riga"><span>Nome nostro</span><span><b>ricotta</b> ▾</span></div>
+      <div class="riga"><span class="nota">Proposti: ricotta · ricotta zuccherata · + nuovo nome</span></div>
+      <span class="bott">Associa</span> <span class="bott sec">Non è un ingrediente</span>
+    </div>
+    <div class="schermo">
+      <div class="barra">Lotti · Magazzino · ricotta zuccherata</div>
+      <div class="riga"><span>ME.PA. · 123833 · 01/09/2026</span><span>6 kg <span class="tag inf">si usa ora</span></span></div>
+      <div class="riga"><span>ME.PA. · 126825 · 07/09/2026</span><span>12 kg</span></div>
+      <div class="riga"><span>Laricogar · FPR 203/26 · 31/08/2026</span><span>0 kg <span class="tag ok">finito</span></span></div>
+      <div class="riga"><span>Carico manuale · fragole · scontrino</span><span>2 kg</span></div>
+      <span class="bott sec">+ Carico senza fattura</span>
+    </div>
+    <div class="schermo">
+      <div class="barra">Lotti · Produzione · Babà panna e cioccolato</div>
+      <div class="riga"><span>Base: babà (1 dose)</span><span>2.380 g impasto</span></div>
+      <div class="riga"><span>Peso per pezzo</span><span>40 g</span></div>
+      <div class="riga"><span><b>Pezzi calcolati</b></span><span><b>59</b></span></div>
+      <div class="riga"><span>Extra per pezzo: panna 30 ml, cioccolato 30 g</span><span>× 59</span></div>
+      <div class="riga"><span>Bagna per babà 50 g/pezzo</span><span>× 59</span></div>
+      <span class="bott">Crea lotto e stampa</span>
+    </div>
+    <div class="schermo">
+      <div class="barra">Etichetta 80 mm (anteprima)</div>
+      <div class="etichetta">
+        <div class="tit">Cannolo siciliano grande</div>
+        Lotto L-20261111-03 · prodotto 11/11/2026<br>
+        ------------------------------<br>
+        Buccia cannolo<br>
+        &nbsp;Cannoli max scuri x 100pz<br>
+        &nbsp;Rondinella · ft 4512 del 02/11/26<br>
+        &nbsp;usati 24 pz · lotto: <i>(vuoto)</i><br>
+        Ricotta zuccherata<br>
+        &nbsp;White cream ricotta cf 6 kg<br>
+        &nbsp;ME.PA. · ft 123833 del 01/09/26<br>
+        &nbsp;usati 1,44 kg · lotto: <i>(vuoto)</i><br>
+        ------------------------------<br>
+        Allergeni: latte, glutine
+      </div>
+      <p class="nota" style="text-align:center">Esempio con numeri inventati, solo per far vedere la forma.</p>
+    </div>
+  </div>
+
+  <h2>Stampa etichette (si rifà la logica, non i dati)</h2>
+  <div class="riquadro">
+    <table>
+      <tr><th>Cosa</th><th>Come</th></tr>
+      <tr><td>Chi stampa</td><td>Il tablet, direttamente: Render non raggiunge la rete del negozio.</td></tr>
+      <tr><td>Stampante</td><td>Stampante attiva per reparto + categoria. Pasticceria 192.168.1.23, ID ePOS <code>local_printer_pasticceria</code>, documento «Etichette lotti».</td></tr>
+      <tr><td>Disegno</td><td>Canvas largo 576 punti (80 mm), trasformato in immagine bianco/nero e spedito in ePOS-Print XML a <code>https://&lt;ip&gt;/cgi-bin/epos/service.cgi?devid=&lt;id&gt;</code>.</td></tr>
+      <tr><td>Prima volta</td><td>Sul tablet si apre <code>https://&lt;ip&gt;</code> per accettare il certificato della stampante.</td></tr>
+      <tr><td>Modalità</td><td>Scelta per dispositivo e salvata nel browser: finestra, agente PC, Epson diretta, RawBT.</td></tr>
+      <tr><td>Rosticceria</td><td><span class="tag att">da configurare</span> associata alle etichette ma senza indirizzo IP.</td></tr>
+    </table>
+  </div>
+
+  <h2>In che ordine lo costruisco</h2>
+  <div class="riquadro">
+    <ol class="fasi">
+      <li><b>Dizionario e associazioni.</b> Tabella dei nomi nostri, tabella fornitore + descrizione → nome nostro, coda «da associare» alimentata da ogni riga di fattura nuova, anche di fornitori nuovi.</li>
+      <li><b>Lettura confezione e lotto dalle righe di fattura.</b> Peso/volume/pezzi dalla descrizione (CT 2X5KG, X6, LT.1, CF 6 KG, X 100PZ) e lotto fornitore. Se manca qualcosa: «da verificare» o vuoto.</li>
+      <li><b>Magazzino FIFO.</b> Un carico per riga di fattura associata; uscite che scalano dalla fattura più vecchia; carichi manuali senza fattura (con foto dello scontrino).</li>
+      <li><b>Ricette dal Ricettario.</b> Impasti base, ricette base (crema, punch, bagne), varianti con solo gli extra per pezzo; pezzi = peso impasto ÷ peso per pezzo; tabella varianti per brioche e croissant da kg di farina.</li>
+      <li><b>Produzione e lotti.</b> Creare un lotto scala il magazzino e salva per ogni ingrediente fattura, quantità consumata e lotto del fornitore.</li>
+      <li><b>Pagine Lotti</b> sul sito impresasemplice.onrender.com, pensate per tablet: Da associare, Magazzino, Ricette, Produzione, Etichette.</li>
+      <li><b>Stampa</b> dal tablet come sopra, con prova sulla Pasticceria.</li>
+    </ol>
+    <p class="nota">Ogni fase è una migrazione nel repository ImpresaSemplice, applicata dopo la tua conferma su Supabase; ogni pagina te la mostro prima come schermata.</p>
+  </div>
+
+  <h2>Cosa mi serve da te</h2>
+  <div class="griglia">
+    <div class="riquadro"><h3>Il documento «FLUSSO_per_altra_chat.md»</h3><p>Nel messaggio non era allegato e non lo trovo sul Drive. Allegalo qui o mettilo in <code>00 DA LEGGERE</code>.</p></div>
+    <div class="riquadro"><h3>Le 4 associazioni sbagliate</h3><p>Prezzemolo, farina, zucchero e uova risultano associati a «mascarpone» nel Ricettario. Le tratto come da rifare: confermi?</p></div>
+    <div class="riquadro"><h3>Il ricettario completo</h3><p>«ricettario/stato» contiene solo le 28 ricette modificate. Per le altre uso il Ricettario dell'artefatto «Ricettario – ricette e ingredienti», non i dati del vecchio gestionale.</p></div>
+  </div>
+</main>
+</body>
+</html>
