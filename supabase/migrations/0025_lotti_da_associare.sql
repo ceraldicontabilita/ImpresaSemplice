@@ -1,4 +1,3 @@
--- DA APPLICARE (preparata, in attesa del via del titolare).
 -- Lotti, primo passo: fornitori di merce, dizionario dei nomi nostri e coda «da associare».
 --
 -- Come funziona

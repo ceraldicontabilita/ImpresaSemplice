@@ -91,6 +91,49 @@
     <nav class="tabs sez" id="sezioni" aria-label="Sezioni"></nav>
     <nav class="tabs" id="schede" aria-label="Schede"></nav>
     <div id="p-vuota" hidden></div>
+    <div id="p-f24" hidden>
+      <select id="f24-anno" aria-label="Anno"></select>
+      <div class="tot">
+        <div><span>Versamenti</span><b id="f24-n">–</b></div>
+        <div><span>Totale versato</span><b id="f24-tot">–</b></div>
+        <div><span>Telematici</span><b id="f24-tel">–</b></div>
+        <div><span>Allo sportello</span><b id="f24-spo">–</b></div>
+      </div>
+      <input id="f24-cerca" type="search" placeholder="Cerca codice tributo o protocollo" aria-label="Cerca">
+      <div id="f24-lista"></div>
+      <p class="muted">Da quietanze dell'Agenzia e copie di sportello lette da Drive. Un versamento entra solo se i tributi a debito meno i crediti fanno il saldo, al centesimo.</p>
+    </div>
+    <div id="p-770" hidden>
+      <div class="row"><select id="d770-anno" aria-label="Anno d'imposta"></select>
+        <select id="d770-filtro" aria-label="Quali righi"><option value="guardare">Solo da guardare</option><option value="tutti">Tutti i righi</option></select></div>
+      <div id="d770-dich"></div>
+      <div id="d770-righi"></div>
+      <p class="muted">Per ogni rigo del 770 si cerca l'F24 vero: conta la data della quietanza, non quella scritta nel 770. «Non versato»: ritenute dichiarate senza versamento. «In ritardo senza ravvedimento»: pagato dopo la scadenza senza la X del ravvedimento. «F24 non ancora scaricato»: l'anno non è ancora tra gli F24 letti.</p>
+    </div>
+    <div id="p-cedolini" hidden>
+      <select id="ced-anno" aria-label="Anno"></select>
+      <div class="tw"><table id="ced-tab"></table></div>
+      <p class="muted">Netto del mese per dipendente (13 = tredicesima, 14 = quattordicesima). <span class="tag">manca</span> = mese senza cedolino tra il primo e l'ultimo dell'anno. Da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
+    </div>
+    <div id="p-associa" hidden>
+      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="prodotti">Prodotti da associare</button></div>
+      <div id="as-fornitori">
+        <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
+        <div class="row"><select id="as-stato" aria-label="Fornitori"><option value="da_decidere">Da decidere</option><option value="merce">Merce</option><option value="non_merce">Non è merce</option></select>
+          <input id="as-cerca-f" type="search" placeholder="Cerca fornitore" aria-label="Cerca fornitore"></div>
+        <div id="as-lista-f"></div>
+      </div>
+      <div id="as-prodotti" hidden>
+        <input id="as-cerca-p" type="search" placeholder="Cerca prodotto o fornitore" aria-label="Cerca prodotto">
+        <datalist id="as-nomi"></datalist>
+        <div id="as-lista-p"></div>
+      </div>
+    </div>
+    <div id="p-dizionario" hidden>
+      <input id="diz-cerca" type="search" placeholder="Cerca un nome nostro" aria-label="Cerca nel dizionario">
+      <div id="diz-lista"></div>
+      <p class="muted">Ogni nome nostro unisce i prodotti di più fornitori: il magazzino li scarica insieme, dalla fattura più vecchia. «Togli» rimette il prodotto in coda.</p>
+    </div>
     <div id="p-fatture">
       <div class="row">
         <select id="mese" aria-label="Mese"></select>
@@ -394,6 +437,243 @@
     tabella($("tab-stato"), [["Esito"], ["Motivo"], ["File", 1]], (d || []).map((x) => [x.esito, x.motivo, num(x.file)]));
   }
 
+  // ── F24 ───────────────────────────────────────────────────────────────────
+  let f24Anno = [];
+  async function caricaF24() {
+    const { data: d, error } = await db.from("f24_elenco").select("*").order("data_versamento", { ascending: false }).limit(5000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    f24Anno = d || [];
+    const anni = [...new Set(f24Anno.map((x) => x.data_versamento.slice(0, 4)))];
+    const sel = $("f24-anno"); const prima = sel.value; sel.replaceChildren();
+    anni.forEach((a) => sel.append(el("option", { value: a }, a)));
+    if (anni.includes(prima)) sel.value = prima;
+    disegnaF24();
+  }
+  function disegnaF24() {
+    const a = $("f24-anno").value, q = $("f24-cerca").value.trim().toLowerCase();
+    const anno = f24Anno.filter((x) => x.data_versamento.startsWith(a));
+    $("f24-n").textContent = anno.length;
+    $("f24-tot").textContent = euro(anno.reduce((s, x) => s + Number(x.saldo), 0));
+    $("f24-tel").textContent = anno.filter((x) => x.canale === "telematico").length;
+    $("f24-spo").textContent = anno.filter((x) => x.canale === "sportello").length;
+    const l = $("f24-lista"); l.replaceChildren();
+    anno.filter((x) => !q || (x.protocollo || "").toLowerCase().includes(q) || (x.sezioni || "").toLowerCase().includes(q)).forEach((x) => {
+      const b = el("button", { class: "inv", type: "button" });
+      const t = el("span", { class: "f" }, data(x.data_versamento));
+      if (x.canale === "sportello") t.append(el("span", { class: "tag info" }, "sportello"));
+      if (Number(x.saldo) === 0) t.append(el("span", { class: "tag info" }, "a saldo zero"));
+      b.append(t, el("span", { class: "a" }, euro(x.saldo)));
+      b.append(el("span", { class: "m" }, x.righe + " righe · " + (x.sezioni || "")), el("span", { class: "m", style: "text-align:right" }, x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "")));
+      const det = el("div", { style: "grid-column:1/-1", hidden: "" });
+      b.append(det);
+      b.addEventListener("click", async () => {
+        if (!det.hidden) { det.hidden = true; return; }
+        const { data: r, error } = await db.from("f24_righe").select("*").eq("f24_id", x.id).order("riga");
+        if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+        const t2 = el("table"); det.replaceChildren(t2);
+        tabella(t2, [["Sezione"], ["Codice"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
+          (r || []).map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
+        if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri originale su Drive ›"));
+        det.hidden = false;
+      });
+      l.append(b);
+    });
+  }
+
+  // ── 770 ───────────────────────────────────────────────────────────────────
+  let dich770 = [];
+  const COLORE_770 = { "pagato": "info", "in ritardo, ravveduto": "giallo", "in ritardo senza ravvedimento": "rosso", "non versato": "rosso", "F24 non trovato": "rosso", "F24 non ancora scaricato": "" };
+  async function carica770() {
+    const { data: d, error } = await db.from("dichiarazioni_770_elenco").select("*").order("anno_imposta", { ascending: false }).order("data_invio");
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    dich770 = d || [];
+    const anni = [...new Set(dich770.map((x) => x.anno_imposta))];
+    const sel = $("d770-anno"); const prima = sel.value; sel.replaceChildren();
+    anni.forEach((a) => { const n = dich770.filter((x) => x.anno_imposta === a).reduce((s, x) => s + Number(x.da_guardare), 0); sel.append(el("option", { value: a }, "Imposta " + a + " (770/" + (a + 1) + ")" + (n ? " · " + n + " da guardare" : ""))); });
+    if (prima && anni.map(String).includes(prima)) sel.value = prima;
+    await disegna770();
+  }
+  async function disegna770() {
+    const a = Number($("d770-anno").value); if (!a) return;
+    const l = $("d770-dich"); l.replaceChildren();
+    dich770.filter((x) => x.anno_imposta === a).forEach((x) => {
+      const r = el("div", { class: "inv" });
+      const t = el("span", { class: "f" }, "Dichiarazione " + x.identificativo);
+      if (Number(x.da_guardare)) t.append(el("span", { class: "tag rosso" }, x.da_guardare + " da guardare"));
+      r.append(t, el("span", { class: "a" }, data(x.data_invio)));
+      r.append(el("span", { class: "m" }, "Quadri " + (x.quadri || "") + " · " + x.righi + " righi, " + x.pagati + " pagati"), el("span"));
+      l.append(r);
+    });
+    let q = db.from("controllo_770").select("*").eq("anno_imposta", a).eq("sostituito", false).order("anno").order("mese").order("tributo");
+    if ($("d770-filtro").value === "guardare") q = q.neq("esito", "pagato");
+    const { data: d, error } = await q.limit(2000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    const lr = $("d770-righi"); lr.replaceChildren();
+    if (!(d || []).length) { lr.append(el("p", { class: "muted" }, "Nessun rigo da guardare per quest'anno.")); return; }
+    d.forEach((x) => {
+      const c = COLORE_770[x.esito] || "";
+      const r = el("div", { class: "inv" + (c === "rosso" || c === "giallo" ? " " + c : "") });
+      const t = el("span", { class: "f" }, x.tributo + " · " + String(x.mese).padStart(2, "0") + "/" + x.anno);
+      t.append(el("span", { class: "tag " + c }, x.esito));
+      r.append(t, el("span", { class: "a" }, x.versato === null ? "ritenute " + euro(x.ritenute) : euro(x.versato)));
+      const parti = ["770: " + (x.data_versamento ? "versato il " + data(x.data_versamento) : "nessun versamento") + (x.ravvedimento ? " (ravvedimento)" : ""), "scadenza " + data(x.scadenza)];
+      if (x.f24_data) parti.push("F24 del " + data(x.f24_data) + " " + euro(x.f24_importo) + (x.data_diversa ? " · data diversa dal 770" : "") + (x.importo_diverso ? " · importo diverso" : ""));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, parti.join(" · ")));
+      lr.append(r);
+    });
+  }
+
+  // ── Cedolini ──────────────────────────────────────────────────────────────
+  let cedTutti = [];
+  async function caricaCedolini() {
+    const { data: d, error } = await db.from("cedolini_elenco").select("*").order("anno", { ascending: false }).limit(5000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    cedTutti = d || [];
+    const anni = [...new Set(cedTutti.map((x) => x.anno))].sort((a, b) => b - a);
+    const sel = $("ced-anno"); const prima = sel.value; sel.replaceChildren();
+    anni.forEach((a) => sel.append(el("option", { value: a }, String(a))));
+    if (prima && anni.map(String).includes(prima)) sel.value = prima;
+    disegnaCedolini();
+  }
+  function disegnaCedolini() {
+    const a = Number($("ced-anno").value);
+    const anno = cedTutti.filter((x) => x.anno === a);
+    const persone = {};
+    cedTutti.forEach((x) => { if (x.nominativo) persone[x.codice_fiscale] = x.nominativo; });
+    const perCf = {};
+    anno.forEach((x) => { (perCf[x.codice_fiscale] = perCf[x.codice_fiscale] || {})[x.mese] = x; });
+    const t = $("ced-tab"); t.replaceChildren();
+    const mesi = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+    const tr = el("tr"); tr.append(el("th", {}, "Dipendente")); mesi.forEach((m) => tr.append(el("th", { class: "n" }, m <= 12 ? MESI[m - 1].slice(0, 3) : (m === 13 ? "13ª" : "14ª")))); t.append(tr);
+    Object.keys(perCf).sort((x, y) => (persone[x] || x).localeCompare(persone[y] || y)).forEach((cf) => {
+      const r = el("tr"); r.append(el("td", {}, (persone[cf] || cf)));
+      const presenti = Object.keys(perCf[cf]).map(Number).filter((m) => m <= 12);
+      const primo = Math.min(...presenti), ultimo = Math.max(...presenti);
+      mesi.forEach((m) => {
+        const c = perCf[cf][m];
+        const td = el("td", { class: "n" });
+        if (c) {
+          if (c.drive_id) td.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(c.drive_id) + "/view", target: "_blank", rel: "noopener" }, c.netto === null ? "letto" : num(c.netto, 2)));
+          else td.textContent = c.netto === null ? "letto" : num(c.netto, 2);
+        } else if (m <= 12 && m > primo && m < ultimo) td.append(el("span", { class: "tag" }, "manca"));
+        r.append(td);
+      });
+      t.append(r);
+    });
+    if (!Object.keys(perCf).length) t.append(el("caption", { class: "muted" }, "Nessun cedolino per quest'anno."));
+  }
+
+  // ── Lotti: da associare e dizionario ──────────────────────────────────────
+  let asFornitori = [], asCoda = [], nomiNostri = [];
+  function modoAssocia(m) {
+    $("as-modo").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.modo === m));
+    $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti";
+    ricorda("associa_modo", m);
+    if (m === "fornitori") caricaFornitoriLotti(); else caricaCoda();
+  }
+  async function caricaAssocia() { modoAssocia(ricorda("associa_modo") || "fornitori"); }
+  async function caricaFornitoriLotti() {
+    const { data: d, error } = await db.from("lotti_fornitori_elenco").select("*").eq("stato", $("as-stato").value).order("righe", { ascending: false }).limit(1000);
+    if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
+    asFornitori = d || []; disegnaFornitoriLotti();
+  }
+  function disegnaFornitoriLotti() {
+    const q = $("as-cerca-f").value.trim().toLowerCase();
+    const l = $("as-lista-f"); l.replaceChildren();
+    const vis = asFornitori.filter((x) => !q || (x.denominazione || "").toLowerCase().includes(q));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessun fornitore in questo elenco.")); return; }
+    vis.forEach((x) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "f" }, x.denominazione), el("span", { class: "m", style: "text-align:right" }, x.ultima_fattura ? "ultima " + data(x.ultima_fattura) : ""));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, num(x.prodotti) + " prodotti · " + (x.esempi || []).join(" · ")));
+      const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
+      [["merce", "Merce"], ["non_merce", "Non è merce"], ["da_decidere", "Da decidere"]].filter(([s]) => s !== x.stato).forEach(([s, n]) => {
+        const b = el("button", { type: "button", class: "small" + (s === "merce" ? "" : " sec") }, n);
+        b.addEventListener("click", async () => {
+          b.disabled = true;
+          const { error } = await db.rpc("lotti_segna_fornitore", { p_soggetto: x.soggetto_id, p_stato: s });
+          if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
+          asFornitori = asFornitori.filter((y) => y !== x); disegnaFornitoriLotti();
+        });
+        bb.append(b);
+      });
+      r.append(bb); l.append(r);
+    });
+  }
+  async function caricaNomi() {
+    const { data: d } = await db.from("nomi_nostri").select("id,nome").order("nome");
+    nomiNostri = d || [];
+    const dl = $("as-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
+  }
+  async function caricaCoda() {
+    await caricaNomi();
+    const { data: d, error } = await db.from("lotti_coda").select("*").order("ultima_data", { ascending: false }).limit(500);
+    if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
+    asCoda = d || []; disegnaCoda();
+  }
+  function disegnaCoda() {
+    const q = $("as-cerca-p").value.trim().toLowerCase();
+    const l = $("as-lista-p"); l.replaceChildren();
+    const vis = asCoda.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, asCoda.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto da associare. I prodotti entrano qui quando un fornitore è segnato «Merce».")); return; }
+    vis.forEach((x) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "m", style: "text-align:right" }, x.righe + (x.righe === 1 ? " volta" : " volte")));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + (x.prima_data === x.ultima_data ? data(x.ultima_data) : "dal " + data(x.prima_data) + " al " + data(x.ultima_data)) + (x.unita_misura ? " · " + x.unita_misura : "")));
+      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome nostro: scrivi o scegli", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
+      r.append(campo);
+      const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
+      (x.proposte || []).slice(0, 3).forEach((p) => { const b = el("button", { type: "button", class: "small sec" }, p); b.addEventListener("click", () => { campo.value = p; }); bb.append(b); });
+      const ok = el("button", { type: "button", class: "small" }, "Associa");
+      ok.addEventListener("click", async () => {
+        const nome = campo.value.trim(); if (!nome) { campo.focus(); return; }
+        ok.disabled = true;
+        const esiste = nomiNostri.find((n) => n.nome.toLowerCase() === nome.toLowerCase());
+        const { error } = await db.rpc("lotti_associa", esiste ? { p_articolo: x.id, p_nome_nostro: esiste.id } : { p_articolo: x.id, p_nuovo_nome: nome });
+        if (error) { avviso("Non salvato: " + error.message); ok.disabled = false; return; }
+        if (!esiste) await caricaNomi();
+        asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
+      });
+      const no = el("button", { type: "button", class: "small sec" }, "Non è un ingrediente");
+      no.addEventListener("click", async () => {
+        no.disabled = true;
+        const { error } = await db.rpc("lotti_escludi", { p_articolo: x.id });
+        if (error) { avviso("Non salvato: " + error.message); no.disabled = false; return; }
+        asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
+      });
+      bb.append(ok, no); r.append(bb); l.append(r);
+    });
+  }
+  let dizionario = [];
+  async function caricaDizionario() {
+    const { data: d, error } = await db.from("lotti_dizionario").select("*").order("nome");
+    if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
+    dizionario = d || []; disegnaDizionario();
+  }
+  function disegnaDizionario() {
+    const q = $("diz-cerca").value.trim().toLowerCase();
+    const l = $("diz-lista"); l.replaceChildren();
+    const vis = dizionario.filter((x) => !q || x.nome.toLowerCase().includes(q) || (x.articoli || []).some((a) => (a.descrizione || "").toLowerCase().includes(q)));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, dizionario.length ? "Nessun nome con questa ricerca." : "Il dizionario è vuoto: si riempie associando i prodotti.")); return; }
+    vis.forEach((x) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "text-align:right" }, x.fornitori + (x.fornitori === 1 ? " fornitore" : " fornitori")));
+      (x.articoli || []).forEach((a) => {
+        const riga = el("span", { class: "m", style: "grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center" });
+        riga.append(el("span", {}, a.descrizione + " — " + a.fornitore + (a.ultima ? ", ultima " + data(a.ultima) : "")));
+        const b = el("button", { type: "button", class: "small sec" }, "Togli");
+        b.addEventListener("click", async () => {
+          b.disabled = true;
+          const { error } = await db.rpc("lotti_rimetti_in_coda", { p_articolo: a.id });
+          if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
+          caricaDizionario();
+        });
+        riga.append(b); r.append(riga);
+      });
+      l.append(r);
+    });
+  }
+
   // ── Sezioni e schede ─────────────────────────────────────────────────────
   // Le schede senza «pannello» sono pagine create e ancora vuote: dicono cosa conterranno.
   const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
@@ -405,16 +685,16 @@
       { id: "emessa", nome: "Emesse", pannello: "fatture" },
       { id: "cassa", nome: "Cassa", pannello: "cassa" },
       { id: "banca", nome: "Banca", pannello: "banca" },
-      { id: "f24", nome: "F24", vuota: VUOTA("F24", "I versamenti per anno, telematici e allo sportello, con le righe per codice tributo e il confronto con la banca.", "Quietanze dell'Agenzia e copie di sportello, lette da Drive.", "I dati sono già letti: la pagina è da fare.") },
-      { id: "770", nome: "770", vuota: VUOTA("770 e controlli", "Per ogni rigo del 770: pagato, pagato in ritardo, non versato, F24 non trovato. Lo stesso controllo che fa l'Agenzia.", "Quadri ST e SV dei 770 e F24.", "I dati sono già letti: la pagina è da fare.") },
+      { id: "f24", nome: "F24", pannello: "f24" },
+      { id: "770", nome: "770", pannello: "770" },
       { id: "avvisi", nome: "Avvisi", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle e rateazioni, collegati ai versamenti.", "PDF conservati.", "Pagina creata: lettore da costruire.") } ] },
     { id: "personale", nome: "Personale", schede: [
-      { id: "cedolini", nome: "Cedolini", vuota: VUOTA("Cedolini", "Per dipendente e mese: netto e mesi mancanti. Da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.", "Cedolini PDF divisi per codice fiscale.", "I dati sono già letti: la pagina è da fare.") },
+      { id: "cedolini", nome: "Cedolini", pannello: "cedolini" },
       { id: "dipendenti", nome: "Dipendenti", vuota: VUOTA("Dipendenti", "Anagrafica dei dipendenti ricavata dai documenti.", "Cedolini e comunicazioni obbligatorie.", "Pagina creata: da costruire.") },
       { id: "stipendi", nome: "Stipendi pagati", vuota: VUOTA("Stipendi pagati", "Il netto di ogni cedolino confrontato con il bonifico in banca.", "Cedolini e movimenti della banca.", "Si fa dopo la pagina Cedolini.") } ] },
     { id: "lotti", nome: "Lotti", schede: [
-      { id: "associa", nome: "Da associare", vuota: VUOTA("Da associare", "Ogni prodotto nuovo che arriva in fattura chiede «a quale nome nostro lo associo?», con le proposte a parola intera. Tre scelte: associa a un nome, crea un nome nuovo, escludi. Finché non è associato non si scarica in automatico.", "Righe delle fatture XML, in automatico all'arrivo.", "Pagina creata: la coda si costruisce adesso.") },
-      { id: "dizionario", nome: "Dizionario", vuota: VUOTA("Dizionario", "I nomi nostri (per esempio «ricotta zuccherata») con tutti i prodotti dei fornitori uniti. I prodotti diversi restano separati.", "Associazioni confermate dal titolare.", "Pagina creata: da costruire.") },
+      { id: "associa", nome: "Da associare", pannello: "associa" },
+      { id: "dizionario", nome: "Dizionario", pannello: "dizionario" },
       { id: "magazzino", nome: "Magazzino", vuota: VUOTA("Magazzino", "Per ogni nome nostro i carichi delle fatture dal 1° settembre 2026, dal più vecchio: quantità rimasta e lotto del fornitore. Carico a mano per la merce senza fattura, come le fragole con lo scontrino. Le fatture più vecchie servono solo al dizionario.", "Fatture (quantità dalla confezione) e carichi manuali.", "Pagina creata: da costruire.") },
       { id: "ricette", nome: "Ricette", vuota: VUOTA("Ricette", "Impasti base, ricette base (crema, punch, bagne) e varianti con solo gli extra per pezzo. Pezzi calcolati dal sistema: peso dell'impasto diviso peso per pezzo.", "Ricettario (documento «ricettario/stato»).", "Pagina creata: da costruire.") },
       { id: "produzione", nome: "Produzione", vuota: VUOTA("Produzione", "Si sceglie la ricetta e le dosi, si vede lo scarico FIFO in anteprima e si crea il lotto: il gestionale registra cosa si è usato davvero.", "Ricette e magazzino.", "Si fa dopo Magazzino e Ricette.") },
@@ -460,10 +740,12 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    $("p-cassa").hidden = s.pannello !== "cassa"; $("p-banca").hidden = s.pannello !== "banca"; $("p-stato").hidden = s.pannello !== "stato";
+    ["cassa", "banca", "stato", "f24", "770", "cedolini", "associa", "dizionario"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
+    const caricatori = { f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, dizionario: caricaDizionario };
     if (s.vuota) disegnaVuota(s.vuota);
+    else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
     else if (s.pannello === "banca") caricaBanca();
     else if (s.pannello === "cassa") caricaCassa();
@@ -480,6 +762,12 @@
   }
 
   $("mese-cassa").addEventListener("change", caricaMeseCassa);
+  $("f24-anno").addEventListener("change", disegnaF24); $("f24-cerca").addEventListener("input", disegnaF24);
+  $("d770-anno").addEventListener("change", disegna770); $("d770-filtro").addEventListener("change", disegna770);
+  $("ced-anno").addEventListener("change", disegnaCedolini);
+  $("as-modo").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => modoAssocia(b.dataset.modo)));
+  $("as-stato").addEventListener("change", caricaFornitoriLotti); $("as-cerca-f").addEventListener("input", disegnaFornitoriLotti);
+  $("as-cerca-p").addEventListener("input", disegnaCoda); $("diz-cerca").addEventListener("input", disegnaDizionario);
   document.querySelectorAll(".indietro-elenco").forEach((b) => b.addEventListener("click", () => mostra("v-elenco")));
   $("b-indietro-conto").addEventListener("click", () => contoAperto ? apriConto(contoAperto) : mostra("v-elenco"));
   $("e-cerca").addEventListener("input", disegnaMovimenti);
