@@ -6,6 +6,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { getDocumentProxy } from "npm:unpdf@0.12.1";
+import { e770, leggiTutti770 } from "./q770.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -69,7 +70,7 @@ async function tokenGoogle(): Promise<string> {
 }
 
 // ── dal PDF alle righe ──
-type Riga = { pagina: number; x: number; celle: string[]; xs: number[]; testo: string };
+type Riga = { pagina: number; x: number; celle: string[]; xs: number[]; xe: number[]; testo: string };
 
 async function righePdf(bytes: Uint8Array): Promise<Riga[]> {
   const pdf = await getDocumentProxy(bytes);
@@ -85,15 +86,15 @@ async function righePdf(bytes: Uint8Array): Promise<Riga[]> {
     }
     for (const y of [...perY.keys()].sort((a, b) => b - a)) {
       const el = perY.get(y)!.sort((a, b) => a.x - b.x);
-      const celle: string[] = [], xs: number[] = []; let cur = "", fine = -1;
+      const celle: string[] = [], xs: number[] = [], xe: number[] = []; let cur = "", fine = -1;
       for (const e of el) {
-        if (fine >= 0 && e.x - fine > 12) { celle.push(cur.trim()); cur = ""; }
+        if (fine >= 0 && e.x - fine > 12) { celle.push(cur.trim()); xe.push(Math.round(fine)); cur = ""; }
         else if (fine >= 0 && e.x - fine > 1.5) cur += " ";
         if (cur === "") xs.push(Math.round(e.x));
         cur += e.s; fine = e.x + e.w;
       }
-      celle.push(cur.trim());
-      righe.push({ pagina: n, x: Math.round(el[0].x), celle, xs, testo: celle.join(" ") });
+      celle.push(cur.trim()); xe.push(Math.round(fine));
+      righe.push({ pagina: n, x: Math.round(el[0].x), celle, xs, xe, testo: celle.join(" ") });
     }
   }
   return righe;
@@ -278,6 +279,7 @@ async function prova(corpo: Record<string, any>) {
   const out: Record<string, unknown> = { ok: true, pagine: righe.length ? righe[righe.length - 1].pagina : 0, ms_lettura: Date.now() - t, formato: formatoDi(righe),
     estratti: estratti.map((e) => ({ ...e, movimenti: e.movimenti.length, primi: e.movimenti.slice(0, 3), ultimi: e.movimenti.slice(-3),
       non_lette: e.non_lette.slice(0, Number(corpo.max_non_lette ?? 25)), tot_non_lette: e.non_lette.length })) };
+  if (e770(righe)) { const t = leggiTutti770(righe); out.q770 = { unico: t.unico, quadri: t.quadri.map((q) => ({ ...q, righi: q.righi.length, primi: q.righi.slice(0, 2) })) }; }
   if (corpo.pagina) out.righe_pagina = righe.filter((r) => r.pagina === Number(corpo.pagina)).slice(Number(corpo.da ?? 0), Number(corpo.da ?? 0) + Number(corpo.righe ?? 60)).map((r) => r.celle.map((c, i) => `${r.xs[i]}:${c}`).join(" | "));
   if (corpo.cerca) out.trovate = righe.filter((r) => r.testo.includes(String(corpo.cerca))).slice(0, 15).map((r) => `p${r.pagina} ` + r.celle.map((c, i) => `${r.xs[i]}:${c}`).join(" | "));
   return out;
@@ -335,7 +337,19 @@ async function leggiUno(token: string, f: Record<string, any>): Promise<string> 
       dimensione: bytes.length, testo, pagine: righe.length ? righe[righe.length - 1].pagina : 0, motivo,
       estratti: estratti.map((e) => ({ banca: e.banca, iban: e.iban, intestazione: e.intestazione, data_inizio: e.data_inizio, data_fine: e.data_fine,
         saldo_iniziale: e.saldo_iniziale, saldo_finale: e.saldo_finale, movimenti: e.movimenti, motivo_scarto: e.motivo_scarto })) } }) });
-    const nota = [esito.estratti_entrati ? `${esito.estratti_entrati} estratti entrati` : null, esito.gia_presenti ? `${esito.gia_presenti} già presenti` : null,
+    // modello 770: quadri ST e SV
+    let nota770: string | null = null;
+    if (esito.documento_id && e770(righe)) {
+      const { quadri, unico } = leggiTutti770(righe);
+      const esiti: string[] = [];
+      for (const q of quadri) {
+        const e = await db("rpc/carica_770", { method: "POST", body: JSON.stringify({ p: { ...q, documento_id: esito.documento_id, unico } }) });
+        esiti.push(`${q.quadro}${q.modulo ?? ""} ${e.esito}${e.righi ? ` ${e.righi} righi` : ""}`);
+        if (e.esito === "letto") esito.esito = "letto";
+      }
+      if (esiti.length) nota770 = `770: ${esiti.join(", ")}`;
+    }
+    const nota = [nota770, esito.estratti_entrati ? `${esito.estratti_entrati} estratti entrati` : null, esito.gia_presenti ? `${esito.gia_presenti} già presenti` : null,
       esito.non_entrati ? `${esito.non_entrati} non entrati: ${(esito.note ?? []).join("; ")}` : null].filter(Boolean).join("; ");
     await segna(f.drive_id, { stato: "fatto", esito: esito.esito, motivo: nota || motivo });
     return esito.esito;
