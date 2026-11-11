@@ -1,4 +1,3 @@
--- DA APPLICARE (in attesa di conferma del titolare).
 -- Controllo 770 ↔ F24, seconda versione.
 -- L'Agenzia confronta il rigo del 770 con la quietanza vera: conta la data dell'F24, non quella scritta nel 770.
 -- Per ogni rigo si cerca l'F24 dello stesso tributo:
