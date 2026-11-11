@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotti · Da associare – schermate</title>
+<style>
+  :root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1d2327;--muted:#59636b;--line:#d9d2c3;--accent:#0b5d4e;--on:#fff;--soft:#dcefe9;--warn:#9a3b12;--warnsoft:#fbe6d9}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9e5dc;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .pagina{max-width:1200px;margin:0 auto;padding:22px 16px 50px}
+  h1.t{font-size:24px;margin:0 0 4px} .intro{color:var(--muted);margin:0 0 18px}
+  .schermi{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px;align-items:start}
+  .tel{background:var(--bg);border:1px solid #c9c1b0;border-radius:22px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+  .didascalia{font-weight:700;margin:0 0 8px;font-size:15px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 8px}
+  header b{font-size:1.1rem}
+  .tabs{display:flex;gap:4px;margin:0 0 6px;overflow-x:auto}
+  .tabs span{flex:0 0 auto;border:1.5px solid var(--accent);color:var(--accent);background:var(--card);padding:7px 9px;border-radius:9px;font-weight:700;font-size:13px}
+  .tabs span.on{background:var(--accent);color:var(--on)}
+  .tabs.picc span{font-size:12px;font-weight:600;padding:6px 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+  .muted{color:var(--muted);font-size:.86rem}
+  .riga{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}
+  .riga .f{font-weight:700}
+  .riga .m{font-size:.84rem;color:var(--muted);grid-column:1/-1}
+  .bott{display:flex;gap:6px;margin-top:8px;grid-column:1/-1;flex-wrap:wrap}
+  .b{border:1.5px solid var(--accent);background:var(--accent);color:#fff;border-radius:9px;padding:8px 11px;font-weight:700;font-size:13px}
+  .b.sec{background:var(--card);color:var(--accent)}
+  .b.grigio{border-color:#9aa1a7;color:#5c636a;background:#fff}
+  .tag{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--warnsoft);color:var(--warn);margin-left:4px}
+  .tag.info{background:var(--soft);color:var(--accent)}
+  .filtro{display:flex;gap:6px;margin:6px 0}
+  .filtro span{font-size:12.5px;padding:5px 9px;border-radius:99px;border:1px solid var(--line);background:#fff}
+  .filtro span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .campo{border:1.5px solid var(--line);border-radius:9px;padding:9px;background:#fff;color:var(--muted);font-size:14px}
+  .scelte{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .scelte span{border:1px solid var(--accent);color:var(--accent);border-radius:99px;padding:4px 10px;font-size:13px;background:#fff}
+  .note{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .note li{margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <h1 class="t">Lotti · Da associare — come saranno le pagine</h1>
+  <p class="intro">Schermate di prova, larghe come un telefono. Fornitori e descrizioni sono veri, presi dalle fatture già lette; i conteggi e le date di questa prova sono indicativi. Niente è ancora nel database.</p>
+
+  <div class="schermi">
+    <div>
+      <p class="didascalia">1 · Prima si decidono i fornitori</p>
+      <div class="tel">
+        <header><b>ImpresaSemplice</b></header>
+        <div class="tabs"><span>Oggi</span><span>Contabilità</span><span>Personale</span><span class="on">Lotti</span></div>
+        <div class="tabs picc"><span class="on">Da associare</span><span>Dizionario</span><span>Magazzino</span><span>Ricette</span></div>
+        <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
+        <div class="filtro"><span class="on">Da decidere</span><span>Merce</span><span>Non merce</span></div>
+        <div class="riga"><span class="f">SAIMA S.p.A. <span class="tag">nuovo</span></span><span class="muted">ultima 24/09/26</span>
+          <span class="m">Crema Rio tradizione pistacchio kg 5 · Topping caramello kg 1 · …</span>
+          <div class="bott"><span class="b">Merce</span><span class="b grigio">Non è merce</span></div></div>
+        <div class="riga"><span class="f">I COZZOLINO SRL</span><span class="muted">ultima 30/09/26</span>
+          <span class="m">Pomodoro ciliegine · Zucchine · …</span>
+          <div class="bott"><span class="b">Merce</span><span class="b grigio">Non è merce</span></div></div>
+        <div class="riga"><span class="f">Enel Energia S.p.A.</span><span class="muted">ultima 12/09/26</span>
+          <span class="m">Spesa per la vendita di energia elettrica · …</span>
+          <div class="bott"><span class="b sec">Merce</span><span class="b grigio" style="background:#5c636a;color:#fff">Non è merce</span></div></div>
+        <div class="riga"><span class="f">Amazon Business EU</span><span class="muted">ultima 30/09/26</span>
+          <span class="m">Sistema di spruzzatura a batteria · Costi di spedizione · …</span>
+          <div class="bott"><span class="b">Merce</span><span class="b grigio">Non è merce</span></div></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="didascalia">2 · Poi si associano i prodotti</p>
+      <div class="tel">
+        <header><b>ImpresaSemplice</b></header>
+        <div class="tabs"><span>Oggi</span><span>Contabilità</span><span>Personale</span><span class="on">Lotti</span></div>
+        <div class="tabs picc"><span class="on">Da associare</span><span>Dizionario</span><span>Magazzino</span><span>Ricette</span></div>
+        <div class="filtro"><span>Fornitori</span><span class="on">Prodotti da associare · 412</span></div>
+        <div class="riga"><span class="f">WHITE CREAM RICOTTA CONGELATA CF 6 KG</span><span class="muted">6 volte</span>
+          <span class="m">ME.PA. Alimentari · dal 01/09/26 al 21/09/26 · Confezioni</span>
+          <div style="grid-column:1/-1;margin-top:6px">
+            <div class="campo">Nome nostro: scrivi o scegli…</div>
+            <div class="scelte"><span>ricotta zuccherata</span><span>ricotta</span><span>+ nuovo nome</span></div>
+          </div>
+          <div class="bott"><span class="b">Associa</span><span class="b grigio">Non è un ingrediente</span></div></div>
+        <div class="riga"><span class="f">CANNOLI MAX SCURI X 100PZ</span><span class="muted">4 volte</span>
+          <span class="m">Rondinella Market · ultima 26/09/26 · proposta: buccia cannolo</span>
+          <div class="bott"><span class="b">Associa a «buccia cannolo»</span><span class="b sec">Altro nome</span></div></div>
+        <div class="riga"><span class="f">FARINA 0/MAN. CAPUTO DA KG.25</span><span class="muted">31 volte</span>
+          <span class="m">F.lli Fiorentino · ultima 25/09/26 · nessuna proposta</span>
+          <div class="bott"><span class="b sec">Scegli il nome</span><span class="b grigio">Non è un ingrediente</span></div></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="didascalia">3 · Il dizionario che ne viene fuori</p>
+      <div class="tel">
+        <header><b>ImpresaSemplice</b></header>
+        <div class="tabs"><span>Oggi</span><span>Contabilità</span><span>Personale</span><span class="on">Lotti</span></div>
+        <div class="tabs picc"><span>Da associare</span><span class="on">Dizionario</span><span>Magazzino</span><span>Ricette</span></div>
+        <div class="campo">Cerca un nome nostro</div>
+        <div class="riga"><span class="f">ricotta zuccherata</span><span class="muted">3 fornitori</span>
+          <span class="m">RICOTTA ZUCCHERATA CONGELATA — Laricogar, ultima 31/08/26</span>
+          <span class="m">WHITE CREAM RICOTTA CONGELATA CF 6 KG — ME.PA., ultima 21/09/26</span>
+          <span class="m">RICOTTA ZUCCHERATA … BADIACHIARA 6 KG — Acquaviva</span>
+          <div class="bott"><span class="b sec">Togli un prodotto</span></div></div>
+        <div class="riga"><span class="f">ricotta fulvi</span><span class="muted">1 fornitore</span>
+          <span class="m">RICOTTA FULVI INCARTATA — Laricogar <span class="tag info">resta separata</span></span></div>
+        <div class="riga"><span class="f">buccia cannolo</span><span class="muted">2 fornitori</span>
+          <span class="m">CANNOLI MAX SCURI X 100PZ — Rondinella</span>
+          <span class="m">SCORZA PALERMO MIGNON GLASSATA — Saima</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Come funziona, in breve</b>
+    <ul>
+      <li>Ogni prodotto di un fornitore è una riga sola anche se arriva in cento fatture: il lotto scritto nella descrizione («LOTTO 243», «L.0950-04/21…») non crea un prodotto nuovo. «L.25» invece resta, perché sono 25 litri.</li>
+      <li>Quando arriva una fattura nuova, i suoi prodotti entrano da soli. Un fornitore mai visto compare tra quelli «da decidere» con l'etichetta «nuovo».</li>
+      <li>Le proposte di nome nostro sono a parola intera: «ricotta zuccherata» viene proposta solo se nella descrizione ci sono sia RICOTTA sia ZUCCHERATA. Mai per somiglianza.</li>
+      <li>Una scelta sbagliata si annulla: «Togli un prodotto» lo rimette in coda.</li>
+      <li>Qui non si scarica niente: il magazzino, con le fatture dal 1° settembre 2026, è il passo dopo.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
