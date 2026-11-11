@@ -28,8 +28,8 @@
   button:disabled{opacity:.55}
   .row{display:flex;gap:8px;flex-wrap:wrap}
   .row > *{flex:1 1 140px}
-  .tabs{display:flex;gap:6px;margin:4px 0 8px}
-  .tabs button{flex:1;background:var(--card);color:var(--accent);padding:10px 6px;font-size:.95rem}
+  .tabs{display:flex;gap:4px;margin:4px 0 8px;overflow-x:auto}
+  .tabs button{flex:1 0 auto;background:var(--card);color:var(--accent);padding:10px 8px;font-size:.92rem}
   .tabs button.on{background:var(--accent);color:var(--on-accent)}
   .tot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
   .tot div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
@@ -42,6 +42,10 @@
   .neg{color:var(--neg)}
   .tag{display:inline-block;font-size:.74rem;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--warn-soft);color:var(--warn);margin-left:6px;vertical-align:1px}
   .tag.info{background:var(--accent-soft);color:var(--accent)}
+  .tag.giallo{background:#fff1c2;color:#6b4e00}
+  .tag.rosso{background:#fde0e0;color:#8f1d1d}
+  .inv.giallo{border-left:6px solid #d9a400}
+  .inv.rosso{border-left:6px solid #c0392b}
   .msg{padding:10px 12px;border-radius:10px;margin:8px 0;background:var(--warn-soft);color:var(--warn);font-weight:600}
   .msg.ok{background:var(--accent-soft);color:var(--accent)}
   table{border-collapse:collapse;width:100%;font-size:.9rem}
@@ -81,6 +85,7 @@
     <div class="tabs">
       <button id="t-ricevuta" class="on">Ricevute</button>
       <button id="t-emessa">Emesse</button>
+      <button id="t-cassa">Cassa</button>
       <button id="t-banca">Banca</button>
       <button id="t-stato">Caricamento</button>
     </div>
@@ -97,6 +102,18 @@
       </div>
       <p id="nota-mese" class="muted"></p>
       <div id="lista"></div>
+    </div>
+    <div id="p-cassa" hidden>
+      <select id="mese-cassa" aria-label="Mese"></select>
+      <div class="tot">
+        <div><span>Venduto del mese</span><b id="cs-venduto">–</b></div>
+        <div><span>Chiusure</span><b id="cs-chiusure">–</b></div>
+        <div><span>Contanti</span><b id="cs-contanti">–</b></div>
+        <div><span>POS (elettronico)</span><b id="cs-pos">–</b></div>
+      </div>
+      <p id="cs-nota" class="muted"></p>
+      <div id="lista-chiusure"></div>
+      <p class="muted">Dagli XML del registratore. <span class="tag giallo">venduto oltre i pagamenti</span> e <span class="tag rosso">pagamenti oltre il venduto</span>: da confrontare con lo scontrino di chiusura cartaceo. «Torna con annulli e resi»: la differenza è esattamente l'importo annullato o reso, IVA compresa.</p>
     </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
@@ -331,6 +348,42 @@
     });
   }
 
+  let mesiCassa = [];
+  async function caricaCassa() {
+    avviso("");
+    const { data: d, error } = await db.from("corrispettivi_mesi").select("*").order("mese", { ascending: false });
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    mesiCassa = d || [];
+    const sel = $("mese-cassa"); sel.replaceChildren();
+    if (!mesiCassa.length) { sel.append(el("option", { value: "" }, "Nessun corrispettivo")); $("lista-chiusure").replaceChildren(); return; }
+    mesiCassa.forEach((m) => sel.append(el("option", { value: m.mese }, nomeMese(m.mese) + (m.da_verificare ? " · " + m.da_verificare + " da verificare" : ""))));
+    await caricaMeseCassa();
+  }
+  async function caricaMeseCassa() {
+    const m = $("mese-cassa").value; if (!m) return;
+    const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
+    const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
+    const r = mesiCassa.find((x) => x.mese === m) || {};
+    $("cs-venduto").textContent = euro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
+    $("cs-contanti").textContent = euro(r.contanti); $("cs-pos").textContent = euro(r.elettronico);
+    $("cs-nota").textContent = (r.storico ? "Anno precedente al 2026: dato storico, solo per confronto. " : "") + (r.da_verificare ? r.da_verificare + " chiusure da confrontare con lo scontrino." : "");
+    const { data: d, error } = await db.from("corrispettivi_elenco").select("*").gte("data", m + "-01").lte("data", fine).order("data", { ascending: false }).order("progressivo", { ascending: false });
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    const l = $("lista-chiusure"); l.replaceChildren();
+    (d || []).forEach((c) => {
+      const colore = c.controllo === "venduto oltre i pagamenti" ? "giallo" : c.controllo === "pagamenti oltre il venduto" ? "rosso" : "";
+      const r = el("div", { class: "inv" + (colore ? " " + colore : "") });
+      const t = el("span", { class: "f" }, data(c.data) + " · chiusura n. " + c.progressivo);
+      if (colore) t.append(el("span", { class: "tag " + colore }, c.controllo + " " + euro(Math.abs(Number(c.differenza)))));
+      else if (c.controllo === "torna con annulli e resi") t.append(el("span", { class: "tag info" }, "annulli/resi " + euro(Number(c.annulli_lordi || 0) + Number(c.resi_lordi || 0))));
+      r.append(t, el("span", { class: "a" }, euro(c.venduto)));
+      r.append(el("span", { class: "m" }, "contanti " + euro(c.pagato_contanti) + " · POS " + euro(c.pagato_elettronico) + (c.pagato_ticket ? " · ticket " + euro(c.pagato_ticket) : "") + (c.non_riscosso ? " · non riscosso " + euro(c.non_riscosso) : "")),
+        el("span", { class: "m", style: "text-align:right" }, (c.documenti_commerciali ?? "") + " scontrini"));
+      if (c.drive_id) { const a2 = el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(c.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m", style: "grid-column:1/-1" }, "Apri XML originale ›"); r.append(a2); }
+      l.append(r);
+    });
+  }
+
   async function caricaStato() {
     const e = await db.from("caricamento_estratti").select("*").order("file", { ascending: false });
     if (!e.error) tabella($("tab-stato-estratti"), [["Esito"], ["Motivo"], ["File", 1]], (e.data || []).map((x) => [x.esito, x.motivo, num(x.file)]));
@@ -340,16 +393,18 @@
   }
 
   function scheda(quale) {
-    ["ricevuta", "emessa", "banca", "stato"].forEach((s) => $("t-" + s).classList.toggle("on", s === quale));
-    $("p-fatture").hidden = quale === "stato" || quale === "banca";
-    $("p-banca").hidden = quale !== "banca"; $("p-stato").hidden = quale !== "stato";
-    if (quale === "stato") caricaStato(); else if (quale === "banca") caricaBanca(); else { verso = quale; caricaMesi(); }
+    ["ricevuta", "emessa", "cassa", "banca", "stato"].forEach((s) => $("t-" + s).classList.toggle("on", s === quale));
+    $("p-fatture").hidden = !(quale === "ricevuta" || quale === "emessa");
+    $("p-cassa").hidden = quale !== "cassa"; $("p-banca").hidden = quale !== "banca"; $("p-stato").hidden = quale !== "stato";
+    if (quale === "stato") caricaStato(); else if (quale === "banca") caricaBanca(); else if (quale === "cassa") caricaCassa(); else { verso = quale; caricaMesi(); }
   }
 
   $("t-ricevuta").addEventListener("click", () => scheda("ricevuta"));
   $("t-emessa").addEventListener("click", () => scheda("emessa"));
   $("t-stato").addEventListener("click", () => scheda("stato"));
   $("t-banca").addEventListener("click", () => scheda("banca"));
+  $("t-cassa").addEventListener("click", () => scheda("cassa"));
+  $("mese-cassa").addEventListener("change", caricaMeseCassa);
   document.querySelectorAll(".indietro-elenco").forEach((b) => b.addEventListener("click", () => mostra("v-elenco")));
   $("b-indietro-conto").addEventListener("click", () => contoAperto ? apriConto(contoAperto) : mostra("v-elenco"));
   $("e-cerca").addEventListener("input", disegnaMovimenti);
