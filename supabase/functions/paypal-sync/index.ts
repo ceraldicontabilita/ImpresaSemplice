@@ -107,10 +107,12 @@ Deno.serve(async (req: Request) => {
     while (dal < ora && Date.now() - inizio < BUDGET_MS) {
       const al = new Date(Math.min(dal.getTime() + 30 * 86400_000, ora.getTime()));
       const righe = await finestra(tk, dal, al);
-      if (righe.length) {
+      // una stessa transazione può tornare in due pagine: nello stesso lotto l'upsert accetta una riga per id
+      const unici = [...new Map(righe.map((r) => [r.transaction_id, r])).values()];
+      if (unici.length) {
         // un movimento già entrato dall'estratto resta com'è: si aggiunge solo il dato dell'API
-        await db("paypal_movimenti?on_conflict=transaction_id", { method: "POST", body: JSON.stringify(righe) }, "resolution=ignore-duplicates");
-        scritte += righe.length;
+        await db("paypal_movimenti?on_conflict=transaction_id", { method: "POST", body: JSON.stringify(unici) }, "resolution=ignore-duplicates");
+        scritte += unici.length;
       }
       await salvaImpostazione("paypal_api_fino_al", al.toISOString());
       dal = al; finestre++;
