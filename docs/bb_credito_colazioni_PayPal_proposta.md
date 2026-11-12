@@ -62,3 +62,9 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
   transazioni «ECOM» e restano nell'elenco `sumup_ricariche_da_assegnare`: il titolare li assegna a una struttura (`assegna`), la funzione controlla
   la transazione su SumUp e non la accredita due volte.
 - Provato: chiave SumUp valida (pagamento di prova da 20 € creato e subito disattivato, nulla scritto); logica del credito con prove annullate.
+
+## Link SumUp con descrizione per struttura (12/11/2026) — migrazione 0097
+- Link fisso o libero con descrizione «Ricarica colazioni – <nome struttura>»: il pagamento riuscito si accredita da solo alla struttura con quel nome
+  (una sola corrispondenza, importo tra 20 e 1.000 €). La descrizione non la può cambiare chi paga; il nome e la nota di chi paga non contano.
+- Se il nome non corrisponde o l'importo è fuori limite, il pagamento resta in `sumup_ricariche_da_assegnare` e decide il titolare.
+- Struttura creata: Hotel Enzo. Una nuova struttura = una riga in `bb_strutture` con lo stesso nome usato nella descrizione del link.
