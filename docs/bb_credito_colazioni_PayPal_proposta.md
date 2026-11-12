@@ -54,3 +54,11 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 - **Contanti**: li registra il titolare al banco; il credito entra subito. Non è ricavo.
 - Provato con prove annullate: bonifico giusto accreditato, importo diverso in «da verificare», nessun doppio accredito, limiti 20–1.000 €.
 - Ancora da fare: scrittura in Prima Nota Cassa delle ricariche in contanti (non ricavo), schermata dell'albergatore.
+
+## Carta con SumUp (12/11/2026) — migrazione 0096, funzione `bb-ricarica-sumup`
+- **Pagamento creato dal sistema**: per ogni ricarica si crea un pagamento SumUp (Hosted Checkout) con riferimento = id ricarica; il credito entra solo
+  dopo la lettura del pagamento su SumUp (PAID, EUR, importo uguale al centesimo); verifica ogni 15 minuti.
+- **Link fissi riutilizzabili** (es. 100 € e 200 €): non portano un riferimento, quindi non si sa chi ha pagato. I pagamenti arrivano come
+  transazioni «ECOM» e restano nell'elenco `sumup_ricariche_da_assegnare`: il titolare li assegna a una struttura (`assegna`), la funzione controlla
+  la transazione su SumUp e non la accredita due volte.
+- Provato: chiave SumUp valida (pagamento di prova da 20 € creato e subito disattivato, nulla scritto); logica del credito con prove annullate.
