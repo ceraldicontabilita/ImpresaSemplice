@@ -383,7 +383,16 @@
       const xsl = new DOMParser().parseFromString(await (await fetch("FoglioStileAssoSoftware.xsl")).text(), "text/xml");
       const proc = new XSLTProcessor();
       proc.importStylesheet(xsl);
-      box.replaceChildren(proc.transformToFragment(xml, document));
+      const fattura = proc.transformToFragment(xml, document);
+      box.replaceChildren(el("p", { class: "muted" }, "Vista pronta."));
+      // La fattura ASSO è larga circa 900 px: si apre a schermo intero, con scorrimento laterale.
+      const sopra = el("div", { style: "position:fixed;inset:0;z-index:50;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch" });
+      const chiudi = el("button", { class: "btn", type: "button", style: "position:sticky;top:0;margin:8px;z-index:51" }, "Chiudi");
+      chiudi.addEventListener("click", () => sopra.remove());
+      const corpo = el("div", { style: "min-width:900px;padding-bottom:24px" });
+      corpo.append(fattura);
+      sopra.append(chiudi, corpo);
+      document.body.append(sopra);
     } catch (e) {
       box.replaceChildren(el("p", { class: "muted" }, "Vista non disponibile: " + e.message));
     }
