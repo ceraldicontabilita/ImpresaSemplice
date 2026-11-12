@@ -117,6 +117,14 @@
       <div id="f24-lista"></div>
       <p class="muted">Da quietanze dell'Agenzia e copie di sportello lette da Drive. Un versamento entra solo se i tributi a debito meno i crediti fanno il saldo, al centesimo.</p>
     </div>
+    <div id="p-tributi" hidden>
+      <div class="row"><select id="tr-anno" aria-label="Anno"></select></div>
+      <h2 style="margin:12px 0 4px;font-size:1.1rem">Versati con quietanza F24</h2>
+      <div id="tr-pagati"></div>
+      <h2 style="margin:18px 0 4px;font-size:1.1rem">Non trovati in archivio</h2>
+      <p class="muted">Non trovato in archivio non vuol dire non pagato: manca la quietanza nell'archivio, da cercare sul Cassetto fiscale.</p>
+      <div id="tr-nontrovati"></div>
+    </div>
     <div id="p-770" hidden>
       <div class="row"><select id="d770-anno" aria-label="Anno d'imposta"></select>
         <select id="d770-filtro" aria-label="Quali righi"><option value="guardare">Solo da guardare</option><option value="tutti">Tutti i righi</option></select></div>
@@ -626,6 +634,48 @@
     });
   }
 
+  // ── Tributi: versati con quietanza, e non trovati in archivio ──────────
+  let tributiPagati = [], tributiNonTrovati = [];
+  const ESITI_NON_TROVATI = ["non versato", "F24 non trovato", "in ritardo senza ravvedimento"];
+  async function caricaTributi() {
+    const [p, n] = await Promise.all([
+      db.from("f24_per_codice").select("*").order("anno_versamento", { ascending: false }).order("codice"),
+      db.from("controllo_770").select("*").eq("sostituito", false).in("esito", ESITI_NON_TROVATI).order("anno_imposta", { ascending: false }).order("anno").order("mese"),
+    ]);
+    if (p.error || n.error) { avviso("Lettura non riuscita: " + (p.error || n.error).message); return; }
+    tributiPagati = p.data || []; tributiNonTrovati = n.data || [];
+    const anni = [...new Set([...tributiPagati.map((x) => x.anno_versamento), ...tributiNonTrovati.map((x) => x.anno_imposta)])].filter(Boolean).sort((a, b) => b - a);
+    const sel = $("tr-anno"); const prima = sel.value; sel.replaceChildren();
+    anni.forEach((a) => sel.append(el("option", { value: a }, "Anno " + a)));
+    if (prima && anni.map(String).includes(prima)) sel.value = prima;
+    disegnaTributi();
+  }
+  function disegnaTributi() {
+    const a = Number($("tr-anno").value);
+    const pag = $("tr-pagati"); pag.replaceChildren();
+    const pp = tributiPagati.filter((x) => x.anno_versamento === a);
+    if (!pp.length) pag.append(el("p", { class: "muted" }, "Nessun versamento letto per questo anno."));
+    pp.forEach((x) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "f" }, "Codice " + x.codice + (x.anno_riferimento ? " · periodo " + x.anno_riferimento : "")));
+      r.append(el("span", { class: "a" }, euro(x.versato)));
+      r.append(el("span", { class: "m" }, x.righe + " righi" + (Number(x.compensato) ? " · compensato " + euro(x.compensato) : "")), el("span"));
+      pag.append(r);
+    });
+    const nt = $("tr-nontrovati"); nt.replaceChildren();
+    const nn = tributiNonTrovati.filter((x) => x.anno_imposta === a);
+    if (!nn.length) nt.append(el("p", { class: "muted" }, "Nessun tributo da cercare per questo anno."));
+    nn.forEach((x) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "f" }, "Tributo " + (x.tributo || "?") + " · " + (x.mese ? String(x.mese).padStart(2, "0") + "/" : "") + x.anno));
+      r.append(el("span", { class: "tag rosso" }, x.esito));
+      r.append(el("span", { class: "a" }, euro(x.ritenute)));
+      r.append(el("span", { class: "m" }, "Scadenza " + data(x.scadenza) + (x.versato ? " · versato dichiarato " + euro(x.versato) : "")), el("span"));
+      nt.append(r);
+    });
+  }
+  $("tr-anno").addEventListener("change", disegnaTributi);
+
   // ── 770 ───────────────────────────────────────────────────────────────────
   let dich770 = [];
   const COLORE_770 = { "pagato": "info", "in ritardo, ravveduto": "giallo", "in ritardo senza ravvedimento": "rosso", "non versato": "rosso", "F24 non trovato": "rosso", "F24 non ancora scaricato": "" };
@@ -1078,7 +1128,7 @@
       { id: "collegare", nome: "Da collegare", vuota: VUOTA("Da collegare", "Ogni movimento della banca con il documento che lo giustifica: fattura, F24, cedolino, PagoPA, PayPal, assegno, bonifico. Se i candidati sono più d'uno non si sceglie da soli.", "Estratti conto e documenti.", "Da costruire.") },
       { id: "pagare", nome: "Da pagare", vuota: VUOTA("Da pagare", "Le fatture da pagare per scadenza, la distinta dei bonifici per la banca e i pagamenti già confermati.", "Fatture e banca.", "Da costruire.") } ] },
     { id: "fisco", nome: "Fisco", schede: [
-      { id: "tributi", nome: "Tributi", vuota: VUOTA("Tributi", "Ogni tributo per codice e periodo: dovuto, versato, prova. Scadenze e calendario fiscale nello stesso elenco.", "770, LIPE, cedolini, F24.", "Da costruire.") },
+      { id: "tributi", nome: "Tributi", pannello: "tributi" },
       { id: "f24", nome: "F24", pannello: "f24" },
       { id: "770", nome: "770 e dichiarazioni", pannello: "770" },
       { id: "iva", nome: "IVA", vuota: VUOTA("IVA", "LIPE del commercialista periodo per periodo, l'IVA da versare (6001-6012) e le fatture che sembrano mancare.", "LIPE e fatture.", "Da costruire.") },
@@ -1151,7 +1201,7 @@
     ["cassa", "banca", "stato", "f24", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
-    const caricatori = { f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
+    const caricatori = { tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
