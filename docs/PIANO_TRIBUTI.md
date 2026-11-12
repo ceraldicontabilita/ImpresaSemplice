@@ -47,6 +47,18 @@ Da costruire: 1) lettura della posta dei tre mittenti e copia dei PDF in «00 DA
 solo Drive: serve un accesso in sola lettura alla posta, salvato in Supabase dal titolare, mai in chat);
 2) lettore del modello F24 dalla posta; 3) vista Tributi con il dovuto provvisorio e la sua etichetta.
 
+## Lettore dei modelli F24 del commercialista (fatto il 12/11/2026, migrazioni 0034–0036)
+- Tabelle `f24_modelli` e `f24_modelli_righe`, separate dalla tabella `f24` (quietanze e copie di sportello).
+- Coda smaltita: 292 documenti conservati con un modello F24 → 228 letti (279 modelli, tutti quadrano al centesimo),
+  27 doppioni dello stesso modello (in «Copie da eliminare/Stesso documento, file diverso»), 37 non letti e rimasti
+  conservati con il motivo: 19 senza righe lette (tra cui gli F24 «Elementi identificativi»), 13 con la sezione
+  Erario che non quadra, 5 con i tributi locali che non quadrano.
+- I modelli letti vanno in «F24/Modelli/<anno>». Giro ogni 5 minuti (`leggi_f24_modelli`).
+- Vista Tributi: 372 righe hanno ora un dovuto provvisorio dal modello; 282 hanno anche la quietanza e 231 coincidono
+  al centesimo. 14 righe hanno modelli discordanti. In 59 righe su 277 il modello è diverso dal 770 (vale il 770).
+- Restano fuori: modelli di altri contribuenti (22, conservati ma esclusi dai tributi dell'azienda); le 150 copie di
+  sportello che il lettore di sportello non riesce a far quadrare (lavoro a parte).
+
 ## Documenti che mi servono (per popolare le pagine)
 - Per il punto 2 (dovuto da modello): **i modelli F24 2024 e 2025** (copie di sportello o export del Cassetto
   fiscale «Modelli F24 presentati»). Senza, il dovuto viene dalla dichiarazione 770, con meno dettaglio.

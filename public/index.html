@@ -124,12 +124,12 @@
       </div>
       <input id="tr-cerca" type="search" placeholder="Cerca codice tributo" aria-label="Cerca codice tributo">
       <div class="tot">
-        <div><span>Dovuto (dal 770)</span><b id="tr-dovuto">–</b></div>
+        <div><span>Dovuto (770 o modello F24)</span><b id="tr-dovuto">–</b></div>
         <div><span>Pagato con quietanza</span><b id="tr-pagato">–</b></div>
         <div><span>Righe</span><b id="tr-n">–</b></div>
         <div><span>Da guardare</span><b id="tr-guardare">–</b></div>
       </div>
-      <p class="muted">Una riga per codice tributo e periodo. Il pagamento lo prova solo la quietanza. «Non trovato in archivio» non vuol dire non pagato: manca la quietanza, da cercare sul Cassetto fiscale. Toccate una riga per vedere il calcolo e le fonti.</p>
+      <p class="muted">Una riga per codice tributo e periodo. Il dovuto viene dal 770; se la dichiarazione non c'è ancora, dal modello F24 del commercialista, segnato «provvisorio». Il pagamento lo prova solo la quietanza. «Non trovato in archivio» non vuol dire non pagato: manca la quietanza, da cercare sul Cassetto fiscale. Toccate una riga per vedere il calcolo e le fonti.</p>
       <div id="tr-lista"></div>
     </div>
     <div id="p-770" hidden>
@@ -674,6 +674,8 @@
     rigaCalcolo(t, "Dovuto", x.dovuto === null ? "manca" : euro(x.dovuto), x.dovuto === null ? (x.dovuto_mancante || "le sanzioni e gli interessi non hanno un dovuto proprio") : x.fonte_dovuto + " · " + x.righi_770 + (x.righi_770 === 1 ? " rigo" : " righi"));
     rigaCalcolo(t, "Pagato con quietanza", x.pagato === null ? "nessuna quietanza" : euro(x.pagato),
       x.pagato === null ? "nessuna quietanza in archivio per questo codice e periodo" : x.quietanze + (x.quietanze === 1 ? " quietanza " : " quietanze ") + (x.protocolli || []).join(", ") + " · versato il " + data(x.ultimo_versamento) + (x.primo_versamento !== x.ultimo_versamento ? " (dal " + data(x.primo_versamento) + ")" : ""));
+    if (x.modelli) rigaCalcolo(t, x.modelli === 1 ? "Modello F24 del commercialista" : x.modelli + " modelli F24 del commercialista", x.dovuto_modello === null ? "discordanti" : euro(x.dovuto_modello),
+      (x.modelli > 1 ? "importi dei modelli: " + (x.modello_importi || []).map(euro).join(" · ") + ". " : "") + "Il modello dichiara, non prova il pagamento." + (x.modello_diverso_dal_770 ? " Diverso dal 770: vale il 770." : ""));
     if (x.residuo !== null) rigaCalcolo(t, x.stato === "Non trovato in archivio" ? "Senza quietanza in archivio" : "Residuo", euro(x.residuo), "dovuto meno pagato con quietanza, mai sotto zero");
     if (x.versato_dichiarato !== null) rigaCalcolo(t, "Versato dichiarato nel 770", euro(x.versato_dichiarato), (x.data_dichiarata ? "data dichiarata " + data(x.data_dichiarata) : "") + (x.interessi_dichiarati !== null ? " · di cui interessi " + euro(x.interessi_dichiarati) : ""));
     if (x.compensato !== null) rigaCalcolo(t, "Usato in compensazione (credito)", euro(x.compensato), "righe a credito delle quietanze");
@@ -710,6 +712,8 @@
       const t = el("span", { class: "f" }, (x.codice ? "Codice " + x.codice : x.sezione) + " · " + periodoTributo(x));
       t.append(el("span", { class: "tag " + (COLORE_STATO[x.stato] || "") }, x.stato));
       if (x.natura !== "tributo") t.append(el("span", { class: "tag info" }, x.natura));
+      if (x.dovuto_provvisorio) t.append(el("span", { class: "tag giallo" }, "dovuto provvisorio"));
+      if (x.modello_diverso_dal_770) t.append(el("span", { class: "tag giallo" }, "modello diverso dal 770"));
       if (x.anomalia) t.append(el("span", { class: "tag rosso" }, x.anomalia));
       b.append(t, el("span", { class: "a" }, x.pagato !== null ? euro(x.pagato) : x.dovuto !== null ? euro(x.dovuto) : euro(x.compensato)));
       const riepilogo = x.stato === "Credito in compensazione" ? "Credito usato in compensazione " + euro(x.compensato)
