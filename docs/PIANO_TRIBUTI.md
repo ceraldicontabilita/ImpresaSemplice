@@ -38,6 +38,11 @@ Prova a mano del 12/11/2026 su sei modelli 1040 della dott.ssa Marotta (posta ce
 - 11/2025 660,00 · 02/2026 600,00 · 05/2026 210,00 · 06/2026 284,00: modello uguale alla quietanza.
 - 03/2025: modello 200,00, quietanza 200,09 con sanzione 8948; interessi legali calcolati 0,08: un centesimo di scarto.
 - 03/2026: modello 210,00, quietanza 700,00: gli altri 490,00 sono di un altro modello da trovare.
+Verifica del 12/11/2026: i sei PDF, caricati dalla posta in «00 DA LEGGERE», sono stati riconosciuti come copie
+identiche di file già in archivio (ora in «Copie da eliminare/Copie identiche»). Gli originali sono documenti
+«da_classificare», conservati con il testo ma non letti come F24. In archivio ci sono 340 documenti di categoria F24
+conservati e non letti: i modelli del commercialista sono già lì. Il primo lavoro è quindi il lettore del modello,
+non la copia dalla posta; la posta serve per l'origine (mittente, data) e per i modelli che su Drive non ci sono.
 Da costruire: 1) lettura della posta dei tre mittenti e copia dei PDF in «00 DA LEGGERE» (oggi il nuovo sistema legge
 solo Drive: serve un accesso in sola lettura alla posta, salvato in Supabase dal titolare, mai in chat);
 2) lettore del modello F24 dalla posta; 3) vista Tributi con il dovuto provvisorio e la sua etichetta.
