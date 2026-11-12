@@ -117,6 +117,20 @@
       <div id="f24-lista"></div>
       <p class="muted">Da quietanze dell'Agenzia e copie di sportello lette da Drive. Un versamento entra solo se i tributi a debito meno i crediti fanno il saldo, al centesimo.</p>
     </div>
+    <div id="p-estere" hidden>
+      <div class="row">
+        <select id="fe-anno" aria-label="Anno"></select>
+        <select id="fe-filtro" aria-label="Quali"><option value="">Tutte</option><option value="commercialista">Da comunicare al commercialista</option><option value="pagamento">Pagamento da agganciare</option><option value="anomalia">Dati da guardare</option></select>
+      </div>
+      <div class="tot">
+        <div><span>Fatture</span><b id="fe-n">–</b></div>
+        <div><span>Totale in euro</span><b id="fe-eur">–</b></div>
+        <div><span>Da comunicare</span><b id="fe-com">–</b></div>
+        <div><span>Pagamento da agganciare</span><b id="fe-pag">–</b></div>
+      </div>
+      <p class="muted">Fatture di fornitori esteri lette dai PDF (posta e Drive). Ognuna va comunicata al commercialista per l'integrazione o l'autofattura allo SDI (TD17 servizi, TD18 beni UE) entro il 15 del mese dopo la ricezione: la proposta è indicativa, decide il commercialista. Il pagamento si aggancia in banca, con l'estratto della carta o con PayPal. Prima del 2026 sono storiche: archiviate, senza avvisi. Toccate una fattura per i dettagli.</p>
+      <div id="fe-lista"></div>
+    </div>
     <div id="p-tributi" hidden>
       <div class="row">
         <select id="tr-anno" aria-label="Anno"></select>
@@ -640,6 +654,64 @@
       l.append(b);
     });
   }
+
+  // ── Fatture estere: lette dai PDF (migrazione 0050). La pagina legge e basta. ──
+  let estere = [];
+  const importoValuta = (v, val) => v === null || v === undefined ? "non letto"
+    : (val && val !== "EUR" ? Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + val : euro(v));
+  async function caricaEstere() {
+    const { data: d, error } = await db.from("fatture_estere_elenco").select("*").order("data", { ascending: false }).limit(2000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    estere = d || [];
+    const anni = [...new Set(estere.map((x) => x.data ? x.data.slice(0, 4) : ""))].sort().reverse();
+    const sel = $("fe-anno"); const prima = sel.value; sel.replaceChildren();
+    anni.forEach((a) => sel.append(el("option", { value: a }, a ? "Anno " + a + (a < "2026" ? " (storico)" : "") : "Senza data")));
+    if (anni.includes(prima)) sel.value = prima;
+    disegnaEstere();
+  }
+  function disegnaEstere() {
+    const a = $("fe-anno").value, fl = $("fe-filtro").value;
+    const righe = estere.filter((x) => (x.data ? x.data.slice(0, 4) : "") === a)
+      .filter((x) => !fl || (fl === "commercialista" ? x.avviso_commercialista : fl === "pagamento" ? x.avviso_pagamento : x.anomalia));
+    const eur = righe.filter((x) => x.valuta === "EUR" && x.totale !== null);
+    $("fe-n").textContent = righe.length;
+    $("fe-eur").textContent = eur.length ? euro(eur.reduce((s, x) => s + Number(x.totale), 0)) : "–";
+    $("fe-com").textContent = righe.filter((x) => x.avviso_commercialista).length;
+    $("fe-pag").textContent = righe.filter((x) => x.avviso_pagamento).length;
+    const l = $("fe-lista"); l.replaceChildren();
+    if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna fattura estera per questa scelta."));
+    righe.forEach((x) => {
+      const b = el("button", { class: "inv" + (x.anomalia ? " rosso" : x.avviso_commercialista ? " giallo" : ""), type: "button" });
+      const t = el("span", { class: "f" }, x.fornitore + " · " + x.paese);
+      if (x.storica) t.append(el("span", { class: "tag info" }, "storica"));
+      if (x.avviso_commercialista) t.append(el("span", { class: "tag giallo" }, "al commercialista entro il " + data(x.scadenza_integrazione)));
+      if (x.movimento_id) t.append(el("span", { class: "tag info" }, "pagata in banca"));
+      else if (x.avviso_pagamento) t.append(el("span", { class: "tag giallo" }, "pagamento da agganciare"));
+      if (x.anomalia) t.append(el("span", { class: "tag rosso" }, x.anomalia));
+      b.append(t, el("span", { class: "a" }, importoValuta(x.totale, x.valuta)));
+      b.append(el("span", { class: "m" }, (x.numero ? "n. " + x.numero : "numero non letto") + " · " + (x.data ? data(x.data) : "data non letta")),
+        el("span", { class: "m", style: "text-align:right" }, x.servizi === true ? "servizi" : x.servizi === false ? "beni" : ""));
+      const det = el("div", { style: "grid-column:1/-1", hidden: "" });
+      b.append(det);
+      b.addEventListener("click", () => {
+        if (!det.hidden) { det.hidden = true; return; }
+        const tb = el("table", { style: "width:100%" }); det.replaceChildren(tb);
+        [["Partita IVA estera", x.id_iva], ["Totale", importoValuta(x.totale, x.valuta)],
+         ["Imponibile", x.imponibile === null ? "non letto" : importoValuta(x.imponibile, x.valuta)],
+         ["IVA esposta", x.imposta === null ? (x.inversione_contabile ? "nessuna (inversione contabile o esente)" : "non letta") : importoValuta(x.imposta, x.valuta)],
+         ["Proposta per il commercialista", x.tipo_proposto],
+         ["Ricevuta il", x.data_ricezione ? data(x.data_ricezione) + " (" + x.fonte_ricezione + ")" : "non nota: si conta dalla data della fattura"],
+         ["Da trasmettere entro", data(x.scadenza_integrazione)],
+         ["Pagamento", x.pagamento || "non trovato"]].forEach(([k, v]) => { const r = el("tr"); r.append(el("td", {}, k), el("td", { style: "overflow-wrap:anywhere" }, v || "")); tb.append(r); });
+        if (x.avviso_commercialista) det.append(el("p", { class: "muted" }, "Avviso per il commercialista: " + x.avviso_commercialista));
+        if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri originale su Drive ›"));
+        det.hidden = false;
+      });
+      l.append(b);
+    });
+  }
+  $("fe-anno").addEventListener("change", disegnaEstere);
+  $("fe-filtro").addEventListener("change", disegnaEstere);
 
   // ── Tributi: dovuto (770), pagato con quietanza, residuo e stato per codice e periodo ──
   // Una sola fonte: la vista tributi_dovuto_versato (migrazione 0033). La pagina legge e basta.
@@ -1176,6 +1248,7 @@
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
     { id: "vendite", nome: "Acquisti e vendite", schede: [
       { id: "fatture", nome: "Fatture", pannello: "fatture" },
+      { id: "estere", nome: "Fatture estere", pannello: "estere" },
       { id: "fornitori", nome: "Fornitori", vuota: VUOTA("Fornitori", "Chi ti fattura: partita IVA, quanto hai comprato per anno, come lo paghi, ultime fatture.", "Fatture XML.", "Da costruire.") },
       { id: "cassa", nome: "Cassa", pannello: "cassa" } ] },
     { id: "banca", nome: "Banca e pagamenti", schede: [
@@ -1253,10 +1326,10 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "banca", "stato", "f24", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
-    const caricatori = { tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();

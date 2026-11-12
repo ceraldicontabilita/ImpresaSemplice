@@ -597,7 +597,7 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 ## Regola unica dei lettori e file da eliminare (ImpresaSemplice, decisione del titolare 12/11/2026)
 
 - Ogni file si legge una volta sola: il testo resta nel database, il tipo si decide lì. Un documento letto va subito nella sua cartella; uno non letto resta dov'è con il motivo davanti al nome. Vale per tutti i lettori: F24, cedolini, estratti conto, fatture, dichiarazioni, bonifici.
-- Titoli in uso: RIGHE MANCANTI, NON QUADRA, SALDO NON LETTO, DEBITO O CREDITO NON CHIARO, DATA NON LETTA, IBAN NON LETTO, DA DIVIDERE PER DIPENDENTE, CODICE FISCALE NON LETTO, MESE NON LETTO, FATTURA NON DELLA SOCIETÀ, CORTESIA SENZA XML, NON LETTO. Un titolo nuovo si aggiunge in `titolo_anomalia`, mai in un lettore solo.
+- Titoli in uso: RIGHE MANCANTI, NON QUADRA, SALDO NON LETTO, DEBITO O CREDITO NON CHIARO, DATA NON LETTA, IBAN NON LETTO, DA DIVIDERE PER DIPENDENTE, CODICE FISCALE NON LETTO, MESE NON LETTO, FATTURA NON DELLA SOCIETÀ, CORTESIA SENZA XML, ESTERA TOTALE NON LETTO, ESTERA DATI MANCANTI, ESTERA CON IVA, NON LETTO. Un titolo nuovo si aggiunge in `titolo_anomalia`, mai in un lettore solo.
 - I file metadato delle fatture elettroniche (`…_metaDato.xml`) non servono: vanno in «Copie da eliminare/File metadato».
 - Le fatture di cortesia (PDF «copia analogica della fattura elettronica») vanno in «Copie da eliminare/Fatture di cortesia» solo se la fattura XML con lo stesso nome è già letta. Se l'XML non c'è, il PDF resta con il titolo «CORTESIA SENZA XML»: potrebbe essere l'unica copia. Quando l'XML arriva, passa tra le copie da solo.
 - Le scansioni senza testo (immagini trasformate in PDF) vanno in «Copie da eliminare/Scansioni senza testo» (decisione del titolare 12/11/2026).
@@ -606,6 +606,19 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 - Le quietanze e i modelli F24 di altri contribuenti (familiari) vanno in «File personali/…».
 - Il gestionale non cancella mai: porta i file in «Copie da eliminare» e li cancella il titolare.
 - I documenti che nessuna regola riconosce si mostrano al titolare a gruppi (nome e prime righe): lui dice cosa sono e la regola si scrive.
+- I documenti di familiari riconosciuti da una regola (categoria «File personali - X») vanno in «File personali/X»: per ora Michele Ceraldi (visure, Comune di Mondragone, lavori con committente Michele Ceraldi). I 730 dei dipendenti restano in «Documenti/Personale - dichiarazioni dei dipendenti».
+- Le fatture stampate dall'XML (foglio di stile dello SDI) sono copie di cortesia come le altre.
+
+## Fatture estere (ImpresaSemplice, decisione del titolare 12/11/2026)
+
+- Ogni fattura di un fornitore estero entra in contabilità, va agganciata al pagamento (banca, carta di credito o PayPal) e va sempre segnalata al commercialista: va integrata (fornitore UE) o autofatturata (extra UE) e trasmessa allo SDI entro il 15 del mese successivo alla ricezione. Proposta per il commercialista: TD17 servizi, TD18 beni da fornitore UE, beni extra UE = importazione con bolla doganale. È una proposta: decide il commercialista.
+- Estera = nel testo del PDF c'è una partita IVA di un altro paese (non IT) e la fattura è intestata alla società. Un fornitore con partita IVA italiana o con rappresentante fiscale in Italia manda l'XML: non è estera. Rendiconti, estratti, ricevute di bonifico e conferme d'ordine non sono fatture.
+- Lettore unico `leggi_fatture_estere` (migrazione 0050, ogni 5 minuti), sul testo già estratto: fornitore, partita IVA, numero, data, valuta, totale, IVA esposta, servizi o beni, data di ricezione (dal nome del file: data della mail o «RICEVUTO IL»), come risulta pagata. Un dato non letto resta vuoto, mai zero, e il motivo va nel nome del file. Le note di credito hanno il segno meno. Stessa partita IVA e stesso numero = copia, in «Copie da eliminare/Fatture estere doppie».
+- Valute: un totale in dollari resta in dollari; non si converte e non si somma agli euro.
+- Pagamento in banca: si aggancia solo con importo uguale o con al massimo 2 € di commissioni in più, data da 5 giorni prima a 45 dopo la fattura, nome del fornitore nella causale e un solo candidato. Pagata con PayPal o carta: si aggancia con il loro estratto. Commissioni trattenute dal fornitore sui versamenti (SumUp): nessun pagamento da cercare.
+- Avvisi (tabella `avvisi`): uno per il commercialista per ogni fattura estera dal 2026, con la scadenza; uno per il titolare finché manca il pagamento, che si chiude da solo quando il pagamento si aggancia. Le fatture prima del 2026 sono storiche: si leggono e si archiviano in «Documenti/Fatture estere/<anno>», senza avvisi.
+- Dalla posta entrano solo le fatture estere: il PDF si copia in «ImpresaSemplice/00 DA LEGGERE» con il nome «aaaa-mm-gg_mittente_nomefile.pdf» (data della mail), così il lettore sa quando è arrivata. La posta resta in sola lettura.
+- Pagina: Acquisti e vendite › Fatture estere (sola lettura).
 
 ## Compensazioni e F24 a saldo zero
 
