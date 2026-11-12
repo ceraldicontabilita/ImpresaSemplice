@@ -369,6 +369,26 @@
     righe.forEach((r) => { const x = el("tr"); r.forEach((c, i) => x.append(el("td", intest[i][1] ? { class: "n" } : {}, c))); t.append(x); });
   }
 
+  // Vista ASSO Software: la funzione restituisce l'XML originale da Drive, il browser applica il foglio di stile.
+  async function mostraAsso(driveId, box) {
+    box.replaceChildren(el("p", { class: "muted" }, "Carico la fattura…"));
+    try {
+      const { data: s } = await db.auth.getSession();
+      if (!s.session) throw new Error("sessione scaduta: riaccedete");
+      const r = await fetch(URL_DB + "/functions/v1/fattura-xml?drive_id=" + encodeURIComponent(driveId), {
+        headers: { Authorization: "Bearer " + s.session.access_token },
+      });
+      if (!r.ok) throw new Error("errore " + r.status);
+      const xml = new DOMParser().parseFromString(await r.text(), "text/xml");
+      const xsl = new DOMParser().parseFromString(await (await fetch("FoglioStileAssoSoftware.xsl")).text(), "text/xml");
+      const proc = new XSLTProcessor();
+      proc.importStylesheet(xsl);
+      box.replaceChildren(proc.transformToFragment(xml, document));
+    } catch (e) {
+      box.replaceChildren(el("p", { class: "muted" }, "Vista non disponibile: " + e.message));
+    }
+  }
+
   async function apri(f) {
     mostra("v-dettaglio"); avviso("");
     const t = $("d-testa"); t.replaceChildren();
@@ -380,7 +400,12 @@
       .forEach(([a, b]) => { const d = el("div"); d.append(el("span", {}, a), el("b", {}, b)); g.append(d); });
     t.append(g);
     if (f.causale) t.append(el("p", { class: "muted" }, "Causale: " + f.causale));
-    if (f.drive_id) t.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(f.drive_id) + "/view" }, "Apri originale su Drive"));
+    if (f.drive_id) {
+      const vista = el("div", { class: "asso-vista" });
+      const bottone = el("button", { class: "btn", type: "button" }, "Vedi come ASSO Software");
+      bottone.addEventListener("click", () => mostraAsso(f.drive_id, vista));
+      t.append(bottone, vista, el("a", { class: "muted", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(f.drive_id) + "/view" }, "Apri originale su Drive"));
+    }
     else t.append(el("p", { class: "muted" }, "Originale su Drive: non disponibile."));
     t.append(el("p", { class: "muted" }, "File: " + f.nome_file));
 
