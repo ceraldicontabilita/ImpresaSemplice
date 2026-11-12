@@ -161,6 +161,8 @@ select e.sezione, e.codice, e.natura, e.anno, e.mese, e.periodo_dedotto, e.scade
             -- il 770 dichiara un versamento che le quietanze in archivio non coprono: manca il documento, non il pagamento
             when e.dovuto is not null and coalesce(e.pagato, 0) < e.dovuto and coalesce(e.versato_dichiarato, 0) > coalesce(e.pagato, 0) then 'Non trovato in archivio'
             when e.dovuto is not null and coalesce(e.pagato, 0) < e.dovuto then case when e.scadenza < current_date then 'Scaduto da verificare' else 'Da pagare' end
+            -- senza quietanza non si scrive mai «pagato»
+            when e.pagato is null then case when e.scadenza < current_date then 'Scaduto da verificare' else 'Da pagare' end
             when e.natura <> 'tributo' then 'Pagato (quietanza)'
             when e.ravvedimento then 'Pagato con ravvedimento'
             when e.ultimo_versamento > e.scadenza then 'Pagato in ritardo'

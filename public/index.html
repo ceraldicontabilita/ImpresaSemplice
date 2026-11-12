@@ -118,13 +118,19 @@
       <p class="muted">Da quietanze dell'Agenzia e copie di sportello lette da Drive. Un versamento entra solo se i tributi a debito meno i crediti fanno il saldo, al centesimo.</p>
     </div>
     <div id="p-tributi" hidden>
-      <div class="row"><select id="tr-anno" aria-label="Anno"></select></div>
-      <h2 style="margin:12px 0 4px;font-size:1.1rem">Pagati con quietanza Agenzia delle Entrate</h2>
-      <p class="muted">Solo le quietanze provano il pagamento. Le copie di sportello e i modelli F24 non lo provano.</p>
-      <div id="tr-pagati"></div>
-      <h2 style="margin:18px 0 4px;font-size:1.1rem">Non trovati in archivio</h2>
-      <p class="muted">Non trovato in archivio non vuol dire non pagato: manca la quietanza nell'archivio, da cercare sul Cassetto fiscale.</p>
-      <div id="tr-nontrovati"></div>
+      <div class="row">
+        <select id="tr-anno" aria-label="Anno"></select>
+        <select id="tr-stato" aria-label="Stato"></select>
+      </div>
+      <input id="tr-cerca" type="search" placeholder="Cerca codice tributo" aria-label="Cerca codice tributo">
+      <div class="tot">
+        <div><span>Dovuto (dal 770)</span><b id="tr-dovuto">–</b></div>
+        <div><span>Pagato con quietanza</span><b id="tr-pagato">–</b></div>
+        <div><span>Righe</span><b id="tr-n">–</b></div>
+        <div><span>Da guardare</span><b id="tr-guardare">–</b></div>
+      </div>
+      <p class="muted">Una riga per codice tributo e periodo. Il pagamento lo prova solo la quietanza. «Non trovato in archivio» non vuol dire non pagato: manca la quietanza, da cercare sul Cassetto fiscale. Toccate una riga per vedere il calcolo e le fonti.</p>
+      <div id="tr-lista"></div>
     </div>
     <div id="p-770" hidden>
       <div class="row"><select id="d770-anno" aria-label="Anno d'imposta"></select>
@@ -635,47 +641,91 @@
     });
   }
 
-  // ── Tributi: versati con quietanza, e non trovati in archivio ──────────
-  let tributiPagati = [], tributiNonTrovati = [];
-  const ESITI_NON_TROVATI = ["non versato", "F24 non trovato", "in ritardo senza ravvedimento"];
+  // ── Tributi: dovuto (770), pagato con quietanza, residuo e stato per codice e periodo ──
+  // Una sola fonte: la vista tributi_dovuto_versato (migrazione 0033). La pagina legge e basta.
+  let tributi = [];
+  const COLORE_STATO = { "Pagato (quietanza)": "info", "Pagato in ritardo": "giallo", "Pagato con ravvedimento": "giallo", "Da pagare": "giallo",
+    "Scaduto da verificare": "rosso", "Non trovato in archivio": "rosso", "Credito in compensazione": "info" };
+  const STATI_DA_GUARDARE = ["Scaduto da verificare", "Non trovato in archivio", "Da pagare"];
+  const daGuardare = (x) => Boolean(x.anomalia) || STATI_DA_GUARDARE.includes(x.stato);
+  const periodoTributo = (x) => (x.mese ? String(x.mese).padStart(2, "0") + "/" : "") + (x.anno || "senza anno");
   async function caricaTributi() {
-    const [p, n] = await Promise.all([
-      db.from("tributi_quietanze_per_codice").select("*").order("anno_riferimento", { ascending: false }).order("codice"),
-      db.from("controllo_770").select("*").eq("sostituito", false).in("esito", ESITI_NON_TROVATI).order("anno_imposta", { ascending: false }).order("anno").order("mese"),
-    ]);
-    if (p.error || n.error) { avviso("Lettura non riuscita: " + (p.error || n.error).message); return; }
-    tributiPagati = p.data || []; tributiNonTrovati = n.data || [];
-    const anni = [...new Set([...tributiPagati.map((x) => x.anno_riferimento), ...tributiNonTrovati.map((x) => x.anno_imposta)])].filter(Boolean).sort((a, b) => b - a);
+    const { data: d, error } = await db.from("tributi_dovuto_versato").select("*").limit(5000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    tributi = d || [];
+    const anni = [...new Set(tributi.map((x) => x.anno))].sort((a, b) => (b || 0) - (a || 0));
     const sel = $("tr-anno"); const prima = sel.value; sel.replaceChildren();
-    anni.forEach((a) => sel.append(el("option", { value: a }, "Anno " + a)));
-    if (prima && anni.map(String).includes(prima)) sel.value = prima;
+    anni.forEach((a) => sel.append(el("option", { value: a === null ? "" : a }, a === null ? "Senza anno" : "Anno " + a)));
+    if ([...sel.options].some((o) => o.value === prima)) sel.value = prima;
+    const st = $("tr-stato"); const primaSt = st.value; st.replaceChildren();
+    st.append(el("option", { value: "" }, "Tutti gli stati"), el("option", { value: "guardare" }, "Da guardare"));
+    [...new Set(tributi.map((x) => x.stato))].sort().forEach((s) => st.append(el("option", { value: s }, s)));
+    if ([...st.options].some((o) => o.value === primaSt)) st.value = primaSt;
     disegnaTributi();
   }
+  function rigaCalcolo(t, etichetta, importo, fonte) {
+    const tr = el("tr"), voce = el("td", { style: "overflow-wrap:anywhere" }, etichetta);
+    if (fonte) voce.append(el("div", { class: "muted", style: "font-size:.82rem" }, fonte));
+    tr.append(voce, el("td", { class: "n", style: "vertical-align:top" }, importo)); t.append(tr);
+  }
+  function dettaglioTributo(x, box) {
+    const t = el("table", { style: "width:100%" }); box.replaceChildren(t);
+    const h = el("tr"); h.append(el("th", {}, "Voce e fonte"), el("th", { class: "n" }, "Importo")); t.append(h);
+    rigaCalcolo(t, "Dovuto", x.dovuto === null ? "manca" : euro(x.dovuto), x.dovuto === null ? (x.dovuto_mancante || "le sanzioni e gli interessi non hanno un dovuto proprio") : x.fonte_dovuto + " · " + x.righi_770 + (x.righi_770 === 1 ? " rigo" : " righi"));
+    rigaCalcolo(t, "Pagato con quietanza", x.pagato === null ? "nessuna quietanza" : euro(x.pagato),
+      x.pagato === null ? "nessuna quietanza in archivio per questo codice e periodo" : x.quietanze + (x.quietanze === 1 ? " quietanza " : " quietanze ") + (x.protocolli || []).join(", ") + " · versato il " + data(x.ultimo_versamento) + (x.primo_versamento !== x.ultimo_versamento ? " (dal " + data(x.primo_versamento) + ")" : ""));
+    if (x.residuo !== null) rigaCalcolo(t, x.stato === "Non trovato in archivio" ? "Senza quietanza in archivio" : "Residuo", euro(x.residuo), "dovuto meno pagato con quietanza, mai sotto zero");
+    if (x.versato_dichiarato !== null) rigaCalcolo(t, "Versato dichiarato nel 770", euro(x.versato_dichiarato), (x.data_dichiarata ? "data dichiarata " + data(x.data_dichiarata) : "") + (x.interessi_dichiarati !== null ? " · di cui interessi " + euro(x.interessi_dichiarati) : ""));
+    if (x.compensato !== null) rigaCalcolo(t, "Usato in compensazione (credito)", euro(x.compensato), "righe a credito delle quietanze");
+    if (x.sanzione !== null) rigaCalcolo(t, "Sanzione di ravvedimento", euro(x.sanzione), "codice " + x.codici_sanzione + " nella stessa delega e per lo stesso periodo");
+    if (x.scarto !== null) {
+      const ecc = Number(x.pagato) - Number(x.dovuto);
+      rigaCalcolo(t, "Pagato meno dovuto", euro(ecc), "confronto al centesimo (solo codice 1040)");
+      if (x.interessi_calcolati !== null) rigaCalcolo(t, "Interessi legali calcolati", euro(x.interessi_calcolati), "dalla scadenza " + data(x.scadenza) + " al versamento " + data(x.ultimo_versamento));
+      if (x.interessi_cumulati !== null) rigaCalcolo(t, "Interessi cumulati al tributo", euro(x.interessi_cumulati), "eccedenza uguale agli interessi legali: accettata");
+      rigaCalcolo(t, "Scarto", euro(x.scarto), Number(x.scarto) === 0 ? "nessuno scarto" : (x.interessi_calcolati !== null ? "l'eccedenza non coincide con gli interessi legali: da guardare" : "pagato e dovuto non coincidono: da guardare"));
+    }
+    const note = [];
+    if (x.scadenza) note.push("Scadenza " + data(x.scadenza) + ".");
+    if (x.ravvedimento) note.push("Ravvedimento: risulta da " + x.ravvedimento_fonte + ".");
+    if (x.periodo_dedotto) note.push("Periodo ricavato dalla rata dell'F24 (00/mese) e dalla data di versamento: l'F24 delle addizionali riporta l'anno d'imposta, non il mese.");
+    if (x.anomalia) note.push("Da guardare: " + x.anomalia + ".");
+    if (note.length) box.append(el("p", { class: "muted" }, note.join(" ")));
+  }
   function disegnaTributi() {
-    const a = Number($("tr-anno").value);
-    const pag = $("tr-pagati"); pag.replaceChildren();
-    const pp = tributiPagati.filter((x) => x.anno_riferimento === a);
-    if (!pp.length) pag.append(el("p", { class: "muted" }, "Nessun versamento letto per questo anno."));
-    pp.forEach((x) => {
-      const r = el("div", { class: "inv" });
-      r.append(el("span", { class: "f" }, "Codice " + x.codice + (x.anno_riferimento ? " · periodo " + x.anno_riferimento : "")));
-      r.append(el("span", { class: "a" }, euro(x.versato)));
-      r.append(el("span", { class: "m" }, x.quietanze + " quietanze · " + x.righe + " righi" + (Number(x.compensato) ? " · compensato " + euro(x.compensato) : "")), el("span"));
-      pag.append(r);
-    });
-    const nt = $("tr-nontrovati"); nt.replaceChildren();
-    const nn = tributiNonTrovati.filter((x) => x.anno_imposta === a);
-    if (!nn.length) nt.append(el("p", { class: "muted" }, "Nessun tributo da cercare per questo anno."));
-    nn.forEach((x) => {
-      const r = el("div", { class: "inv" });
-      r.append(el("span", { class: "f" }, "Tributo " + (x.tributo || "?") + " · " + (x.mese ? String(x.mese).padStart(2, "0") + "/" : "") + x.anno));
-      r.append(el("span", { class: "tag rosso" }, x.esito));
-      r.append(el("span", { class: "a" }, euro(x.ritenute)));
-      r.append(el("span", { class: "m" }, "Scadenza " + data(x.scadenza) + (x.versato ? " · versato dichiarato " + euro(x.versato) : "")), el("span"));
-      nt.append(r);
+    const a = $("tr-anno").value, st = $("tr-stato").value, q = $("tr-cerca").value.trim().toLowerCase();
+    const anno = tributi.filter((x) => String(x.anno === null ? "" : x.anno) === a);
+    const righe = anno.filter((x) => (!st || (st === "guardare" ? daGuardare(x) : x.stato === st)) && (!q || (x.codice || "").toLowerCase().includes(q)))
+      .sort((x, y) => (x.mese || 99) - (y.mese || 99) || String(x.codice || "").localeCompare(String(y.codice || "")));
+    const somma = (campo) => { const v = righe.filter((x) => x[campo] !== null); return v.length ? euro(v.reduce((s, x) => s + Number(x[campo]), 0)) : "manca"; };
+    $("tr-dovuto").textContent = somma("dovuto");
+    $("tr-pagato").textContent = somma("pagato");
+    $("tr-n").textContent = righe.length;
+    $("tr-guardare").textContent = righe.filter(daGuardare).length;
+    const l = $("tr-lista"); l.replaceChildren();
+    if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna riga per questa scelta."));
+    righe.forEach((x) => {
+      const colore = x.anomalia ? "rosso" : COLORE_STATO[x.stato] || "";
+      const b = el("button", { class: "inv" + (colore === "rosso" || colore === "giallo" ? " " + colore : ""), type: "button" });
+      const t = el("span", { class: "f" }, (x.codice ? "Codice " + x.codice : x.sezione) + " · " + periodoTributo(x));
+      t.append(el("span", { class: "tag " + (COLORE_STATO[x.stato] || "") }, x.stato));
+      if (x.natura !== "tributo") t.append(el("span", { class: "tag info" }, x.natura));
+      if (x.anomalia) t.append(el("span", { class: "tag rosso" }, x.anomalia));
+      b.append(t, el("span", { class: "a" }, x.pagato !== null ? euro(x.pagato) : x.dovuto !== null ? euro(x.dovuto) : euro(x.compensato)));
+      const riepilogo = x.stato === "Credito in compensazione" ? "Credito usato in compensazione " + euro(x.compensato)
+        : (x.natura === "tributo" ? "Dovuto " + (x.dovuto === null ? "manca" : euro(x.dovuto)) + " · " : "") + "Pagato " + (x.pagato === null ? "nessuna quietanza" : euro(x.pagato))
+          + (x.residuo !== null ? " · " + (x.stato === "Non trovato in archivio" ? "Senza quietanza " : "Residuo ") + euro(x.residuo) : "");
+      b.append(el("span", { class: "m" }, riepilogo),
+        el("span", { class: "m", style: "text-align:right" }, x.pagato !== null ? "pagato" : x.dovuto !== null ? "dovuto" : "credito"));
+      const det = el("div", { style: "grid-column:1/-1", hidden: "" });
+      b.append(det);
+      b.addEventListener("click", () => { if (!det.hidden) { det.hidden = true; return; } dettaglioTributo(x, det); det.hidden = false; });
+      l.append(b);
     });
   }
   $("tr-anno").addEventListener("change", disegnaTributi);
+  $("tr-stato").addEventListener("change", disegnaTributi);
+  $("tr-cerca").addEventListener("input", disegnaTributi);
 
   // ── 770 ───────────────────────────────────────────────────────────────────
   let dich770 = [];

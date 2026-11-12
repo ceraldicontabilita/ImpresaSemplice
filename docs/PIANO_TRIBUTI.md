@@ -18,10 +18,15 @@ la logica attuale sta in `tributi_per_codice.py`.
 
 ## Scaletta (una pagina alla volta, ognuna con i dati veri)
 1. **Tributi per codice e periodo** — dovuto (770), versato (quietanze), residuo, stato per riga.
-   Dati: `tributi_quietanze_per_codice` (fatta, migrazione 0032), `controllo_770`.
-   Stato: parziale — manca il dovuto da modello F24 e il calcolo dello scarto.
-2. **Scarto e ravvedimento** — per ogni riga: dovuto, pagato, scarto, interessi cumulati, eccedenza
-   con il codice tributo (1989–1994, 8901–8953). Stato: da fare.
+   Dati: vista `tributi_dovuto_versato` (migrazione 0033), che legge `controllo_770` e le quietanze.
+   Stato: FATTO il 12/11/2026 (Fase 1). 1.133 righe: 267 con dovuto e pagato, 273 con solo dovuto (quasi tutte
+   2014–2019: quietanze non in archivio), 476 con solo pagato (277 tributi fuori dal 770, 102 del 2025–2026 senza
+   770, 88 sanzioni e interessi, 9 senza rigo nel 770), 117 righe di solo credito.
+   Manca ancora: il dovuto da modello F24 (le copie di sportello non hanno protocollo e possono essere doppie).
+2. **Scarto e ravvedimento** — FATTO per il codice 1040 dentro la stessa vista: scarto = pagato − dovuto;
+   l'eccedenza è accettata solo se uguale al centesimo agli interessi legali (funzione `interessi_legali`).
+   La sanzione vale se è del codice ammesso, nella stessa delega e per lo stesso periodo.
+   Da fare: gli altri codici (1001, addizionali) e i codici 1989–1994 abbinati al tributo.
 3. **Scadenzario** — scadenze in arrivo per tributo, fattura e cartella, con giorni rimanenti. Stato: da fare.
 4. **Fascicoli** — un fascicolo per posizione (avviso, piano, cartella) con documenti e stato del pezzo peggiore.
    Stato: da fare.
