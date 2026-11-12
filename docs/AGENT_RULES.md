@@ -594,6 +594,15 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 - I documenti di altri contribuenti (familiari, soci: codice fiscale diverso da quello dell'azienda) si leggono ma non entrano nei conti dell'azienda, e vanno in «File personali/…». Decide il titolare se farne qualcosa.
 - Se il titolare, guardato il file, ritiene che sia buono e che abbia sbagliato il lettore, lo dice: si corregge il lettore e il documento si rilegge. Un file non si forza mai dentro a mano.
 
+## Regola unica dei lettori e file da eliminare (ImpresaSemplice, decisione del titolare 12/11/2026)
+
+- Ogni file si legge una volta sola: il testo resta nel database, il tipo si decide lì. Un documento letto va subito nella sua cartella; uno non letto resta dov'è con il motivo davanti al nome. Vale per tutti i lettori: F24, cedolini, estratti conto, fatture, dichiarazioni, bonifici.
+- Titoli in uso: RIGHE MANCANTI, NON QUADRA, SALDO NON LETTO, DEBITO O CREDITO NON CHIARO, DATA NON LETTA, IBAN NON LETTO, DA DIVIDERE PER DIPENDENTE, CODICE FISCALE NON LETTO, MESE NON LETTO, SCANSIONE SENZA TESTO, FATTURA NON DELLA SOCIETÀ, CORTESIA SENZA XML, NON LETTO. Un titolo nuovo si aggiunge in `titolo_anomalia`, mai in un lettore solo.
+- I file metadato delle fatture elettroniche (`…_metaDato.xml`) non servono: vanno in «Copie da eliminare/File metadato».
+- Le fatture di cortesia (PDF «copia analogica della fattura elettronica») vanno in «Copie da eliminare/Fatture di cortesia» solo se la fattura XML con lo stesso nome è già letta. Se l'XML non c'è, il PDF resta con il titolo «CORTESIA SENZA XML»: potrebbe essere l'unica copia. Quando l'XML arriva, passa tra le copie da solo.
+- Il gestionale non cancella mai: porta i file in «Copie da eliminare» e li cancella il titolare.
+- I documenti che nessuna regola riconosce si mostrano al titolare a gruppi (nome e prime righe): lui dice cosa sono e la regola si scrive.
+
 ## Compensazioni e F24 a saldo zero
 
 - Totale debiti meno totale crediti uguale saldo finale. Solo il saldo si confronta con l'addebito.
