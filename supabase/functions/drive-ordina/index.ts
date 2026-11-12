@@ -5,6 +5,8 @@
 //                    e mette davanti al nome il motivo se il documento non e' stato letto
 //   prova {id}       dice dove andrebbe un file, senza spostarlo
 //   togli_cartelle   mette nel cestino le cartelle create dal gestionale e sostituite (solo se vuote)
+//   immagini         trova le immagini (JPEG, PNG, TIFF…) su tutto il Drive e le porta in «Copie da eliminare/Immagini»
+//                    (decisione del titolare 12/11/2026); un giro completo all'ora
 // Non cancella mai niente: le copie vanno in «Copie da eliminare» e le cancella il titolare.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -186,6 +188,48 @@ async function togliCartelle() {
   return { ok: true, esiti };
 }
 
+// ── immagini: su tutto il Drive visto dal gestionale, in «Copie da eliminare/Immagini» ──
+async function immagini(inizio: number) {
+  const token = await tokenGoogle();
+  const dest = await cartella(token, "Copie da eliminare/Immagini");
+  let pageToken = (await impostazione("drive_immagini_token")) ?? undefined;
+  const conteggi = { viste: 0, spostate: 0, gia_li: 0, errori: 0 };
+  let finito = false;
+  while (Date.now() - inizio < BUDGET_MS) {
+    const p = new URLSearchParams({ q: "mimeType contains 'image/' and trashed=false", pageSize: "200",
+      fields: "nextPageToken,files(id,name,mimeType,size,parents)", supportsAllDrives: "true", includeItemsFromAllDrives: "true" });
+    if (pageToken) p.set("pageToken", pageToken);
+    const j = await drive(token, `files?${p}`);
+    const righe: Record<string, unknown>[] = [];
+    for (const f of j.files ?? []) {
+      conteggi.viste++;
+      const padri: string[] = f.parents ?? [];
+      const riga: Record<string, unknown> = { drive_id: f.id, nome: f.name, mime: f.mimeType, dimensione: f.size ? Number(f.size) : null,
+        parent_id: padri[0] ?? null, visto_il: new Date().toISOString() };
+      if (padri.length === 1 && padri[0] === dest) { conteggi.gia_li++; riga.spostato_in = "Copie da eliminare/Immagini"; righe.push(riga); continue; }
+      if (Date.now() - inizio > BUDGET_MS) { righe.push(riga); continue; }
+      try {
+        const q = new URLSearchParams({ addParents: dest, supportsAllDrives: "true", fields: "id" });
+        if (padri.length) q.set("removeParents", padri.join(","));
+        await drive(token, `files/${encodeURIComponent(f.id)}?${q}`, { method: "PATCH", body: "{}" });
+        riga.spostato_in = "Copie da eliminare/Immagini"; riga.spostato_il = new Date().toISOString(); riga.errore = null;
+        conteggi.spostate++;
+      } catch (e) { riga.errore = String((e as Error).message ?? e).slice(0, 300); conteggi.errori++; }
+      righe.push(riga);
+    }
+    if (righe.length) await db("drive_immagini?on_conflict=drive_id", { method: "POST", body: JSON.stringify(righe) }, "resolution=merge-duplicates,return=minimal");
+    pageToken = j.nextPageToken;
+    if (!pageToken) { finito = true; break; }
+  }
+  if (finito) {
+    await db("impostazioni?chiave=eq.drive_immagini_token", { method: "DELETE" }, "return=minimal");
+    await db("impostazioni?on_conflict=chiave", { method: "POST", body: JSON.stringify([{ chiave: "drive_immagini_ultimo_giro", valore: new Date().toISOString() }]) }, "resolution=merge-duplicates,return=minimal");
+  } else if (pageToken) {
+    await db("impostazioni?on_conflict=chiave", { method: "POST", body: JSON.stringify([{ chiave: "drive_immagini_token", valore: pageToken }]) }, "resolution=merge-duplicates,return=minimal");
+  }
+  return { ok: true, finito, ...conteggi };
+}
+
 async function sposta(inizio: number, limite: number) {
   const token = await tokenGoogle();
   const lista = await db(`drive_da_spostare?select=*&limit=${limite}`);
@@ -207,6 +251,7 @@ Deno.serve(async (req: Request) => {
     if (azione === "nuovi") return risposta(await nuovi(inizio));
     if (azione === "sposta") return risposta(await sposta(inizio, Math.min(Math.max(Number(corpo.limite ?? 60), 1), 150)));
     if (azione === "togli_cartelle") return risposta(await togliCartelle());
+    if (azione === "immagini") return risposta(await immagini(inizio));
     if (azione === "prova") return risposta({ ok: true, voce: await db(`drive_da_spostare?drive_id=eq.${encodeURIComponent(String(corpo.id))}&select=*`) });
     return risposta({ ok: false, errore: "azione non valida" }, 400);
   } catch (e) {

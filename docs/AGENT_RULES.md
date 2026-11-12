@@ -602,6 +602,8 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 - Le fatture di cortesia (PDF «copia analogica della fattura elettronica») vanno in «Copie da eliminare/Fatture di cortesia» solo se la fattura XML con lo stesso nome è già letta. Se l'XML non c'è, il PDF resta con il titolo «CORTESIA SENZA XML»: potrebbe essere l'unica copia. Quando l'XML arriva, passa tra le copie da solo.
 - Le scansioni senza testo (immagini trasformate in PDF) vanno in «Copie da eliminare/Scansioni senza testo» (decisione del titolare 12/11/2026).
 - Regola generale: una categoria «Da eliminare - X» porta il file in «Copie da eliminare/X».
+- Le immagini (JPEG, PNG, TIFF…) su tutto il Drive visto dal gestionale vanno in «Copie da eliminare/Immagini» (decisione del titolare 12/11/2026), elencate in `drive_immagini` con la cartella di provenienza. Un giro all'ora prende le nuove.
+- Le quietanze e i modelli F24 di altri contribuenti (familiari) vanno in «File personali/…».
 - Il gestionale non cancella mai: porta i file in «Copie da eliminare» e li cancella il titolare.
 - I documenti che nessuna regola riconosce si mostrano al titolare a gruppi (nome e prime righe): lui dice cosa sono e la regola si scrive.
 
