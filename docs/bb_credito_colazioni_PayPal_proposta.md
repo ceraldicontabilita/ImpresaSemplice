@@ -1,0 +1,40 @@
+# B&B · Credito colazioni con PayPal — PROPOSTA (da modificare dal titolare)
+
+Fondata sulle regole del vecchio gestionale (§ «B&B, wallet e buoni»), con PayPal al posto di SumUp per la ricarica.
+Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i segreti Live non si toccano.
+
+## 1. Ricarica del borsellino
+- L'albergatore, con il suo PIN, sceglie l'importo: tagli rapidi **50 / 100 / 200 / 500 €** oppure importo libero da **20 € a 1.000 €**, al centesimo. [da confermare: tagli e limiti]
+- Il server crea un ordine PayPal (`intent=CAPTURE`, EUR, importo deciso dal server, mai dal browser) con `custom_id` = id ricarica. L'albergatore paga sulla pagina PayPal e torna alla sua schermata.
+- Se manca credito per i QR di una camera la pagina mostra «Mancano X € · Ricarica» e, dopo la ricarica, riprende la stessa richiesta (regola 07/11/2026).
+
+## 2. Cattura
+- Il ritorno dal browser **non è una prova**: la ricarica si applica solo dopo che il server fa la cattura (`capture`) e legge la risposta autenticata di PayPal con stato `COMPLETED`, importo e valuta uguali a quanto richiesto.
+- Il webhook `PAYMENT.CAPTURE.COMPLETED` serve solo da promemoria: ogni evento provoca una verifica con GET sull'ordine, come per SumUp. Un giro periodico verifica le ricariche rimaste «in attesa».
+- Idempotenza: chiave = id ordine PayPal + id cattura. Una seconda cattura o un secondo webhook non accredita due volte.
+- Importo catturato diverso da quello richiesto, valuta diversa, stato `PENDING`: nulla viene accreditato, la ricarica va in «da verificare» e decide il titolare.
+
+## 3. Stati della ricarica
+`preparata` → `in_attesa` (ordine creato) → `catturata` (accreditata) · `annullata` (l'albergatore non ha pagato) · `da_verificare` (importo/valuta/stato anomali) · `rimborsata` (in tutto o in parte).
+
+## 4. Saldo
+- Saldo = somma dei movimenti **confermati**. Credito libero = saldo − impegnato (asporto, QR ospite validi), come `bb_disponibile`.
+- Un movimento di ricarica nasce solo alla cattura, con importo, id PayPal, data e ora.
+
+## 5. Rimborsi
+- Solo il titolare, a mano, caso per caso. Si rimborsa su PayPal (`refund` della cattura) e il saldo scende dello stesso importo; non si rimborsa più del credito libero.
+- Nessun rimborso automatico, nessuna scadenza del credito (regole già in vigore).
+
+## 6. Fattura e contabilità
+- Se la ricarica richiede fattura, si apre un'attesa: nessuna emissione fiscale automatica.
+- La ricarica non è ricavo di per sé: il ricavo nasce al consumo (lettura del QR al banco). L'accredito PayPal si aggancia al movimento di banca con la catena PayPal → banca già in uso.
+
+## 7. Sicurezza e prove
+- Segreti solo come segreti Supabase; il browser non vede mai chiavi né token.
+- In produzione nessuna ricarica o consumo di prova; le prove si fanno in sandbox con conti di prova.
+- Ogni passaggio resta registrato (audit); nulla si cancella, si annulla con motivo.
+
+## Da decidere (titolare)
+1. Tagli e limiti minimo/massimo della ricarica.
+2. Chi paga la commissione PayPal (assorbita dal bar oppure aggiunta alla ricarica).
+3. Se una ricarica in `da_verificare` resta ferma finché la decidi tu, o si annulla dopo N giorni.
