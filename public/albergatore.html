@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Colazioni · Area albergatore</title>
+<style>
+  :root { --sfondo:#f6f7f9; --carta:#ffffff; --testo:#14181f; --tenue:#5b6472; --linea:#dde1e7; --acc:#14181f; --acc-testo:#ffffff; --ok:#1c7c4a; --avv:#a15c00; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-tema="chiaro"]) { --sfondo:#0f1216; --carta:#181d24; --testo:#eef1f5; --tenue:#9aa4b2; --linea:#2a313b; --acc:#eef1f5; --acc-testo:#0f1216; --ok:#4cc38a; --avv:#e0a23b; --err:#ff8a80; } }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; background:var(--sfondo); color:var(--testo); font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.25rem; margin:0; } h2 { font-size:1.05rem; margin:1.4rem 0 .5rem; }
+  .testa { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; position:sticky; top:0; background:var(--sfondo); padding:8px 0; z-index:2; }
+  .carta { background:var(--carta); border:1px solid var(--linea); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .grande { font-size:2.1rem; font-weight:700; letter-spacing:-.01em; }
+  .tenue { color:var(--tenue); font-size:.92rem; }
+  .riga { display:flex; gap:12px; justify-content:space-between; flex-wrap:wrap; }
+  label { display:block; font-weight:600; margin:.6rem 0 .25rem; }
+  input, select { width:100%; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--linea); background:var(--carta); color:var(--testo); min-height:48px; }
+  button { font:inherit; font-weight:600; min-height:48px; padding:0 16px; border-radius:10px; border:1px solid var(--acc); background:var(--acc); color:var(--acc-testo); cursor:pointer; }
+  button.secondario { background:transparent; color:var(--testo); border-color:var(--linea); }
+  button.piccolo { min-height:40px; padding:0 12px; font-size:.95rem; }
+  button:disabled { opacity:.5; }
+  .griglia { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .griglia3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip.on { background:var(--acc); color:var(--acc-testo); }
+  .msg { padding:12px; border-radius:10px; margin:10px 0; border:1px solid var(--linea); background:var(--carta); }
+  .msg.err { border-color:var(--err); color:var(--err); } .msg.ok { border-color:var(--ok); color:var(--ok); } .msg.avv { border-color:var(--avv); color:var(--avv); }
+  .qr { display:flex; gap:12px; align-items:center; border-top:1px solid var(--linea); padding:10px 0; }
+  .qr:first-child { border-top:0; }
+  .qr svg { width:72px; height:72px; flex:none; background:#fff; border-radius:6px; }
+  .qr .info { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .etichetta { display:inline-block; padding:1px 8px; border-radius:999px; border:1px solid var(--linea); font-size:.8rem; margin-left:6px; }
+  .grande-qr { text-align:center; } .grande-qr svg { width:min(80vw,320px); height:auto; background:#fff; padding:8px; border-radius:10px; }
+  [hidden] { display:none !important; }
+  code { font-family:ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <section id="v-accesso" hidden>
+    <h1 id="a-titolo">Colazioni · Area albergatore</h1>
+    <div class="carta" style="margin-top:16px">
+      <label for="pin">Il tuo PIN (6 cifre)</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="PIN">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="ricorda" type="checkbox" style="width:auto;min-height:0"> Ricorda questo telefono</label>
+      <p class="tenue">Ricorda conserva solo il link di questa struttura, mai il PIN. Dopo 30 minuti senza usare la pagina il PIN va rimesso.</p>
+      <button id="entra" type="button" style="width:100%">Entra</button>
+    </div>
+    <div id="a-msg"></div>
+  </section>
+
+  <section id="v-area" hidden>
+    <div class="testa"><h1 id="nome">–</h1><button id="esci" class="secondario piccolo" type="button">Esci</button></div>
+    <div id="msg"></div>
+
+    <div class="carta">
+      <div class="tenue">Credito libero</div>
+      <div class="grande" id="disp">–</div>
+      <div class="riga tenue"><span>Saldo <b id="saldo">–</b></span><span>Impegnato nei QR <b id="imp">–</b></span></div>
+      <button id="aggiorna" class="secondario piccolo" type="button" style="margin-top:10px">Aggiorna</button>
+    </div>
+
+    <h2>Colazioni per camera</h2>
+    <div class="carta">
+      <label for="camera">Camera</label>
+      <input id="camera" type="text" autocomplete="off" aria-label="Camera">
+      <div class="griglia">
+        <div><label for="ospiti">Ospiti</label><input id="ospiti" type="number" inputmode="numeric" min="1" value="2" aria-label="Ospiti"></div>
+        <div><label for="giorni">Giorni</label><input id="giorni" type="number" inputmode="numeric" min="1" value="1" aria-label="Giorni"></div>
+      </div>
+      <label for="offerta">Menu</label>
+      <select id="offerta" aria-label="Menu"></select>
+      <p class="tenue" id="riepilogo"></p>
+      <button id="crea" type="button" style="width:100%">Crea i QR</button>
+      <p class="tenue">Il credito si scala quando il banco legge il QR, non adesso. Un QR non usato si può annullare e il credito non cambia. I QR non scadono.</p>
+    </div>
+
+    <h2>Ricarica il credito</h2>
+    <div class="carta">
+      <div class="griglia3" id="tagli"></div>
+      <label for="importo">Oppure un altro importo (euro)</label>
+      <input id="importo" type="text" inputmode="decimal" placeholder="0,00" aria-label="Importo">
+      <div class="griglia" style="margin-top:10px">
+        <button id="carta" type="button">Paga con carta</button>
+        <button id="bonifico" class="secondario" type="button">Bonifico</button>
+      </div>
+      <div id="bon" class="msg" hidden></div>
+      <p class="tenue">Dopo il pagamento tocca «Aggiorna»: la carta si vede in pochi minuti, il bonifico quando arriva in banca.</p>
+    </div>
+
+    <h2>I tuoi QR</h2>
+    <div class="carta" id="qr"></div>
+
+    <h2>Ultime ricariche</h2>
+    <div class="carta" id="ricariche"></div>
+  </section>
+
+  <section id="v-qr" hidden>
+    <div class="testa"><h1>QR ospite</h1><button id="chiudi-qr" class="secondario piccolo" type="button">Chiudi</button></div>
+    <div class="carta grande-qr"><div id="qr-grande"></div><p id="qr-testo" class="tenue"></p></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(() => {
+  const API = "https://qswbzkfyphpzivjogthe.supabase.co/functions/v1/bb-albergatore";
+  const $ = (id) => document.getElementById(id);
+  const euro = (n) => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(Number(n || 0));
+  const data = (iso) => { const d = new Date(iso); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
+  const memo = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch { /* */ } } };
+  const ricordo = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* */ } } };
+  const struttura = new URLSearchParams(location.search).get("s") || ricordo.get("bb_struttura") || "";
+  let stato = null, chiaveRichiesta = null, ultimaRichiesta = "";
+
+  const messaggio = (id, testo, tipo) => { const e = $(id); e.replaceChildren(); if (!testo) return; const d = document.createElement("div"); d.className = "msg " + (tipo || ""); d.textContent = testo; e.append(d); };
+  const mostra = (v) => { ["v-accesso", "v-area", "v-qr"].forEach((x) => { $(x).hidden = x !== v; }); window.scrollTo(0, 0); };
+
+  async function chiama(azione, corpo) {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione, token: memo.get("bb_token"), ...corpo }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 || j.sessione_scaduta) { memo.set("bb_token", null); mostra("v-accesso"); messaggio("a-msg", "Sessione scaduta: rimetti il PIN.", "avv"); throw new Error("sessione scaduta"); }
+    if (!r.ok) throw new Error(j.motivo || j.errore || "errore " + r.status);
+    return j;
+  }
+
+  function disegnaQr(codice, svgCont) {
+    const q = qrcode(0, "M"); q.addData("BBQ:" + codice); q.make();
+    svgCont.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  }
+
+  function disegna() {
+    const s = stato; if (!s) return;
+    $("nome").textContent = s.nome;
+    $("disp").textContent = euro(s.disponibile); $("saldo").textContent = euro(s.saldo); $("imp").textContent = euro(s.impegnato);
+    const offerte = String(s.offerte || "").split(",").filter(Boolean);
+    if ($("offerta").options.length !== offerte.length) { $("offerta").replaceChildren(); offerte.forEach((o) => { const op = document.createElement("option"); op.value = o; op.textContent = "Menu da " + o + " €"; $("offerta").append(op); }); }
+    const tg = $("tagli"); if (!tg.children.length) String(s.tagli || "").split(",").filter(Boolean).forEach((t) => { const b = document.createElement("button"); b.type = "button"; b.className = "secondario chip"; b.textContent = t + " €"; b.addEventListener("click", () => { $("importo").value = t; [...tg.children].forEach((x) => x.classList.toggle("on", x === b)); }); tg.append(b); });
+    aggiornaRiepilogo();
+    const q = $("qr"); q.replaceChildren();
+    const validi = s.qr.filter((x) => x.stato === "valido"), altri = s.qr.filter((x) => x.stato !== "valido");
+    [...validi, ...altri].forEach((x) => {
+      const riga = document.createElement("div"); riga.className = "qr";
+      const box = document.createElement("div"); box.style.cursor = "pointer"; const cont = document.createElement("div"); cont.style.width = "72px"; cont.style.height = "72px"; disegnaQr(x.codice, cont); box.append(cont);
+      box.addEventListener("click", () => { disegnaQr(x.codice, $("qr-grande")); $("qr-testo").textContent = "Camera " + x.camera + " · " + euro(x.importo) + " · " + x.codice; mostra("v-qr"); });
+      const info = document.createElement("div"); info.className = "info";
+      const t = document.createElement("div"); t.textContent = "Camera " + x.camera + " · " + euro(x.importo);
+      const e = document.createElement("span"); e.className = "etichetta"; e.textContent = x.stato === "valido" ? "da usare" : x.stato === "usato" ? "consumato" : "annullato"; t.append(e);
+      const c = document.createElement("div"); c.className = "tenue"; c.textContent = data(x.creato_il) + " · " + x.codice;
+      info.append(t, c); riga.append(box, info);
+      if (x.stato === "valido") { const b = document.createElement("button"); b.className = "secondario piccolo"; b.type = "button"; b.textContent = "Annulla"; b.addEventListener("click", async () => { if (!confirm("Annullare questo QR? Il credito non cambia.")) return; try { await chiama("annulla", { codice: x.codice }); await carica(); } catch (err) { messaggio("msg", err.message, "err"); } }); riga.append(b); }
+      q.append(riga);
+    });
+    if (!s.qr.length) q.append(Object.assign(document.createElement("p"), { className: "tenue", textContent: "Nessun QR ancora." }));
+    const r = $("ricariche"); r.replaceChildren();
+    s.ricariche.forEach((x) => { const d = document.createElement("div"); d.className = "qr"; const i = document.createElement("div"); i.className = "info"; i.textContent = data(x.creato_il) + " · " + x.metodo + " · " + euro(x.importo); const e = document.createElement("span"); e.className = "etichetta"; e.textContent = ({ catturata: "accreditata", in_attesa: "in attesa", da_verificare: "in verifica", annullata: "annullata", rimborsata: "rimborsata" })[x.stato] || x.stato; i.append(e); d.append(i); r.append(d); });
+    if (!s.ricariche.length) r.append(Object.assign(document.createElement("p"), { className: "tenue", textContent: "Nessuna ricarica." }));
+  }
+  function aggiornaRiepilogo() {
+    const n = Math.max(0, Number($("ospiti").value) || 0) * Math.max(0, Number($("giorni").value) || 0), imp = Number($("offerta").value) || 0;
+    $("riepilogo").textContent = n ? n + " QR da " + euro(imp) + " = " + euro(n * imp) + (n > 60 ? " · massimo 60 QR per richiesta" : "") : "";
+    const richiesta = $("camera").value + "|" + n + "|" + imp; if (richiesta !== ultimaRichiesta) { chiaveRichiesta = null; ultimaRichiesta = richiesta; }
+  }
+  ["ospiti", "giorni", "offerta", "camera"].forEach((id) => $(id).addEventListener("input", aggiornaRiepilogo));
+
+  async function carica(aggiorna) {
+    stato = await chiama(aggiorna ? "aggiorna" : "borsellino", {});
+    disegna();
+  }
+
+  $("entra").addEventListener("click", async () => {
+    messaggio("a-msg", "");
+    if (!struttura) { messaggio("a-msg", "Link non valido: chiedi il link della tua struttura.", "err"); return; }
+    const pin = $("pin").value.trim(); if (!/^\d{6}$/.test(pin)) { messaggio("a-msg", "Il PIN è di 6 cifre.", "err"); return; }
+    $("entra").disabled = true;
+    try {
+      const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione: "accedi", struttura_id: struttura, pin }) });
+      const j = await r.json();
+      if (j.esito === "ok") { memo.set("bb_token", j.token); if ($("ricorda").checked) ricordo.set("bb_struttura", struttura); $("pin").value = ""; mostra("v-area"); await carica(); }
+      else if (j.esito === "bloccato") messaggio("a-msg", "Troppi tentativi: riprova tra 15 minuti.", "err");
+      else messaggio("a-msg", "PIN non corretto.", "err");
+    } catch (e) { messaggio("a-msg", "Collegamento non riuscito: riprova.", "err"); }
+    $("entra").disabled = false;
+  });
+  $("pin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("entra").click(); });
+  $("esci").addEventListener("click", async () => { try { await chiama("esci", {}); } catch { /* */ } memo.set("bb_token", null); ricordo.set("bb_struttura", null); mostra("v-accesso"); });
+  $("aggiorna").addEventListener("click", async () => { try { await carica(true); messaggio("msg", "Aggiornato.", "ok"); } catch (e) { messaggio("msg", e.message, "err"); } });
+  $("chiudi-qr").addEventListener("click", () => mostra("v-area"));
+
+  $("crea").addEventListener("click", async () => {
+    messaggio("msg", "");
+    const camera = $("camera").value.trim(), n = (Number($("ospiti").value) || 0) * (Number($("giorni").value) || 0), imp = Number($("offerta").value);
+    if (!camera) { messaggio("msg", "Scrivi il numero della camera.", "err"); return; }
+    if (n < 1 || n > 60) { messaggio("msg", "Da 1 a 60 QR per richiesta (ospiti × giorni).", "err"); return; }
+    if (!chiaveRichiesta) chiaveRichiesta = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+    $("crea").disabled = true;
+    try {
+      const r = await chiama("emetti", { camera, numero: n, importo: imp, chiave: chiaveRichiesta });
+      if (r.esito === "credito_insufficiente") messaggio("msg", "Mancano " + euro(r.mancano) + " · Ricarica. Non è stato creato nessun QR: dopo la ricarica rifai la stessa richiesta.", "avv");
+      else { chiaveRichiesta = null; ultimaRichiesta = ""; messaggio("msg", (r.esito === "gia_creati" ? "QR già creati: " : "Creati ") + r.codici.length + " QR per la camera " + camera + ".", "ok"); }
+      await carica();
+    } catch (e) { messaggio("msg", e.message, "err"); }
+    $("crea").disabled = false;
+  });
+
+  function importoRicarica() {
+    const v = Number($("importo").value.trim().replace(",", "."));
+    if (!Number.isFinite(v) || v <= 0 || Math.abs(Math.round(v * 100) - v * 100) > 1e-6) { messaggio("msg", "Importo non valido (al massimo due decimali).", "err"); return null; }
+    const min = Number(stato.ricarica_min), max = Number(stato.ricarica_max);
+    if (v < min || v > max) { messaggio("msg", "La ricarica è da " + euro(min) + " a " + euro(max) + ".", "err"); return null; }
+    return Math.round(v * 100) / 100;
+  }
+  $("carta").addEventListener("click", async () => {
+    messaggio("msg", ""); const v = importoRicarica(); if (v === null) return;
+    $("carta").disabled = true;
+    try { const r = await chiama("ricarica_carta", { importo: v }); location.href = r.link; }
+    catch (e) { messaggio("msg", e.message, "err"); $("carta").disabled = false; }
+  });
+  $("bonifico").addEventListener("click", async () => {
+    messaggio("msg", ""); const v = importoRicarica(); if (v === null) return;
+    $("bonifico").disabled = true;
+    try {
+      const r = await chiama("ricarica_bonifico", { importo: v });
+      const b = $("bon"); b.hidden = false; b.replaceChildren();
+      const righe = [["Importo", euro(r.importo)], ["IBAN", r.iban || "–"], ["Intestato a", "Ceraldi Group S.r.l."], ["Causale (obbligatoria)", r.causale]];
+      righe.forEach(([k, val]) => { const d = document.createElement("div"); const kk = document.createElement("span"); kk.className = "tenue"; kk.textContent = k + ": "; const c = document.createElement("code"); c.textContent = val; d.append(kk, c); b.append(d); });
+      const cp = document.createElement("button"); cp.type = "button"; cp.className = "secondario piccolo"; cp.style.marginTop = "8px"; cp.textContent = "Copia la causale";
+      cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(r.causale); cp.textContent = "Copiata"; } catch { cp.textContent = r.causale; } });
+      b.append(cp);
+      const n = document.createElement("p"); n.className = "tenue"; n.textContent = "Scrivi la causale esattamente così: il credito arriva quando il bonifico è in banca con questo codice e questo importo."; b.append(n);
+    } catch (e) { messaggio("msg", e.message, "err"); }
+    $("bonifico").disabled = false;
+  });
+
+  // avvio
+  if (!struttura) { mostra("v-accesso"); messaggio("a-msg", "Link non valido: chiedi il link della tua struttura.", "err"); }
+  else if (memo.get("bb_token")) { mostra("v-area"); carica().catch(() => { /* torna al PIN */ }); }
+  else mostra("v-accesso");
+})();
+</script>
+</body>
+</html>

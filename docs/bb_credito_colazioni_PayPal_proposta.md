@@ -77,3 +77,13 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
   Contanti e bonifico: il titolare dichiara di aver restituito il denaro. Rimborsi fatti direttamente su SumUp: registrati da soli ogni 15 minuti.
 - Provato con dati annullati: rimborso parziale e totale, oltre il pagato, senza motivo, fallito (credito invariato), rimborso fatto su SumUp.
   NON provati con denaro: rimborso PayPal sandbox (manca un pagamento sandbox completato) e rimborso SumUp (denaro vero).
+
+## Area dell'albergatore (12/11/2026) — migrazioni 0100-0101, funzione `bb-albergatore`, pagina `public/albergatore.html`
+- Pagina pubblica per struttura: `/albergatore.html?s=<id struttura>`. Il titolare imposta il PIN (6 cifre) e copia il link dalla scheda B&B › Strutture.
+- **Accesso**: PIN non conservato in chiaro; 5 errori = blocco di 15 minuti; sessione di 30 minuti dall'ultimo uso; «Ricorda questo telefono» conserva solo il link.
+- **Credito**: saldo, impegnato nei QR validi e credito libero (saldo − QR validi), calcolati sul server.
+- **Ricarica**: tagli 50/100/200/500 € o importo libero (20–1.000 €), con carta (SumUp) o bonifico (IBAN e codice da scrivere nella causale).
+- **QR ospite per camera**: camera, ospiti × giorni (massimo 60), menu da 4, 5, 6, 7 o 12 €; se il credito non basta non si crea nessun QR e la pagina dice
+  «Mancano X € · Ricarica»; la stessa richiesta non crea doppioni; un QR non usato si annulla senza toccare il credito; il credito si scala alla lettura del banco.
+- **Ancora da costruire**: lettura del QR al banco (funzione `bb_voucher_consuma` pronta, manca la schermata), QR asporto, scelta dei prodotti del menu,
+  pagina pubblica del buono per l'ospite, notifiche.

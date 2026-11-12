@@ -1124,6 +1124,21 @@
         await caricaBbStrutture();
       });
       box.append(nome, salva, el("span", { class: "m", style: "grid-column:1/-1" }, "Credito: " + euro(st.saldo)));
+      const linkAlb = location.origin + "/albergatore.html?s=" + st.struttura_id;
+      const pinBox = el("div", { class: "m", style: "grid-column:1/-1" });
+      const nuovoPin = el("button", { class: "btn small", type: "button" }, "Nuovo PIN");
+      const copiaLink = el("button", { class: "btn small", type: "button", style: "margin-left:8px" }, "Copia il link dell'albergatore");
+      nuovoPin.addEventListener("click", async () => {
+        if (!confirm("Generare un nuovo PIN per «" + nome.value + "»? Il PIN vecchio smette di funzionare e le sessioni aperte si chiudono.")) return;
+        const v = new Uint32Array(1); crypto.getRandomValues(v);
+        const pin = String(v[0] % 1000000).padStart(6, "0");
+        const { error } = await db.rpc("bb_struttura_imposta_pin", { p_id: st.struttura_id, p_pin: pin });
+        if (error) { avviso("PIN non impostato: " + error.message); return; }
+        pinBox.replaceChildren(el("b", {}, "Nuovo PIN: " + pin), el("span", {}, " · si vede solo adesso: copialo e daglielo. "), nuovoPin, copiaLink);
+      });
+      copiaLink.addEventListener("click", async () => { try { await navigator.clipboard.writeText(linkAlb); copiaLink.textContent = "Link copiato"; } catch { avviso(linkAlb); } });
+      pinBox.append(nuovoPin, copiaLink);
+      box.append(pinBox);
       const mie = bbRicariche.filter((r) => r.struttura_id === st.struttura_id);
       if (mie.length) {
         const d = el("details", { style: "grid-column:1/-1" });
