@@ -38,3 +38,11 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 1. Tagli e limiti minimo/massimo della ricarica.
 2. Chi paga la commissione PayPal (assorbita dal bar oppure aggiunta alla ricarica).
 3. Se una ricarica in `da_verificare` resta ferma finché la decidi tu, o si annulla dopo N giorni.
+
+## Stato della costruzione (12/11/2026) — solo SANDBOX
+- Tabelle e funzioni: migrazione 0093 (`bb_strutture`, `bb_ricariche`, `bb_movimenti_wallet`, vista `bb_borsellino`; limiti 20–1.000 € e tagli 50/100/200/500 in `impostazioni`).
+- Funzione `bb-ricarica-paypal` (azioni `crea`, `cattura`, `sincronizza`); prova `paypal-sandbox-prova`. Le credenziali Live non sono usate.
+- Provato: token 200; ordine sandbox creato con link per pagare; cattura senza approvazione rifiutata (422); doppia cattura = un solo accredito;
+  importo o ordine diversi = «da verificare»; importo fuori limite respinto.
+- Da provare con un conto acquirente sandbox: pagamento reale dal link, poi `sincronizza`.
+- Non ancora costruiti: schermata dell'albergatore (PIN), webhook, rimborso, consumo al banco, collegamento alla banca.
