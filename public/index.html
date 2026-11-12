@@ -1098,13 +1098,17 @@
     const z = SEZIONI.find((x) => x.id === id) || SEZIONI[2];
     sezioneAperta = z.id; ricorda("sezione", z.id); disegnaSezioni();
     const n = $("schede"); n.replaceChildren();
-    const s0 = z.schede.find((x) => x.id === ricorda("scheda_" + z.id)) || z.schede[0];
-    z.schede.forEach((s) => {
+    // Mostra solo le schede costruite (con pannello); i segnaposto restano nel codice finche' non si costruiscono.
+    // Se una sezione non ha ancora schede costruite, mostra le sue come prima.
+    const costruite = z.schede.filter((s) => s.pannello);
+    const mostrate = costruite.length ? costruite : z.schede;
+    const s0 = mostrate.find((x) => x.id === ricorda("scheda_" + z.id)) || mostrate[0];
+    mostrate.forEach((s) => {
       const b = el("button", { type: "button", "data-scheda": s.id }, s.nome);
       b.addEventListener("click", () => scheda(z, s));
       n.append(b);
     });
-    n.hidden = z.schede.length < 2;
+    n.hidden = mostrate.length < 2;
     scheda(z, s0);
   }
 
