@@ -619,6 +619,16 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 - Avvisi (tabella `avvisi`): uno per il commercialista per ogni fattura estera dal 2026, con la scadenza; uno per il titolare finché manca il pagamento, che si chiude da solo quando il pagamento si aggancia. Le fatture prima del 2026 sono storiche: si leggono e si archiviano in «Documenti/Fatture estere/<anno>», senza avvisi.
 - Dalla posta entrano solo le fatture estere: il PDF si copia in «ImpresaSemplice/00 DA LEGGERE» con il nome «aaaa-mm-gg_mittente_nomefile.pdf» (data della mail), così il lettore sa quando è arrivata. La posta resta in sola lettura.
 - Pagina: Acquisti e vendite › Fatture estere (sola lettura).
+- Anche le fatture storiche (prima del 2026) vanno sempre agganciate al pagamento (PayPal, carta o banca): sono storiche solo per gli avvisi.
+
+## PayPal e SumUp (ImpresaSemplice, decisione del titolare 12/11/2026)
+
+- PayPal entra da due fonti nella stessa tabella `paypal_movimenti`, con la stessa chiave (ID transazione): gli estratti PDF su Drive (MSR, CSR, «PayPal_mm-aaaa», lettore `leggi_paypal`) e l'API PayPal (funzione `paypal-sync`, ogni ora). Un movimento visto da tutte e due le fonti è uno solo.
+- Un estratto PDF entra tutto o niente: la somma dei movimenti in euro deve fare saldo finale meno saldo iniziale, al centesimo, e ogni «ID:» deve diventare una riga. Altrimenti il file prende il titolo «NON QUADRA». Due file dello stesso periodo: il secondo va in «Copie da eliminare/Estratti PayPal doppi».
+- Ogni pagamento PayPal ha il suo finanziamento, la riga che segue con lo stesso giorno, valuta e importo opposto: carta («Versamento generico con carta»), conto («Bonifico bancario sul conto PayPal»), conversione di valuta. Il finanziamento dal conto si aggancia all'addebito «PAYPAL EUROPE» dell'estratto della banca: stesso importo, da 1 giorno prima a 7 dopo, un solo candidato.
+- Catena di una fattura pagata con PayPal: fattura → pagamento PayPal (stesso importo e valuta, da 5 giorni prima a 30 dopo, nome del fornitore nella controparte o nell'email, un solo candidato) → banca o estratto della carta.
+- API PayPal: storico di 3 anni al massimo, finestre di 30 giorni, si rilegge sempre l'ultima settimana. API SumUp (`sumup-sync`, ogni ora, dal 1° gennaio 2026): transazioni in `sumup_transazioni` (i totali del giorno nella vista `sumup_giorni`) e versamenti in `sumup_versamenti`.
+- Credenziali: solo come segreti delle funzioni su Supabase (PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, SUMUP_API_KEY, se serve SUMUP_MERCHANT_CODE), messe dal titolare. Mai nel codice, nei file o in chat. Senza segreti le funzioni rispondono «non configurata» e non fanno nulla.
 
 ## Compensazioni e F24 a saldo zero
 

@@ -685,7 +685,8 @@
       const t = el("span", { class: "f" }, x.fornitore + " · " + x.paese);
       if (x.storica) t.append(el("span", { class: "tag info" }, "storica"));
       if (x.avviso_commercialista) t.append(el("span", { class: "tag giallo" }, "al commercialista entro il " + data(x.scadenza_integrazione)));
-      if (x.movimento_id) t.append(el("span", { class: "tag info" }, "pagata in banca"));
+      if (x.paypal_id) t.append(el("span", { class: "tag info" }, "pagata con PayPal"));
+      else if (x.movimento_id) t.append(el("span", { class: "tag info" }, "pagata in banca"));
       else if (x.avviso_pagamento) t.append(el("span", { class: "tag giallo" }, "pagamento da agganciare"));
       if (x.anomalia) t.append(el("span", { class: "tag rosso" }, x.anomalia));
       b.append(t, el("span", { class: "a" }, importoValuta(x.totale, x.valuta)));
