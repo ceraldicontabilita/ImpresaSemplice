@@ -11,8 +11,7 @@ la logica attuale sta in `tributi_per_codice.py`.
 - Assenza di documento = «non trovato in archivio», mai «omesso» senza una fonte che quantifichi il dovuto.
 - Dovuto = il modello F24 se c'è, altrimenti la dichiarazione (770 per le ritenute), altrimenti niente.
 - Scarto (solo 1040, ritenute): pagato meno atteso. Il ravvedimento può cumulare interessi al tributo.
-- Eccedenza da interessi: accettata solo se non supera gli interessi legali dalla scadenza al versamento
-  più la tolleranza di 50 centesimi o del 3%. Mai in difetto. **Da decidere con il titolare (vedi sotto).**
+- Eccedenza da interessi: regola del centesimo, nessuna tolleranza (decisione del titolare). Mai in difetto.
 - Codici di ravvedimento (da `codici_ravvedimento.py`): sanzioni 8901–8953; interessi erario 1989–1994;
   interessi locali 1507–1512. I codici di interesse si sommano al tributo, non sono uno scarto.
 - Sola lettura: nessuna pagina scrive pagamenti, saldi o stati.
@@ -36,7 +35,12 @@ la logica attuale sta in `tributi_per_codice.py`.
 - Per il punto 3 (scadenzario): i **piani di pagamento e gli avvisi** dell'Agenzia, se ci sono.
 - Per il punto 5 (cartelle): i **PDF delle cartelle** esattoriali ricevute.
 
+## Stato del Drive (12/11/2026)
+- 1.626 PDF con F24, quietanze, modelli o C.U. ancora da leggere (coda in corso). Quelli letti sono 1.757.
+- Le copie F24 del 2025 non risultano ancora lette: sono tra i 1.626 in coda.
+- La dichiarazione 2025 probabilmente non è ancora scaricata: va verificata nel Drive prima di calcolare il dovuto.
+
 ## Da decidere con il titolare
-1. La tolleranza di 50 centesimi o del 3% sull'eccedenza da interessi: la teniamo come nel vecchio gestionale,
-   o la togliamo come chiede la regola sul centesimo?
+1. DECISO (12/11/2026, titolare): la regola del centesimo vale anche per l'F24. Nessuna tolleranza.
+   L'eccedenza da interessi si accetta solo se è esattamente gli interessi calcolati; altrimenti è uno scarto da guardare.
 2. Per il 2025 non ci sono modelli F24 nel database: il dovuto viene dalla dichiarazione 770 o dal commercialista?
