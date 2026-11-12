@@ -233,6 +233,10 @@
       <p class="muted">Dagli XML del registratore. <span class="tag giallo">venduto oltre i pagamenti</span> e <span class="tag rosso">pagamenti oltre il venduto</span>: da confrontare con lo scontrino di chiusura cartaceo. «Torna con annulli e resi»: la differenza è esattamente l'importo annullato o reso, IVA compresa.</p>
     </div>
     <div id="p-coerenza" hidden>
+      <h3 id="co-titolo-controllare" style="margin:.2rem 0 .4rem">Da controllare</h3>
+      <p class="muted" id="co-nota-controllare">Giorni in cui l'elettronico dell'XML è più basso del POS oltre 0,50 €. Si confrontano con lo scontrino di chiusura cartaceo; poi si segna «Controllato» con una nota.</p>
+      <div id="lista-da-controllare"></div>
+      <h3 style="margin:1rem 0 .4rem">Mese per mese</h3>
       <select id="mese-coerenza" aria-label="Mese"></select>
       <div class="tot">
         <div><span>Elettronico (XML)</span><b id="co-xml">–</b></div>
@@ -678,6 +682,39 @@
 
   // ── Coerenza POS: XML elettronico contro POS del giorno (vista coerenza_pos_giornaliera) ──
   let coerenzaGiorni = [];
+  let coerenzaControlli = new Map();
+  // Lista dei giorni «da verificare»: prima quelli aperti (dal più recente), poi quelli già controllati.
+  function disegnaDaControllare() {
+    const l = $("lista-da-controllare"); l.replaceChildren();
+    const giorni = coerenzaGiorni.filter((x) => x.esito === "da_verificare" && String(x.data) >= "2026-01-01");
+    const fatto = (g) => !!coerenzaControlli.get(String(g.data))?.controllato;
+    const aperti = giorni.filter((g) => !fatto(g)), chiusi = giorni.filter(fatto);
+    const diff = aperti.reduce((s, g) => s + Number(g.differenza || 0), 0);
+    $("co-titolo-controllare").textContent = "Da controllare · " + aperti.length + (chiusi.length ? " aperti, " + chiusi.length + " controllati" : "");
+    if (!giorni.length) { l.append(el("p", { class: "muted" }, "Nessun giorno da controllare.")); return; }
+    if (aperti.length) l.append(el("p", { class: "muted" }, "Differenza complessiva dei giorni aperti: " + euro(diff) + " (elettronico che manca nell'XML)."));
+    [...aperti, ...chiusi].forEach((g) => {
+      const k = String(g.data), c = coerenzaControlli.get(k), ok = fatto(g);
+      const r = el("div", { class: "inv" + (ok ? "" : " rosso") });
+      const t = el("span", { class: "f" }, data(g.data));
+      if (ok) t.append(el("span", { class: "tag info" }, "controllato"));
+      r.append(t, el("span", { class: "a" }, euro(g.differenza)));
+      r.append(el("span", { class: "m" }, "XML " + euro(g.xml_elettronico) + " · POS " + euro(g.pos_totale) + " (NUMIA " + euro(g.numia) + " · SumUp " + euro(g.sumup) + ")"),
+        el("span", { class: "m", style: "text-align:right" }, g.motivo || ""));
+      const nota = el("input", { type: "text", placeholder: "Nota (es. scontrino cartaceo guardato)", value: c?.nota || "", "aria-label": "Nota del " + k, style: "grid-column:1/-1;min-height:40px" });
+      const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, ok ? "Riapri" : "Segna controllato");
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        const riga = { data: k, controllato: !ok, nota: nota.value.trim() || null, controllato_il: new Date().toISOString() };
+        const { error } = await db.from("coerenza_pos_controlli").upsert(riga, { onConflict: "data" });
+        b.disabled = false;
+        if (error) { avviso("Non salvato: " + error.message); return; }
+        coerenzaControlli.set(k, riga); disegnaDaControllare(); if ($("mese-coerenza").value) disegnaCoerenza();
+      });
+      r.append(nota, b);
+      l.append(r);
+    });
+  }
   const ESITO_COERENZA = {
     quadra: ["Quadra", ""],
     coerente_xml_sopra: ["Coerente", ""],
@@ -691,6 +728,10 @@
     const { data: d, error } = await db.from("coerenza_pos_giornaliera").select("*").order("data", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     coerenzaGiorni = d || [];
+    const c = await db.from("coerenza_pos_controlli").select("*");
+    if (c.error) { avviso("Lettura non riuscita: " + c.error.message); return; }
+    coerenzaControlli = new Map((c.data || []).map((x) => [String(x.data), x]));
+    disegnaDaControllare();
     const sel = $("mese-coerenza"); const prima = sel.value; sel.replaceChildren();
     const mesi = [...new Set(coerenzaGiorni.map((x) => String(x.data).slice(0, 7)))];
     if (!mesi.length) { sel.append(el("option", { value: "" }, "Nessun dato")); $("lista-coerenza").replaceChildren(); return; }
@@ -714,7 +755,8 @@
     giorni.forEach((g) => {
       const [testo, colore] = ESITO_COERENZA[g.esito] || [g.esito, ""];
       const r = el("div", { class: "inv" + (colore === "rosso" ? " rosso" : "") });
-      r.append(el("span", { class: "f" }, data(g.data) + " · " + testo), el("span", { class: "a" }, euro(g.xml_elettronico)));
+      const verificato = g.esito === "da_verificare" && coerenzaControlli.get(String(g.data))?.controllato;
+      r.append(el("span", { class: "f" }, data(g.data) + " · " + testo + (verificato ? " · controllato" : "")), el("span", { class: "a" }, euro(g.xml_elettronico)));
       r.append(el("span", { class: "m" }, "POS " + euro(g.pos_totale) + " (NUMIA " + euro(g.numia) + " · SumUp " + euro(g.sumup) + ")" + (g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? " · differenza " + euro(g.differenza) : "")),
         el("span", { class: "m", style: "text-align:right" }, g.motivo || ""));
       l.append(r);
