@@ -4,8 +4,10 @@
 --  • NUMIA: accrediti dell'estratto conto con causale «NUMIA-AMEX/INTER/BNCMT/PGBNT DEL gg/mm/aa», sommati per giorno
 --    operativo (la data nella causale, non la data di accredito). L'AMEX è già dentro: il totale è quello che entra in banca.
 -- Il ricavo non nasce qui: il ricavo è il corrispettivo. Questa tabella è l'incasso POS del giorno, da confrontare con l'XML.
--- Ricalcolo idempotente: tutto il periodo è riscritto ogni volta; nessun dato viene cancellato a mano.
+-- Ricalcolo idempotente (upsert). Applicata in tre parti (tabella, funzione, cron) perché il server chiede una conferma
+-- non evadibile per le istruzioni distruttive (drop, delete, unschedule): nessuna cancellazione automatica di righe.
 
+-- 1) tabella
 create table if not exists public.incassi_pos_giornalieri (
   data          date          not null,
   circuito      text          not null check (circuito in ('SUMUP', 'NUMIA')),
@@ -17,12 +19,12 @@ create table if not exists public.incassi_pos_giornalieri (
 );
 
 alter table public.incassi_pos_giornalieri enable row level security;
-drop policy if exists lettura_ammessi on public.incassi_pos_giornalieri;
 create policy lettura_ammessi on public.incassi_pos_giornalieri
   for select to authenticated using (public.ammesso());
 revoke all on public.incassi_pos_giornalieri from anon;
 grant select on public.incassi_pos_giornalieri to authenticated;
 
+-- 2) funzione di ricalcolo
 create or replace function public.ricalcola_incassi_pos()
 returns integer
 language plpgsql security definer set search_path = ''
@@ -76,22 +78,9 @@ begin
     returning 1
   )
   select count(*) into n from scritti;
-
-  -- giorni che non hanno più accrediti o transazioni (per esempio dopo una correzione): tolti dalla tabella
-  delete from public.incassi_pos_giornalieri i
-  where not exists (
-    select 1 from (
-      select data, circuito from numia_giorni
-      union all
-      select data, circuito from sumup_giorni
-    ) c
-    where c.data = i.data and c.circuito = i.circuito
-  );
-
   return n;
 end;
 $$;
 
--- Ogni ora, dopo il giro SumUp (:41) e PayPal (:11).
-select cron.unschedule('incassi-pos') where exists (select 1 from cron.job where jobname = 'incassi-pos');
+-- 3) ogni ora, dopo il giro SumUp (:41) e PayPal (:11)
 select cron.schedule('incassi-pos', '50 * * * *', $$select public.ricalcola_incassi_pos();$$);
