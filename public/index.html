@@ -248,6 +248,49 @@
       <div id="lista-coerenza"></div>
       <p class="muted">XML contro POS del giorno, con tolleranza di 0,50 €. Un XML più alto del POS è coerente. Un XML più basso oltre tolleranza: pagamenti con carta non coperti dallo scontrino, da controllare. Il POS senza XML aspetta la chiusura dell'RT; il giorno oltre l'ultimo estratto bancario letto non ha ancora un dato.</p>
     </div>
+    <div id="p-collegare" hidden>
+      <div class="tot">
+        <div><span>Fatture da collegare</span><b id="cl-fatture">–</b></div>
+        <div><span>Un solo candidato</span><b id="cl-uniche">–</b></div>
+        <div><span>Più candidati</span><b id="cl-ambigue">–</b></div>
+        <div><span>Senza metodo</span><b id="cl-senza">–</b></div>
+      </div>
+      <p id="cl-nota" class="muted"></p>
+      <h3 style="margin:.8rem 0 .4rem">Un solo candidato <button class="btn small" type="button" id="cl-conferma-tutte">Conferma tutte</button></h3>
+      <p class="muted">Fattura e movimento hanno lo stesso importo al centesimo, nessun altro candidato per l'una né per l'altro. Se la banca scrive il numero dell'assegno, compare qui.</p>
+      <div id="lista-cl-uniche"></div>
+      <h3 style="margin:1rem 0 .4rem">Più candidati</h3>
+      <p class="muted">Più movimenti con lo stesso importo, oppure un movimento compatibile con più fatture. Sceglie il titolare.</p>
+      <div id="lista-cl-ambigue"></div>
+      <h3 style="margin:1rem 0 .4rem">Fornitori senza metodo di pagamento</h3>
+      <p class="muted">Il metodo non si deduce dalla fattura: lo sceglie il titolare. «Cassa» = pagata in contanti, «Banca» = ogni pagamento tracciato (bonifico, assegno, carta, PayPal), «Misto» = si decide fattura per fattura.</p>
+      <div id="lista-cl-metodi"></div>
+    </div>
+    <div id="p-assegni" hidden>
+      <div class="tot">
+        <div><span>Assegni 2026 in banca</span><b id="as-n">–</b></div>
+        <div><span>Importo</span><b id="as-tot">–</b></div>
+        <div><span>Riconciliati</span><b id="as-ric">–</b></div>
+        <div><span>Da collegare</span><b id="as-aperti">–</b></div>
+      </div>
+      <p id="as-nota" class="muted"></p>
+      <h3 style="margin:.8rem 0 .4rem">Registra un assegno emesso</h3>
+      <div class="inv" id="as-form" style="grid-template-columns:1fr 1fr">
+        <input id="as-numero" type="text" inputmode="numeric" placeholder="Numero (con gli zeri)" aria-label="Numero assegno">
+        <input id="as-importo" type="text" inputmode="decimal" placeholder="Importo" aria-label="Importo">
+        <input id="as-beneficiario" type="text" placeholder="Beneficiario" aria-label="Beneficiario">
+        <input id="as-consegna" type="date" aria-label="Data di consegna">
+        <input id="as-causale" type="text" placeholder="Causale / numero fattura" aria-label="Causale" style="grid-column:1/-1">
+        <button class="btn small" type="button" id="as-salva" style="grid-column:1/-1">Registra assegno</button>
+      </div>
+      <h3 style="margin:1rem 0 .4rem">Assegni transitati in banca</h3>
+      <div id="lista-assegni"></div>
+      <h3 style="margin:1rem 0 .4rem">Registrati e non ancora transitati</h3>
+      <div id="lista-as-non-transitati"></div>
+      <h3 style="margin:1rem 0 .4rem">Numeri che mancano nella serie</h3>
+      <p class="muted">Dentro una serie di assegni transitati: emessi e non ancora incassati, oppure inutilizzati. Un numero registrato come annullato non compare.</p>
+      <div id="lista-as-mancanti"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -762,6 +805,185 @@
       l.append(r);
     });
   }
+
+  // ── Da collegare: fatture ↔ movimenti bancari (viste banca_proposte_collegamento e fatture_pagamento_controllo) ──
+  // Regola del vecchio gestionale: l'importo da solo genera una proposta, la conferma è del titolare. Il collegamento
+  // si fa con banca_collega e si ritira con banca_scollega: niente si cancella.
+  const MOTIVO_TITOLARE = "Confermato dal titolare: importo uguale al centesimo, nessun altro candidato";
+  const chiaveNome = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  async function collegaMovimento(movimento, fattura, motivo) {
+    const { error } = await db.rpc("banca_collega", { p_movimento: movimento, p_fattura: fattura, p_motivo: motivo });
+    return error;
+  }
+  let propCollegare = [], fattureCollegare = [];
+  async function caricaCollegare() {
+    avviso("");
+    const [pr, fa] = await Promise.all([
+      db.from("banca_proposte_collegamento").select("*").order("data_fattura", { ascending: false }).limit(2000),
+      db.from("fatture_pagamento_controllo").select("id,soggetto_id,denominazione,partita_iva,dovuto,stato").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo"]).limit(2000),
+    ]);
+    const errore = pr.error || fa.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    propCollegare = pr.data || []; fattureCollegare = fa.data || [];
+    disegnaCollegare();
+  }
+  function rigaProposta(p, testo) {
+    const r = el("div", { class: "inv" });
+    r.append(el("span", { class: "f" }, p.denominazione + " · fatt. " + p.numero_fattura + " del " + data(p.data_fattura)), el("span", { class: "a" }, euro(p.dovuto)));
+    r.append(el("span", { class: "m", style: "grid-column:1/-1;overflow-wrap:anywhere" },
+      "Movimento " + data(p.data_movimento) + " · " + p.descrizione + (p.fatture_movimento > 1 ? " · compatibile anche con altre " + (p.fatture_movimento - 1) + " fatture" : "")));
+    const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, testo);
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      const err = await collegaMovimento(p.movimento_id, p.fattura_id, MOTIVO_TITOLARE);
+      if (err) { b.disabled = false; avviso("Non collegato: " + err.message); return; }
+      await caricaCollegare();
+    });
+    r.append(b);
+    return r;
+  }
+  function disegnaCollegare() {
+    const uniche = propCollegare.filter((p) => p.forza === "unico");
+    const ambigue = propCollegare.filter((p) => p.forza !== "unico");
+    const fattureAmbigue = [...new Set(ambigue.map((p) => p.fattura_id))];
+    const conProposta = new Set(propCollegare.map((p) => p.fattura_id));
+    const senza = fattureCollegare.filter((x) => x.stato === "senza_metodo");
+    $("cl-fatture").textContent = fattureCollegare.length;
+    $("cl-uniche").textContent = uniche.length;
+    $("cl-ambigue").textContent = fattureAmbigue.length;
+    $("cl-senza").textContent = new Set(senza.map((x) => x.soggetto_id)).size + " fornitori";
+    $("cl-nota").textContent = (fattureCollegare.length - conProposta.size) + " fatture non hanno nessun movimento bancario con lo stesso importo: pagate a rate, con carta o PayPal, da un altro conto, oppure non ancora pagate.";
+    const lu = $("lista-cl-uniche"); lu.replaceChildren();
+    uniche.forEach((p) => lu.append(rigaProposta(p, "Conferma collegamento")));
+    if (!uniche.length) lu.append(el("p", { class: "muted" }, "Nessuna proposta con un solo candidato."));
+    $("cl-conferma-tutte").hidden = !uniche.length;
+    $("cl-conferma-tutte").onclick = async () => {
+      const lista = propCollegare.filter((p) => p.forza === "unico");
+      if (!lista.length || !confirm("Collegare " + lista.length + " fatture ai loro movimenti? Ogni collegamento si può ritirare.")) return;
+      let ok = 0, ko = 0, primo = "";
+      for (const p of lista) {
+        const err = await collegaMovimento(p.movimento_id, p.fattura_id, MOTIVO_TITOLARE);
+        if (err) { ko++; primo = primo || err.message; } else ok++;
+      }
+      avviso(ok + " collegamenti fatti" + (ko ? "; " + ko + " non riusciti: " + primo : "."));
+      await caricaCollegare();
+    };
+    const la = $("lista-cl-ambigue"); la.replaceChildren();
+    fattureAmbigue.forEach((id) => {
+      const cand = ambigue.filter((p) => p.fattura_id === id);
+      const gruppo = el("div", { class: "card", style: "margin:.4rem 0" });
+      gruppo.append(el("p", { class: "muted" }, cand[0].denominazione + " · fatt. " + cand[0].numero_fattura + " del " + data(cand[0].data_fattura) + " · " + euro(cand[0].dovuto) + " · " + cand.length + " candidati"));
+      cand.forEach((p) => gruppo.append(rigaProposta(p, "Collega questo movimento")));
+      la.append(gruppo);
+    });
+    if (!fattureAmbigue.length) la.append(el("p", { class: "muted" }, "Nessuna fattura con più candidati."));
+    const lm = $("lista-cl-metodi"); lm.replaceChildren();
+    const fornitori = new Map();
+    senza.forEach((x) => {
+      const v = fornitori.get(x.soggetto_id) || { nome: x.denominazione, piva: x.partita_iva, n: 0, somma: 0 };
+      v.n++; v.somma += Number(x.dovuto || 0); fornitori.set(x.soggetto_id, v);
+    });
+    fornitori.forEach((v) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "f" }, v.nome), el("span", { class: "a" }, euro(v.somma)),
+        el("span", { class: "m" }, v.n + " fatture" + (v.piva ? " · P.IVA " + v.piva : "")));
+      const box = el("div", { style: "grid-column:1/-1;display:flex;gap:.4rem;flex-wrap:wrap" });
+      ["cassa", "banca", "misto"].forEach((metodo) => {
+        const b = el("button", { class: "btn small", type: "button" }, metodo[0].toUpperCase() + metodo.slice(1));
+        b.addEventListener("click", async () => {
+          b.disabled = true;
+          const riga = { chiave: v.piva || chiaveNome(v.nome), nome: v.nome, partita_iva: v.piva || null, metodo, fonte: "deciso dal titolare dalla pagina", deciso_il: new Date().toISOString() };
+          const { error } = await db.from("fornitori_metodi_pagamento").upsert(riga, { onConflict: "chiave" });
+          if (error) { b.disabled = false; avviso("Non salvato: " + error.message); return; }
+          await caricaCollegare();
+        });
+        box.append(b);
+      });
+      r.append(box); lm.append(r);
+    });
+    if (!fornitori.size) lm.append(el("p", { class: "muted" }, "Tutti i fornitori hanno un metodo."));
+  }
+
+  // ── Assegni: movimenti «VOSTRO ASSEGNO N.» (vista assegni_banca), registro degli emessi, numeri mancanti ──
+  const STATO_ASSEGNO = {
+    riconciliato: ["Riconciliato", ""], collegato_in_parte: ["Collegato in parte", "giallo"],
+    registrato_da_collegare: ["Registrato, da collegare", "giallo"], non_registrato: ["Non registrato", "giallo"],
+    importo_diverso: ["Importo diverso", "rosso"], duplicato: ["Numero duplicato", "rosso"],
+  };
+  let assegniBanca = [], assegniNonTransitati = [], assegniMancanti = [], assegniProposte = [];
+  async function caricaAssegni() {
+    avviso("");
+    const [ab, nt, nm, pr] = await Promise.all([
+      db.from("assegni_banca").select("*").gte("data", "2026-01-01").order("data", { ascending: false }).limit(2000),
+      db.from("assegni_non_transitati").select("*").order("data_consegna").limit(500),
+      db.from("assegni_numeri_mancanti").select("numero").order("numero", { ascending: false }).limit(500),
+      db.from("banca_proposte_collegamento").select("*").not("numero_assegno", "is", null).limit(2000),
+    ]);
+    const errore = ab.error || nt.error || nm.error || pr.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    assegniBanca = ab.data || []; assegniNonTransitati = nt.data || []; assegniMancanti = nm.data || []; assegniProposte = pr.data || [];
+    disegnaAssegni();
+  }
+  function disegnaAssegni() {
+    const somma = assegniBanca.reduce((s, x) => s + Number(x.importo || 0), 0);
+    const riconciliati = assegniBanca.filter((x) => x.stato === "riconciliato").length;
+    $("as-n").textContent = assegniBanca.length;
+    $("as-tot").textContent = euro(somma);
+    $("as-ric").textContent = riconciliati + " di " + assegniBanca.length;
+    $("as-aperti").textContent = assegniBanca.length - riconciliati;
+    $("as-nota").textContent = "Numeri letti dalle causali della banca («VOSTRO ASSEGNO N. …»). Con il foglio degli assegni emessi l'abbinamento a fattura è automatico: stesso numero, stesso importo; senza, importo uguale e un solo candidato è una proposta che conferma il titolare.";
+    const perMovimento = new Map();
+    assegniProposte.forEach((p) => perMovimento.set(p.movimento_id, [...(perMovimento.get(p.movimento_id) || []), p]));
+    const l = $("lista-assegni"); l.replaceChildren();
+    assegniBanca.forEach((x) => {
+      const [testo, colore] = STATO_ASSEGNO[x.stato] || [x.stato, ""];
+      const r = el("div", { class: "inv" + (colore === "rosso" ? " rosso" : "") });
+      const t = el("span", { class: "f" }, data(x.data) + " · n. " + x.numero);
+      t.append(el("span", { class: "tag " + colore }, testo));
+      r.append(t, el("span", { class: "a" }, euro(x.importo)));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fatture ? "Fatture: " + x.fatture : (x.beneficiario ? "Beneficiario: " + x.beneficiario : "Nessuna fattura collegata")));
+      if (x.stato !== "riconciliato") {
+        (perMovimento.get(x.movimento_id) || []).slice(0, 3).forEach((p) => {
+          const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" },
+            "Collega fatt. " + p.numero_fattura + " · " + p.denominazione + (p.candidati_fattura > 1 || p.fatture_movimento > 1 ? " (più candidati)" : ""));
+          b.addEventListener("click", async () => {
+            b.disabled = true;
+            const err = await collegaMovimento(p.movimento_id, p.fattura_id, "Assegno " + x.numero + ": importo uguale al centesimo, confermato dal titolare");
+            if (err) { b.disabled = false; avviso("Non collegato: " + err.message); return; }
+            await caricaAssegni();
+          });
+          r.append(b);
+        });
+      }
+      l.append(r);
+    });
+    if (!assegniBanca.length) l.append(el("p", { class: "muted" }, "Nessun assegno transitato nel 2026."));
+    const n = $("lista-as-non-transitati"); n.replaceChildren();
+    assegniNonTransitati.forEach((a) => {
+      const vecchio = Number(a.giorni) > 7;
+      const r = el("div", { class: "inv" + (vecchio ? " giallo" : "") });
+      const t = el("span", { class: "f" }, "n. " + a.numero + (a.beneficiario ? " · " + a.beneficiario : ""));
+      if (vecchio) t.append(el("span", { class: "tag giallo" }, "da " + a.giorni + " giorni"));
+      r.append(t, el("span", { class: "a" }, a.importo === null ? "–" : euro(a.importo)),
+        el("span", { class: "m", style: "grid-column:1/-1" }, (a.data_consegna ? "Consegnato il " + data(a.data_consegna) : "Data di consegna non registrata") + (a.causale ? " · " + a.causale : "")));
+      n.append(r);
+    });
+    if (!assegniNonTransitati.length) n.append(el("p", { class: "muted" }, "Nessun assegno registrato in attesa."));
+    const m = $("lista-as-mancanti"); m.replaceChildren();
+    m.append(el("p", { class: "muted", style: "overflow-wrap:anywhere" }, assegniMancanti.length ? assegniMancanti.map((x) => x.numero).join(" · ") : "Nessun numero mancante."));
+  }
+  $("as-salva").addEventListener("click", async () => {
+    const numero = $("as-numero").value.trim();
+    if (!/^\d+$/.test(numero)) { avviso("Il numero assegno ha solo cifre, con gli zeri iniziali."); return; }
+    const testoImporto = $("as-importo").value.trim().replace(",", ".");
+    const importo = testoImporto === "" ? null : Number(testoImporto);
+    if (importo !== null && !Number.isFinite(importo)) { avviso("Importo non valido."); return; }
+    const riga = { numero, importo, beneficiario: $("as-beneficiario").value.trim() || null, data_consegna: $("as-consegna").value || null, causale: $("as-causale").value.trim() || null, stato: "emesso" };
+    const { error } = await db.from("assegni").insert(riga);
+    if (error) { avviso(/duplicate|unique/i.test(error.message) ? "Questo numero è già registrato." : "Non salvato: " + error.message); return; }
+    ["as-numero", "as-importo", "as-beneficiario", "as-consegna", "as-causale"].forEach((id) => { $(id).value = ""; });
+    await caricaAssegni();
+  });
 
   async function caricaStato() {
     const e = await db.from("caricamento_estratti").select("*").order("file", { ascending: false });
@@ -1414,7 +1636,8 @@
       { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" } ] },
     { id: "banca", nome: "Banca e pagamenti", schede: [
       { id: "conti", nome: "Conti", pannello: "banca" },
-      { id: "collegare", nome: "Da collegare", vuota: VUOTA("Da collegare", "Ogni movimento della banca con il documento che lo giustifica: fattura, F24, cedolino, PagoPA, PayPal, assegno, bonifico. Se i candidati sono più d'uno non si sceglie da soli.", "Estratti conto e documenti.", "Da costruire.") },
+      { id: "collegare", nome: "Da collegare", pannello: "collegare" },
+      { id: "assegni", nome: "Assegni", pannello: "assegni" },
       { id: "pagare", nome: "Da pagare", vuota: VUOTA("Da pagare", "Le fatture da pagare per scadenza, la distinta dei bonifici per la banca e i pagamenti già confermati.", "Fatture e banca.", "Da costruire.") } ] },
     { id: "fisco", nome: "Fisco", schede: [
       { id: "tributi", nome: "Tributi", pannello: "tributi" },
@@ -1487,7 +1710,7 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -1497,6 +1720,8 @@
     else if (s.pannello === "banca") caricaBanca();
     else if (s.pannello === "cassa") caricaCassa();
     else if (s.pannello === "coerenza") caricaCoerenza();
+    else if (s.pannello === "collegare") caricaCollegare();
+    else if (s.pannello === "assegni") caricaAssegni();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 
