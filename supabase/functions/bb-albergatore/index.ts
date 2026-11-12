@@ -1,6 +1,6 @@
 // B&B · area dell'albergatore (pagina pubblica albergatore.html). Accesso con PIN, sessione di 30 minuti dall'ultimo uso.
 // Azioni: invito_stato {struttura_id, invito} · imposta_pin {struttura_id, invito, pin} (l'albergatore sceglie il PIN) · accedi {struttura_id, pin} · borsellino {token} · aggiorna {token} · ricarica_carta {token, importo} · ricarica_bonifico {token, importo}
-//         emetti {token, camera, numero, importo, chiave} · annulla {token, codice} · esci {token}
+//         emetti {token, camera, numero, importo, chiave, principale?, bevanda?} · annulla {token, codice} · esci {token}
 // Il PIN non si conserva in chiaro e dopo 5 errori l'accesso si blocca 15 minuti (funzioni del database). Il token non dà accesso ad altre strutture.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -64,7 +64,8 @@ Deno.serve(async (req: Request) => {
     if (c.azione === "aggiorna") { await strutturaDi(token); await aggiorna(); return risposta(await rpc("bb_alb_borsellino", { p_token: token })); }
     if (c.azione === "ricarica_carta") return risposta(await ricaricaCarta(await strutturaDi(token), Number(c.importo)));
     if (c.azione === "ricarica_bonifico") return risposta(await rpc("bb_ricarica_prepara_bonifico", { p_struttura: await strutturaDi(token), p_importo: Number(c.importo) }));
-    if (c.azione === "emetti") return risposta(await rpc("bb_alb_ospite_emetti", { p_token: token, p_camera: String(c.camera ?? ""), p_numero: Number(c.numero), p_importo: Number(c.importo), p_chiave: String(c.chiave ?? "") }));
+    if (c.azione === "emetti") return risposta(await rpc("bb_alb_emetti", { p_token: token, p_camera: String(c.camera ?? ""), p_numero: Number(c.numero), p_importo: Number(c.importo), p_chiave: String(c.chiave ?? ""),
+      p_principale: c.principale ? Number(c.principale) : null, p_bevanda: c.bevanda ? Number(c.bevanda) : null }));
     if (c.azione === "annulla") return risposta({ esito: await rpc("bb_alb_voucher_annulla", { p_token: token, p_codice: String(c.codice ?? "") }) });
     return risposta({ errore: "azione sconosciuta" }, 400);
   } catch (e) {

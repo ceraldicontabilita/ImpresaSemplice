@@ -99,6 +99,13 @@
       </div>
       <label for="offerta">Menu</label>
       <select id="offerta" aria-label="Menu"></select>
+      <div id="scelta" hidden>
+        <label for="principale">Cosa mangiano</label>
+        <select id="principale" aria-label="Prodotto"></select>
+        <label for="bevanda">Cosa bevono</label>
+        <select id="bevanda" aria-label="Bevanda"></select>
+        <p class="tenue">Una sola scelta per tutti gli ospiti di questa richiesta. Vedi solo le combinazioni che non superano l'importo del menu.</p>
+      </div>
       <p class="tenue" id="riepilogo"></p>
       <button id="crea" type="button" style="width:100%">Crea i QR</button>
       <p class="tenue">Il credito si scala quando il banco legge il QR, non adesso. Un QR non usato si può annullare e il credito non cambia. I QR non scadono.</p>
@@ -165,6 +172,7 @@
     const offerte = String(s.offerte || "").split(",").filter(Boolean);
     if ($("offerta").options.length !== offerte.length) { $("offerta").replaceChildren(); offerte.forEach((o) => { const op = document.createElement("option"); op.value = o; op.textContent = "Menu da " + o + " €"; $("offerta").append(op); }); }
     const tg = $("tagli"); if (!tg.children.length) String(s.tagli || "").split(",").filter(Boolean).forEach((t) => { const b = document.createElement("button"); b.type = "button"; b.className = "secondario chip"; b.textContent = t + " €"; b.addEventListener("click", () => { $("importo").value = t; [...tg.children].forEach((x) => x.classList.toggle("on", x === b)); }); tg.append(b); });
+    aggiornaScelta();
     aggiornaRiepilogo();
     const q = $("qr"); q.replaceChildren();
     const validi = s.qr.filter((x) => x.stato === "valido"), altri = s.qr.filter((x) => x.stato !== "valido");
@@ -175,7 +183,7 @@
       const info = document.createElement("div"); info.className = "info";
       const t = document.createElement("div"); t.textContent = "Camera " + x.camera + " · " + euro(x.importo);
       const e = document.createElement("span"); e.className = "etichetta"; e.textContent = x.stato === "valido" ? "da usare" : x.stato === "usato" ? "consumato" : "annullato"; t.append(e);
-      const c = document.createElement("div"); c.className = "tenue"; c.textContent = data(x.creato_il) + " · " + x.codice;
+      const c = document.createElement("div"); c.className = "tenue"; c.textContent = (x.scelta ? x.scelta + " · " : "") + data(x.creato_il) + " · " + x.codice;
       info.append(t, c); riga.append(box, info);
       if (x.stato === "valido") { const b = document.createElement("button"); b.className = "secondario piccolo"; b.type = "button"; b.textContent = "Annulla"; b.addEventListener("click", async () => { if (!confirm("Annullare questo QR? Il credito non cambia.")) return; try { await chiama("annulla", { codice: x.codice }); await carica(); } catch (err) { messaggio("msg", err.message, "err"); } }); riga.append(b); }
       q.append(riga);
@@ -185,12 +193,28 @@
     s.ricariche.forEach((x) => { const d = document.createElement("div"); d.className = "qr"; const i = document.createElement("div"); i.className = "info"; i.textContent = data(x.creato_il) + " · " + x.metodo + " · " + euro(x.importo); const e = document.createElement("span"); e.className = "etichetta"; e.textContent = ({ catturata: "accreditata", in_attesa: "in attesa", da_verificare: "in verifica", annullata: "annullata", rimborsata: "rimborsata" })[x.stato] || x.stato; i.append(e); d.append(i); r.append(d); });
     if (!s.ricariche.length) r.append(Object.assign(document.createElement("p"), { className: "tenue", textContent: "Nessuna ricarica." }));
   }
+  const voceMenu = () => ((stato && stato.menu) || []).find((m) => Number(m.importo) === Number($("offerta").value));
+  function aggiornaScelta() {
+    const m = voceMenu(), box = $("scelta");
+    const conVoci = m && (m.principali.length || m.bevande.length);
+    box.hidden = !conVoci; if (!conVoci) return;
+    const imp = Number(m.importo), pSel = $("principale").value, bSel = $("bevanda").value;
+    const minBev = m.bevande.length ? Math.min(...m.bevande.map((b) => Number(b.prezzo))) : 0;
+    const ammessiP = m.principali.filter((x) => Number(x.prezzo) + minBev <= imp + 1e-9);
+    const riempi = (sel, voci, corrente) => { sel.replaceChildren(); const v = document.createElement("option"); v.value = ""; v.textContent = voci.length ? "Scegli…" : "Nessuna combinazione disponibile"; sel.append(v);
+      voci.forEach((x) => { const o = document.createElement("option"); o.value = x.id; o.textContent = x.nome; sel.append(o); }); if (voci.some((x) => String(x.id) === corrente)) sel.value = corrente; };
+    riempi($("principale"), ammessiP, pSel);
+    const pPrezzo = (m.principali.find((x) => String(x.id) === $("principale").value) || {}).prezzo;
+    const ammessiB = m.bevande.filter((b) => pPrezzo === undefined || Number(pPrezzo) + Number(b.prezzo) <= imp + 1e-9);
+    riempi($("bevanda"), ammessiB, bSel);
+  }
   function aggiornaRiepilogo() {
     const n = Math.max(0, Number($("ospiti").value) || 0) * Math.max(0, Number($("giorni").value) || 0), imp = Number($("offerta").value) || 0;
     $("riepilogo").textContent = n ? n + " QR da " + euro(imp) + " = " + euro(n * imp) + (n > 60 ? " · massimo 60 QR per richiesta" : "") : "";
-    const richiesta = $("camera").value + "|" + n + "|" + imp; if (richiesta !== ultimaRichiesta) { chiaveRichiesta = null; ultimaRichiesta = richiesta; }
+    const richiesta = $("camera").value + "|" + n + "|" + imp + "|" + $("principale").value + "|" + $("bevanda").value; if (richiesta !== ultimaRichiesta) { chiaveRichiesta = null; ultimaRichiesta = richiesta; }
   }
-  ["ospiti", "giorni", "offerta", "camera"].forEach((id) => $(id).addEventListener("input", aggiornaRiepilogo));
+  ["ospiti", "giorni", "camera"].forEach((id) => $(id).addEventListener("input", aggiornaRiepilogo));
+  ["offerta", "principale", "bevanda"].forEach((id) => $(id).addEventListener("change", () => { aggiornaScelta(); aggiornaRiepilogo(); }));
 
   async function carica(aggiorna) {
     stato = await chiama(aggiorna ? "aggiorna" : "borsellino", {});
@@ -224,7 +248,9 @@
     if (!chiaveRichiesta) chiaveRichiesta = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
     $("crea").disabled = true;
     try {
-      const r = await chiama("emetti", { camera, numero: n, importo: imp, chiave: chiaveRichiesta });
+      const conScelta = !$("scelta").hidden;
+      if (conScelta && (!$("principale").value || !$("bevanda").value)) { messaggio("msg", "Scegli cosa mangiano e cosa bevono.", "err"); $("crea").disabled = false; return; }
+      const r = await chiama("emetti", { camera, numero: n, importo: imp, chiave: chiaveRichiesta, principale: conScelta ? $("principale").value : null, bevanda: conScelta ? $("bevanda").value : null });
       if (r.esito === "credito_insufficiente") messaggio("msg", "Mancano " + euro(r.mancano) + " · Ricarica. Non è stato creato nessun QR: dopo la ricarica rifai la stessa richiesta.", "avv");
       else { chiaveRichiesta = null; ultimaRichiesta = ""; messaggio("msg", (r.esito === "gia_creati" ? "QR già creati: " : "Creati ") + r.codici.length + " QR per la camera " + camera + ".", "ok"); }
       await carica();

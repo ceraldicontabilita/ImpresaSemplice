@@ -96,3 +96,10 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 - La pagina è un'app: manifest e service worker, icona, «Installa l'app» (Android/PC) o «Aggiungi a Home» (iPhone).
 - Banco (B&B › Banco): lettura del QR con scrittura del codice o con la fotocamera (se il telefono supporta il lettore di QR); un QR si consuma una sola volta;
   già usato o annullato = avviso, nessun credito scalato.
+
+## Offerte collegate al Menu (12/11/2026) — migrazione 0103, scheda B&B › Offerte
+- Per ogni menu (4, 5, 6, 7, 12 €) il titolare sceglie quali prodotti e quali bevande si possono combinare (solo prodotti segnati per i B&B e con prezzo banco deciso).
+- L'albergatore vede solo le combinazioni prodotto + bevanda che non superano l'importo, ai prezzi banco; una scelta per richiesta, uguale per tutti gli ospiti.
+- Ogni QR conserva la scelta e i prezzi del momento; al banco compare «Consegna: Cornetto + Cappuccino». Un menu senza prodotti collegati resta «a importo».
+- Il catalogo prodotti oggi è vuoto: finché il titolare non inserisce i prodotti (Menu › Prodotti) i menu restano «a importo».
+- Scheda B&B › Ricariche: bonifici in attesa, pagamenti da verificare, rimborsi falliti.
