@@ -1,5 +1,5 @@
 // B&B · area dell'albergatore (pagina pubblica albergatore.html). Accesso con PIN, sessione di 30 minuti dall'ultimo uso.
-// Azioni: accedi {struttura_id, pin} · borsellino {token} · aggiorna {token} · ricarica_carta {token, importo} · ricarica_bonifico {token, importo}
+// Azioni: invito_stato {struttura_id, invito} · imposta_pin {struttura_id, invito, pin} (l'albergatore sceglie il PIN) · accedi {struttura_id, pin} · borsellino {token} · aggiorna {token} · ricarica_carta {token, importo} · ricarica_bonifico {token, importo}
 //         emetti {token, camera, numero, importo, chiave} · annulla {token, codice} · esci {token}
 // Il PIN non si conserva in chiaro e dopo 5 errori l'accesso si blocca 15 minuti (funzioni del database). Il token non dà accesso ad altre strutture.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -56,6 +56,8 @@ Deno.serve(async (req: Request) => {
   try { c = await req.json(); } catch { return risposta({ errore: "richiesta non valida" }, 400); }
   try {
     if (c.azione === "accedi") return risposta(await rpc("bb_alb_accedi", { p_struttura: String(c.struttura_id ?? ""), p_pin: String(c.pin ?? "") }));
+    if (c.azione === "invito_stato") return risposta(await rpc("bb_alb_invito_stato", { p_struttura: String(c.struttura_id ?? ""), p_invito: String(c.invito ?? "") }));
+    if (c.azione === "imposta_pin") return risposta(await rpc("bb_alb_imposta_pin", { p_struttura: String(c.struttura_id ?? ""), p_invito: String(c.invito ?? ""), p_pin: String(c.pin ?? "") }));
     const token = String(c.token ?? "");
     if (c.azione === "esci") { await rpc("bb_alb_esci", { p_token: token }); return risposta({ esito: "ok" }); }
     if (c.azione === "borsellino") return risposta(await rpc("bb_alb_borsellino", { p_token: token }));

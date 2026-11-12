@@ -87,3 +87,12 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
   «Mancano X € · Ricarica»; la stessa richiesta non crea doppioni; un QR non usato si annulla senza toccare il credito; il credito si scala alla lettura del banco.
 - **Ancora da costruire**: lettura del QR al banco (funzione `bb_voucher_consuma` pronta, manca la schermata), QR asporto, scelta dei prodotti del menu,
   pagina pubblica del buono per l'ospite, notifiche.
+
+## Anagrafica, invito e app sulla Home (12/11/2026) — migrazione 0102
+- Il titolare crea l'anagrafica dell'albergatore (struttura, referente, telefono, email, partita IVA, indirizzo) in B&B › Strutture e riceve il link di invito
+  con i tasti WhatsApp e email. Il link è segreto, monouso, valido 7 giorni.
+- L'albergatore apre il link, **sceglie lui il PIN** (6 cifre, non cifre uguali né in sequenza); il titolare non lo vede e non può impostarlo.
+  PIN dimenticato = nuovo invito: il vecchio PIN smette di funzionare quando ne sceglie uno nuovo.
+- La pagina è un'app: manifest e service worker, icona, «Installa l'app» (Android/PC) o «Aggiungi a Home» (iPhone).
+- Banco (B&B › Banco): lettura del QR con scrittura del codice o con la fotocamera (se il telefono supporta il lettore di QR); un QR si consuma una sola volta;
+  già usato o annullato = avviso, nessun credito scalato.

@@ -317,16 +317,34 @@
         <div><span>Credito totale</span><b id="bs-tot">–</b></div>
         <div><span>Pagamenti da assegnare</span><b id="bs-da">–</b></div>
       </div>
-      <h3 style="margin:.8rem 0 .4rem">Nuova struttura</h3>
-      <div class="inv" style="grid-template-columns:1fr auto">
-        <input id="bs-nuovo" type="text" placeholder="Nome della struttura" aria-label="Nome della struttura">
-        <button id="bs-aggiungi" class="btn small" type="button">Aggiungi</button>
+      <h3 style="margin:.8rem 0 .4rem">Nuovo albergatore</h3>
+      <div class="inv" style="grid-template-columns:1fr 1fr">
+        <input id="bs-nuovo" type="text" placeholder="Nome della struttura" aria-label="Nome della struttura" style="grid-column:1/-1">
+        <input id="bs-referente" type="text" placeholder="Referente" aria-label="Referente">
+        <input id="bs-telefono" type="tel" placeholder="Telefono (WhatsApp)" aria-label="Telefono">
+        <input id="bs-email" type="email" placeholder="Email" aria-label="Email">
+        <input id="bs-piva" type="text" placeholder="Partita IVA" aria-label="Partita IVA">
+        <input id="bs-indirizzo" type="text" placeholder="Indirizzo" aria-label="Indirizzo" style="grid-column:1/-1">
+        <button id="bs-aggiungi" class="btn small" type="button" style="grid-column:1/-1">Crea e prepara l'invito</button>
       </div>
-      <p class="muted">Il nome è quello scritto nei link di pagamento: «Ricarica colazioni – nome». Se lo cambi, i link con il nome vecchio arrivano comunque alla stessa struttura.</p>
+      <p class="muted">Dopo aver creato l'anagrafica ti compare il link da inviare per WhatsApp o per posta. L'albergatore lo apre, sceglie lui il PIN (tu non lo vedi mai) e mette l'app sulla schermata Home. Il nome è quello dei link di pagamento: «Ricarica colazioni – nome».</p>
+      <div id="bs-invito" class="inv" hidden></div>
       <div id="lista-bs"></div>
       <h3 style="margin:1rem 0 .4rem">Pagamenti SumUp da assegnare</h3>
       <p class="muted">Pagamenti da link senza una struttura riconoscibile (nome diverso o importo fuori da 20–1.000 €). Si accreditano quando li assegni.</p>
       <div id="lista-bs-da"></div>
+    </div>
+    <div id="p-bbbanco" hidden>
+      <div id="bn-esito" class="inv" style="display:none"></div>
+      <div class="inv" style="grid-template-columns:1fr auto">
+        <input id="bn-codice" type="text" autocapitalize="characters" autocomplete="off" placeholder="Codice del QR" aria-label="Codice del QR">
+        <button id="bn-leggi" class="btn small" type="button">Leggi</button>
+      </div>
+      <button id="bn-camera" class="btn small" type="button" hidden>Leggi con la fotocamera</button>
+      <video id="bn-video" playsinline muted hidden style="width:100%;max-height:50vh;margin-top:.5rem;border-radius:10px;background:#000"></video>
+      <p class="muted">Ogni QR si legge una sola volta: qui si scala il credito dell'albergo. Un QR già usato o annullato non scala nulla.</p>
+      <h3 style="margin:1rem 0 .4rem">Ultime letture</h3>
+      <div id="lista-bn"></div>
     </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
@@ -1124,20 +1142,14 @@
         await caricaBbStrutture();
       });
       box.append(nome, salva, el("span", { class: "m", style: "grid-column:1/-1" }, "Credito: " + euro(st.saldo)));
-      const linkAlb = location.origin + "/albergatore.html?s=" + st.struttura_id;
       const pinBox = el("div", { class: "m", style: "grid-column:1/-1" });
-      const nuovoPin = el("button", { class: "btn small", type: "button" }, "Nuovo PIN");
-      const copiaLink = el("button", { class: "btn small", type: "button", style: "margin-left:8px" }, "Copia il link dell'albergatore");
-      nuovoPin.addEventListener("click", async () => {
-        if (!confirm("Generare un nuovo PIN per «" + nome.value + "»? Il PIN vecchio smette di funzionare e le sessioni aperte si chiudono.")) return;
-        const v = new Uint32Array(1); crypto.getRandomValues(v);
-        const pin = String(v[0] % 1000000).padStart(6, "0");
-        const { error } = await db.rpc("bb_struttura_imposta_pin", { p_id: st.struttura_id, p_pin: pin });
-        if (error) { avviso("PIN non impostato: " + error.message); return; }
-        pinBox.replaceChildren(el("b", {}, "Nuovo PIN: " + pin), el("span", {}, " · si vede solo adesso: copialo e daglielo. "), nuovoPin, copiaLink);
+      pinBox.append(el("span", {}, st.pin_impostato_il ? "PIN scelto dall'albergatore il " + data(String(st.pin_impostato_il).slice(0, 10)) + " · " : "In attesa che l'albergatore scelga il PIN · "));
+      const invia = el("button", { class: "btn small", type: "button" }, st.pin_impostato_il ? "Nuovo invito (PIN dimenticato)" : "Prepara l'invito");
+      invia.addEventListener("click", async () => {
+        if (st.pin_impostato_il && !confirm("Preparare un nuovo invito per «" + nome.value + "»? Serve se ha dimenticato il PIN: quando lo usa, sceglie un PIN nuovo e il vecchio smette di funzionare.")) return;
+        await preparaInvito(st);
       });
-      copiaLink.addEventListener("click", async () => { try { await navigator.clipboard.writeText(linkAlb); copiaLink.textContent = "Link copiato"; } catch { avviso(linkAlb); } });
-      pinBox.append(nuovoPin, copiaLink);
+      pinBox.append(invia);
       box.append(pinBox);
       const mie = bbRicariche.filter((r) => r.struttura_id === st.struttura_id);
       if (mie.length) {
@@ -1195,13 +1207,86 @@
     });
     if (!bbDaAssegnare.length) a.append(el("p", { class: "muted" }, "Nessun pagamento da assegnare."));
   }
+  function numeroWhatsapp(t) {
+    let n = String(t || "").replace(/[^0-9]/g, "");
+    if (n.startsWith("00")) n = n.slice(2);
+    if (n.length === 10 && n.startsWith("3")) n = "39" + n;
+    return n;
+  }
+  async function preparaInvito(st) {
+    const { data: token, error } = await db.rpc("bb_struttura_invito", { p_id: st.struttura_id });
+    if (error) { avviso("Invito non creato: " + error.message); return; }
+    const link = location.origin + "/albergatore.html?s=" + st.struttura_id + "&i=" + token;
+    const testo = "Buongiorno" + (st.referente ? " " + st.referente : "") + ", ecco il link per accedere alla vostra area colazioni (" + st.nome + "): " + link +
+      "\nAprilo, scegli il tuo PIN di 6 cifre e aggiungi l'app alla schermata Home del telefono o del computer. Il link vale 7 giorni e si usa una sola volta.";
+    const box = $("bs-invito"); box.hidden = false; box.replaceChildren();
+    box.append(el("b", { style: "grid-column:1/-1" }, "Invito per «" + st.nome + "»"));
+    const campo = el("input", { type: "text", value: link, readonly: "", "aria-label": "Link di invito", style: "grid-column:1/-1" });
+    const copia = el("button", { class: "btn small", type: "button" }, "Copia il link");
+    copia.addEventListener("click", async () => { try { await navigator.clipboard.writeText(link); copia.textContent = "Copiato"; } catch { campo.select(); } });
+    const wa = el("a", { class: "btn small", href: "https://wa.me/" + numeroWhatsapp(st.telefono) + "?text=" + encodeURIComponent(testo), target: "_blank", rel: "noopener" }, "Invia con WhatsApp");
+    const mail = el("a", { class: "btn small", href: "mailto:" + (st.email || "") + "?subject=" + encodeURIComponent("Accesso area colazioni") + "&body=" + encodeURIComponent(testo) }, "Invia per email");
+    box.append(campo, copia, wa, mail, el("span", { class: "m", style: "grid-column:1/-1" }, "Il link si vede solo adesso: se lo perdi, ne prepari un altro. " + (st.telefono ? "" : "Manca il telefono: WhatsApp si apre senza destinatario.")));
+    box.scrollIntoView({ block: "nearest" });
+  }
   $("bs-aggiungi").addEventListener("click", async () => {
     const nome = $("bs-nuovo").value.trim();
     if (!nome) { avviso("Scrivi il nome della struttura."); return; }
-    const { error } = await db.rpc("bb_struttura_crea", { p_nome: nome });
+    const campi = { p_nome: nome, p_referente: $("bs-referente").value, p_email: $("bs-email").value, p_telefono: $("bs-telefono").value, p_partita_iva: $("bs-piva").value, p_indirizzo: $("bs-indirizzo").value, p_note: "" };
+    const { data: id, error } = await db.rpc("bb_struttura_crea_anagrafica", campi);
     if (error) { avviso("Non creata: " + error.message); return; }
-    $("bs-nuovo").value = "";
+    ["bs-nuovo", "bs-referente", "bs-email", "bs-telefono", "bs-piva", "bs-indirizzo"].forEach((x) => { $(x).value = ""; });
     await caricaBbStrutture();
+    const st = bbStrutture.find((x) => x.struttura_id === id);
+    if (st) await preparaInvito(st);
+  });
+
+  // ── Banco: lettura del QR ospite ──
+  let bancoOccupato = false, bancoVideo = null, bancoCicli = 0;
+  async function caricaBbBanco() {
+    avviso("");
+    const letture = await db.from("bb_voucher").select("codice,camera,importo,usato_il,struttura:bb_strutture(nome)").eq("stato", "usato").order("usato_il", { ascending: false }).limit(30);
+    const l = $("lista-bn"); l.replaceChildren();
+    if (letture.error) { avviso("Lettura non riuscita: " + letture.error.message); return; }
+    (letture.data || []).forEach((x) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "f" }, (x.struttura && x.struttura.nome) + " · camera " + x.camera), el("span", { class: "a" }, euro(x.importo)),
+        el("span", { class: "m", style: "grid-column:1/-1" }, new Date(x.usato_il).toLocaleString("it-IT") + " · " + x.codice));
+      l.append(r);
+    });
+    if (!(letture.data || []).length) l.append(el("p", { class: "muted" }, "Nessuna lettura ancora."));
+    $("bn-camera").hidden = !("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  }
+  async function leggiBanco(codice) {
+    if (bancoOccupato) return; bancoOccupato = true;
+    const box = $("bn-esito"); box.style.display = "grid"; box.className = "inv"; box.replaceChildren(el("span", { class: "f" }, "Leggo…"));
+    try {
+      const e = await chiamaFunzione("bb-banco", { codice });
+      const nomeStr = (e.struttura || "") + (e.camera ? " · camera " + e.camera : "");
+      if (e.esito === "consumato") { box.className = "inv"; box.replaceChildren(el("span", { class: "f" }, "✔ Consegna la colazione"), el("span", { class: "a" }, euro(e.importo)), el("span", { class: "m", style: "grid-column:1/-1" }, nomeStr + " · credito scalato")); }
+      else if (e.esito === "usato") { box.className = "inv giallo"; box.replaceChildren(el("span", { class: "f" }, "Già usato"), el("span", { class: "m", style: "grid-column:1/-1" }, nomeStr + " · questo QR non vale più: nessun credito scalato")); }
+      else if (e.esito === "annullato") { box.className = "inv giallo"; box.replaceChildren(el("span", { class: "f" }, "QR annullato"), el("span", { class: "m", style: "grid-column:1/-1" }, nomeStr + " · l'albergatore lo ha annullato: non consegnare")); }
+      else { box.className = "inv rosso"; box.replaceChildren(el("span", { class: "f" }, "QR non riconosciuto"), el("span", { class: "m", style: "grid-column:1/-1" }, "Controlla il codice e riprova.")); }
+    } catch (err) { box.className = "inv rosso"; box.replaceChildren(el("span", { class: "f" }, "Lettura non riuscita"), el("span", { class: "m", style: "grid-column:1/-1" }, err.message)); }
+    $("bn-codice").value = ""; bancoOccupato = false;
+    await caricaBbBanco();
+  }
+  $("bn-leggi").addEventListener("click", () => { const c = $("bn-codice").value.trim(); if (c) leggiBanco(c); });
+  $("bn-codice").addEventListener("keydown", (e) => { if (e.key === "Enter") $("bn-leggi").click(); });
+  function fermaFotocamera() { if (bancoVideo) { bancoVideo.getTracks().forEach((t) => t.stop()); bancoVideo = null; } $("bn-video").hidden = true; $("bn-camera").textContent = "Leggi con la fotocamera"; }
+  $("bn-camera").addEventListener("click", async () => {
+    if (bancoVideo) { fermaFotocamera(); return; }
+    try {
+      bancoVideo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const v = $("bn-video"); v.srcObject = bancoVideo; v.hidden = false; await v.play(); $("bn-camera").textContent = "Chiudi la fotocamera";
+      const rilevatore = new BarcodeDetector({ formats: ["qr_code"] });
+      const ciclo = async () => {
+        if (!bancoVideo) return;
+        try { const r = await rilevatore.detect(v); if (r.length && !bancoOccupato) { const testo = r[0].rawValue || ""; if (/^BBQ:/i.test(testo)) { fermaFotocamera(); await leggiBanco(testo); return; } } } catch { /* riprova */ }
+        setTimeout(ciclo, 250);
+      };
+      ciclo();
+    } catch (e) { avviso("Fotocamera non disponibile: " + e.message + ". Puoi scrivere il codice a mano."); fermaFotocamera(); }
   });
 
   async function caricaStato() {
@@ -1889,7 +1974,7 @@
       { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
       { id: "offerte", nome: "Offerte", vuota: VUOTA("Offerte", "Offerte colazione da 4, 5, 6, 7 e 12 € con i prodotti scelti dal Menu ai prezzi banco.", "Menu e fatture emesse.", "Da costruire.") },
       { id: "albergatore", nome: "Albergatore", vuota: VUOTA("Albergatore", "La pagina dell'albergatore: borsellino, QR ospite per camera e QR asporto.", "Wallet e Menu.", "Da costruire.") },
-      { id: "banco", nome: "Banco", vuota: VUOTA("Banco", "Lettura del QR al banco, consegna e consegna parziale.", "QR emessi.", "Da costruire.") } ] },
+      { id: "banco", nome: "Banco", pannello: "bbbanco" } ] },
     { id: "impostazioni", nome: "Impostazioni", schede: [
       { id: "utenti", nome: "Utenti e accessi", vuota: VUOTA("Utenti e accessi", "Chi entra e con quale ruolo; PIN dei collaboratori.", "Utenti ammessi.", "Da costruire.") },
       { id: "collegamenti", nome: "Collegamenti", vuota: VUOTA("Collegamenti", "Drive, posta, notifiche.", "Configurazione.", "Da costruire.") },
@@ -1930,7 +2015,7 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -1944,6 +2029,7 @@
     else if (s.pannello === "assegni") caricaAssegni();
     else if (s.pannello === "primanota") caricaPrimaNota();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
+    else if (s.pannello === "bbbanco") caricaBbBanco();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 

@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#14181f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Colazioni">
+<link rel="apple-touch-icon" href="albergatore-192.png">
+<link rel="icon" type="image/png" href="albergatore-192.png">
 <title>Colazioni · Area albergatore</title>
 <style>
   :root { --sfondo:#f6f7f9; --carta:#ffffff; --testo:#14181f; --tenue:#5b6472; --linea:#dde1e7; --acc:#14181f; --acc-testo:#ffffff; --ok:#1c7c4a; --avv:#a15c00; --err:#b3261e; }
@@ -51,6 +57,25 @@
       <button id="entra" type="button" style="width:100%">Entra</button>
     </div>
     <div id="a-msg"></div>
+    <div class="carta" id="installa" hidden>
+      <b>Metti l'app sulla schermata Home</b>
+      <p class="tenue" id="installa-testo" style="margin:.4rem 0"></p>
+      <button id="installa-btn" type="button" class="piccolo" hidden>Installa l'app</button>
+    </div>
+  </section>
+
+  <section id="v-pin" hidden>
+    <h1>Benvenuto</h1>
+    <div class="carta" style="margin-top:16px">
+      <p id="p-nome" style="margin-top:0"></p>
+      <p class="tenue">Scegli il tuo PIN di 6 cifre. Lo conosci solo tu: nessuno, nemmeno chi ti ha invitato, può vederlo. Servirà ogni volta che entri.</p>
+      <label for="pin1">Scegli il PIN</label>
+      <input id="pin1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" aria-label="Scegli il PIN">
+      <label for="pin2">Ripeti il PIN</label>
+      <input id="pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" aria-label="Ripeti il PIN">
+      <button id="salva-pin" type="button" style="width:100%;margin-top:12px">Salva il PIN ed entra</button>
+    </div>
+    <div id="p-msg"></div>
   </section>
 
   <section id="v-area" hidden>
@@ -118,7 +143,7 @@
   let stato = null, chiaveRichiesta = null, ultimaRichiesta = "";
 
   const messaggio = (id, testo, tipo) => { const e = $(id); e.replaceChildren(); if (!testo) return; const d = document.createElement("div"); d.className = "msg " + (tipo || ""); d.textContent = testo; e.append(d); };
-  const mostra = (v) => { ["v-accesso", "v-area", "v-qr"].forEach((x) => { $(x).hidden = x !== v; }); window.scrollTo(0, 0); };
+  const mostra = (v) => { ["v-accesso", "v-pin", "v-area", "v-qr"].forEach((x) => { $(x).hidden = x !== v; }); window.scrollTo(0, 0); };
 
   async function chiama(azione, corpo) {
     const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione, token: memo.get("bb_token"), ...corpo }) });
@@ -236,8 +261,51 @@
     $("bonifico").disabled = false;
   });
 
+  // ── app sulla schermata Home (manifest creato qui perché l'indirizzo contiene la struttura) ──
+  try {
+    if (struttura) {
+      const base = location.origin + location.pathname.replace(/[^/]*$/, "");
+      const manifest = { name: "Colazioni", short_name: "Colazioni", start_url: location.pathname + "?s=" + struttura, scope: base, display: "standalone",
+        background_color: "#14181f", theme_color: "#14181f", lang: "it",
+        icons: [{ src: base + "albergatore-192.png", sizes: "192x192", type: "image/png" }, { src: base + "albergatore-512.png", sizes: "512x512", type: "image/png" }] };
+      const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" })); document.head.append(l);
+    }
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { /* facoltativo */ });
+  } catch { /* facoltativo */ }
+  let promptInstalla = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalla = e; $("installa").hidden = false; $("installa-btn").hidden = false; $("installa-testo").textContent = "Un tocco e la trovi come le altre app."; });
+  $("installa-btn").addEventListener("click", async () => { if (promptInstalla) { promptInstalla.prompt(); promptInstalla = null; } });
+  if (/iphone|ipad/i.test(navigator.userAgent) && !window.navigator.standalone) { $("installa").hidden = false; $("installa-testo").textContent = "Tocca il tasto Condividi di Safari, poi «Aggiungi a Home»."; }
+
+  // ── primo accesso con l'invito: l'albergatore sceglie il suo PIN ──
+  const invito = new URLSearchParams(location.search).get("i") || "";
+  $("salva-pin").addEventListener("click", async () => {
+    messaggio("p-msg", "");
+    const a = $("pin1").value.trim(), b = $("pin2").value.trim();
+    if (!/^\d{6}$/.test(a)) { messaggio("p-msg", "Il PIN è di 6 cifre.", "err"); return; }
+    if (a !== b) { messaggio("p-msg", "I due PIN non coincidono.", "err"); return; }
+    $("salva-pin").disabled = true;
+    try {
+      const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione: "imposta_pin", struttura_id: struttura, invito, pin: a }) });
+      const j = await r.json();
+      if (j.esito === "ok") {
+        memo.set("bb_token", j.token); ricordo.set("bb_struttura", struttura);
+        history.replaceState(null, "", location.pathname + "?s=" + struttura);
+        $("pin1").value = ""; $("pin2").value = ""; mostra("v-area"); await carica();
+      } else if (j.esito === "invito_non_valido") messaggio("p-msg", "Questo invito non è più valido: chiedi un nuovo link.", "err");
+      else messaggio("p-msg", j.motivo || "PIN non accettato.", "err");
+    } catch { messaggio("p-msg", "Collegamento non riuscito: riprova.", "err"); }
+    $("salva-pin").disabled = false;
+  });
+
   // avvio
-  if (!struttura) { mostra("v-accesso"); messaggio("a-msg", "Link non valido: chiedi il link della tua struttura.", "err"); }
+  if (struttura && invito) {
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione: "invito_stato", struttura_id: struttura, invito }) })
+      .then((r) => r.json()).then((j) => {
+        if (j.valido) { $("p-nome").textContent = j.nome; mostra("v-pin"); }
+        else { mostra("v-accesso"); messaggio("a-msg", "Questo invito non è più valido o è già stato usato. Se hai già scelto il PIN, entra qui sotto; altrimenti chiedi un nuovo link.", "avv"); }
+      }).catch(() => { mostra("v-accesso"); messaggio("a-msg", "Collegamento non riuscito: riprova.", "err"); });
+  } else if (!struttura) { mostra("v-accesso"); messaggio("a-msg", "Link non valido: chiedi il link della tua struttura.", "err"); }
   else if (memo.get("bb_token")) { mostra("v-area"); carica().catch(() => { /* torna al PIN */ }); }
   else mostra("v-accesso");
 })();
