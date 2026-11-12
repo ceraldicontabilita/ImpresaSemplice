@@ -572,6 +572,19 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 - Il saldo F24 non è un costo. Ritenute, addizionali, contributi, IVA e simili chiudono posizioni verso enti. Non registrare l'intero F24 a costo.
 - Prima di chiedere un documento al commercialista si controllano le fonti interne. Si chiede solo ciò che risulta mancante o incompleto.
 
+## Dovuto provvisorio dai modelli F24 della posta (ImpresaSemplice, decisione del titolare 12/11/2026)
+
+- Quando entra una quietanza e per quel codice tributo e periodo manca il dovuto (la dichiarazione non è ancora in archivio), il sistema cerca il modello F24 nella posta, prima di chiedere documenti al titolare.
+- Mittenti attendibili per gli F24: dott.ssa Rosaria Marotta (commercialista), Fulvio Ferrantini e Grazia dello Studio Ferrantini (paghe). Nessun altro mittente senza conferma del titolare.
+- La posta resta in sola lettura. Il sistema copia solo i PDF degli F24 allegati in «ImpresaSemplice/00 DA LEGGERE»: i dati entrano sempre dagli originali su Drive, letti dal lettore unico. Niente bozze, risposte, etichette o spostamenti nella posta.
+- Il modello letto dalla posta si carica come «modello F24 dalla posta», distinto dalle quietanze, con la mail di origine (mittente, data, oggetto). Lo stesso allegato arrivato due volte è un modello solo.
+- Aggancio provvisorio: stesso codice tributo e stesso periodo di riferimento. Il modello dà il dovuto provvisorio; la riga porta l'etichetta «provvisorio, in attesa della dichiarazione».
+- Il confronto è al centesimo. Nel ravvedimento l'eccedenza è accettata solo se uguale agli interessi legali; ogni altra differenza resta uno scarto da guardare.
+- Una quietanza che paga più del modello trovato resta agganciata solo per la parte del modello: il resto è «modello da trovare», non un errore.
+- Il modello dichiara ma non prova: senza quietanza la riga non diventa mai «pagato».
+- Quando arriva la dichiarazione (770 per le ritenute), il dovuto diventa quello della dichiarazione. Il modello resta visibile come fonte precedente e una differenza tra i due viene segnalata, mai corretta da sola.
+- Le pagine fiscali restano di sola lettura: l'aggancio è un calcolo della vista, non una scrittura di pagamenti, saldi o stati.
+
 ## Compensazioni e F24 a saldo zero
 
 - Totale debiti meno totale crediti uguale saldo finale. Solo il saldo si confronta con l'addebito.
