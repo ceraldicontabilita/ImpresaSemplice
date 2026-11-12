@@ -119,8 +119,8 @@
     </div>
     <div id="p-tributi" hidden>
       <div class="row"><select id="tr-anno" aria-label="Anno"></select></div>
-      <h2 style="margin:12px 0 4px;font-size:1.1rem">Modelli F24 letti</h2>
-      <p class="muted">Un modello F24 dichiara il versamento ma non lo prova. Il pagamento è provato solo dalla quietanza. Quietanze lette in archivio: 0.</p>
+      <h2 style="margin:12px 0 4px;font-size:1.1rem">Pagati con quietanza Agenzia delle Entrate</h2>
+      <p class="muted">Solo le quietanze provano il pagamento. Le copie di sportello e i modelli F24 non lo provano.</p>
       <div id="tr-pagati"></div>
       <h2 style="margin:18px 0 4px;font-size:1.1rem">Non trovati in archivio</h2>
       <p class="muted">Non trovato in archivio non vuol dire non pagato: manca la quietanza nell'archivio, da cercare sul Cassetto fiscale.</p>
@@ -640,7 +640,7 @@
   const ESITI_NON_TROVATI = ["non versato", "F24 non trovato", "in ritardo senza ravvedimento"];
   async function caricaTributi() {
     const [p, n] = await Promise.all([
-      db.from("f24_per_codice").select("*").order("anno_riferimento", { ascending: false, nullsFirst: false }).order("codice"),
+      db.from("tributi_quietanze_per_codice").select("*").order("anno_riferimento", { ascending: false }).order("codice"),
       db.from("controllo_770").select("*").eq("sostituito", false).in("esito", ESITI_NON_TROVATI).order("anno_imposta", { ascending: false }).order("anno").order("mese"),
     ]);
     if (p.error || n.error) { avviso("Lettura non riuscita: " + (p.error || n.error).message); return; }
@@ -658,9 +658,9 @@
     if (!pp.length) pag.append(el("p", { class: "muted" }, "Nessun versamento letto per questo anno."));
     pp.forEach((x) => {
       const r = el("div", { class: "inv" });
-      r.append(el("span", { class: "f" }, "Codice " + x.codice + " · modello F24 (non prova il pagamento)"));
+      r.append(el("span", { class: "f" }, "Codice " + x.codice + (x.anno_riferimento ? " · periodo " + x.anno_riferimento : "")));
       r.append(el("span", { class: "a" }, euro(x.versato)));
-      r.append(el("span", { class: "m" }, x.righe + " righi" + (Number(x.compensato) ? " · compensato " + euro(x.compensato) : "")), el("span"));
+      r.append(el("span", { class: "m" }, x.quietanze + " quietanze · " + x.righe + " righi" + (Number(x.compensato) ? " · compensato " + euro(x.compensato) : "")), el("span"));
       pag.append(r);
     });
     const nt = $("tr-nontrovati"); nt.replaceChildren();
