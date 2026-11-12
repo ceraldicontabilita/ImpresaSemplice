@@ -232,6 +232,18 @@
       <div id="lista-chiusure"></div>
       <p class="muted">Dagli XML del registratore. <span class="tag giallo">venduto oltre i pagamenti</span> e <span class="tag rosso">pagamenti oltre il venduto</span>: da confrontare con lo scontrino di chiusura cartaceo. «Torna con annulli e resi»: la differenza è esattamente l'importo annullato o reso, IVA compresa.</p>
     </div>
+    <div id="p-coerenza" hidden>
+      <select id="mese-coerenza" aria-label="Mese"></select>
+      <div class="tot">
+        <div><span>Elettronico (XML)</span><b id="co-xml">–</b></div>
+        <div><span>POS NUMIA</span><b id="co-numia">–</b></div>
+        <div><span>POS SumUp</span><b id="co-sumup">–</b></div>
+        <div><span>Giorni da verificare</span><b id="co-da-verificare">–</b></div>
+      </div>
+      <p id="co-nota" class="muted"></p>
+      <div id="lista-coerenza"></div>
+      <p class="muted">XML contro POS del giorno, con tolleranza di 0,50 €. Un XML più alto del POS è coerente. Un XML più basso oltre tolleranza: pagamenti con carta non coperti dallo scontrino, da controllare. Il POS senza XML aspetta la chiusura dell'RT; il giorno oltre l'ultimo estratto bancario letto non ha ancora un dato.</p>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -660,6 +672,51 @@
         b2.addEventListener("click", () => mostraXml(c.drive_id, vista, false));
         r.append(b2, vista);
       }
+      l.append(r);
+    });
+  }
+
+  // ── Coerenza POS: XML elettronico contro POS del giorno (vista coerenza_pos_giornaliera) ──
+  let coerenzaGiorni = [];
+  const ESITO_COERENZA = {
+    quadra: ["Quadra", ""],
+    coerente_xml_sopra: ["Coerente", ""],
+    da_verificare: ["Da verificare", "rosso"],
+    pos_senza_xml: ["In attesa XML", "giallo"],
+    chiusa_col_giorno_dopo: ["Chiusa col giorno dopo", "giallo"],
+    fonte_bancaria_mancante: ["Estratto mancante", "giallo"],
+  };
+  async function caricaCoerenza() {
+    avviso("");
+    const { data: d, error } = await db.from("coerenza_pos_giornaliera").select("*").order("data", { ascending: false });
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    coerenzaGiorni = d || [];
+    const sel = $("mese-coerenza"); const prima = sel.value; sel.replaceChildren();
+    const mesi = [...new Set(coerenzaGiorni.map((x) => String(x.data).slice(0, 7)))];
+    if (!mesi.length) { sel.append(el("option", { value: "" }, "Nessun dato")); $("lista-coerenza").replaceChildren(); return; }
+    mesi.forEach((m) => sel.append(el("option", { value: m }, nomeMese(m))));
+    if (mesi.includes(prima)) sel.value = prima;
+    disegnaCoerenza();
+  }
+  function disegnaCoerenza() {
+    const m = $("mese-coerenza").value; if (!m) return;
+    const giorni = coerenzaGiorni.filter((x) => String(x.data).startsWith(m));
+    const somma = (k) => giorni.reduce((s, x) => s + Number(x[k] || 0), 0);
+    const daVerificare = giorni.filter((x) => x.esito === "da_verificare").length;
+    $("co-xml").textContent = euro(somma("xml_elettronico"));
+    $("co-numia").textContent = euro(somma("numia"));
+    $("co-sumup").textContent = euro(somma("sumup"));
+    $("co-da-verificare").textContent = daVerificare + " di " + giorni.length;
+    $("co-nota").textContent = giorni.filter((x) => x.esito === "fonte_bancaria_mancante").length
+      ? "Dopo l'ultimo estratto bancario letto i giorni non hanno ancora un dato POS: non sono zero."
+      : "";
+    const l = $("lista-coerenza"); l.replaceChildren();
+    giorni.forEach((g) => {
+      const [testo, colore] = ESITO_COERENZA[g.esito] || [g.esito, ""];
+      const r = el("div", { class: "inv" + (colore === "rosso" ? " rosso" : "") });
+      r.append(el("span", { class: "f" }, data(g.data) + " · " + testo), el("span", { class: "a" }, euro(g.xml_elettronico)));
+      r.append(el("span", { class: "m" }, "POS " + euro(g.pos_totale) + " (NUMIA " + euro(g.numia) + " · SumUp " + euro(g.sumup) + ")" + (g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? " · differenza " + euro(g.differenza) : "")),
+        el("span", { class: "m", style: "text-align:right" }, g.motivo || ""));
       l.append(r);
     });
   }
@@ -1311,7 +1368,8 @@
       { id: "fatture", nome: "Fatture", pannello: "fatture" },
       { id: "estere", nome: "Fatture estere", pannello: "estere" },
       { id: "fornitori", nome: "Fornitori", vuota: VUOTA("Fornitori", "Chi ti fattura: partita IVA, quanto hai comprato per anno, come lo paghi, ultime fatture.", "Fatture XML.", "Da costruire.") },
-      { id: "cassa", nome: "Cassa", pannello: "cassa" } ] },
+      { id: "cassa", nome: "Cassa", pannello: "cassa" },
+      { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" } ] },
     { id: "banca", nome: "Banca e pagamenti", schede: [
       { id: "conti", nome: "Conti", pannello: "banca" },
       { id: "collegare", nome: "Da collegare", vuota: VUOTA("Da collegare", "Ogni movimento della banca con il documento che lo giustifica: fattura, F24, cedolino, PagoPA, PayPal, assegno, bonifico. Se i candidati sono più d'uno non si sceglie da soli.", "Estratti conto e documenti.", "Da costruire.") },
@@ -1387,7 +1445,7 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -1396,6 +1454,7 @@
     else if (s.pannello === "stato") caricaStato();
     else if (s.pannello === "banca") caricaBanca();
     else if (s.pannello === "cassa") caricaCassa();
+    else if (s.pannello === "coerenza") caricaCoerenza();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 
@@ -1416,6 +1475,7 @@
 
   $("fat-verso").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => versoFatture(b.dataset.verso)));
   $("mese-cassa").addEventListener("change", caricaMeseCassa);
+  $("mese-coerenza").addEventListener("change", disegnaCoerenza);
   $("f24-anno").addEventListener("change", disegnaF24); $("f24-cerca").addEventListener("input", disegnaF24);
   $("d770-anno").addEventListener("change", disegna770); $("d770-filtro").addEventListener("change", disegna770);
   $("ced-anno").addEventListener("change", disegnaCedolini);
