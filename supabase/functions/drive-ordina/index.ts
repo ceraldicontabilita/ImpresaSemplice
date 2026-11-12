@@ -2,6 +2,7 @@
 // azioni:
 //   nuovi            legge «00 DA LEGGERE» (e le sue sottocartelle) e mette in coda i file trovati
 //   sposta {limite}  sposta nelle cartelle di ImpresaSemplice i file GIA' entrati nel database
+//                    e mette davanti al nome il motivo se il documento non e' stato letto
 //   prova {id}       dice dove andrebbe un file, senza spostarlo
 //   togli_cartelle   mette nel cestino le cartelle create dal gestionale e sostituite (solo se vuote)
 // Non cancella mai niente: le copie vanno in «Copie da eliminare» e le cancella il titolare.
@@ -132,24 +133,36 @@ async function nuovi(inizio: number) {
   return { ok: true, ...conteggi };
 }
 
-// ── spostamento dei file gia' entrati ──
+// ── spostamento dei file gia' entrati, e titolo con il motivo per quelli non letti ──
+// La vista drive_da_spostare dice dove va il file (destinazione) e, se serve, che nome deve avere (titolo):
+// un documento non letto prende davanti il motivo («RIGHE MANCANTI - …»), cosi' il titolare sa perche' e' li'.
 async function spostaUno(token: string, v: Record<string, any>): Promise<string> {
   const tabella = v.coda === "xml" ? "drive_file" : "drive_pdf";
   const segna = (campi: Record<string, unknown>) =>
     db(`${tabella}?drive_id=eq.${encodeURIComponent(v.drive_id)}`, { method: "PATCH", body: JSON.stringify(campi) }, "return=minimal");
   try {
-    if (!v.destinazione) { await segna({ errore_spostamento: "destinazione non decisa", tentativi_spostamento: 3 }); return "senza_destinazione"; }
-    const dest = await cartella(token, v.destinazione);
-    const f = await drive(token, `files/${encodeURIComponent(v.drive_id)}?fields=parents&supportsAllDrives=true`);
+    if (!v.destinazione && !v.titolo) { await segna({ errore_spostamento: "destinazione non decisa", tentativi_spostamento: 3 }); return "senza_destinazione"; }
+    const f = await drive(token, `files/${encodeURIComponent(v.drive_id)}?fields=parents,name&supportsAllDrives=true`);
     const padri: string[] = f.parents ?? [];
-    if (!(padri.length === 1 && padri[0] === dest)) {
-      const p = new URLSearchParams({ addParents: dest, supportsAllDrives: "true", fields: "id,parents" });
-      const togli = padri.filter((x) => x !== dest);
-      if (togli.length) p.set("removeParents", togli.join(","));
-      await drive(token, `files/${encodeURIComponent(v.drive_id)}?${p}`, { method: "PATCH", body: "{}" });
+    const p = new URLSearchParams({ supportsAllDrives: "true", fields: "id,parents,name" });
+    const corpo: Record<string, string> = {};
+    let cambia = false;
+    if (v.destinazione) {
+      const dest = await cartella(token, v.destinazione);
+      if (!(padri.length === 1 && padri[0] === dest)) {
+        p.set("addParents", dest);
+        const togli = padri.filter((x) => x !== dest);
+        if (togli.length) p.set("removeParents", togli.join(","));
+        cambia = true;
+      }
     }
-    await segna({ spostato_in: v.destinazione, spostato_il: new Date().toISOString(), errore_spostamento: null });
-    return "spostato";
+    if (v.titolo && f.name !== v.titolo) { corpo.name = v.titolo; cambia = true; }
+    if (cambia) await drive(token, `files/${encodeURIComponent(v.drive_id)}?${p}`, { method: "PATCH", body: JSON.stringify(corpo) });
+    const campi: Record<string, unknown> = { errore_spostamento: null };
+    if (v.destinazione) { campi.spostato_in = v.destinazione; campi.spostato_il = new Date().toISOString(); }
+    if (v.titolo) campi.titolo = v.titolo;
+    await segna(campi);
+    return v.titolo && !v.destinazione ? "rinominato" : "spostato";
   } catch (e) {
     await segna({ errore_spostamento: String((e as Error).message ?? e).slice(0, 300), tentativi_spostamento: (v.tentativi_spostamento ?? 0) + 1 });
     return "errore";
@@ -175,7 +188,7 @@ async function togliCartelle() {
 
 async function sposta(inizio: number, limite: number) {
   const token = await tokenGoogle();
-  const lista = await db(`drive_da_spostare?select=coda,drive_id,destinazione,tentativi_spostamento&limit=${limite}`);
+  const lista = await db(`drive_da_spostare?select=*&limit=${limite}`);
   const conteggi: Record<string, number> = {};
   for (let i = 0; i < lista.length; i += 8) {
     if (Date.now() - inizio > BUDGET_MS) break;

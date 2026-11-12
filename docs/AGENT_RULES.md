@@ -585,6 +585,15 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 - Quando arriva la dichiarazione (770 per le ritenute), il dovuto diventa quello della dichiarazione. Il modello resta visibile come fonte precedente e una differenza tra i due viene segnalata, mai corretta da sola.
 - Le pagine fiscali restano di sola lettura: l'aggancio è un calcolo della vista, non una scrittura di pagamenti, saldi o stati.
 
+## Titolo con il motivo sui file non letti e file personali (ImpresaSemplice, decisione del titolare 12/11/2026)
+
+- Un documento che il lettore non riesce a leggere resta conservato, e il suo file su Drive prende davanti al nome il motivo, in maiuscolo: «RIGHE MANCANTI - …», «NON QUADRA - …», «SALDO NON LETTO - …», «DEBITO O CREDITO NON CHIARO - …», «DATA NON LETTA - …», «NON LETTO - …». Così il titolare, guardando la cartella, sa perché il file è ancora lì e cosa controllare.
+- Il nome originale non si perde: resta nel database (`drive_pdf.nome`). Quando il documento viene letto, il file riprende il suo nome e va nella cartella giusta.
+- Il titolo lo mette solo il gestionale (funzione `drive-ordina`), mai a mano. Le copie in «Copie da eliminare» non si rinominano.
+- Ogni lettore nuovo deve scrivere il motivo in modo che `titolo_anomalia` lo riconosca; per ora i titoli valgono per gli F24 (modelli e copie di sportello).
+- I documenti di altri contribuenti (familiari, soci: codice fiscale diverso da quello dell'azienda) si leggono ma non entrano nei conti dell'azienda, e vanno in «File personali/…». Decide il titolare se farne qualcosa.
+- Se il titolare, guardato il file, ritiene che sia buono e che abbia sbagliato il lettore, lo dice: si corregge il lettore e il documento si rilegge. Un file non si forza mai dentro a mano.
+
 ## Compensazioni e F24 a saldo zero
 
 - Totale debiti meno totale crediti uguale saldo finale. Solo il saldo si confronta con l'addebito.
