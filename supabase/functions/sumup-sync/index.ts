@@ -8,7 +8,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const BASE = "https://api.sumup.com";
 const BUDGET_MS = 50_000;
-const INIZIO = "2026-01-01";
+// storico: si scarica anche prima del 2026 per la statistica; la contabilità resta dal 2026 (regola 10)
+const INIZIO = "2023-01-01";
 
 const risposta = (obj: unknown, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
