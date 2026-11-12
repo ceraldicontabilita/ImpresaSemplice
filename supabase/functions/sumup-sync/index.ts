@@ -63,9 +63,11 @@ Deno.serve(async (req: Request) => {
         const righe = (j.items ?? []).map((t: Record<string, unknown>) => ({
           codice: String(t.transaction_code ?? t.id), data: t.timestamp, importo: num(t.amount), valuta: t.currency,
           stato: t.status, tipo: t.type, metodo: t.payment_type ?? t.card_type ?? null, dati: t }));
-        if (righe.length) {
-          await db("sumup_transazioni?on_conflict=codice", { method: "POST", body: JSON.stringify(righe) }, "resolution=merge-duplicates");
-          transazioni += righe.length;
+        // una stessa transazione può tornare in due pagine: nello stesso lotto l'upsert accetta una riga per codice
+        const unici = [...new Map(righe.map((r) => [r.codice, r])).values()];
+        if (unici.length) {
+          await db("sumup_transazioni?on_conflict=codice", { method: "POST", body: JSON.stringify(unici) }, "resolution=merge-duplicates");
+          transazioni += unici.length;
         }
         const next = (j.links ?? []).find((l: { rel?: string }) => l.rel === "next")?.href;
         url = next ? (next.startsWith("http") || next.startsWith("/") ? next : `/v2.1/merchants/${esercente}/transactions/history?${next.replace(/^\?/, "")}`) : null;
@@ -76,9 +78,10 @@ Deno.serve(async (req: Request) => {
       const righeV = (Array.isArray(v) ? v : []).map((x: Record<string, unknown>) => ({
         id: String(x.id), riferimento: x.reference ?? null, data: String(x.date ?? "").slice(0, 10), tipo: x.type,
         importo: num(x.amount), commissione: num(x.fee), stato: x.status, codice_transazione: x.transaction_code ?? null, dati: x }));
-      if (righeV.length) {
-        await db("sumup_versamenti?on_conflict=id", { method: "POST", body: JSON.stringify(righeV) }, "resolution=merge-duplicates");
-        versamenti += righeV.length;
+      const versamentiUnici = [...new Map(righeV.map((r) => [r.id, r])).values()];
+      if (versamentiUnici.length) {
+        await db("sumup_versamenti?on_conflict=id", { method: "POST", body: JSON.stringify(versamentiUnici) }, "resolution=merge-duplicates");
+        versamenti += versamentiUnici.length;
       }
       await salvaImpostazione("sumup_api_fino_al", al);
       if (al === oggi) break;
