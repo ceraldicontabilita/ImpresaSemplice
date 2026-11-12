@@ -370,8 +370,30 @@
   }
 
   // Vista ASSO Software: la funzione restituisce l'XML originale da Drive, il browser applica il foglio di stile.
-  async function mostraAsso(driveId, box) {
-    box.replaceChildren(el("p", { class: "muted" }, "Carico la fattura…"));
+  function mostraAsso(driveId, box) { return mostraXml(driveId, box, true); }
+
+  // Visualizzazione generica di un XML: sezioni e valori in ordine, leggibili su telefono.
+  function righeXml(nodo, prefisso, out) {
+    [...nodo.children].forEach((f) => {
+      const nome = f.localName;
+      if (f.children.length) { out.push({ titolo: true, testo: nome }); righeXml(f, prefisso + nome + " › ", out); }
+      else out.push({ chiave: prefisso + nome, valore: f.textContent.trim() });
+    });
+    return out;
+  }
+  function tabellaXml(doc) {
+    const righe = righeXml(doc.documentElement, "", []);
+    const t = el("div", { style: "font-size:1rem;line-height:1.5" });
+    righe.forEach((r) => {
+      if (r.titolo) t.append(el("h3", { style: "margin:14px 0 4px;font-size:1.05rem" }, r.testo));
+      else t.append(el("div", { style: "display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid #e5e0d4;padding:4px 0" },
+        el("span", { style: "color:#5b6470;overflow-wrap:anywhere" }, r.chiave), el("b", { style: "text-align:right" }, r.valore)));
+    });
+    return t;
+  }
+
+  async function mostraXml(driveId, box, usaAsso) {
+    box.replaceChildren(el("p", { class: "muted" }, "Carico il documento…"));
     try {
       const { data: s } = await db.auth.getSession();
       if (!s.session) throw new Error("sessione scaduta: riaccedete");
@@ -380,16 +402,21 @@
       });
       if (!r.ok) throw new Error("errore " + r.status);
       const xml = new DOMParser().parseFromString(await r.text(), "text/xml");
-      const xsl = new DOMParser().parseFromString(await (await fetch("FoglioStileAssoSoftware.xsl")).text(), "text/xml");
-      const proc = new XSLTProcessor();
-      proc.importStylesheet(xsl);
-      const fattura = proc.transformToFragment(xml, document);
+      let fattura;
+      if (usaAsso) {
+        const xsl = new DOMParser().parseFromString(await (await fetch("FoglioStileAssoSoftware.xsl")).text(), "text/xml");
+        const proc = new XSLTProcessor();
+        proc.importStylesheet(xsl);
+        fattura = proc.transformToFragment(xml, document);
+      } else {
+        fattura = tabellaXml(xml);
+      }
       box.replaceChildren(el("p", { class: "muted" }, "Vista pronta."));
       // La fattura ASSO è larga circa 900 px: si apre a schermo intero, con scorrimento laterale.
       const sopra = el("div", { style: "position:fixed;inset:0;z-index:50;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch" });
       const chiudi = el("button", { class: "btn", type: "button", style: "position:sticky;top:0;margin:8px;z-index:51" }, "Chiudi");
       chiudi.addEventListener("click", () => sopra.remove());
-      const corpo = el("div", { style: "min-width:900px;padding-bottom:24px" });
+      const corpo = el("div", { style: (usaAsso ? "min-width:900px;" : "max-width:640px;margin:0 auto;padding:0 16px;") + "padding-bottom:24px" });
       corpo.append(fattura);
       sopra.append(chiudi, corpo);
       document.body.append(sopra);
@@ -538,7 +565,12 @@
       r.append(t, el("span", { class: "a" }, euro(c.venduto)));
       r.append(el("span", { class: "m" }, "contanti " + euro(c.pagato_contanti) + " · POS " + euro(c.pagato_elettronico) + (c.pagato_ticket ? " · ticket " + euro(c.pagato_ticket) : "") + (c.non_riscosso ? " · non riscosso " + euro(c.non_riscosso) : "")),
         el("span", { class: "m", style: "text-align:right" }, (c.documenti_commerciali ?? "") + " scontrini"));
-      if (c.drive_id) { const a2 = el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(c.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m", style: "grid-column:1/-1" }, "Apri XML originale ›"); r.append(a2); }
+      if (c.drive_id) {
+        const vista = el("div", { style: "grid-column:1/-1" });
+        const b2 = el("button", { class: "btn small", type: "button" }, "Vedi XML");
+        b2.addEventListener("click", () => mostraXml(c.drive_id, vista, false));
+        r.append(b2, vista);
+      }
       l.append(r);
     });
   }
