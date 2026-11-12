@@ -311,6 +311,23 @@
       <p class="muted">Non entrano in prima nota finché la fattura non è letta dal sistema (o il titolare indica il metodo). Si riprovano da sole.</p>
       <div id="lista-pn-scarti"></div>
     </div>
+    <div id="p-bbstrutture" hidden>
+      <div class="tot">
+        <div><span>Strutture</span><b id="bs-n">–</b></div>
+        <div><span>Credito totale</span><b id="bs-tot">–</b></div>
+        <div><span>Pagamenti da assegnare</span><b id="bs-da">–</b></div>
+      </div>
+      <h3 style="margin:.8rem 0 .4rem">Nuova struttura</h3>
+      <div class="inv" style="grid-template-columns:1fr auto">
+        <input id="bs-nuovo" type="text" placeholder="Nome della struttura" aria-label="Nome della struttura">
+        <button id="bs-aggiungi" class="btn small" type="button">Aggiungi</button>
+      </div>
+      <p class="muted">Il nome è quello scritto nei link di pagamento: «Ricarica colazioni – nome». Se lo cambi, i link con il nome vecchio arrivano comunque alla stessa struttura.</p>
+      <div id="lista-bs"></div>
+      <h3 style="margin:1rem 0 .4rem">Pagamenti SumUp da assegnare</h3>
+      <p class="muted">Pagamenti da link senza una struttura riconoscibile (nome diverso o importo fuori da 20–1.000 €). Si accreditano quando li assegni.</p>
+      <div id="lista-bs-da"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -1066,6 +1083,112 @@
   $("pn-registro").addEventListener("change", () => { $("pn-mese").value = ""; disegnaPrimaNota(); });
   $("pn-mese").addEventListener("change", disegnaPrimaNota);
 
+  // ── B&B · strutture, borsellino, ricariche e rimborsi ──
+  async function chiamaFunzione(nome, corpo) {
+    const { data: ses } = await db.auth.getSession();
+    if (!ses.session) throw new Error("sessione scaduta: riaccedete");
+    const r = await fetch(URL_DB + "/functions/v1/" + nome, { method: "POST",
+      headers: { Authorization: "Bearer " + ses.session.access_token, "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.motivo || j.errore || ("errore " + r.status));
+    return j;
+  }
+  const STATO_RICARICA = { catturata: ["Accreditata", ""], in_attesa: ["In attesa", "giallo"], preparata: ["Preparata", "giallo"], annullata: ["Annullata", ""],
+    da_verificare: ["Da verificare", "rosso"], rimborsata: ["Rimborsata", ""] };
+  let bbStrutture = [], bbRicariche = [], bbRimborsi = [], bbDaAssegnare = [];
+  async function caricaBbStrutture() {
+    avviso("");
+    const [st, ri, rb, da] = await Promise.all([
+      db.from("bb_borsellino").select("*").order("nome"),
+      db.from("bb_ricariche").select("id,struttura_id,importo,metodo,stato,creato_il,nota").order("creato_il", { ascending: false }).limit(500),
+      db.from("bb_rimborsi").select("ricarica_id,importo,stato,motivo,creato_il").order("creato_il", { ascending: false }).limit(500),
+      db.from("sumup_ricariche_da_assegnare").select("*").order("data", { ascending: false }).limit(200),
+    ]);
+    const errore = st.error || ri.error || rb.error || da.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    bbStrutture = st.data || []; bbRicariche = ri.data || []; bbRimborsi = rb.data || []; bbDaAssegnare = da.data || [];
+    disegnaBbStrutture();
+  }
+  function disegnaBbStrutture() {
+    $("bs-n").textContent = bbStrutture.length;
+    $("bs-tot").textContent = euro(bbStrutture.reduce((s, x) => s + Number(x.saldo || 0), 0));
+    $("bs-da").textContent = bbDaAssegnare.length;
+    const l = $("lista-bs"); l.replaceChildren();
+    bbStrutture.forEach((st) => {
+      const box = el("div", { class: "inv", style: "grid-template-columns:1fr auto" });
+      const nome = el("input", { type: "text", value: st.nome, "aria-label": "Nome della struttura" });
+      const salva = el("button", { class: "btn small", type: "button" }, "Salva nome");
+      salva.addEventListener("click", async () => {
+        const { error } = await db.rpc("bb_struttura_rinomina", { p_id: st.struttura_id, p_nome: nome.value });
+        if (error) { avviso("Nome non salvato: " + error.message); return; }
+        await caricaBbStrutture();
+      });
+      box.append(nome, salva, el("span", { class: "m", style: "grid-column:1/-1" }, "Credito: " + euro(st.saldo)));
+      const mie = bbRicariche.filter((r) => r.struttura_id === st.struttura_id);
+      if (mie.length) {
+        const d = el("details", { style: "grid-column:1/-1" });
+        d.append(el("summary", {}, "Ricariche (" + mie.length + ")"));
+        mie.forEach((r) => {
+          const rimborsato = bbRimborsi.filter((x) => x.ricarica_id === r.id && x.stato === "eseguito").reduce((s, x) => s + Number(x.importo), 0);
+          const [testo, colore] = STATO_RICARICA[r.stato] || [r.stato, ""];
+          const riga = el("div", { class: "inv" });
+          const t = el("span", { class: "f" }, data(r.creato_il.slice(0, 10)) + " · " + r.metodo);
+          t.append(el("span", { class: "tag " + colore }, testo));
+          riga.append(t, el("span", { class: "a" }, euro(r.importo)));
+          if (rimborsato > 0) riga.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Rimborsati " + euro(rimborsato)));
+          if (r.nota) riga.append(el("span", { class: "m", style: "grid-column:1/-1" }, r.nota));
+          if (r.stato === "catturata") {
+            const importo = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo da rimborsare", "aria-label": "Importo da rimborsare" });
+            const motivo = el("input", { type: "text", placeholder: "Motivo (obbligatorio)", "aria-label": "Motivo del rimborso" });
+            const vai = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Rimborsa");
+            vai.addEventListener("click", async () => {
+              const v = Number(importo.value.trim().replace(",", "."));
+              if (!Number.isFinite(v) || v <= 0) { avviso("Importo del rimborso non valido."); return; }
+              if (!motivo.value.trim()) { avviso("Scrivi il motivo del rimborso."); return; }
+              if (!confirm("Rimborsare " + euro(v) + " con il metodo della ricarica (" + r.metodo + ")?")) return;
+              vai.disabled = true;
+              try {
+                const e = await chiamaFunzione("bb-rimborso", { ricarica_id: r.id, importo: v, motivo: motivo.value.trim() });
+                avviso(e.esito === "eseguito" ? "Rimborso eseguito." : "Rimborso non eseguito: " + (e.motivo || e.esito));
+              } catch (err) { avviso("Rimborso non eseguito: " + err.message); }
+              await caricaBbStrutture();
+            });
+            riga.append(importo, motivo, vai);
+          }
+          d.append(riga);
+        });
+        box.append(d);
+      }
+      l.append(box);
+    });
+    if (!bbStrutture.length) l.append(el("p", { class: "muted" }, "Nessuna struttura."));
+    const a = $("lista-bs-da"); a.replaceChildren();
+    bbDaAssegnare.forEach((p) => {
+      const r = el("div", { class: "inv" });
+      r.append(el("span", { class: "f" }, data(String(p.data).slice(0, 10)) + " · " + p.codice), el("span", { class: "a" }, euro(p.importo)));
+      const sel = el("select", { "aria-label": "Struttura" }, el("option", { value: "" }, "Scegli la struttura"));
+      bbStrutture.forEach((x) => sel.append(el("option", { value: x.struttura_id }, x.nome)));
+      const vai = el("button", { class: "btn small", type: "button" }, "Assegna");
+      vai.addEventListener("click", async () => {
+        if (!sel.value) { avviso("Scegli la struttura."); return; }
+        vai.disabled = true;
+        try { await chiamaFunzione("bb-ricarica-sumup", { azione: "assegna", struttura_id: sel.value, codice: p.codice }); }
+        catch (err) { avviso("Non assegnato: " + err.message); }
+        await caricaBbStrutture();
+      });
+      r.append(sel, vai); a.append(r);
+    });
+    if (!bbDaAssegnare.length) a.append(el("p", { class: "muted" }, "Nessun pagamento da assegnare."));
+  }
+  $("bs-aggiungi").addEventListener("click", async () => {
+    const nome = $("bs-nuovo").value.trim();
+    if (!nome) { avviso("Scrivi il nome della struttura."); return; }
+    const { error } = await db.rpc("bb_struttura_crea", { p_nome: nome });
+    if (error) { avviso("Non creata: " + error.message); return; }
+    $("bs-nuovo").value = "";
+    await caricaBbStrutture();
+  });
+
   async function caricaStato() {
     const e = await db.from("caricamento_estratti").select("*").order("file", { ascending: false });
     if (!e.error) tabella($("tab-stato-estratti"), [["Esito"], ["Motivo"], ["File", 1]], (e.data || []).map((x) => [x.esito, x.motivo, num(x.file)]));
@@ -1748,7 +1871,8 @@
       { id: "carta", nome: "Carta e QR", vuota: VUOTA("Carta e QR", "La carta che vedono i clienti, con orari, prezzi e allergeni, e il QR da stampare.", "Prodotti del Menu.", "Da costruire.") },
       { id: "sale", nome: "Cassa e sale", vuota: VUOTA("Cassa e sale", "Cassa al banco, tavoli, ordini e monitor della cucina.", "Prodotti del Menu.", "Da costruire.") } ] },
     { id: "bb", nome: "B&B", schede: [
-      { id: "strutture", nome: "Strutture", vuota: VUOTA("Strutture", "Alberghi convenzionati, offerte colazione da 4, 5, 6, 7 e 12 € con i prodotti scelti dal Menu ai prezzi banco.", "Menu e fatture emesse.", "Da costruire.") },
+      { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
+      { id: "offerte", nome: "Offerte", vuota: VUOTA("Offerte", "Offerte colazione da 4, 5, 6, 7 e 12 € con i prodotti scelti dal Menu ai prezzi banco.", "Menu e fatture emesse.", "Da costruire.") },
       { id: "albergatore", nome: "Albergatore", vuota: VUOTA("Albergatore", "La pagina dell'albergatore: borsellino, QR ospite per camera e QR asporto.", "Wallet e Menu.", "Da costruire.") },
       { id: "banco", nome: "Banco", vuota: VUOTA("Banco", "Lettura del QR al banco, consegna e consegna parziale.", "QR emessi.", "Da costruire.") } ] },
     { id: "impostazioni", nome: "Impostazioni", schede: [
@@ -1791,7 +1915,7 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -1804,6 +1928,7 @@
     else if (s.pannello === "collegare") caricaCollegare();
     else if (s.pannello === "assegni") caricaAssegni();
     else if (s.pannello === "primanota") caricaPrimaNota();
+    else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 

@@ -68,3 +68,12 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
   (una sola corrispondenza, importo tra 20 e 1.000 €). La descrizione non la può cambiare chi paga; il nome e la nota di chi paga non contano.
 - Se il nome non corrisponde o l'importo è fuori limite, il pagamento resta in `sumup_ricariche_da_assegnare` e decide il titolare.
 - Struttura creata: Hotel Enzo. Una nuova struttura = una riga in `bb_strutture` con lo stesso nome usato nella descrizione del link.
+
+## Nomi delle strutture e rimborsi (12/11/2026) — migrazioni 0098 e 0099, funzione `bb-rimborso`, scheda B&B › Strutture
+- **Nome modificabile** dalla scheda: la storia dei nomi resta, quindi i link con un nome vecchio arrivano alla stessa struttura; un nome non può
+  appartenere a due strutture. Strutture di prova: Hotel A, Hotel B (oltre a Hotel Enzo).
+- **Rimborsi**: solo il titolare, caso per caso, con motivo obbligatorio, col metodo della ricarica; mai più del pagato né del credito libero; si può
+  rimborsare in parte. Il credito scende solo a rimborso eseguito; se PayPal o SumUp rifiutano, il rimborso resta «fallito» con il motivo.
+  Contanti e bonifico: il titolare dichiara di aver restituito il denaro. Rimborsi fatti direttamente su SumUp: registrati da soli ogni 15 minuti.
+- Provato con dati annullati: rimborso parziale e totale, oltre il pagato, senza motivo, fallito (credito invariato), rimborso fatto su SumUp.
+  NON provati con denaro: rimborso PayPal sandbox (manca un pagamento sandbox completato) e rimborso SumUp (denaro vero).
