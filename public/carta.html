@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carta · Ceral di Caffè</title>
+<meta name="theme-color" content="#14181f">
+<style>
+  :root { --sfondo:#f6f7f9; --carta:#ffffff; --testo:#14181f; --tenue:#5b6472; --linea:#dde1e7; --acc:#14181f; --acc-testo:#ffffff; --avv:#a15c00; }
+  @media (prefers-color-scheme: dark) { :root { --sfondo:#0f1216; --carta:#181d24; --testo:#eef1f5; --tenue:#9aa4b2; --linea:#2a313b; --acc:#eef1f5; --acc-testo:#0f1216; --avv:#e0a23b; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--sfondo); color:var(--testo); font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:820px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:0; } h2 { font-size:1.15rem; margin:1.4rem 0 .5rem; scroll-margin-top:130px; }
+  .testa { position:sticky; top:0; z-index:3; background:var(--sfondo); padding:10px 0 8px; border-bottom:1px solid var(--linea); }
+  .riga { display:flex; gap:8px; align-items:center; }
+  input[type=search] { flex:1; min-width:0; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--linea); background:var(--carta); color:var(--testo); min-height:48px; }
+  button { font:inherit; font-weight:600; min-height:44px; padding:0 14px; border-radius:10px; border:1px solid var(--linea); background:transparent; color:var(--testo); cursor:pointer; }
+  button.on { background:var(--acc); color:var(--acc-testo); border-color:var(--acc); }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:8px 0 2px; -webkit-overflow-scrolling:touch; }
+  .chips button { white-space:nowrap; min-height:38px; padding:0 12px; font-size:.95rem; }
+  .griglia { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+  .elenco { display:grid; gap:8px; }
+  .prod { background:var(--carta); border:1px solid var(--linea); border-radius:14px; padding:12px 14px; }
+  .prod img { width:100%; height:140px; object-fit:cover; border-radius:10px; margin-bottom:8px; }
+  .nome { font-weight:700; } .descr { color:var(--tenue); font-size:.95rem; margin:.2rem 0; }
+  .prezzi { display:flex; gap:14px; flex-wrap:wrap; margin-top:.3rem; font-weight:600; }
+  .prezzi small { color:var(--tenue); font-weight:400; }
+  .all { margin-top:.4rem; font-size:.88rem; color:var(--tenue); } .all.avv { color:var(--avv); }
+  .tenue { color:var(--tenue); font-size:.92rem; }
+  details { margin:8px 0; } summary { cursor:pointer; font-weight:600; min-height:44px; display:flex; align-items:center; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="testa">
+    <div class="riga"><h1>Ceral di Caffè · Carta</h1></div>
+    <div class="riga" style="margin-top:8px">
+      <input id="cerca" type="search" placeholder="Cerca un prodotto" aria-label="Cerca un prodotto">
+      <button id="vista" type="button" aria-label="Cambia vista">Elenco</button>
+    </div>
+    <div class="chips" id="categorie" aria-label="Categorie"></div>
+  </div>
+  <details id="filtro-all">
+    <summary>Allergie? Escludi i prodotti con…</summary>
+    <div class="chips" id="allergeni" style="flex-wrap:wrap;overflow:visible"></div>
+    <p class="tenue">Il filtro è prudente: toglie anche i prodotti con tracce possibili e quelli di cui gli allergeni non sono ancora confermati. In caso di dubbio chiedi al personale.</p>
+  </details>
+  <p id="stato" class="tenue"></p>
+  <div id="carta"></div>
+  <p class="tenue" style="margin-top:2rem">I prezzi «banco» sono quelli al bancone, i prezzi «tavolo» quelli serviti al tavolo. Gli allergeni sono indicati solo quando confermati dal titolare.</p>
+</main>
+<script>
+(() => {
+  const URL_DB = "https://qswbzkfyphpzivjogthe.supabase.co", CHIAVE = "sb_publishable_8HozqKCYGdsUh2ai1Euk8g_QvlqG2ir";
+  const $ = (id) => document.getElementById(id);
+  const euro = (n) => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(Number(n));
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const memo = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } } };
+  let carta = null, vista = memo.get("carta_vista") || "griglia", categoria = "", esclusi = new Set();
+
+  async function carica() {
+    $("stato").textContent = "Carico la carta…";
+    try {
+      const r = await fetch(URL_DB + "/rest/v1/rpc/carta_pubblica", { method: "POST", headers: { apikey: CHIAVE, Authorization: "Bearer " + CHIAVE, "Content-Type": "application/json" }, body: "{}" });
+      if (!r.ok) throw new Error("errore " + r.status);
+      carta = await r.json(); $("stato").textContent = ""; disegna(true);
+    } catch { $("stato").textContent = "La carta non è raggiungibile in questo momento. Riprova tra poco."; }
+  }
+
+  function escluso(p) {
+    if (!esclusi.size) return false;
+    if (!p.allergeni_confermati) return true;
+    return [...esclusi].some((a) => (p.allergeni || []).includes(a) || (p.tracce || []).includes(a));
+  }
+
+  function disegna(primaVolta) {
+    $("vista").textContent = vista === "griglia" ? "Elenco" : "Griglia";
+    if (primaVolta) {
+      const c = $("categorie"); c.replaceChildren();
+      const tutte = document.createElement("button"); tutte.type = "button"; tutte.textContent = "Tutto"; tutte.className = "on"; tutte.addEventListener("click", () => { categoria = ""; segna(); disegna(); }); c.append(tutte);
+      carta.categorie.forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = k.nome; b.dataset.id = k.id; b.addEventListener("click", () => { categoria = String(k.id); segna(); disegna(); const t = document.getElementById("cat-" + k.id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }); c.append(b); });
+      const a = $("allergeni"); a.replaceChildren();
+      carta.allergeni.forEach((x) => { const b = document.createElement("button"); b.type = "button"; b.textContent = x.nome; b.addEventListener("click", () => { esclusi.has(x.codice) ? esclusi.delete(x.codice) : esclusi.add(x.codice); b.classList.toggle("on", esclusi.has(x.codice)); disegna(); }); a.append(b); });
+      if (!carta.allergeni.length) $("filtro-all").hidden = true;
+    }
+    const q = norm($("cerca").value.trim());
+    const box = $("carta"); box.replaceChildren(); let n = 0;
+    carta.categorie.forEach((k) => {
+      if (categoria && String(k.id) !== categoria) return;
+      const voci = k.prodotti.filter((p) => !escluso(p) && (!q || norm(p.nome).includes(q) || norm(p.descrizione).includes(q)));
+      if (!voci.length) return;
+      const h = document.createElement("h2"); h.id = "cat-" + k.id; h.textContent = k.nome; box.append(h);
+      const cont = document.createElement("div"); cont.className = vista === "griglia" ? "griglia" : "elenco";
+      voci.forEach((p) => {
+        n++; const d = document.createElement("div"); d.className = "prod";
+        if (p.foto && vista === "griglia") { const i = document.createElement("img"); i.src = p.foto; i.alt = p.nome; i.loading = "lazy"; d.append(i); }
+        const nm = document.createElement("div"); nm.className = "nome"; nm.textContent = p.nome; d.append(nm);
+        if (p.descrizione) { const ds = document.createElement("div"); ds.className = "descr"; ds.textContent = p.descrizione; d.append(ds); }
+        const pr = document.createElement("div"); pr.className = "prezzi";
+        if (p.prezzo_banco) { const s = document.createElement("span"); s.textContent = euro(p.prezzo_banco) + " "; const g = document.createElement("small"); g.textContent = "banco"; s.append(g); pr.append(s); }
+        if (p.prezzo_tavolo) { const s = document.createElement("span"); s.textContent = euro(p.prezzo_tavolo) + " "; const g = document.createElement("small"); g.textContent = "tavolo"; s.append(g); pr.append(s); }
+        d.append(pr);
+        const al = document.createElement("div"); al.className = "all";
+        if (!p.allergeni_confermati) { al.classList.add("avv"); al.textContent = "Allergeni da confermare: chiedi al personale"; }
+        else {
+          const nomi = (cod) => cod.map((c) => (carta.allergeni.find((x) => x.codice === c) || { nome: c }).nome);
+          al.textContent = (p.allergeni.length ? "Contiene: " + nomi(p.allergeni).join(", ") : "Nessun allergene dichiarato") + (p.tracce.length ? " · Possibili tracce: " + nomi(p.tracce).join(", ") : "");
+        }
+        d.append(al); cont.append(d);
+      });
+      box.append(cont);
+    });
+    if (!n) { const p = document.createElement("p"); p.className = "tenue"; p.textContent = carta.categorie.length ? "Nessun prodotto con questa ricerca." : "La carta è in preparazione."; box.append(p); }
+  }
+  function segna() { [...$("categorie").children].forEach((b) => b.classList.toggle("on", (b.dataset.id || "") === categoria)); }
+  $("cerca").addEventListener("input", () => disegna());
+  $("vista").addEventListener("click", () => { vista = vista === "griglia" ? "elenco" : "griglia"; memo.set("carta_vista", vista); disegna(); });
+  carica();
+})();
+</script>
+</body>
+</html>

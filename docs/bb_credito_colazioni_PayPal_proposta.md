@@ -103,3 +103,10 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 - Ogni QR conserva la scelta e i prezzi del momento; al banco compare «Consegna: Cornetto + Cappuccino». Un menu senza prodotti collegati resta «a importo».
 - Il catalogo prodotti oggi è vuoto: finché il titolare non inserisce i prodotti (Menu › Prodotti) i menu restano «a importo».
 - Scheda B&B › Ricariche: bonifici in attesa, pagamenti da verificare, rimborsi falliti.
+
+## Carta pubblica e QR (12/11/2026) — migrazione 0104, pagina `public/carta.html`, scheda Menu › Carta e QR
+- Pagina pubblica `/carta.html`: ricerca senza badare agli accenti, categorie, vista griglia o elenco (ricordata), filtro allergeni prudente
+  (toglie anche tracce possibili e prodotti con allergeni non confermati). Prezzo banco e prezzo tavolo mostrati solo se decisi.
+- Visibilità: sempre, o dalle-alle (ora italiana, fasce notturne ammesse); esaurito e nascosto no; categoria nascosta o fuori orario nasconde i prodotti.
+- «Di stagione» NON si pubblica finché il titolare non decide la regola. Senza alcun prezzo il prodotto non si pubblica.
+- Scheda del gestionale: indirizzo, QR da stampare, elenco dei prodotti non pubblicati con il motivo.

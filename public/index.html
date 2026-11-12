@@ -359,6 +359,18 @@
       <p class="muted">Bonifici non ancora arrivati, pagamenti non riconosciuti o con importo diverso, rimborsi falliti. Il resto (ricariche accreditate, rimborsi) sta nella scheda di ogni struttura.</p>
       <div id="lista-br"></div>
     </div>
+    <div id="p-cartaqr" hidden>
+      <div class="tot">
+        <div><span>Prodotti in carta ora</span><b id="cq-n">–</b></div>
+        <div><span>Non pubblicati</span><b id="cq-no">–</b></div>
+      </div>
+      <p class="muted">La carta dei clienti si aggiorna da sola dal Menu: compaiono i prodotti sempre visibili o nel loro orario (ora italiana) con almeno un prezzo deciso. Gli allergeni si vedono solo se confermati.</p>
+      <div class="inv" style="grid-template-columns:1fr auto"><input id="cq-link" type="text" readonly aria-label="Indirizzo della carta"><button id="cq-copia" class="btn small" type="button">Copia</button></div>
+      <p><a id="cq-apri" class="btn small" href="carta.html" target="_blank" rel="noopener">Apri la carta</a> <button id="cq-stampa" class="btn small" type="button">Stampa il QR</button></p>
+      <div id="cq-qr" style="width:200px;max-width:60vw;background:#fff;padding:8px;border-radius:10px"></div>
+      <h3 style="margin:1rem 0 .4rem">Prodotti non pubblicati</h3>
+      <div id="lista-cq"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -1324,6 +1336,38 @@
     if (!r.length && !b.length) l.append(el("p", { class: "muted" }, "Niente da seguire."));
   }
 
+  // ── Menu · carta dei clienti e QR ──
+  let libQr = null;
+  function caricaLibQr() {
+    if (window.qrcode) return Promise.resolve();
+    if (libQr) return libQr;
+    libQr = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; sc.onload = ok; sc.onerror = () => no(new Error("lettore QR non caricato")); document.head.append(sc); });
+    return libQr;
+  }
+  async function caricaCartaQr() {
+    avviso("");
+    const link = location.origin + "/carta.html"; $("cq-link").value = link; $("cq-apri").href = link;
+    try { await caricaLibQr(); const q = window.qrcode(0, "M"); q.addData(link); q.make(); $("cq-qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); }
+    catch (e) { $("cq-qr").textContent = "QR non disponibile: " + e.message; }
+    const [c, p] = await Promise.all([db.rpc("carta_pubblica"), db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,prezzo_tavolo,visibilita,categoria").order("nome").limit(3000)]);
+    if (c.error || p.error) { avviso("Lettura non riuscita: " + (c.error || p.error).message); return; }
+    const inCarta = new Set(); (c.data.categorie || []).forEach((k) => k.prodotti.forEach((x) => inCarta.add(x.id)));
+    const fuori = (p.data || []).filter((x) => !inCarta.has(x.id));
+    $("cq-n").textContent = inCarta.size; $("cq-no").textContent = fuori.length;
+    const l = $("lista-cq"); l.replaceChildren();
+    fuori.forEach((x) => {
+      const motivo = x.prezzo_banco === null && x.prezzo_tavolo === null ? "nessun prezzo deciso" : !x.categoria ? "senza categoria" : x.visibilita === "esaurito" ? "esaurito" : x.visibilita === "nascosto" ? "nascosto" : x.visibilita === "stagione" ? "di stagione: la regola per pubblicarlo non è ancora definita" : x.visibilita === "orario" ? "fuori dal suo orario" : "categoria nascosta o fuori orario";
+      const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "grid-column:1/-1" }, motivo)); l.append(r);
+    });
+    if (!fuori.length) l.append(el("p", { class: "muted" }, (p.data || []).length ? "Tutti i prodotti sono in carta." : "Nessun prodotto nel Menu."));
+  }
+  $("cq-copia").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("cq-link").value); $("cq-copia").textContent = "Copiato"; } catch { $("cq-link").select(); } });
+  $("cq-stampa").addEventListener("click", () => {
+    const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa."); return; }
+    w.document.write("<!doctype html><title>QR carta</title><body style='font-family:sans-serif;text-align:center;margin:40px'><h1>Ceral di Caffè</h1><p>Inquadra per vedere la carta</p><div style='width:320px;margin:auto'>" + $("cq-qr").innerHTML + "</div><p>" + $("cq-link").value + "</p></body>");
+    w.document.close(); w.focus(); w.print();
+  });
+
   // ── Banco: lettura del QR ospite ──
   let bancoOccupato = false, bancoVideo = null, bancoCicli = 0;
   async function caricaBbBanco() {
@@ -2051,7 +2095,7 @@
       { id: "haccp", nome: "HACCP", vuota: VUOTA("HACCP", "Temperature, cottura, olio, sanificazione, disinfestazione, attrezzature e registro.", "Registrazioni dei reparti.", "Da costruire.") } ] },
     { id: "menu", nome: "Menu", schede: [
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
-      { id: "carta", nome: "Carta e QR", vuota: VUOTA("Carta e QR", "La carta che vedono i clienti, con orari, prezzi e allergeni, e il QR da stampare.", "Prodotti del Menu.", "Da costruire.") },
+      { id: "carta", nome: "Carta e QR", pannello: "cartaqr" },
       { id: "sale", nome: "Cassa e sale", vuota: VUOTA("Cassa e sale", "Cassa al banco, tavoli, ordini e monitor della cucina.", "Prodotti del Menu.", "Da costruire.") } ] },
     { id: "bb", nome: "B&B", schede: [
       { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
@@ -2098,7 +2142,7 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -2115,6 +2159,7 @@
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
     else if (s.pannello === "bbricariche") caricaBbRicariche();
+    else if (s.pannello === "cartaqr") caricaCartaQr();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 
