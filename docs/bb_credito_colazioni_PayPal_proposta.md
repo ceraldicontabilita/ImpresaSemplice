@@ -46,3 +46,11 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
   importo o ordine diversi = «da verificare»; importo fuori limite respinto.
 - Da provare con un conto acquirente sandbox: pagamento reale dal link, poi `sincronizza`.
 - Non ancora costruiti: schermata dell'albergatore (PIN), webhook, rimborso, consumo al banco, collegamento alla banca.
+
+## Bonifico e contanti (12/11/2026) — migrazione 0095, funzione `bb-ricarica-manuale`
+- **Bonifico**: la ricarica nasce «in attesa» con un codice (es. RICB…) da scrivere nella causale; l'IBAN è quello di Banco BPM 5462.
+  Il credito entra quando in banca c'è un solo movimento in entrata con quel codice e l'importo uguale al centesimo (controllo ogni 15 minuti).
+  Importo diverso o più movimenti con lo stesso codice = «da verificare». Un movimento serve una sola ricarica.
+- **Contanti**: li registra il titolare al banco; il credito entra subito. Non è ricavo.
+- Provato con prove annullate: bonifico giusto accreditato, importo diverso in «da verificare», nessun doppio accredito, limiti 20–1.000 €.
+- Ancora da fare: scrittura in Prima Nota Cassa delle ricariche in contanti (non ricavo), schermata dell'albergatore.
