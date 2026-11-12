@@ -192,8 +192,32 @@ async function togliCartelle() {
 async function immagini(inizio: number) {
   const token = await tokenGoogle();
   const dest = await cartella(token, "Copie da eliminare/Immagini");
+  // la ricerca su tutto il Drive è lenta: gli spostamenti hanno un tempo loro, fino a 100 secondi dall'inizio
+  const LIMITE_SPOSTAMENTI = 100_000;
+  const conteggi = { viste: 0, spostate: 0, gia_li: 0, errori: 0, rimaste: 0 };
+  const spostaImmagine = async (id: string, padri: string[]): Promise<Record<string, unknown>> => {
+    try {
+      const q = new URLSearchParams({ addParents: dest, supportsAllDrives: "true", fields: "id" });
+      const togli = padri.filter((x) => x !== dest);
+      if (togli.length) q.set("removeParents", togli.join(","));
+      await drive(token, `files/${encodeURIComponent(id)}?${q}`, { method: "PATCH", body: "{}" });
+      conteggi.spostate++;
+      return { spostato_in: "Copie da eliminare/Immagini", spostato_il: new Date().toISOString(), errore: null };
+    } catch (e) { conteggi.errori++; return { errore: String((e as Error).message ?? e).slice(0, 300) }; }
+  };
+  // prima le immagini già trovate e non ancora spostate
+  for (const v of await db("drive_immagini?spostato_in=is.null&errore=is.null&select=drive_id&limit=200")) {
+    if (Date.now() - inizio > LIMITE_SPOSTAMENTI) break;
+    const f = await drive(token, `files/${encodeURIComponent(v.drive_id)}?fields=parents,trashed&supportsAllDrives=true`).catch(() => null);
+    const esito = f ? await spostaImmagine(v.drive_id, f.parents ?? []) : { errore: "file non trovato" };
+    await db(`drive_immagini?drive_id=eq.${encodeURIComponent(v.drive_id)}`, { method: "PATCH", body: JSON.stringify(esito) }, "return=minimal");
+  }
+  const rimaste = await db("drive_immagini?spostato_in=is.null&errore=is.null&select=drive_id&limit=1");
+  if (rimaste.length) { conteggi.rimaste = 1; return { ok: true, finito: false, ...conteggi }; }
+  // poi la ricerca di immagini nuove, un giro completo all'ora
+  const ultimo = await impostazione("drive_immagini_ultimo_giro");
   let pageToken = (await impostazione("drive_immagini_token")) ?? undefined;
-  const conteggi = { viste: 0, spostate: 0, gia_li: 0, errori: 0 };
+  if (!pageToken && ultimo && Date.now() - Date.parse(ultimo) < 3_600_000) return { ok: true, finito: true, ...conteggi };
   let finito = false;
   while (Date.now() - inizio < BUDGET_MS) {
     const p = new URLSearchParams({ q: "mimeType contains 'image/' and trashed=false", pageSize: "200",
@@ -206,15 +230,10 @@ async function immagini(inizio: number) {
       const padri: string[] = f.parents ?? [];
       const riga: Record<string, unknown> = { drive_id: f.id, nome: f.name, mime: f.mimeType, dimensione: f.size ? Number(f.size) : null,
         parent_id: padri[0] ?? null, visto_il: new Date().toISOString() };
-      if (padri.length === 1 && padri[0] === dest) { conteggi.gia_li++; riga.spostato_in = "Copie da eliminare/Immagini"; righe.push(riga); continue; }
-      if (Date.now() - inizio > BUDGET_MS) { righe.push(riga); continue; }
-      try {
-        const q = new URLSearchParams({ addParents: dest, supportsAllDrives: "true", fields: "id" });
-        if (padri.length) q.set("removeParents", padri.join(","));
-        await drive(token, `files/${encodeURIComponent(f.id)}?${q}`, { method: "PATCH", body: "{}" });
-        riga.spostato_in = "Copie da eliminare/Immagini"; riga.spostato_il = new Date().toISOString(); riga.errore = null;
-        conteggi.spostate++;
-      } catch (e) { riga.errore = String((e as Error).message ?? e).slice(0, 300); conteggi.errori++; }
+      // tutte le righe con le stesse colonne (l'inserimento in blocco le prende dalla prima)
+      riga.spostato_in = null; riga.spostato_il = null; riga.errore = null;
+      if (padri.length === 1 && padri[0] === dest) { conteggi.gia_li++; continue; }   // già spostata: la riga resta com'è
+      if (Date.now() - inizio < LIMITE_SPOSTAMENTI) Object.assign(riga, await spostaImmagine(f.id, padri));
       righe.push(riga);
     }
     if (righe.length) await db("drive_immagini?on_conflict=drive_id", { method: "POST", body: JSON.stringify(righe) }, "resolution=merge-duplicates,return=minimal");
