@@ -76,3 +76,13 @@ solo Drive: serve un accesso in sola lettura alla posta, salvato in Supabase dal
 1. DECISO (12/11/2026, titolare): la regola del centesimo vale anche per l'F24. Nessuna tolleranza.
    L'eccedenza da interessi si accetta solo se è esattamente gli interessi calcolati; altrimenti è uno scarto da guardare.
 2. Per il 2025 non ci sono modelli F24 nel database: il dovuto viene dalla dichiarazione 770 o dal commercialista?
+
+## Pulizia del Drive e regola unica dei lettori (12/11/2026, migrazioni 0037–0041)
+Non è un lavoro sui tributi, ma è partito da qui. Censimento: 14.839 documenti letti senza categoria.
+- Lettore dei cedolini di nuovo in programma (era fermo dall'11/11): a blocchi di 500 al minuto.
+- File metadato, copie di cortesia con XML già letto e scansioni senza testo: in «Copie da eliminare/…».
+- Riconoscimento nuovo per bonifici e contabili, pagoPA, mutui, liquidazioni IVA, CU, prospetti paghe, sanzioni, INPS.
+- Titolo con il motivo sui file non letti, per tutti i lettori (`titolo_anomalia`).
+Da fare: immagini JPEG/PNG/TIFF (il gestionale non le vede: 47 trovate per nome); 28 quietanze con «protocollo non
+letto» senza motivo scritto; divisione per dipendente dei Libri Unici con più persone; 150 copie di sportello che non
+quadrano; i documenti che restano senza categoria da mostrare al titolare a gruppi.
