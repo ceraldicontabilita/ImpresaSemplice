@@ -291,6 +291,26 @@
       <p class="muted">Dentro una serie di assegni transitati: emessi e non ancora incassati, oppure inutilizzati. Un numero registrato come annullato non compare.</p>
       <div id="lista-as-mancanti"></div>
     </div>
+    <div id="p-primanota" hidden>
+      <div class="tot">
+        <div><span>Righe</span><b id="pn-n">–</b></div>
+        <div><span>Uscite</span><b id="pn-usc">–</b></div>
+        <div><span>Entrate</span><b id="pn-ent">–</b></div>
+        <div><span>Da verificare</span><b id="pn-ver">–</b></div>
+      </div>
+      <div class="inv" style="grid-template-columns:1fr 1fr">
+        <select id="pn-registro" aria-label="Registro">
+          <option value="cassa">Prima Nota Cassa</option><option value="banca">Prima Nota Banca</option>
+          <option value="sumup">Mastercard SumUp</option><option value="carta">Carte</option>
+        </select>
+        <select id="pn-mese" aria-label="Mese"><option value="">Tutti i mesi</option></select>
+      </div>
+      <p id="pn-nota" class="muted"></p>
+      <div id="lista-pn"></div>
+      <h3 style="margin:1rem 0 .4rem">Righe del rapporto senza fattura o senza metodo</h3>
+      <p class="muted">Non entrano in prima nota finché la fattura non è letta dal sistema (o il titolare indica il metodo). Si riprovano da sole.</p>
+      <div id="lista-pn-scarti"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -985,6 +1005,67 @@
     await caricaAssegni();
   });
 
+  // ── Prima nota: registri Cassa, Banca, SumUp, Carte, costruiti dal rapporto «Fatture ricevute 2026» ──
+  const NOTA_REGISTRO = {
+    cassa: "Pagamenti in contanti: dichiarazione del titolare. Data = data del pagamento se indicata, altrimenti data fattura.",
+    banca: "Riconciliato = movimento trovato in banca (data, importo e riferimento). Da verificare = movimento non trovato o dubbio: decide il titolare.",
+    sumup: "Pagamenti con la Mastercard SumUp, dichiarati dal titolare: l'estratto di quei giorni non è ancora letto.",
+    carta: "Pagamenti con carta (Nexi/BNL), dichiarati dal titolare. L'addebito in banca non si conta una seconda volta.",
+  };
+  const ESITO_PN = { riconciliato: ["Riconciliato", ""], dichiarato: ["Dichiarato", ""], da_verificare: ["Da verificare", "giallo"] };
+  let primaNota = [], primaNotaScarti = [];
+  async function caricaPrimaNota() {
+    avviso("");
+    const [pn, sc] = await Promise.all([
+      db.from("prima_nota").select("id,registro,data,importo,esito,nota,riferimento,metodo,fattura:fatture(numero,soggetto:soggetti(denominazione))").is("annullato_il", null).order("data", { ascending: false, nullsFirst: false }).limit(5000),
+      db.from("prima_nota_scarti").select("motivo,dettaglio,report_id").is("risolto_il", null).order("report_id").limit(1000),
+    ]);
+    const errore = pn.error || sc.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    primaNota = pn.data || []; primaNotaScarti = sc.data || [];
+    disegnaPrimaNota();
+  }
+  function disegnaPrimaNota() {
+    const reg = $("pn-registro").value;
+    const dellReg = primaNota.filter((x) => x.registro === reg);
+    const mesi = [...new Set(dellReg.map((x) => (x.data || "").slice(0, 7)))].sort().reverse();
+    const sel = $("pn-mese"); const corrente = sel.value;
+    sel.replaceChildren(el("option", { value: "" }, "Tutti i mesi"));
+    mesi.forEach((m) => sel.append(el("option", { value: m }, m === "" ? "Senza data" : m.slice(5) + "/" + m.slice(0, 4))));
+    sel.value = mesi.includes(corrente) ? corrente : "";
+    const righe = dellReg.filter((x) => sel.value === "" || (x.data || "").slice(0, 7) === sel.value);
+    const usc = righe.filter((x) => Number(x.importo) < 0).reduce((s, x) => s - Number(x.importo), 0);
+    const ent = righe.filter((x) => Number(x.importo) > 0).reduce((s, x) => s + Number(x.importo), 0);
+    $("pn-n").textContent = righe.length;
+    $("pn-usc").textContent = euro(usc);
+    $("pn-ent").textContent = euro(ent);
+    $("pn-ver").textContent = righe.filter((x) => x.esito === "da_verificare").length;
+    $("pn-nota").textContent = NOTA_REGISTRO[reg];
+    const l = $("lista-pn"); l.replaceChildren();
+    righe.forEach((x) => {
+      const [testo, colore] = ESITO_PN[x.esito] || [x.esito, ""];
+      const r = el("div", { class: "inv" });
+      const t = el("span", { class: "f" }, (x.data ? data(x.data) : "Senza data") + " · " + (x.fattura?.soggetto?.denominazione || "–"));
+      t.append(el("span", { class: "tag " + colore }, testo));
+      r.append(t, el("span", { class: "a" }, euro(x.importo)));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" },
+        "Fattura " + (x.fattura?.numero || "–") + (x.metodo ? " · " + x.metodo : "") + (x.riferimento ? " · rif. " + x.riferimento : "") + (x.nota ? " · " + x.nota : "")));
+      l.append(r);
+    });
+    if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna riga in questo registro."));
+    const sc = $("lista-pn-scarti"); sc.replaceChildren();
+    const gruppi = {};
+    primaNotaScarti.forEach((x) => { (gruppi[x.motivo] = gruppi[x.motivo] || []).push(x.dettaglio); });
+    Object.entries(gruppi).forEach(([motivo, lista]) => {
+      const d = el("details", {});
+      d.append(el("summary", {}, motivo + " (" + lista.length + ")"), el("p", { class: "muted", style: "overflow-wrap:anywhere" }, lista.join(" · ")));
+      sc.append(d);
+    });
+    if (!primaNotaScarti.length) sc.append(el("p", { class: "muted" }, "Nessuna riga in attesa."));
+  }
+  $("pn-registro").addEventListener("change", () => { $("pn-mese").value = ""; disegnaPrimaNota(); });
+  $("pn-mese").addEventListener("change", disegnaPrimaNota);
+
   async function caricaStato() {
     const e = await db.from("caricamento_estratti").select("*").order("file", { ascending: false });
     if (!e.error) tabella($("tab-stato-estratti"), [["Esito"], ["Motivo"], ["File", 1]], (e.data || []).map((x) => [x.esito, x.motivo, num(x.file)]));
@@ -1647,7 +1728,7 @@
       { id: "avvisi", nome: "Avvisi e cartelle", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle, rate e rottamazioni, ognuno con il suo fascicolo e le quietanze collegate.", "PDF su Drive.", "Da costruire.") },
       { id: "inps", nome: "INPS", vuota: VUOTA("INPS", "Diffide, dilazioni e contributi versati.", "PDF INPS e F24.", "Da costruire.") } ] },
     { id: "bilancio", nome: "Bilancio", schede: [
-      { id: "registrazioni", nome: "Registrazioni", vuota: VUOTA("Registrazioni", "Piano dei conti e prima nota, con la verifica dare-avere.", "Fatture, cassa, banca, cedolini.", "Da costruire.") },
+      { id: "registrazioni", nome: "Prima nota", pannello: "primanota" },
       { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
       { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") },
       { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Registrazioni.", "Da costruire.") } ] },
@@ -1710,7 +1791,7 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -1722,6 +1803,7 @@
     else if (s.pannello === "coerenza") caricaCoerenza();
     else if (s.pannello === "collegare") caricaCollegare();
     else if (s.pannello === "assegni") caricaAssegni();
+    else if (s.pannello === "primanota") caricaPrimaNota();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 
