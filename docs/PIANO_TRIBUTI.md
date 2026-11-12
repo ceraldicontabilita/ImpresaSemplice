@@ -83,6 +83,9 @@ Non è un lavoro sui tributi, ma è partito da qui. Censimento: 14.839 documenti
 - File metadato, copie di cortesia con XML già letto e scansioni senza testo: in «Copie da eliminare/…».
 - Riconoscimento nuovo per bonifici e contabili, pagoPA, mutui, liquidazioni IVA, CU, prospetti paghe, sanzioni, INPS.
 - Titolo con il motivo sui file non letti, per tutti i lettori (`titolo_anomalia`).
-Da fare: immagini JPEG/PNG/TIFF (il gestionale non le vede: 47 trovate per nome); 28 quietanze con «protocollo non
-letto» senza motivo scritto; divisione per dipendente dei Libri Unici con più persone; 150 copie di sportello che non
-quadrano; i documenti che restano senza categoria da mostrare al titolare a gruppi.
+Fatto dopo (migrazioni 0042–0046): Libri Unici divisi per dipendente; quietanze con la stampa 2020-2022 (28, ora 345
+quietanze); quietanze dei familiari in «File personali»; 43 immagini in «Copie da eliminare/Immagini»; 16 copie di
+sportello lette togliendo l'etichetta «codice ufficio codice atto» davanti alla riga.
+Da fare: 89 copie di sportello che non quadrano (colonne debito/credito confuse nel testo: serve il calcolo con i
+saldi di sezione, come per i modelli); 7 Libri Unici vecchi da dividere; 38 cedolini con il mese non letto; i
+documenti che nessuna regola riconosce, da mostrare al titolare a gruppi.
