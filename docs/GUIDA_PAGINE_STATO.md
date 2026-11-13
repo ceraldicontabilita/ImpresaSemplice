@@ -13,7 +13,7 @@ Fonte: `Guida_completa_pagine_gestionale.pdf` (240 voci, 21 sezioni, 5 aree). Og
 ## Sezioni da 2 a 21 (da costruire dopo la 1)
 | N. | Sezione | Stato |
 |---|---|---|
-| 2 | Fatture e documenti | quasi completa (da verificare in produzione). Fatte: Corrispettivi, Righe acquisti, Archivio documenti, Atti amministrativi, Scheda protocollo. Già presenti: Fatture ricevute, Fatture estere, Fornitori, Archivio (Lotti e archivio). Da fare: Fatture emesse (nessuna tabella nel database), Posta in arrivo (manca il lettore della posta). Visure tolta dal piano |
+| 2 | Fatture e documenti | quasi completa (da verificare in produzione). Fatte: Corrispettivi, Righe acquisti, Archivio documenti, Atti amministrativi, Scheda protocollo, Fatture emesse (13 fatture 2026 dal file ExportFattureInviate, migrazione 0158). Già presenti: Fatture ricevute, Fatture estere, Fornitori, Archivio. Da fare: Posta in arrivo (manca il lettore della posta e l'elenco dei mittenti) |
 | 3 | Cassa, banca e pagamenti (prima nota, verifica, movimenti banca, riconciliazioni, coerenza POS, assegni) | da fare |
 | 4 | Contabilità e prospetti | da leggere nel PDF |
 | 5 | Tributi e cartelle | da leggere nel PDF |

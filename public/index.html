@@ -506,6 +506,10 @@
       <p class="muted">Movimenti della banca dal 2026 e se sono registrati in prima nota (sola lettura). Un movimento senza registrazione va chiarito.</p>
       <div id="rc-box"></div>
     </div>
+    <div id="p-emesse" hidden>
+      <p class="muted">Fatture elettroniche emesse dalla società (sola lettura), lette dai file originali.</p>
+      <div id="em-box"></div>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4185,7 +4189,7 @@
       { id: "stato", nome: "Caricamento", pannello: "stato" }, { id: "importa", nome: "Importa", pannello: "importa" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
     { id: "vendite", nome: "Acquisti e vendite", schede: [
-      { id: "fatture", nome: "Fatture", pannello: "fatture" }, { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" }, { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" }, { id: "atti", nome: "Atti amministrativi", pannello: "atti" }, { id: "protocollo", nome: "Scheda protocollo", pannello: "protocollo" }, { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
+      { id: "fatture", nome: "Fatture", pannello: "fatture" }, { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" }, { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" }, { id: "atti", nome: "Atti amministrativi", pannello: "atti" }, { id: "protocollo", nome: "Scheda protocollo", pannello: "protocollo" }, { id: "emesse", nome: "Fatture emesse", pannello: "emesse" }, { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
       { id: "estere", nome: "Fatture estere", pannello: "estere" },
       { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
       { id: "cassa", nome: "Cassa", pannello: "cassa" },
@@ -4299,7 +4303,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "verificapn", "riconc", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "verificapn", "riconc", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4321,6 +4325,7 @@
     else if (s.pannello === "archiviodoc") caricaArchivioDoc();
     else if (s.pannello === "atti") caricaAtti();
     else if (s.pannello === "protocollo") caricaProtocollo();
+    else if (s.pannello === "emesse") caricaEmesse();
     else if (s.pannello === "verificapn") caricaVerificaPN();
     else if (s.pannello === "riconc") caricaRiconc();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
@@ -4604,6 +4609,22 @@
       el("span", {}, x.data_contabile + " · " + (x.descrizione || "senza descrizione")),
       el("b", {}, soldi(x.importo)))));
     if (aperti.length > 100) box.append(el("p", { class: "muted" }, "Mostrati 100 di " + aperti.length + "."));
+  }
+
+  // ── Fatture emesse (sola lettura) ──
+  async function caricaEmesse() {
+    const box = $("em-box"); box.textContent = "Carico…";
+    const r = await db.from("fatture_emesse").select("numero,data,tipo_documento,cessionario_nome,cessionario_piva,importo_totale").order("data", { ascending: false }).order("numero", { ascending: false }).limit(500);
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    const righe = r.data || []; box.textContent = "";
+    const tot = righe.reduce((t, x) => t + Number(x.importo_totale || 0), 0);
+    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totali"),
+      el("div", { class: "row" }, el("span", {}, "Fatture emesse"), el("b", {}, String(righe.length))),
+      el("div", { class: "row" }, el("span", {}, "Totale"), el("b", {}, soldi(tot)))));
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna fattura emessa.")); return; }
+    righe.forEach((x) => box.append(el("div", { class: "row" },
+      el("span", {}, x.numero + " · " + x.data + " · " + (x.cessionario_nome || "") + " (" + (x.tipo_documento || "") + ")"),
+      el("b", {}, soldi(x.importo_totale)))));
   }
 
   function versoFatture(v) {
