@@ -96,6 +96,35 @@ async function importa(inizio: number, cartella: string, limite: number) {
   return { ok: true, in_cartella: da.length + gia.size, importate_ora: fatte, errori, rimaste: Math.max(da.length - fatte - errori, 0), messaggi };
 }
 
+// Foto del menu: già a 640 px sul vecchio sito, si copiano così come sono (nessun ridimensionamento).
+async function menuFoto(inizio: number, limite: number) {
+  const righe = await db(`menu_foto_origine?importata_il=is.null&select=prodotto_id,url&order=prodotto_id&limit=${limite}`);
+  let fatte = 0, errori = 0; const messaggi: string[] = [];
+  for (const f of righe) {
+    if (Date.now() - inizio > BUDGET_MS) break;
+    try {
+      const r = await fetch(f.url);
+      if (!r.ok) throw new Error("download " + r.status);
+      const tipo = (r.headers.get("content-type") ?? "image/webp").split(";")[0];
+      if (!/^image\/(webp|png|jpeg)$/.test(tipo)) throw new Error("tipo " + tipo);
+      const estensione = tipo === "image/png" ? "png" : tipo === "image/jpeg" ? "jpg" : "webp";
+      const dati = new Uint8Array(await r.arrayBuffer());
+      const percorso = `menu/${f.prodotto_id}.${estensione}`;
+      const up = await fetch(`${SUPABASE_URL}/storage/v1/object/ricette/${percorso}`, { method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": tipo, "x-upsert": "true" }, body: dati });
+      if (!up.ok) throw new Error("storage " + up.status + " " + (await up.text()).slice(0, 120));
+      const pubblico = `${SUPABASE_URL}/storage/v1/object/public/ricette/${percorso}`;
+      await db(`prodotti?id=eq.${f.prodotto_id}&or=(foto_url.is.null,foto_url.eq.)`, { method: "PATCH", body: JSON.stringify({ foto_url: pubblico }) }, "return=minimal");
+      await db(`menu_foto_origine?prodotto_id=eq.${f.prodotto_id}`, { method: "PATCH", body: JSON.stringify({ importata_il: new Date().toISOString(), errore: null }) }, "return=minimal");
+      fatte++;
+    } catch (e) {
+      errori++; const m = String((e as Error).message ?? e).slice(0, 200); if (messaggi.length < 3) messaggi.push(f.prodotto_id + ": " + m);
+      await db(`menu_foto_origine?prodotto_id=eq.${f.prodotto_id}`, { method: "PATCH", body: JSON.stringify({ importata_il: new Date().toISOString(), errore: m }) }, "return=minimal").catch(() => {});
+    }
+  }
+  const rimaste = await db("menu_foto_origine?importata_il=is.null&select=prodotto_id&limit=1");
+  return { ok: true, importate_ora: fatte, errori, ci_sono_ancora: rimaste.length > 0, messaggi };
+}
+
 Deno.serve(async (req: Request) => {
   const inizio = Date.now();
   try {
@@ -103,6 +132,7 @@ Deno.serve(async (req: Request) => {
     if (!attesa || req.headers.get("x-chiave") !== attesa) return risposta({ ok: false, errore: "non autorizzato" }, 401);
     const c = await req.json().catch(() => ({}));
     if (c.azione === "importa" && /^[A-Za-z0-9_-]{10,60}$/.test(String(c.cartella ?? ""))) return risposta(await importa(inizio, c.cartella, Math.min(Math.max(Number(c.limite ?? 10), 1), 40)));
+    if (c.azione === "menu_foto") return risposta(await menuFoto(inizio, Math.min(Math.max(Number(c.limite ?? 25), 1), 60)));
     return risposta({ ok: false, errore: "azione non valida" }, 400);
   } catch (e) { return risposta({ ok: false, errore: String((e as Error).message ?? e).slice(0, 400) }, 500); }
 });

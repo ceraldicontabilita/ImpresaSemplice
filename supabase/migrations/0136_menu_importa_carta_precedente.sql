@@ -1,0 +1,6 @@
+-- Importa il Menu dalla carta del vecchio sito (JSON pubblico https://impresasemplice.online/menu/api/menu/carta, letto con pg_net).
+-- Applicata il 13/11/2026: tabella menu_foto_origine e funzione menu_importa_carta(id_risposta_pg_net).
+-- Regole: prezzo unico della vecchia carta → «prezzo banco» (il tavolo resta da decidere); allergeni «da confermare»;
+-- prodotti senza prezzo nascosti; un prodotto già presente per nome identico (ricette portate in Menu) viene completato, non duplicato.
+-- Esito: 30 categorie, 402 prodotti nuovi, 109 completati, 390 foto da copiare (Edge Function ricette-immagini, azione menu_foto).
+-- Il testo completo è nella migrazione 0136 di Supabase.
