@@ -64,7 +64,6 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Verifica coerenza
 - [ ] Commercialista
 - [ ] Pianificazione
-- [ ] Visure
 - [ ] Agenti AI
 - [ ] Mappa gestionale
 - [ ] Personale
@@ -95,7 +94,6 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Impostazioni AI
 - [ ] Integrazione OpenAPI
 - [ ] Mittenti Email attendibili
-- [ ] A-Cube fatture
 - [ ] Notifiche Telegram
 - [ ] Admin
 - [ ] Admin sistema
@@ -143,8 +141,6 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Magazzino del reparto – Prelevare merce dal magazzino dalla schermata tablet
 - [x] Lavagna richieste – Mostrare le richieste di merce dei reparti → applicazione Richieste — [apri](https://impresasemplice.onrender.com/#/lotti/lavagna)
 - [x] Prepara ordine – Preparare un ordine dal tablet con carrello e catalogo → applicazione Ordini — [apri](https://impresasemplice.onrender.com/#/lotti/ordini)
-- [ ] Banco e vendite – Venduto, invenduto, incassi e ordini clienti
-- [ ] Banco: venduto e invenduto – Segnare il venduto e l’invenduto del banco
 - [x] Corrispettivi – Vedere i corrispettivi giornalieri → Acquisti e vendite › Cassa (RT) + Coerenza POS — [apri](https://impresasemplice.onrender.com/#/vendite/coerenza)
 - [ ] Ordini hotel – Gestire gli ordini delle strutture ricettive
 - [ ] Tracciabilità e documenti – Lotti, registri e documenti per i controlli
@@ -209,10 +205,7 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Pannello amministratore
 - [x] Da completare → Menu › Prodotti (filtro «da completare») + Lotti › Vetrina Menu — [apri](https://impresasemplice.onrender.com/#/lotti/vetrina)
 - [x] Ordini → Menu › Cassa e sale › Ordini — [apri](https://impresasemplice.onrender.com/#/menu/sale)
-- [x] Cassa → Menu › Cassa e sale › Cassa — [apri](https://impresasemplice.onrender.com/#/menu/sale)
-- [ ] Cucina
 - [x] Magazzino → Lotti › Magazzino (FIFO, 13/11/2026) — [apri](https://impresasemplice.onrender.com/#/lotti/magazzino)
-- [x] Sale → Menu › Cassa e sale › Sale — [apri](https://impresasemplice.onrender.com/#/menu/sale)
 
 ## 5. B&B / Convenzioni (colazioni) – 17 pagine
 
@@ -315,7 +308,6 @@ Riepilogo: 34 voci già costruite o sostituite su 214 righe dell'elenco (le righ
 - https://impresasemplice.online/impostazioni-f24-email
 - https://impresasemplice.online/impostazioni-notifiche
 - https://impresasemplice.online/integrazioni
-- https://impresasemplice.online/integrazioni/acube
 - https://impresasemplice.online/integrazioni/mittenti-email
 - https://impresasemplice.online/iva
 - https://impresasemplice.online/learning-machine
@@ -382,12 +374,10 @@ Riepilogo: 34 voci già costruite o sostituite su 214 righe dell'elenco (le righ
 - https://impresasemplice.online/menu/
 - https://impresasemplice.online/menu/admin
 - https://impresasemplice.online/menu/admin/cassa
-- https://impresasemplice.online/menu/admin/cucina
 - https://impresasemplice.online/menu/admin/da-completare
 - https://impresasemplice.online/menu/admin/login
 - https://impresasemplice.online/menu/admin/magazzino
 - https://impresasemplice.online/menu/admin/ordini
-- https://impresasemplice.online/menu/admin/sale
 - https://impresasemplice.online/menu/carta/
 - https://impresasemplice.online/menu/cookie
 - https://impresasemplice.online/menu/privacy
@@ -420,7 +410,6 @@ Riepilogo: 34 voci già costruite o sostituite su 214 righe dell'elenco (le righ
 - https://impresasemplice.online/strumenti
 - https://impresasemplice.online/strumenti/commercialista
 - https://impresasemplice.online/strumenti/pianificazione
-- https://impresasemplice.online/strumenti/visure
 - https://impresasemplice.online/tributi-cartelle
 - https://impresasemplice.online/utenti
 
