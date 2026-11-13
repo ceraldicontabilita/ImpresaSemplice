@@ -4493,14 +4493,15 @@
   }
   async function caricaAtti() {
     const box = $("at-box"); box.textContent = "Carico…";
-    const r = await db.from("avvisi").select("tipo,per,testo,scadenza,stato,chiuso_il").order("scadenza", { ascending: true, nullsFirst: false }).limit(300);
+    const r = await db.from("avvisi").select("id,tipo,per,testo,scadenza,stato,chiuso_il").order("scadenza", { ascending: true, nullsFirst: false }).limit(300);
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun atto.")); return; }
     righe.forEach((x) => box.append(el("div", { class: "card" },
       el("div", { class: "row" }, el("b", {}, (x.tipo || "atto") + (x.per ? " · " + x.per : "")), el("span", { class: "tag" }, x.chiuso_il ? "chiuso" : (x.stato || "aperto"))),
       el("p", { class: "muted", style: "margin:4px 0" }, x.testo || ""),
-      el("span", { class: "muted" }, x.scadenza ? "Scadenza " + x.scadenza : "Senza scadenza"))));
+      el("span", { class: "muted" }, x.scadenza ? "Scadenza " + x.scadenza : "Senza scadenza"),
+      el("div", { class: "row" }, (() => { const b = el("button", { type: "button", class: "btn small" }, x.chiuso_il ? "Riapri" : "Segna chiuso"); b.addEventListener("click", async () => { b.disabled = true; const { error } = await db.rpc("avviso_imposta_chiuso", { p_id: x.id, p_chiuso: !x.chiuso_il }); b.disabled = false; if (error) { avviso("Non registrato: " + error.message); return; } caricaAtti(); })); return b; })()))));
   }
 
   function versoFatture(v) {
