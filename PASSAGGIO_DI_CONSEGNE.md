@@ -291,7 +291,7 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - Nel Vault di Supabase: ANTHROPIC_API_KEY, EMAIL_SMTP_USER, EMAIL_SMTP_PASS (lettura con `segreto(nome)`, solo ruolo di servizio). I segreti delle funzioni (SumUp, PayPal, Drive) sono già impostati. Il file .env è passato in chat: rigenerare le chiavi.
 
 **Fatto di recente**: Magazzino (Preleva/Ordina/Butta), Smaltimenti, Vendite al banco, Analitiche, Schede tecniche, Dizionario con proposte, Fascicolo tributi, Da pagare, Oggi, Ricette con foto, Menu importato (511 prodotti, 400 con foto).
-**Da fare**: Avvisi e cartelle, IVA, INPS, Collaboratori/Presenze, Beni e noleggi, Previsioni/Bilancio, produzione (gelati, impasti, consigliata, lotti da usare, merce ferma), Ordini hotel, Omaggi, Impostazioni; lettura automatica schede PDF; prezzo tavolo e allergeni del Menu da confermare; PIN dei 15 dipendenti; estratti Nexi (7620 dopo 26/01, 9998 dopo 30/09) e SumUp Business 2026; dichiarazione IRAP nel fascicolo; domanda aperta: chiusura serale con «venduti» o «invenduto».
+**Da fare**: Avvisi e cartelle, IVA, INPS, Collaboratori/Presenze, Beni e noleggi, Previsioni/Bilancio, produzione (gelati, impasti, consigliata, lotti da usare, merce ferma), Ordini hotel, Omaggi, Impostazioni; lettura automatica schede PDF; prezzo tavolo e allergeni del Menu da confermare; PIN dei 15 dipendenti; estratti Nexi (7620 dopo 26/01, 9998 dopo 30/09) e SumUp Business 2026; dichiarazione IRAP nel fascicolo; chiusura serale: decisa «invenduto» (13/11).
 **Insidie**: apply_migration va in timeout con `drop`; le viste pesanti vanno materializzate (CTE `materialized`); execute_sql restituisce solo l'ultimo risultato; test con `do $t$ … raise exception 'RISULTATO …'` per il rollback.
 
 ## 30. STATO VERIFICATO (13/11/2026)
@@ -313,6 +313,6 @@ Controllato su `main` e sul database (sola lettura). Dove una riga del passaggio
 - Documenti senza categoria: 19.372 su 30.466 (vedi analisi del 13/11).
 - Credenziali PayPal Live: il collegamento risponde `401 invalid_client`. Da ricopiare dall'app Live, a pagina non tradotta.
 - Cartella del vecchio gestionale `/home/user/gestionalecloud`: non presente in questa sessione.
-- Chiusura serale: la regola è stata cambiata il 13/11 (anche dai tablet, vedi sopra). Resta aperta solo la scelta tra «venduti» e «invenduto».
+- Chiusura serale: la regola è stata cambiata il 13/11 (anche dai tablet, vedi sopra). Decisione del titolare (13/11): chiusura serale con «invenduto».
 - Chiavi `.env` da rigenerare e PIN del sito vecchio da cambiare: non verificabili da qui, da fare dal titolare.
 - Da confermare dal titolare: prezzo tavolo e allergeni del Menu, PIN dei 15 dipendenti, dichiarazione IRAP nel fascicolo.
