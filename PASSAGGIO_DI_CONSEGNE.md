@@ -277,7 +277,10 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 
 **Regole del titolare**
 - Rispondere in italiano; mai cancellare dati; mai inventare dati; dubbi = decide il titolare; dopo ogni costruzione schermate e collegamenti.
-- Chiusura serale del banco solo amministratore; operatori solo magazzino sul tablet (PIN personale, sessione 3 minuti).
+- Decisioni del titolare (13/11/2026):
+  - Chiusura serale del banco anche dai tablet (sostituisce la regola precedente «solo amministratore»).
+  - Gli operatori possono usare le pagine di produzione, oltre al magazzino, sul tablet (PIN personale, sessione 3 minuti).
+  - Nessun dato di esempio (per esempio una sfogliatella) nel database.
 - Contabilità dal 2026: i pagamenti del 2025 non entrano.
 - Copiare struttura e ragionamento del vecchio gestionale, sul database pulito.
 
