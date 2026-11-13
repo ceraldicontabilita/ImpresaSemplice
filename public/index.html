@@ -511,7 +511,9 @@
       <div id="em-box"></div>
     </div>
     <div id="p-posta" hidden>
-      <p class="muted">Mittenti da cui arrivano documenti importanti. La lettura automatica della posta non è ancora attiva: questo è l'elenco di chi è ammesso.</p>
+      <p class="muted">Mittenti da cui arrivano documenti importanti. La posta si legge solo da questi mittenti, in sola lettura: nessun messaggio viene modificato.</p>
+      <button type="button" id="po-leggi" class="btn primary">Leggi la posta adesso</button>
+      <p id="po-esito" class="muted"></p>
       <div id="po-box"></div>
     </div>
     <div id="p-bbstrutture" hidden>
@@ -4634,7 +4636,19 @@
   }
 
   // ── Posta in arrivo: mittenti attendibili (sola lettura) ──
+  let poLegato = false;
   async function caricaPosta() {
+    if (!poLegato) {
+      poLegato = true;
+      $("po-leggi").onclick = async () => {
+        const b = $("po-leggi"), out = $("po-esito"); b.disabled = true; out.textContent = "Leggo la posta…";
+        try {
+          const r = await chiamaFunzione("posta-leggi", {});
+          out.textContent = r.esito === "ok" ? ("Messaggi nuovi: " + r.messaggi_nuovi + " · allegati caricati: " + r.allegati_caricati + " · già letti: " + r.gia_letti + (r.errori && r.errori.length ? " · errori: " + r.errori.length : "")) : (r.messaggio || r.esito || "Non riuscito");
+        } catch (err) { out.textContent = "Non riuscito: " + err.message; }
+        b.disabled = false;
+      };
+    }
     const box = $("po-box"); box.textContent = "Carico…";
     const r = await db.from("mittenti_attendibili").select("email,tipo,descrizione,canale,destinazione,attivo").eq("attivo", true).order("tipo");
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
