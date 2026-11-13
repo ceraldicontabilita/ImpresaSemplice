@@ -99,7 +99,6 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Notifiche Telegram
 - [ ] Admin
 - [ ] Admin sistema
-- [ ] Admin MFA
 - [ ] Elaborazioni amministrative
 - [ ] Elaborazioni legacy
 - [ ] Utenti
@@ -248,7 +247,6 @@ Riepilogo: 34 voci già costruite o sostituite su 214 righe dell'elenco (le righ
 - https://impresasemplice.online/admin
 - https://impresasemplice.online/admin/batch-processor
 - https://impresasemplice.online/admin/elaborazioni
-- https://impresasemplice.online/admin/mfa
 - https://impresasemplice.online/agenti
 - https://impresasemplice.online/contabilita
 - https://impresasemplice.online/contabilita/avanzata
