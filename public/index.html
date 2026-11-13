@@ -620,6 +620,11 @@
       </div>
       <div id="fo-lista"></div>
     </div>
+    <div id="p-esterno" hidden>
+      <p class="muted" id="es-nota"></p>
+      <div class="row" style="justify-content:flex-start;margin-bottom:8px"><a class="btn small" id="es-apri" href="#" target="_blank" rel="noopener">Apri a schermo intero</a></div>
+      <iframe id="es-frame" title="Applicazione Ordini" style="width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff" allow="clipboard-write; camera" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -1674,6 +1679,13 @@
   }
   $("fo-cerca").addEventListener("input", disegnaFornitori); $("fo-filtro").addEventListener("change", disegnaFornitori);
 
+  // ── Ordini, Lavagna richieste, Comparatore prezzi: si usa l'applicazione Ordini del titolare (non le pagine del vecchio gestionale) ──
+  const APP_ORDINI = "https://valerioceraldi-hub.github.io/Ceraldi/ceraldi_ordini.html", APP_RICHIESTE = "https://valerioceraldi-hub.github.io/Ceraldi/ceraldi_richieste.html";
+  function mostraEsterno(x) {
+    $("es-nota").textContent = x.nota; $("es-apri").href = x.url;
+    const f = $("es-frame"); f.title = x.titolo;
+    if (f.dataset.url !== x.url) { f.dataset.url = x.url; f.src = x.url; }
+  }
   // ── Assegni: movimenti «VOSTRO ASSEGNO N.» (vista assegni_banca), registro degli emessi, numeri mancanti ──
   const STATO_ASSEGNO = {
     riconciliato: ["Riconciliato", ""], collegato_in_parte: ["Collegato in parte", "giallo"],
@@ -3209,6 +3221,9 @@
       { id: "archivio", nome: "Lotti e archivio", pannello: "archivio" },
       { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
       { id: "etichette", nome: "Etichette", pannello: "etichette" },
+      { id: "ordini", nome: "Ordini", pannello: "esterno", esterno: { titolo: "Ordini", url: APP_ORDINI, nota: "Catalogo dei fornitori, carrello, invio dell'ordine, storico e analisi: è l'applicazione Ordini. L'accesso è quello dell'applicazione Ordini." } },
+      { id: "lavagna", nome: "Lavagna richieste", pannello: "esterno", esterno: { titolo: "Richieste", url: APP_RICHIESTE, nota: "Le richieste di merce dei reparti. Le richieste da decidere finiscono nel carrello della scheda Ordini." } },
+      { id: "comparatore", nome: "Comparatore prezzi", pannello: "esterno", esterno: { titolo: "Ordini · Analisi", url: APP_ORDINI, nota: "Per confrontare i prezzi tra fornitori apri un prodotto del catalogo (i prezzi di ogni fornitore, con la data) oppure la voce Analisi in basso: aumenti di prezzo e risparmi." } },
       { id: "haccp", nome: "HACCP", vuota: VUOTA("HACCP", "Temperature, cottura, olio, sanificazione, disinfestazione, attrezzature e registro.", "Registrazioni dei reparti.", "Da costruire.") } ] },
     { id: "menu", nome: "Menu", schede: [
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
@@ -3268,7 +3283,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -3294,6 +3309,7 @@
     else if (s.pannello === "allergeni") caricaAllergeni();
     else if (s.pannello === "etichette") caricaEtichette();
     else if (s.pannello === "fornitori") caricaFornitori();
+    else if (s.pannello === "esterno") mostraEsterno(s.esterno);
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 

@@ -137,13 +137,13 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [x] Magazzino – Vedere giacenze, prelievi, movimenti e rifornimenti → Lotti › Magazzino (FIFO, 13/11/2026) — [apri](https://impresasemplice.onrender.com/#/lotti/magazzino)
 - [ ] Materie prime – Cercare una materia prima e la sua giacenza
 - [ ] Merce ferma e dosi – Trovare merce mai scaricata e ricette senza dosi
-- [ ] Acquisti – Preparare e inviare gli ordini ai fornitori
+- [x] Acquisti – Preparare e inviare gli ordini ai fornitori → applicazione Ordini — [apri](https://impresasemplice.onrender.com/#/lotti/ordini)
 - [ ] Confronto prezzi – Confrontare i prezzi dello stesso articolo tra fornitori
 - [ ] Fornitori – Consultare anagrafica e contatti dei fornitori
 - [x] Listini e cataloghi – Consultare listini, cataloghi fornitori e prezzi di banco → tasto Prezzi + Lotti › Vetrina Menu — [apri](https://impresasemplice.onrender.com/#/lotti/vetrina)
 - [ ] Magazzino del reparto – Prelevare merce dal magazzino dalla schermata tablet
-- [ ] Lavagna richieste – Mostrare le richieste di merce dei reparti
-- [ ] Prepara ordine – Preparare un ordine dal tablet con carrello e catalogo
+- [x] Lavagna richieste – Mostrare le richieste di merce dei reparti → applicazione Richieste — [apri](https://impresasemplice.onrender.com/#/lotti/lavagna)
+- [x] Prepara ordine – Preparare un ordine dal tablet con carrello e catalogo → applicazione Ordini — [apri](https://impresasemplice.onrender.com/#/lotti/ordini)
 - [ ] Banco e vendite – Venduto, invenduto, incassi e ordini clienti
 - [ ] Banco: venduto e invenduto – Segnare il venduto e l’invenduto del banco
 - [x] Corrispettivi – Vedere i corrispettivi giornalieri → Acquisti e vendite › Cassa (RT) + Coerenza POS — [apri](https://impresasemplice.onrender.com/#/vendite/coerenza)
@@ -425,3 +425,5 @@ Riepilogo: 34 voci già costruite o sostituite su 214 righe dell'elenco (le righ
 - https://impresasemplice.online/strumenti/visure
 - https://impresasemplice.online/tributi-cartelle
 - https://impresasemplice.online/utenti
+
+- [x] Comparatore prezzi → applicazione Ordini (scheda prodotto e Analisi) — [apri](https://impresasemplice.onrender.com/#/lotti/comparatore)
