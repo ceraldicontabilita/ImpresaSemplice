@@ -1,0 +1,3 @@
+-- Applicata il 13/11/2026 (testo completo nella migrazione 0153 di Supabase): vista fatture_da_pagare = fatture ricevute 2026 senza pagamento in prima nota né in un collegamento bancario;
+-- stato: nuova (45, 11.430 €), non_pagata_nel_rapporto (35, 20.902 €), da_verificare (2, 701 €).
+-- Pagine: Oggi › Da fare («Cosa devo fare oggi», ogni voce porta alla sua scheda) e Banca e pagamenti › Da pagare (per fornitore, con età della fattura).

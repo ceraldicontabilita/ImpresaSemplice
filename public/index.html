@@ -745,6 +745,17 @@
         <div class="row" style="margin-top:8px"><button type="button" id="bv-manda">Manda al banco</button></div>
       </details>
     </div>
+    <div id="p-oggi" hidden>
+      <h2 style="margin:.2rem 0">Cosa devo fare oggi</h2>
+      <p class="muted" id="og-data"></p>
+      <div id="og-lista"></div>
+    </div>
+    <div id="p-dapagare" hidden>
+      <div class="tot"><div><span>Fatture da pagare</span><b id="dp-n">–</b></div><div><span>Importo</span><b id="dp-tot">–</b></div><div><span>Il rapporto le dà non pagate</span><b id="dp-np">–</b></div><div><span>Nuove, non ancora nel rapporto</span><b id="dp-nu">–</b></div></div>
+      <p class="muted">Fatture ricevute del 2026 senza nessun pagamento registrato (né in Prima nota né da un movimento di banca). Per ora vale l'età della fattura: la scadenza di pagamento non è ancora letta dall'XML.</p>
+      <div class="row"><select id="dp-stato" aria-label="Stato"><option value="">Tutte</option><option value="non_pagata_nel_rapporto">Non pagate secondo il rapporto</option><option value="nuova">Nuove</option><option value="da_verificare">Da verificare</option></select><input id="dp-cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca"></div>
+      <div id="dp-lista"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -2217,6 +2228,49 @@
     });
     if (!orInviati.length) l.append(el("p", { class: "muted" }, "Nessun ordine inviato."));
   }
+
+  // ── Oggi: una sola lista di ciò che chiede una risposta, ogni voce porta alla sua scheda ──
+  const vaiA = (h) => { location.hash = "#/" + h; };
+  async function caricaOggi() {
+    avviso(""); $("og-data").textContent = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
+    const ieri = new Date(oggiRoma() + "T12:00:00"); ieri.setDate(ieri.getDate() - 1); const ieriS = ieri.toISOString().slice(0, 10);
+    const [ar, ca, lv, bv, sc, fp, di] = await Promise.all([
+      db.from("magazzino_articoli").select("prima_data,nome_nostro_id").limit(3000), db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
+      db.from("lavagna_magazzino").select("id").eq("stato", "da_prendere"), db.from("banco_giornata_elenco").select("chiuso,data").in("data", [oggiRoma(), ieriS]),
+      db.from("schede_tecniche_mancanti").select("nome_nostro_id"), db.from("fatture_da_pagare").select("importo,stato").limit(3000), db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500)]);
+    const n = (r) => (r.data || []).length, l = $("og-lista"); l.replaceChildren(); const pl = (k, u, m) => k + " " + (k === 1 ? u : m);
+    const voci = [
+      [pl(n(fp), "fattura", "fatture") + " del 2026 senza pagamento registrato (" + euro((fp.data || []).reduce((a, x) => a + Number(x.importo || 0), 0)) + ")", n(fp), "banca/pagare", "rosso"],
+      [pl((ca.data || []).filter((x) => x.automatica).length, "prodotto sotto scorta", "prodotti sotto scorta") + " nel carrello da confermare, " + pl(n(ca), "riga", "righe") + " in tutto", (ca.data || []).length, "lotti/ordini", "giallo"],
+      [pl(n(lv), "prodotto", "prodotti") + " sulla lavagna da prendere dal magazzino", n(lv), "lotti/lavagna", "giallo"],
+      [pl((bv.data || []).filter((x) => !x.chiuso).length, "prodotto mandato", "prodotti mandati") + " al banco senza i venduti registrati (oggi e ieri)", (bv.data || []).filter((x) => !x.chiuso).length, "lotti/bancovendite", "giallo"],
+      [pl((ar.data || []).filter((x) => giorniDa(x.prima_data) > 30).length, "articolo", "articoli") + " in magazzino con il lotto più vecchio oltre 30 giorni", (ar.data || []).filter((x) => giorniDa(x.prima_data) > 30).length, "lotti/magazzino", "giallo"],
+      [pl(n(sc), "prodotto usato", "prodotti usati") + " nelle ricette senza scheda tecnica confermata", n(sc), "lotti/associa", "giallo"],
+      [pl((ar.data || []).filter((x) => !x.nome_nostro_id).length, "articolo", "articoli") + " in magazzino senza nome nostro (dizionario)", (ar.data || []).filter((x) => !x.nome_nostro_id).length, "lotti/associa", "info"],
+      [pl((di.data || []).filter((x) => x.attivo && !x.pin_impostato).length, "dipendente attivo", "dipendenti attivi") + " senza PIN per il tablet", (di.data || []).filter((x) => x.attivo && !x.pin_impostato).length, "personale/dipendenti", "info"],
+    ];
+    const aperte = voci.filter((v) => v[1] > 0);
+    if (!aperte.length) l.append(el("p", { class: "msg ok" }, "Niente da fare: tutto in ordine."));
+    aperte.forEach(([t, , h, c]) => { const b = el("button", { type: "button", class: "inv" + (c === "rosso" || c === "giallo" ? " " + c : ""), style: "text-align:left;width:100%" }, el("span", { class: "f" }, t), el("span", { class: "a" }, "Apri ›")); b.addEventListener("click", () => vaiA(h)); l.append(b); });
+  }
+  // ── Da pagare ──
+  let daPagare = [];
+  async function caricaDaPagare() {
+    avviso(""); const r = await db.from("fatture_da_pagare").select("*").order("data").limit(3000); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    daPagare = r.data || []; disegnaDaPagare();
+  }
+  function disegnaDaPagare() {
+    const st = $("dp-stato").value, q = norm2(ricercaPulita($("dp-cerca")) || ""); const vis = daPagare.filter((x) => (!st || x.stato === st) && (!q || norm2(x.fornitore + " " + x.numero).includes(q)));
+    const sum = (a) => a.reduce((s2, x) => s2 + Number(x.importo || 0), 0);
+    $("dp-n").textContent = daPagare.length; $("dp-tot").textContent = euro(sum(daPagare)); $("dp-np").textContent = daPagare.filter((x) => x.stato === "non_pagata_nel_rapporto").length; $("dp-nu").textContent = daPagare.filter((x) => x.stato === "nuova").length;
+    const l = $("dp-lista"); l.replaceChildren(); const per = new Map(); vis.forEach((x) => { if (!per.has(x.fornitore)) per.set(x.fornitore, []); per.get(x.fornitore).push(x); });
+    if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessuna fattura con questa scelta.")); return; }
+    [...per.entries()].sort((a, b) => sum(b[1]) - sum(a[1])).forEach(([f, fa]) => {
+      const d = el("details", { class: "card", style: "margin:.4rem 0" }); d.append(el("summary", {}, el("b", {}, f), " · " + fa.length + (fa.length === 1 ? " fattura" : " fatture") + " · " + euro(sum(fa))));
+      fa.forEach((x) => d.append(el("div", { class: "inv" + (x.giorni > 60 ? " giallo" : "") }, el("span", { class: "f" }, "Fattura " + x.numero + " del " + data(x.data)), el("span", { class: "a" }, euro(x.importo)), el("span", { class: "m", style: "grid-column:1/-1" }, x.giorni + " giorni · " + ({ nuova: "nuova, non ancora nel rapporto", non_pagata_nel_rapporto: "il rapporto la dà non pagata", da_verificare: "il rapporto la dà pagata: manca la riga di pagamento" })[x.stato])))); l.append(d);
+    });
+  }
+  $("dp-stato").addEventListener("change", disegnaDaPagare); $("dp-cerca").addEventListener("input", disegnaDaPagare);
 
   // ── Vendite al banco: mandati − venduti = scarto ──
   let bvRicette = [];
@@ -4042,7 +4096,7 @@
   const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
   const SEZIONI = [
     { id: "oggi", nome: "Oggi", schede: [
-      { id: "dafare", nome: "Da fare", vuota: VUOTA("Da fare", "Una sola lista: tributi in scadenza, F24 non trovati, prodotti da associare, documenti da guardare, estratti e cedolini mancanti, stipendi da pagare. Ogni voce porta alla scheda dove si risolve.", "Tutte le sezioni.", "Si riempie man mano che le sezioni sono pronte.") } ] },
+      { id: "dafare", nome: "Da fare", pannello: "oggi" }, ] },
     { id: "documenti", nome: "Documenti", schede: [
       { id: "stato", nome: "Caricamento", pannello: "stato" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
@@ -4056,7 +4110,7 @@
       { id: "conti", nome: "Conti", pannello: "banca" },
       { id: "collegare", nome: "Da collegare", pannello: "collegare" },
       { id: "assegni", nome: "Assegni", pannello: "assegni" },
-      { id: "pagare", nome: "Da pagare", vuota: VUOTA("Da pagare", "Le fatture da pagare per scadenza, la distinta dei bonifici per la banca e i pagamenti già confermati.", "Fatture e banca.", "Da costruire.") } ] },
+      { id: "pagare", nome: "Da pagare", pannello: "dapagare" }, ] },
     { id: "fisco", nome: "Fisco", schede: [
       { id: "tributi", nome: "Tributi", pannello: "tributi" },
       { id: "f24", nome: "F24", pannello: "f24" },
@@ -4150,7 +4204,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4178,6 +4232,8 @@
     else if (s.pannello === "fornitori") caricaFornitori();
     else if (s.pannello === "haccp") caricaHaccp();
     else if (s.pannello === "ordini") caricaOrdini(s.tab);
+    else if (s.pannello === "oggi") caricaOggi();
+    else if (s.pannello === "dapagare") caricaDaPagare();
     else if (s.pannello === "bancov") caricaBancoV();
     else if (s.pannello === "smaltimenti") caricaSmaltimenti();
     else if (s.pannello === "analitiche") caricaAnalitiche();
