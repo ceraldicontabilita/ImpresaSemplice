@@ -68,6 +68,20 @@
   .vuota dl{margin:8px 0 0}
   .vuota dt{font-size:.8rem;color:var(--muted);text-transform:uppercase;margin-top:10px}
   .vuota dd{margin:2px 0 0}
+  /* Impaginazione a card: navigazione e ogni pagina stanno dentro una card; i bottoni sono centrati */
+  button,a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+  .tabs{justify-content:center;flex-wrap:wrap;overflow-x:visible}
+  .tabs button{flex:0 1 auto}
+  #v-elenco > nav.tabs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin:8px 0}
+  #v-elenco > nav.tabs:empty{display:none}
+  #v-elenco > div[id^="p-"]{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+  #v-elenco > div[id^="p-"][hidden]{display:none}
+  #v-elenco > div[id^="p-"] .card{background:var(--bg);box-shadow:none}
+  #v-elenco > div[id^="p-"] .row{justify-content:center}
+  #v-elenco > div[id^="p-"] .row > button,#v-elenco > div[id^="p-"] .row > a.btn{flex:0 1 auto;min-width:140px}
+  #v-elenco > div[id^="p-"] > button,#v-elenco > div[id^="p-"] > a.btn{display:flex;margin:10px auto}
+  .inv{display:grid}
+  header{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:4px}
   .tast{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:50}
   .tast > div{background:var(--card);width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:12px;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
   .tast .vis{font-size:1.9rem;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;min-height:56px}
