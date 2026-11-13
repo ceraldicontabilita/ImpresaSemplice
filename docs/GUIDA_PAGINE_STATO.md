@@ -8,7 +8,7 @@ Fonte: `Guida_completa_pagine_gestionale.pdf` (240 voci, 21 sezioni, 5 aree). Og
 | Dashboard | da fare | riepilogo da prima nota, fatture, corrispettivi, pagamenti, controlli |
 | Alert | da fare | controlli su documenti, scadenze, pagamenti, importazioni |
 | Inserisci | costruita, da verificare in produzione | registrazione manuale entrata/uscita dal 2026. Corretta la migrazione 0155 (fattura_id facoltativo). Test nel database con rollback: importo, data e categoria respinti come da regola; in produzione manca la prova con login |
-| Importa | da fare | caricamento documenti e avvio riconoscimento (oggi la parte esiste in Documenti › Caricamento) |
+| Importa | costruita, da verificare in produzione | fatture XML e ZIP (funzione fatture-carica, duplicati riconosciuti). PDF, estratti e F24 arrivano da Drive («00 DA LEGGERE»): non sono caricabili da questa pagina |
 
 ## Sezioni da 2 a 21 (da costruire dopo la 1)
 | N. | Sezione | Stato |

@@ -452,6 +452,15 @@
         <button type="button" id="ins-salva" class="btn primary">Salva</button>
       </div>
     </div>
+    <div id="p-importa" hidden>
+      <p class="muted">Carica fatture elettroniche (XML o ZIP con XML). Le fatture già presenti vengono riconosciute e non si duplicano. I PDF, gli estratti e gli F24 arrivano da Drive, nella cartella «00 DA LEGGERE»: il sistema li legge da solo ogni 5 minuti.</p>
+      <label>File XML o ZIP<input id="im-file" type="file" accept=".xml,.zip" multiple></label>
+      <div class="inv" style="grid-template-columns:1fr 1fr">
+        <button type="button" id="im-avvia" class="btn primary">Importa</button>
+        <span></span>
+      </div>
+      <p id="im-esito" class="muted"></p>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4128,7 +4137,7 @@
     { id: "oggi", nome: "Oggi", schede: [
       { id: "dafare", nome: "Da fare", pannello: "oggi" }, ] },
     { id: "documenti", nome: "Documenti", schede: [
-      { id: "stato", nome: "Caricamento", pannello: "stato" },
+      { id: "stato", nome: "Caricamento", pannello: "stato" }, { id: "importa", nome: "Importa", pannello: "importa" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
     { id: "vendite", nome: "Acquisti e vendite", schede: [
       { id: "fatture", nome: "Fatture", pannello: "fatture" },
@@ -4235,7 +4244,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4249,6 +4258,7 @@
     else if (s.pannello === "assegni") caricaAssegni();
     else if (s.pannello === "primanota") caricaPrimaNota();
     else if (s.pannello === "inserisci") caricaInserisci();
+    else if (s.pannello === "importa") caricaImporta();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
@@ -4307,6 +4317,37 @@
     $("ins-importo").value = ""; $("ins-descrizione").value = "";
     avviso("Registrato in prima nota (numero " + id + ").", true);
   }
+  // ── Importa: fatture XML / ZIP (stessa funzione fatture-carica, con esito per file) ──
+  let imLegato = false;
+  function caricaImporta() {
+    if (!imLegato) { imLegato = true; $("im-avvia").onclick = importaFatture; }
+  }
+  async function importaFatture() {
+    const files = [...$("im-file").files]; const out = $("im-esito"); const btn = $("im-avvia");
+    if (!files.length) { out.textContent = "Scegli almeno un file XML o ZIP."; return; }
+    btn.disabled = true; out.textContent = "Preparo i file…";
+    try {
+      const voci = [];
+      for (const f of files) {
+        if (/\.zip$/i.test(f.name)) {
+          if (!window.JSZip) throw new Error("lettore ZIP non caricato: ricaricate la pagina");
+          const z = await window.JSZip.loadAsync(await f.arrayBuffer());
+          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.xml$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
+        } else voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
+      }
+      if (!voci.length) { out.textContent = "Nessun file XML trovato."; return; }
+      const conteggio = {}; const problemi = []; let fatti = 0;
+      for (let i = 0; i < voci.length; i += 4) {
+        const gruppo = await Promise.all(voci.slice(i, i + 4).map(async (v) => ({ nome: v.nome, base64: bytesInBase64(await v.leggi()) })));
+        const r = await chiamaFunzione("fatture-carica", { file: gruppo });
+        (r.esiti || []).forEach((e) => { conteggio[e.esito] = (conteggio[e.esito] || 0) + 1; if (!["letto", "gia_presente"].includes(e.esito) && e.motivo) problemi.push(e.nome + ": " + e.motivo); });
+        fatti += gruppo.length; out.textContent = "Letti " + fatti + " di " + voci.length + "…";
+      }
+      out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") : "");
+    } catch (err) { out.textContent = "Non riuscito: " + err.message; }
+    btn.disabled = false;
+  }
+
   function versoFatture(v) {
     verso = v; ricorda("fatture_verso", v);
     $("fat-verso").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.verso === v));
