@@ -160,3 +160,9 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - **Menu**: carta pubblica `public/carta.html` (migrazione 0104) e scheda Carta e QR. Il catalogo prodotti è vuoto: lo riempie il titolare da Menu › Prodotti.
 - **Da fare B&B**: QR asporto (impegno e addebito alla consegna, consegna parziale), pagina del buono per l'ospite, notifiche all'albergatore, riga in Prima Nota Cassa per i contanti incassati, fattura/scontrino (attende il commercialista: ricarica = buono multiuso o monouso?).
 - **Funzioni di prova** `paypal-sandbox-prova` (token sandbox): si può disattivare quando non serve più.
+
+## 10. Aggiornamento 13/11/2026 — assegni, layout, Produzione
+- **Fatture**: `drive-fatture` ha l'azione `nuovi`; cron `drive-fatture-nuovi` ogni 10 minuti. Su Drive non ci sono XML dopo l'08/10/2026.
+- **Layout**: navigazione e pagine dentro card, bottoni centrati (`public/index.html`).
+- **Assegni** (0113–0115): `assegni_aggancia_esatti()` (cron `assegni-esatti`, ogni 15 min) associa gli assegni transitati a una fattura ricevuta quando l'importo è uguale al centesimo e c'è una sola possibilità (anche fatture 2025, max 150 giorni prima; veto se il rapporto del titolare indica un'altra fattura). L'associazione è «da confermare» (riquadro blu): `assegno_conferma`, ritiro con `banca_scollega`. Le fatture 2025 restano di competenza 2025; il pagamento è del 2026 alla data del movimento.
+- **Produzione** (0116): `produzioni`, `produzioni_ingredienti`, `conservazione_durate`; `produzione_anteprima`, `produzione_registra` (idempotente, lotto P+AAMMGG-NNN, scarico FIFO solo con unità convertibili g/kg/ml/cl/l/pz), `produzione_annulla` (storno). Scadenza = durata più breve (max 90 giorni) o «da definire». Ricette e nomi nostri sono ancora vuoti. Da chiedere al titolare: significato di «dosi base», tetto del frigo, conversione dei confezionamenti (CT, X6…).

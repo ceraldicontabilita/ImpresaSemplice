@@ -123,7 +123,7 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Disinfestazione – Registrare gli interventi di disinfestazione e i controlli infestanti
 - [ ] Controlli HACCP del reparto – Aprire i registri HACCP nella schermata da tablet
 - [ ] Tutti i reparti – Scegliere il reparto ed entrare con il PIN personale
-- [ ] Produzione – Ricette, dosi e produzione dei reparti
+- [x] Produzione – Ricette, dosi e produzione dei reparti → https://impresasemplice.onrender.com/#/lotti/produzione
 - [x] Ricette – Consultare le ricette, produrre e vedere costi e prezzi → Lotti › Ricette — [apri](https://impresasemplice.onrender.com/#/lotti/ricette)
 - [ ] Gelati e semilavorati – Calcolare dosi e registrare produzioni di gelati e basi
 - [ ] Produzione consigliata – Decidere quanto produrre da storico, invenduto e festività
