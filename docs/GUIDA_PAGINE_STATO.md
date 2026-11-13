@@ -60,4 +60,4 @@ Il menu attuale di `public/index.html` (array `SEZIONI`) non segue le 21 sezioni
 | 18 Menu digitale | Menu, Prodotti, Carta e QR, Vetrina Menu | Parziale |
 | 19–21 Colazioni B&B | gruppo B&B: Strutture, Offerte, Ricariche, Banco | Non corrisponde alla guida: da decidere |
 
-Decisione da prendere: riallineare il menu alle 21 sezioni della guida, oppure mantenere il menu attuale e completare questa checklist.
+Decisione presa dal titolare: il menu è stato riallineato alle 21 sezioni della guida (array `SEZIONI` in `public/index.html`). Le schede esistenti sono state spostate, senza cambiarne gli identificativi; le voci mancanti sono segnalate con «Da costruire». Restano da decidere le sezioni 19–21 (B&B).

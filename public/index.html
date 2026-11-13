@@ -1720,7 +1720,7 @@
       d.append(el("div", { class: "m", style: "padding:2px 0" }, ing.length ? "Ingredienti: " + ing.map((i) => i.testo).join(", ") + "." : (x.origine === "ricetta" ? "Ricetta senza ingredienti scritti." : "Prodotto non prodotto da noi: ingredienti dalla scheda del fornitore (non ancora collegata).")));
       if (x.allergeni_fonte) d.append(el("div", { class: "m" }, "Fonte: " + x.allergeni_fonte));
       const b = el("button", { type: "button", class: "btn small sec", style: "margin-top:6px" }, "Apri in Prodotti per confermare");
-      b.addEventListener("click", () => { location.hash = "#/menu/prodotti"; }); d.append(b);
+      b.addEventListener("click", () => { location.hash = "#/s18/prodotti"; }); d.append(b);
       l.append(d);
     });
   }
@@ -1886,7 +1886,7 @@
       if (!nuovi.length) return;
       const m = el("div", { class: "msg" }, nuovi.length + (nuovi.length === 1 ? " fornitore nuovo da completare: " : " fornitori nuovi da completare: ") + nuovi.slice(0, 3).map((x) => x.denominazione).join(", ") + (nuovi.length > 3 ? "…" : "") + ". Servono email, PEC, telefono, agente, email agente, email per gli ordini e modalità di pagamento. ");
       const bt = el("button", { type: "button", class: "small sec" }, "Completa ora");
-      bt.addEventListener("click", () => { ricorda("forn_filtro", "nuovi"); location.hash = "#/vendite/fornitori"; });
+      bt.addEventListener("click", () => { ricorda("forn_filtro", "nuovi"); location.hash = "#/s2/fornitori"; });
       m.append(bt); b.append(m);
     });
   }
@@ -2339,14 +2339,14 @@
       db.from("schede_tecniche_mancanti").select("nome_nostro_id"), db.from("fatture_da_pagare").select("importo,stato").limit(3000), db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500)]);
     const n = (r) => (r.data || []).length, l = $("og-lista"); l.replaceChildren(); const pl = (k, u, m) => k + " " + (k === 1 ? u : m);
     const voci = [
-      [pl(n(fp), "fattura", "fatture") + " del 2026 senza pagamento registrato (" + euro((fp.data || []).reduce((a, x) => a + Number(x.importo || 0), 0)) + ")", n(fp), "banca/pagare", "rosso"],
-      [pl((ca.data || []).filter((x) => x.automatica).length, "prodotto sotto scorta", "prodotti sotto scorta") + " nel carrello da confermare, " + pl(n(ca), "riga", "righe") + " in tutto", (ca.data || []).length, "lotti/ordini", "giallo"],
-      [pl(n(lv), "prodotto", "prodotti") + " sulla lavagna da prendere dal magazzino", n(lv), "lotti/lavagna", "giallo"],
-      [pl((bv.data || []).filter((x) => !x.chiuso).length, "prodotto mandato", "prodotti mandati") + " al banco senza i venduti registrati (oggi e ieri)", (bv.data || []).filter((x) => !x.chiuso).length, "lotti/bancovendite", "giallo"],
-      [pl((ar.data || []).filter((x) => giorniDa(x.prima_data) > 30).length, "articolo", "articoli") + " in magazzino con il lotto più vecchio oltre 30 giorni", (ar.data || []).filter((x) => giorniDa(x.prima_data) > 30).length, "lotti/magazzino", "giallo"],
-      [pl(n(sc), "prodotto usato", "prodotti usati") + " nelle ricette senza scheda tecnica confermata", n(sc), "lotti/associa", "giallo"],
-      [pl((ar.data || []).filter((x) => !x.nome_nostro_id).length, "articolo", "articoli") + " in magazzino senza nome nostro (dizionario)", (ar.data || []).filter((x) => !x.nome_nostro_id).length, "lotti/associa", "info"],
-      [pl((di.data || []).filter((x) => x.attivo && !x.pin_impostato).length, "dipendente attivo", "dipendenti attivi") + " senza PIN per il tablet", (di.data || []).filter((x) => x.attivo && !x.pin_impostato).length, "personale/dipendenti", "info"],
+      [pl(n(fp), "fattura", "fatture") + " del 2026 senza pagamento registrato (" + euro((fp.data || []).reduce((a, x) => a + Number(x.importo || 0), 0)) + ")", n(fp), "s3/pagare", "rosso"],
+      [pl((ca.data || []).filter((x) => x.automatica).length, "prodotto sotto scorta", "prodotti sotto scorta") + " nel carrello da confermare, " + pl(n(ca), "riga", "righe") + " in tutto", (ca.data || []).length, "s14/ordini", "giallo"],
+      [pl(n(lv), "prodotto", "prodotti") + " sulla lavagna da prendere dal magazzino", n(lv), "s14/lavagna", "giallo"],
+      [pl((bv.data || []).filter((x) => !x.chiuso).length, "prodotto mandato", "prodotti mandati") + " al banco senza i venduti registrati (oggi e ieri)", (bv.data || []).filter((x) => !x.chiuso).length, "s3/bancovendite", "giallo"],
+      [pl((ar.data || []).filter((x) => giorniDa(x.prima_data) > 30).length, "articolo", "articoli") + " in magazzino con il lotto più vecchio oltre 30 giorni", (ar.data || []).filter((x) => giorniDa(x.prima_data) > 30).length, "s14/magazzino", "giallo"],
+      [pl(n(sc), "prodotto usato", "prodotti usati") + " nelle ricette senza scheda tecnica confermata", n(sc), "s14/associa", "giallo"],
+      [pl((ar.data || []).filter((x) => !x.nome_nostro_id).length, "articolo", "articoli") + " in magazzino senza nome nostro (dizionario)", (ar.data || []).filter((x) => !x.nome_nostro_id).length, "s14/associa", "info"],
+      [pl((di.data || []).filter((x) => x.attivo && !x.pin_impostato).length, "dipendente attivo", "dipendenti attivi") + " senza PIN per il tablet", (di.data || []).filter((x) => x.attivo && !x.pin_impostato).length, "s11/dipendenti", "info"],
     ];
     const aperte = voci.filter((v) => v[1] > 0);
     if (!aperte.length) l.append(el("p", { class: "msg ok" }, "Niente da fare: tutto in ordine."));
@@ -3860,7 +3860,7 @@
         bb.append(b);
       });
       const sc = el("button", { type: "button", class: "small sec" }, "Scheda fornitore");
-      sc.addEventListener("click", () => { fornApri = x.soggetto_id; ricorda("forn_filtro", "tutti"); location.hash = "#/vendite/fornitori"; });
+      sc.addEventListener("click", () => { fornApri = x.soggetto_id; ricorda("forn_filtro", "tutti"); location.hash = "#/s2/fornitori"; });
       bb.append(sc);
       r.append(bb); l.append(r);
     });
@@ -4197,71 +4197,106 @@
   // Le schede senza «pannello» sono pagine create e ancora vuote: dicono cosa conterranno.
   const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
   const SEZIONI = [
-    { id: "oggi", nome: "Oggi", schede: [
-      { id: "dafare", nome: "Da fare", pannello: "oggi" }, { id: "dashboard", nome: "Dashboard", pannello: "dashboard" }, { id: "alert", nome: "Alert", pannello: "alert" }, ] },
-    { id: "documenti", nome: "Documenti", schede: [
-      { id: "stato", nome: "Caricamento", pannello: "stato" }, { id: "importa", nome: "Importa", pannello: "importa" },
-      { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
-    { id: "vendite", nome: "Acquisti e vendite", schede: [
-      { id: "fatture", nome: "Fatture", pannello: "fatture" }, { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" }, { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" }, { id: "atti", nome: "Atti amministrativi", pannello: "atti" }, { id: "protocollo", nome: "Scheda protocollo", pannello: "protocollo" }, { id: "emesse", nome: "Fatture emesse", pannello: "emesse" }, { id: "posta", nome: "Posta in arrivo", pannello: "posta" }, { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
+    { id: "s1", nome: "Pagine iniziali", schede: [
+      { id: "dafare", nome: "Da fare", pannello: "oggi" },
+      { id: "dashboard", nome: "Dashboard", pannello: "dashboard" },
+      { id: "alert", nome: "Alert", pannello: "alert" },
+      { id: "inserisci", nome: "Inserisci", pannello: "inserisci" },
+      { id: "importa", nome: "Importa", pannello: "importa" },
+      { id: "stato", nome: "Caricamento", pannello: "stato" } ] },
+    { id: "s2", nome: "Fatture e documenti", schede: [
+      { id: "fatture", nome: "Fatture", pannello: "fatture" },
       { id: "estere", nome: "Fatture estere", pannello: "estere" },
+      { id: "emesse", nome: "Fatture emesse", pannello: "emesse" },
+      { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
+      { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" },
       { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
-      { id: "cassa", nome: "Cassa", pannello: "cassa" },
-      { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" } ] },
-    { id: "banca", nome: "Banca e pagamenti", schede: [
+      { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" },
+      { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") },
+      { id: "atti", nome: "Atti amministrativi", pannello: "atti" },
+      { id: "protocollo", nome: "Scheda protocollo", pannello: "protocollo" },
+      { id: "posta", nome: "Posta in arrivo", pannello: "posta" } ] },
+    { id: "s3", nome: "Cassa, banca e pagamenti", schede: [
+      { id: "registrazioni", nome: "Prima nota", pannello: "primanota" },
+      { id: "verificapn", nome: "Verifica prima nota", pannello: "verificapn" },
       { id: "conti", nome: "Conti", pannello: "banca" },
       { id: "collegare", nome: "Da collegare", pannello: "collegare" },
+      { id: "riconc", nome: "Riconciliazione banca", pannello: "riconc" },
+      { id: "cassa", nome: "Cassa", pannello: "cassa" },
+      { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" },
       { id: "assegni", nome: "Assegni", pannello: "assegni" },
-      { id: "pagare", nome: "Da pagare", pannello: "dapagare" }, ] },
-    { id: "fisco", nome: "Fisco", schede: [
+      { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
+      { id: "bancovendite", nome: "Vendite al banco", pannello: "bancov" } ] },
+    { id: "s4", nome: "Contabilità e prospetti", schede: [
+      { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
+      { id: "finanziaria", nome: "Finanziaria", pannello: "finanziaria" },
+      { id: "controllomese", nome: "Controllo mensile", pannello: "controllomese" },
+      { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
+      { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Registrazioni.", "Da costruire.") },
+      { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") } ] },
+    { id: "s5", nome: "Tributi e cartelle", schede: [
       { id: "tributi", nome: "Tributi", pannello: "tributi" },
+      { id: "avvisi", nome: "Avvisi e cartelle", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle, rate e rottamazioni, ognuno con il suo fascicolo e le quietanze collegate.", "PDF su Drive.", "Da costruire.") } ] },
+    { id: "s6", nome: "Altre pagine fiscali", schede: [
       { id: "f24", nome: "F24", pannello: "f24" },
       { id: "770", nome: "770 e dichiarazioni", pannello: "770" },
       { id: "iva", nome: "IVA", vuota: VUOTA("IVA", "LIPE del commercialista periodo per periodo, l'IVA da versare (6001-6012) e le fatture che sembrano mancare.", "LIPE e fatture.", "Da costruire.") },
-      { id: "avvisi", nome: "Avvisi e cartelle", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle, rate e rottamazioni, ognuno con il suo fascicolo e le quietanze collegate.", "PDF su Drive.", "Da costruire.") },
       { id: "inps", nome: "INPS", vuota: VUOTA("INPS", "Diffide, dilazioni e contributi versati.", "PDF INPS e F24.", "Da costruire.") } ] },
-    { id: "bilancio", nome: "Bilancio", schede: [
-      { id: "registrazioni", nome: "Prima nota", pannello: "primanota" }, { id: "verificapn", nome: "Verifica prima nota", pannello: "verificapn" }, { id: "riconc", nome: "Riconciliazione banca", pannello: "riconc" }, { id: "finanziaria", nome: "Finanziaria", pannello: "finanziaria" }, { id: "controllomese", nome: "Controllo mensile", pannello: "controllomese" },
-      { id: "inserisci", nome: "Inserisci", pannello: "inserisci" },
-      { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
-      { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
-      { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") },
-      { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Registrazioni.", "Da costruire.") } ] },
-    { id: "personale", nome: "Personale", schede: [
+    { id: "s7", nome: "Vecchie voci fiscali", schede: [
+      { id: "vecchie-voci-fiscali", nome: "Vecchie voci fiscali", vuota: VUOTA("Vecchie voci fiscali", "Le voci fiscali del vecchio gestionale, da portare nella struttura nuova.", "Vecchio gestionale, sola lettura.", "Da costruire.") } ] },
+    { id: "s8", nome: "Noleggi e veicoli", schede: [
+      { id: "fascicoli-noleggio", nome: "Fascicoli noleggio", vuota: VUOTA("Fascicoli noleggio", "Un fascicolo per ogni veicolo: contratto, driver, date e documenti.", "Da costruire", "Da costruire.") },
+      { id: "auto-e-conducenti", nome: "Auto e conducenti", vuota: VUOTA("Auto e conducenti", "Chi guidava quale auto e in quale periodo, con le fonti.", "Da costruire", "Da costruire.") },
+      { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", vuota: VUOTA("Verbali dei noleggi", "Verbali delle auto a noleggio, pagamenti e dati conducente.", "Da costruire", "Da costruire.") },
+      { id: "costi-dei-noleggi", nome: "Costi dei noleggi", vuota: VUOTA("Costi dei noleggi", "Canoni, servizi, danni e costi per veicolo e per periodo.", "Da costruire", "Da costruire.") } ] },
+    { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
+      { id: "controlli-e-consulente", nome: "Controlli e consulente", vuota: VUOTA("Controlli e consulente", "Verifiche di coerenza, pagamenti da controllare e richieste al commercialista.", "Da costruire", "Da costruire.") } ] },
+    { id: "s10", nome: "Impostazioni e integrazioni", schede: [
+      { id: "utenti", nome: "Utenti e accessi", vuota: VUOTA("Utenti e accessi", "Chi entra e con quale ruolo; PIN dei collaboratori.", "Utenti ammessi.", "Da costruire.") },
+      { id: "collegamenti", nome: "Collegamenti", vuota: VUOTA("Collegamenti", "Drive, posta, notifiche.", "Configurazione.", "Da costruire.") },
+      { id: "sistema", nome: "Sistema", vuota: VUOTA("Sistema", "Letture in corso, controlli di coerenza, manutenzione.", "Database.", "Da costruire.") } ] },
+    { id: "s11", nome: "Collaboratori e paghe: persone", schede: [
       { id: "collaboratori", nome: "Collaboratori", vuota: VUOTA("Collaboratori", "Anagrafica, contratti, documenti e fascicolo di ogni collaboratore.", "Cedolini e comunicazioni obbligatorie.", "Da costruire.") },
       { id: "presenze", nome: "Presenze", vuota: VUOTA("Presenze", "Timbrature, turni, ferie e permessi.", "Timbrature.", "Da costruire.") },
-      { id: "cedolini", nome: "Paghe", pannello: "cedolini" },
       { id: "dipendenti", nome: "Dipendenti e PIN", pannello: "dipendenti" } ] },
-    { id: "lotti", nome: "Lotti", schede: [
+    { id: "s12", nome: "Collaboratori e paghe: retribuzioni", schede: [
+      { id: "cedolini", nome: "Paghe", pannello: "cedolini" } ] },
+    { id: "s13", nome: "Portale collaboratori", schede: [
+      { id: "portale-collaboratori", nome: "Portale collaboratori", vuota: VUOTA("Portale collaboratori", "Timbrature, turni, buste paga, documenti personali e richieste dei collaboratori.", "Da costruire", "Da costruire.") } ] },
+    { id: "s14", nome: "HACCP e Lotti: produzione, scorte, acquisti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
       { id: "ricette", nome: "Ricette", pannello: "ricette" },
-      { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
-      { id: "archivio", nome: "Lotti e archivio", pannello: "archivio" },
-      { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
-      { id: "etichette", nome: "Etichette", pannello: "etichette" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
-      { id: "scorte", nome: "Scorte minime", pannello: "scorte" },
-      { id: "smaltimenti", nome: "Smaltimenti", pannello: "smaltimenti" },
-      { id: "bancovendite", nome: "Vendite al banco", pannello: "bancov" },
       { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna" },
       { id: "comparatore", nome: "Comparatore prezzi", pannello: "ordini", tab: "confronta" },
-      { id: "haccp", nome: "HACCP", pannello: "haccp" } ] },
-    { id: "menu", nome: "Menu", schede: [
+      { id: "scorte", nome: "Scorte minime", pannello: "scorte" } ] },
+    { id: "s15", nome: "HACCP e Lotti: registri e controlli", schede: [
+      { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
+      { id: "haccp", nome: "HACCP", pannello: "haccp" },
+      { id: "archivio", nome: "Lotti e archivio", pannello: "archivio" },
+      { id: "smaltimenti", nome: "Smaltimenti", pannello: "smaltimenti" },
+      { id: "etichette", nome: "Etichette", pannello: "etichette" } ] },
+    { id: "s16", nome: "HACCP e Lotti: impostazioni", schede: [
+      { id: "impostazioni-haccp", nome: "Impostazioni HACCP", vuota: VUOTA("Impostazioni HACCP", "Frigoriferi, soglie di riordino, ingredienti da normalizzare e attività HACCP.", "Da costruire", "Da costruire.") } ] },
+    { id: "s17", nome: "Home operativa dei reparti: tablet", schede: [
+      { id: "home-reparti", nome: "Home reparti", vuota: VUOTA("Home reparti", "Pasticceria, rosticceria, bar e produzioni al banco, per i tablet dei reparti.", "Da costruire", "Da costruire.") } ] },
+    { id: "s18", nome: "Menu digitale: carta e servizio", schede: [
+      { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
       { id: "carta", nome: "Carta e QR", pannello: "cartaqr" },
       { id: "sale", nome: "Cassa e sale", pannello: "cassasale" } ] },
-    { id: "bb", nome: "B&B", schede: [
+    { id: "s19", nome: "Colazioni B&B: area del titolare", schede: [
       { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
       { id: "offerte", nome: "Offerte", pannello: "bboff" },
       { id: "ricariche", nome: "Ricariche", pannello: "bbricariche" },
       { id: "banco", nome: "Banco", pannello: "bbbanco" } ] },
-    { id: "impostazioni", nome: "Impostazioni", schede: [
-      { id: "utenti", nome: "Utenti e accessi", vuota: VUOTA("Utenti e accessi", "Chi entra e con quale ruolo; PIN dei collaboratori.", "Utenti ammessi.", "Da costruire.") },
-      { id: "collegamenti", nome: "Collegamenti", vuota: VUOTA("Collegamenti", "Drive, posta, notifiche.", "Configurazione.", "Da costruire.") },
-      { id: "sistema", nome: "Sistema", vuota: VUOTA("Sistema", "Letture in corso, controlli di coerenza, manutenzione.", "Database.", "Da costruire.") } ] },
+    { id: "s20", nome: "Colazioni B&B: area dell'albergatore", schede: [
+      { id: "area-dell'albergatore", nome: "Area dell'albergatore", vuota: VUOTA("Area dell'albergatore", "Colazioni delle proprie strutture: produzione, ordini, camere e saldo.", "Da costruire", "Da costruire.") } ] },
+    { id: "s21", nome: "Colazioni B&B: pagine pubbliche e dell'ospite", schede: [
+      { id: "pagine-dell'ospite", nome: "Pagine dell'ospite", vuota: VUOTA("Pagine dell'ospite", "Presentazione, buono QR, pagina camera, recensioni e fine colazione.", "Da costruire", "Da costruire.") } ] },
   ];
   const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   let sezioneAperta = null;
@@ -4276,7 +4311,7 @@
     });
   }
 
-  // Indirizzo di ogni scheda: https://…/#/<sezione>/<scheda> (per esempio #/lotti/magazzino). Si può copiare e incollare.
+  // Indirizzo di ogni scheda: https://…/#/<sezione>/<scheda> (per esempio #/s14/magazzino). Si può copiare e incollare.
   function apriDaIndirizzo() {
     const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/i); if (!m) return false;
     const z = SEZIONI.find((x) => x.id === m[1]); if (!z) return false;
@@ -4382,7 +4417,7 @@
       insLegato = true;
       $("ins-entrata").onclick = () => insSetVerso("entrata");
       $("ins-uscita").onclick = () => insSetVerso("uscita");
-      $("ins-indietro").onclick = () => { location.hash = "#/bilancio/registrazioni"; };
+      $("ins-indietro").onclick = () => { location.hash = "#/s3/registrazioni"; };
       $("ins-salva").onclick = salvaInserimento;
     }
     if (!$("ins-data").value) $("ins-data").value = oggiIt();
@@ -4749,7 +4784,7 @@
   });
 
   db.auth.onAuthStateChange((_evento, sessione) => {
-    if (sessione) { mostra("v-elenco"); setTimeout(() => { apriDaIndirizzo() || sezione(ricorda("sezione") || "vendite"); }, 0); }
+    if (sessione) { mostra("v-elenco"); setTimeout(() => { apriDaIndirizzo() || sezione(ricorda("sezione") || "s2"); }, 0); }
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });
