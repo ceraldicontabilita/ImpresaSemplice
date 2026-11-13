@@ -1,7 +1,7 @@
 # ImpresaSemplice: passaggio di consegne
 
 Documento per una nuova chat. Aggiornato il **12/11/2026**: i numeri della sezione 4 sono stati letti dal database quel giorno.
-Lingua: sempre italiano. Titolare: Vincenzo Ceraldi (bar «Ceral di Caffè», Napoli), lavora dallo smartphone.
+Lingua: sempre italiano. Titolare: Vincenzo Ceraldi (bar «Ceraldi Caffè», Napoli), lavora dallo smartphone.
 
 **Come usarlo.** Leggi le sezioni 1 e 2: non si ricomincia da capo e non si rinegozia ciò che c'è scritto. Poi `docs/AGENT_RULES.md` (regole dettagliate, sezioni ImpresaSemplice del 12/11/2026) e `docs/PIANO_TRIBUTI.md`. Se una richiesta va contro le regole: fermarsi e chiedere.
 
@@ -177,3 +177,11 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - **Lotti e archivio** (0122, vista `produzioni_origini`): ricerca di lotti prodotti e lotti fornitore, scadenze, rintracciabilità per richiamo (elenco copiabile).
 - **Libro allergeni**: sola lettura da `menu_prodotti_elenco` e `ricette_ingredienti`; stati Confermato / Da confermare (proposto dagli ingredienti) / Dato mancante (mai «nessun allergene» se non confermato); filtro per allergene, tabella, stampa. Si conferma in Menu › Prodotti.
 - **Etichette** (0123, `etichette_stampe`, `etichetta_registra`): solo produzioni registrate con destinazione riserve/standard; prima volta «stampa», poi «ristampa», registrate con operatore e copie; stampa dalla finestra del dispositivo (misure etichetta salvate sul dispositivo). Allergeni sull'etichetta solo se confermati, altrimenti «DA CONFERMARE». Non c'è l'indirizzo IP della stampante: da un browser non si raggiunge una stampante di rete senza un ponte locale (da decidere col titolare).
+
+## 13. Aggiornamento 13/11/2026 — anagrafica fornitori unica (0124, 0125)
+- **Un solo motore**: `fornitori_anagrafica` (l'anagrafica del titolare) è la fonte per Fatture, Banca/Pagamenti e Lotti. Colonne nuove: `soggetto_id`, `pec`, `agente_nome/telefono/email`, `email_ordini`, `non_applicabile`, `origine` (anagrafica / fattura / storico), `aggiornato_il/da`.
+- **Fattura nuova → scheda**: il trigger `fatture_fornitore` chiama `fornitore_assicura()`: aggancia o crea la scheda (origine «fattura» se l'ultima fattura è del 2026, altrimenti «storico») e il posto in `lotti_fornitori`; lo stato per Lotti deriva da `escluso_magazzino` (vero = non merce, falso = merce, vuoto = da decidere) senza sovrascrivere decisioni già prese in Lotti.
+- **Un solo salvataggio**: `fornitore_salva(soggetto, campi)` per la pagina Acquisti e vendite › Fornitori; `lotti_segna_fornitore` aggiorna la stessa scheda. Vista `fornitori_scheda` con l'elenco dei dati mancanti (email, PEC, telefono, agente, email agente, email per gli ordini, modalità di pagamento).
+- `banca_candidati` e `assegni_aggancia_esatti` leggono la nuova anagrafica; la vecchia tabella `anagrafica_fornitori` (0028) resta ma non è più letta.
+- Stato dopo il riempimento: 74 fornitori merce, 166 non merce, 251 da decidere (239 storici, 11 senza decisione, 1 nuovo). Fornitori nuovi da completare: 1 (Any Lamp B.V.).
+- Nome dell'azienda corretto in «Ceraldi»; sulle etichette «Prodotto da: Ceraldi Group SRL».

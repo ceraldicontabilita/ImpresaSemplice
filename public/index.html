@@ -252,6 +252,7 @@
     <div id="p-associa" hidden>
       <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="prodotti">Da associare</button><button type="button" data-modo="dizionario">Dizionario</button></div>
       <div id="as-fornitori">
+        <div class="forn-banner"></div>
         <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
         <div class="row"><select id="as-stato" aria-label="Fornitori"><option value="da_decidere">Da decidere</option><option value="merce">Merce</option><option value="non_merce">Non è merce</option></select>
           <input id="as-cerca-f" type="search" placeholder="Cerca fornitore" aria-label="Cerca fornitore"></div>
@@ -315,6 +316,7 @@
         <div class="row" style="margin-top:10px"><button type="button" id="fc-avvia">Carica le fatture</button></div>
         <p id="fc-esito" class="muted"></p>
       </details>
+      <div class="forn-banner"></div>
       <p id="nota-mese" class="muted"></p>
       <div id="lista"></div>
     </div>
@@ -603,6 +605,21 @@
       <input id="et-cerca" type="search" placeholder="Cerca lotto o ricetta" aria-label="Cerca lotto o ricetta" style="margin:.5rem 0">
       <div id="et-lista"></div>
     </div>
+    <div id="p-fornitori" hidden>
+      <p class="muted">L'anagrafica dei fornitori è <b>una sola</b> per tutto il gestionale: la usano Fatture, Banca e pagamenti e Lotti. Ogni fattura di un fornitore nuovo crea qui la scheda e il suo posto in Lotti; i dati mancanti li scrivi tu (o segni «non c'è / non serve»).</p>
+      <div id="forn-banner-2"></div>
+      <div class="ced-barra">
+        <input id="fo-cerca" type="search" placeholder="Cerca fornitore o partita IVA" aria-label="Cerca fornitore">
+        <select id="fo-filtro" aria-label="Quali fornitori"><option value="tutti">Tutti</option><option value="nuovi">Nuovi da completare</option><option value="mancanti">Con dati mancanti</option><option value="merce">Merce (Lotti)</option><option value="non_merce">Non è merce (Lotti)</option><option value="da_decidere">Da decidere (Lotti)</option><option value="cessati">Cessati</option></select>
+      </div>
+      <div class="tot">
+        <div><span>Fornitori</span><b id="fo-n">–</b></div>
+        <div><span>Nuovi da completare</span><b id="fo-nu">–</b></div>
+        <div><span>Con dati mancanti</span><b id="fo-ma">–</b></div>
+        <div><span>Merce per Lotti</span><b id="fo-me">–</b></div>
+      </div>
+      <div id="fo-lista"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -773,6 +790,7 @@
   }
 
   async function caricaMesi() {
+    if (typeof caricaBannerFornitori === "function") caricaBannerFornitori();
     avviso("");
     const { data: d, error } = await db.from("fatture_mesi").select("*").eq("verso", verso).order("mese", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
@@ -1513,6 +1531,7 @@
     if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all.append(pd.allergeni.length ? pd.allergeni.map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"); if (pd.tracce && pd.tracce.length) all.append(" · Possibili tracce: " + pd.tracce.map(nome).join(", ")); }
     else all.append("DA CONFERMARE");
     L.append(all);
+    L.append(el("div", { style: "font-size:9px" }, "Prodotto da: Ceraldi Group SRL"));
     L.append(el("div", {}, [el("b", {}, "Lotto: "), x.lotto_codice, "  ", el("b", {}, "Prodotto il: "), data(x.data_produzione)]));
     L.append(el("div", {}, [el("b", {}, "Da consumarsi entro: "), x.scadenza ? data(x.scadenza) : "" , x.scadenza ? "" : "(scadenza da definire)"]));
     L.append(el("div", {}, [el("b", {}, "Quantità: "), prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz"), "  ", el("b", {}, "Conservazione: "), x.modalita]));
@@ -1557,6 +1576,103 @@
     if (!vis.length) l.append(el("p", { class: "muted" }, etProd.length ? "Nessun lotto con questa ricerca." : "Nessun lotto da etichettare: servono produzioni registrate con destinazione riserve o standard (Lotti › Produzione)."));
   }
   $("et-cerca").addEventListener("input", disegnaEtichette);
+
+  // ── Fornitori: anagrafica unica (Fatture, Banca, Lotti) con richiesta dei dati mancanti ──
+  let fornTutti = [], fornApri = null;
+  const FORN_CAMPI = [["email", "Email", "email", "email"], ["pec", "PEC", "pec", "email"], ["telefono", "Telefono", "telefono", "tel"]];
+  async function caricaBannerFornitori() {
+    const { data: d } = await db.from("fornitori_scheda").select("soggetto_id,denominazione,mancanti").eq("origine", "fattura").eq("cessato", false).limit(200);
+    const nuovi = (d || []).filter((x) => (x.mancanti || []).length);
+    document.querySelectorAll(".forn-banner").forEach((b) => {
+      b.replaceChildren();
+      if (!nuovi.length) return;
+      const m = el("div", { class: "msg" }, nuovi.length + (nuovi.length === 1 ? " fornitore nuovo da completare: " : " fornitori nuovi da completare: ") + nuovi.slice(0, 3).map((x) => x.denominazione).join(", ") + (nuovi.length > 3 ? "…" : "") + ". Servono email, PEC, telefono, agente, email agente, email per gli ordini e modalità di pagamento. ");
+      const bt = el("button", { type: "button", class: "small sec" }, "Completa ora");
+      bt.addEventListener("click", () => { ricorda("forn_filtro", "nuovi"); location.hash = "#/vendite/fornitori"; });
+      m.append(bt); b.append(m);
+    });
+  }
+  async function caricaFornitori() {
+    avviso("");
+    $("fo-filtro").value = ricorda("forn_filtro") || "tutti";
+    const r = await db.from("fornitori_scheda").select("*").order("ultima_fattura", { ascending: false, nullsFirst: false }).limit(3000);
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    fornTutti = r.data || [];
+    disegnaFornitori(); caricaBannerFornitori();
+  }
+  function disegnaFornitori() {
+    const q = norm2(ricercaPulita($("fo-cerca"))), fl = $("fo-filtro").value; ricorda("forn_filtro", fl);
+    const nuovi = fornTutti.filter((x) => x.origine === "fattura" && (x.mancanti || []).length && !x.cessato);
+    $("fo-n").textContent = fornTutti.length; $("fo-nu").textContent = nuovi.length;
+    $("fo-ma").textContent = fornTutti.filter((x) => (x.mancanti || []).length && !x.cessato && x.origine !== "storico").length;
+    $("fo-me").textContent = fornTutti.filter((x) => x.lotti_stato === "merce").length;
+    const vis = fornTutti.filter((x) => {
+      if (q && !(norm2(x.denominazione).includes(q) || String(x.partita_iva || "").includes(q))) return false;
+      if (fl === "nuovi") return x.origine === "fattura" && (x.mancanti || []).length && !x.cessato;
+      if (fl === "mancanti") return (x.mancanti || []).length && !x.cessato && x.origine !== "storico";
+      if (fl === "merce" || fl === "non_merce" || fl === "da_decidere") return x.lotti_stato === fl;
+      if (fl === "cessati") return x.cessato;
+      return true;
+    });
+    const l = $("fo-lista"); l.replaceChildren();
+    vis.slice(0, 300).forEach((x) => l.append(rigaFornitore(x)));
+    if (vis.length > 300) l.append(el("p", { class: "muted" }, "Mostrati i primi 300 su " + vis.length + ": restringi la ricerca."));
+    if (!vis.length) l.append(el("p", { class: "muted" }, fornTutti.length ? "Nessun fornitore con questa scelta." : "Nessun fornitore: nascono dalle fatture ricevute."));
+  }
+  function rigaFornitore(x) {
+    const d = el("details", { class: "inv" + ((x.mancanti || []).length && x.origine === "fattura" ? " giallo" : ""), style: "display:block" });
+    if (fornApri === x.soggetto_id) { d.open = true; }
+    const t = el("summary", {}, x.denominazione + " ");
+    if (x.origine === "fattura") t.append(el("span", { class: "tag giallo" }, "Nuovo"));
+    if ((x.mancanti || []).length) t.append(el("span", { class: "tag", title: x.mancanti.join(", ") }, "Mancano " + x.mancanti.length));
+    t.append(el("span", { class: "tag " + (x.lotti_stato === "merce" ? "info" : "") }, ({ merce: "Merce", non_merce: "Non merce", da_decidere: "Lotti: da decidere" })[x.lotti_stato] || "Lotti: –"));
+    if (x.cessato) t.append(el("span", { class: "tag rosso" }, "Cessato"));
+    d.append(t);
+    d.append(el("div", { class: "m", style: "padding:4px 0" }, "P.IVA " + (x.partita_iva || "–") + " · " + num(x.n_fatture) + " fatture" + (x.ultima_fattura ? " · ultima " + data(x.ultima_fattura) : "")));
+    if ((x.mancanti || []).length) d.append(el("div", { class: "msg" }, "Mancano: " + x.mancanti.join(", ") + "."));
+    const na = new Set(x.non_applicabile || []);
+    const campi = {}, nac = {};
+    const blocco = (chiave, etichetta, valore, tipo, naChiave) => {
+      const w = el("div", { style: "margin:6px 0" });
+      w.append(el("label", { style: "margin:0 0 2px" }, etichetta));
+      const i = el("input", { type: tipo === "email" ? "email" : tipo === "tel" ? "tel" : "text", value: valore || "", autocomplete: "off", "aria-label": etichetta + " di " + x.denominazione });
+      campi[chiave] = i; w.append(i);
+      if (naChiave) {
+        const c = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px" }); c.checked = na.has(naChiave); nac[naChiave] = c;
+        c.addEventListener("change", () => { i.disabled = c.checked; }); i.disabled = c.checked;
+        w.append(el("label", { style: "display:flex;align-items:center;margin:4px 0 0" }, c, "Non c'è / non serve"));
+      }
+      return w;
+    };
+    const f = el("div", { style: "margin-top:6px" });
+    f.append(blocco("email", "Email", x.email, "email", "email"), blocco("pec", "PEC", x.pec, "email", "pec"), blocco("telefono", "Telefono", x.telefono, "tel", "telefono"));
+    f.append(blocco("agente_nome", "Agente (nome)", x.agente_nome, "text", "agente"), blocco("agente_telefono", "Telefono dell'agente", x.agente_telefono, "tel", null), blocco("agente_email", "Email dell'agente", x.agente_email, "email", "email_agente"));
+    f.append(blocco("email_ordini", "Email per gli ordini", x.email_ordini, "email", "email_ordini"), blocco("iban", "IBAN", x.iban, "text", null));
+    const sm = el("select", { "aria-label": "Modalità di pagamento" }); sm.append(el("option", { value: "" }, "— scegli —"));
+    [["cassa", "Cassa (contanti)"], ["banca", "Banca (pagamento tracciato)"], ["misto", "Misto (si decide fattura per fattura)"], ["non si paga", "Non si paga"]].forEach(([v, n]) => sm.append(el("option", { value: v }, n))); sm.value = x.metodo || "";
+    f.append(el("label", { style: "margin:8px 0 2px" }, "Modalità di pagamento"), sm);
+    const sl = el("select", { "aria-label": "Per Lotti" });
+    [["merce", "Merce: alimenta Lotti"], ["non_merce", "Non è merce: fuori da Lotti"], ["da_decidere", "Da decidere"]].forEach(([v, n]) => sl.append(el("option", { value: v }, n))); sl.value = x.lotti_stato || "da_decidere";
+    f.append(el("label", { style: "margin:8px 0 2px" }, "Per Lotti"), sl);
+    const ce = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px" }); ce.checked = !!x.cessato;
+    f.append(el("label", { style: "display:flex;align-items:center;margin:8px 0" }, ce, "Fornitore cessato"));
+    const esito = el("span", { class: "m" });
+    const sv = el("button", { type: "button", class: "btn", style: "margin-top:8px" }, "Salva la scheda");
+    sv.addEventListener("click", async () => {
+      sv.disabled = true; esito.textContent = "Salvo…";
+      const corpo = {}; Object.keys(campi).forEach((k) => { corpo[k] = campi[k].value.trim() || null; });
+      corpo.metodo = sm.value || null; corpo.cessato = ce.checked;
+      corpo.escluso_magazzino = sl.value === "merce" ? false : sl.value === "non_merce" ? true : null;
+      corpo.non_applicabile = Object.keys(nac).filter((k) => nac[k].checked);
+      const { error } = await db.rpc("fornitore_salva", { p_soggetto: x.soggetto_id, p_campi: corpo });
+      sv.disabled = false;
+      if (error) { esito.textContent = "Non salvata: " + error.message; return; }
+      fornApri = x.soggetto_id; await caricaFornitori();
+    });
+    f.append(sv, el("div", {}, esito)); d.append(f);
+    return d;
+  }
+  $("fo-cerca").addEventListener("input", disegnaFornitori); $("fo-filtro").addEventListener("change", disegnaFornitori);
 
   // ── Assegni: movimenti «VOSTRO ASSEGNO N.» (vista assegni_banca), registro degli emessi, numeri mancanti ──
   const STATO_ASSEGNO = {
@@ -1968,7 +2084,7 @@
   $("cq-copia").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("cq-link").value); $("cq-copia").textContent = "Copiato"; } catch { $("cq-link").select(); } });
   $("cq-stampa").addEventListener("click", () => {
     const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa."); return; }
-    w.document.write("<!doctype html><title>QR carta</title><body style='font-family:sans-serif;text-align:center;margin:40px'><h1>Ceral di Caffè</h1><p>Inquadra per vedere la carta</p><div style='width:320px;margin:auto'>" + $("cq-qr").innerHTML + "</div><p>" + $("cq-link").value + "</p></body>");
+    w.document.write("<!doctype html><title>QR carta</title><body style='font-family:sans-serif;text-align:center;margin:40px'><h1>Ceraldi Caffè</h1><p>Inquadra per vedere la carta</p><div style='width:320px;margin:auto'>" + $("cq-qr").innerHTML + "</div><p>" + $("cq-link").value + "</p></body>");
     w.document.close(); w.focus(); w.print();
   });
 
@@ -2728,6 +2844,9 @@
         });
         bb.append(b);
       });
+      const sc = el("button", { type: "button", class: "small sec" }, "Scheda fornitore");
+      sc.addEventListener("click", () => { fornApri = x.soggetto_id; ricorda("forn_filtro", "tutti"); location.hash = "#/vendite/fornitori"; });
+      bb.append(sc);
       r.append(bb); l.append(r);
     });
   }
@@ -3057,7 +3176,7 @@
     { id: "vendite", nome: "Acquisti e vendite", schede: [
       { id: "fatture", nome: "Fatture", pannello: "fatture" },
       { id: "estere", nome: "Fatture estere", pannello: "estere" },
-      { id: "fornitori", nome: "Fornitori", vuota: VUOTA("Fornitori", "Chi ti fattura: partita IVA, quanto hai comprato per anno, come lo paghi, ultime fatture.", "Fatture XML.", "Da costruire.") },
+      { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
       { id: "cassa", nome: "Cassa", pannello: "cassa" },
       { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" } ] },
     { id: "banca", nome: "Banca e pagamenti", schede: [
@@ -3149,7 +3268,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -3174,6 +3293,7 @@
     else if (s.pannello === "archivio") caricaArchivio();
     else if (s.pannello === "allergeni") caricaAllergeni();
     else if (s.pannello === "etichette") caricaEtichette();
+    else if (s.pannello === "fornitori") caricaFornitori();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 
