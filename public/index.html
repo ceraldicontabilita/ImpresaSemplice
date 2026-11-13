@@ -1531,7 +1531,7 @@
     if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all.append(pd.allergeni.length ? pd.allergeni.map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"); if (pd.tracce && pd.tracce.length) all.append(" · Possibili tracce: " + pd.tracce.map(nome).join(", ")); }
     else all.append("DA CONFERMARE");
     L.append(all);
-    L.append(el("div", { style: "font-size:9px" }, "Prodotto da: Ceraldi Group SRL"));
+    L.append(el("div", { style: "font-size:9px" }, "Prodotto da: Ceraldi Group SRL · Piazza Carità, 14 · 80134 Napoli · Tel. 081 552 3488"));
     L.append(el("div", {}, [el("b", {}, "Lotto: "), x.lotto_codice, "  ", el("b", {}, "Prodotto il: "), data(x.data_produzione)]));
     L.append(el("div", {}, [el("b", {}, "Da consumarsi entro: "), x.scadenza ? data(x.scadenza) : "" , x.scadenza ? "" : "(scadenza da definire)"]));
     L.append(el("div", {}, [el("b", {}, "Quantità: "), prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz"), "  ", el("b", {}, "Conservazione: "), x.modalita]));
