@@ -71,3 +71,29 @@ Non ancora letti: `tracciabilitalotti@gmail.com`, `vincenzoceraldi@gmail.com`, �
 3. La migrazione dei percorsi nel database è pronta (per esempio `spostato_in`).
 4. Il titolare ha deciso per le fatture emesse e per i cedolini 2011–2021.
 5. Ogni area si esegue con anteprima e con il sì del titolare.
+
+## Esiti delle verifiche (13/11/2026)
+
+### 1. Chi crea le cartelle: trovato il meccanismo
+- La tabella `cartelle_drive` del database associa ogni percorso (per esempio `F24/2019`) all'ID della cartella su Drive.
+- `supabase/functions/drive-ordina/index.ts` (funzione `cartella`): se il percorso non è in tabella, cerca una cartella con quel nome sotto il genitore; se non la trova, la **crea** e dà il permesso di modifica al titolare.
+- Il controllo cerca solo sotto il genitore indicato. Una cartella con lo stesso nome in un altro punto del Drive non viene riusata: da qui le doppie (per esempio `F24` in radice e `Documenti/F24`).
+- Le cartelle dell'11/11/2026 sono coerenti con la prima esecuzione di questo meccanismo, non con un'azione manuale. La consegna, quindi, sbaglia quando dice che il sistema non crea cartelle.
+- Nella tabella compaiono più volte gli stessi nomi di foglia (per esempio «2019» 9 volte): ogni anno esiste in più rami.
+
+### 2. Fatture emesse
+- Database: 68 fatture (2021: 3, 2022: 12, 2023: 11, 2024: 10, 2025: 19, 2026: 13).
+- Drive, cartella `Fatture emesse` (ImpresaSemplice): 19 XML nel 2025, nessuno negli altri anni.
+- Drive, `Anno 2023/Fatture emesse`: 4 XML, di cui 3 hanno nomi presenti nel database.
+- Nomi nel database per 2022, 2024 e 2026: non presenti su Drive. Da zip, non da Drive.
+- Da decidere: caricare le fatture emesse degli altri anni su Drive, o lasciarle nel database.
+
+### 3. Cedolini
+- Database: 2022: 2, 2023: 153, 2024: 157, 2025: 197, 2026: 137. Totale 646.
+- File di riferimento: 181 cedolini per il 2022, cedolini anche dal 2011 al 2021.
+- Non ancora contato su Drive quanti PDF ci sono in `Personale/Cedolini/2022` (ID della cartella nella tabella: `1SERQGZyhI-WpPkuTgYG5SfDZNu4YtH3L`).
+
+### Non ancora fatto
+- Conteggi di file e cartelle su Drive (punto 4).
+- Verifica dei documenti di `Dichiarazioni fiscali` e dei zip `Dipendenti` (punto 5).
+- Altri Drive (punto 6).
