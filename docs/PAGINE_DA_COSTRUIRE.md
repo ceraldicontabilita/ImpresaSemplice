@@ -112,7 +112,7 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 
 - [ ] Apertura e controlli – Situazione di oggi e registri HACCP giornalieri
 - [ ] Oggi – Vedere la situazione del giorno e cosa richiede attenzione
-- [ ] Controlli HACCP – Vedere attività, controlli da fare e non conformità aperte
+- [x] Controlli HACCP – Vedere attività, controlli da fare e non conformità aperte → Lotti › HACCP — [apri](https://impresasemplice.onrender.com/#/lotti/haccp)
 - [ ] Temperature positive – Registrare le temperature dei frigoriferi
 - [ ] Temperature negative – Registrare le temperature dei congelatori
 - [ ] Ricezione merce – Controllare e registrare la merce in ingresso
@@ -152,13 +152,13 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [x] Lotti e archivio – Cercare un lotto prodotto, la scadenza e il richiamo → https://impresasemplice.onrender.com/#/lotti/archivio
 - [ ] Storico produzioni – Rivedere le produzioni già registrate
 - [ ] Mappa tracciabilità – Seguire un prodotto dalla fattura allo smaltimento
-- [ ] Registro HACCP – Consultare il registro unico di tutti i controlli
+- [x] Registro HACCP – Consultare il registro unico di tutti i controlli → Lotti › HACCP — [apri](https://impresasemplice.onrender.com/#/lotti/haccp)
 - [ ] Manuale HACCP – Leggere il manuale di autocontrollo
 - [x] Libro allergeni – Consultare ingredienti, allergeni e tracce dei prodotti → https://impresasemplice.onrender.com/#/lotti/allergeni
 - [ ] Schede tecniche – Consultare schede tecniche e composizioni dei prodotti
 - [ ] Impostazioni e altre app – Configurazione, verifiche e resto del gestionale
 - [ ] Tutte le impostazioni – Aprire le impostazioni: azienda, collaboratori, PIN e ruoli
-- [ ] Attività e cadenze HACCP – Definire punti di controllo, limiti e cadenze
+- [x] Attività e cadenze HACCP – Definire punti di controllo, limiti e cadenze → Lotti › HACCP — [apri](https://impresasemplice.onrender.com/#/lotti/haccp)
 - [ ] Frigoriferi e congelatori – Rinominare, aggiungere o togliere frigoriferi e congelatori
 - [ ] Attendibilità registri HACCP – Dichiarare lo storico HACCP senza firma come non attendibile
 - [x] Ingredienti da normalizzare – Associare i nomi di fattura ai nomi nostri → Lotti › Fornitori e dizionario — [apri](https://impresasemplice.onrender.com/#/lotti/associa)
