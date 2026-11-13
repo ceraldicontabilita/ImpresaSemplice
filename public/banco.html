@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14181f">
+<title>Banco · lettura QR colazioni</title>
+<style>
+  :root { --sfondo:#f6f7f9; --carta:#ffffff; --testo:#14181f; --tenue:#5b6472; --linea:#dde1e7; --acc:#14181f; --acc-testo:#ffffff; --ok:#1c7c4a; --avv:#a15c00; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --sfondo:#0f1216; --carta:#181d24; --testo:#eef1f5; --tenue:#9aa4b2; --linea:#2a313b; --acc:#eef1f5; --acc-testo:#0f1216; --ok:#4cc38a; --avv:#e0a23b; --err:#ff8a80; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--sfondo); color:var(--testo); font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.3rem; margin:0; } h2 { font-size:1.05rem; margin:1.4rem 0 .5rem; }
+  .testa { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+  .carta { background:var(--carta); border:1px solid var(--linea); border-radius:14px; padding:14px; margin-bottom:12px; }
+  input { width:100%; font:inherit; padding:14px; border-radius:10px; border:1px solid var(--linea); background:var(--carta); color:var(--testo); min-height:52px; }
+  button { font:inherit; font-weight:600; min-height:52px; padding:0 18px; border-radius:10px; border:1px solid var(--acc); background:var(--acc); color:var(--acc-testo); cursor:pointer; }
+  button.secondario { background:transparent; color:var(--testo); border-color:var(--linea); }
+  button:disabled { opacity:.5; }
+  .riga { display:flex; gap:8px; }
+  .esito { border-radius:14px; padding:18px; margin-bottom:12px; font-size:1.15rem; border:2px solid var(--linea); }
+  .esito b { display:block; font-size:1.5rem; margin-bottom:.2rem; }
+  .esito.ok { border-color:var(--ok); } .esito.ok b { color:var(--ok); }
+  .esito.avv { border-color:var(--avv); } .esito.avv b { color:var(--avv); }
+  .esito.err { border-color:var(--err); } .esito.err b { color:var(--err); }
+  .tenue { color:var(--tenue); font-size:.92rem; }
+  .ult { border-top:1px solid var(--linea); padding:8px 0; } .ult:first-child { border-top:0; }
+  video { width:100%; max-height:50vh; border-radius:12px; background:#000; margin-top:8px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="v-pin" hidden>
+    <h1>Banco · colazioni B&amp;B</h1>
+    <div class="carta" style="margin-top:16px">
+      <label for="pin" style="font-weight:600">PIN del banco (6 cifre)</label>
+      <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="PIN del banco">
+      <button id="entra" type="button" style="width:100%;margin-top:12px">Entra</button>
+    </div>
+    <div id="p-msg"></div>
+  </section>
+  <section id="v-banco" hidden>
+    <div class="testa"><h1>Leggi il QR</h1><button id="esci" class="secondario" type="button" style="min-height:44px">Esci</button></div>
+    <div id="esito"></div>
+    <div class="carta">
+      <div class="riga"><input id="codice" type="text" autocapitalize="characters" autocomplete="off" placeholder="Codice del QR" aria-label="Codice del QR"><button id="leggi" type="button">Leggi</button></div>
+      <button id="camera" class="secondario" type="button" style="width:100%;margin-top:8px" hidden>Leggi con la fotocamera</button>
+      <video id="video" playsinline muted hidden></video>
+      <p class="tenue">Il credito dell'albergo si scala una volta sola per ogni QR. Un QR già usato o annullato non scala nulla.</p>
+    </div>
+    <h2>Ultime letture</h2>
+    <div class="carta" id="ultime"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const API = "https://qswbzkfyphpzivjogthe.supabase.co/functions/v1/bb-banco-tablet";
+  const $ = (id) => document.getElementById(id);
+  const euro = (n) => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(Number(n || 0));
+  const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* */ } } };
+  let occupato = false, flusso = null;
+  const mostra = (v) => { $("v-pin").hidden = v !== "pin"; $("v-banco").hidden = v !== "banco"; };
+  const msg = (id, t, tipo) => { const e = $(id); e.replaceChildren(); if (!t) return; const d = document.createElement("div"); d.className = "esito " + (tipo || ""); d.textContent = t; e.append(d); };
+  async function chiama(azione, corpo) {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione, token: mem.get("banco_token"), ...corpo }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 || j.sessione_scaduta) { mem.set("banco_token", null); mostra("pin"); msg("p-msg", "Sessione scaduta: rimetti il PIN.", "avv"); throw new Error("sessione scaduta"); }
+    if (!r.ok) throw new Error(j.motivo || j.errore || "errore " + r.status);
+    return j;
+  }
+  function esito(e) {
+    const box = $("esito"); box.replaceChildren();
+    const d = document.createElement("div"), b = document.createElement("b"), p = document.createElement("div");
+    const dove = (e.struttura || "") + (e.camera ? " · camera " + e.camera : "");
+    if (e.esito === "consumato") { d.className = "esito ok"; b.textContent = "✔ Consegna: " + (e.scelta || "la colazione"); p.textContent = dove + " · " + euro(e.importo); }
+    else if (e.esito === "usato") { d.className = "esito avv"; b.textContent = "Già usato"; p.textContent = dove + " · nessun credito scalato"; }
+    else if (e.esito === "annullato") { d.className = "esito avv"; b.textContent = "QR annullato"; p.textContent = dove + " · non consegnare"; }
+    else { d.className = "esito err"; b.textContent = e.esito === "codice_non_valido" ? "Codice non valido" : "QR non riconosciuto"; p.textContent = "Controlla il codice e riprova."; }
+    d.append(b, p); box.append(d);
+  }
+  async function ultime() {
+    const l = $("ultime"); l.replaceChildren();
+    try { const u = await chiama("ultime", {}); u.forEach((x) => { const r = document.createElement("div"); r.className = "ult"; r.textContent = (x.struttura || "") + " · camera " + x.camera + (x.scelta ? " · " + x.scelta : "") + " · " + new Date(x.usato_il).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); l.append(r); });
+      if (!u.length) { const p = document.createElement("p"); p.className = "tenue"; p.textContent = "Nessuna lettura ancora."; l.append(p); } } catch { /* torna al PIN */ }
+  }
+  async function leggi(codice) {
+    if (occupato || !codice.trim()) return; occupato = true; $("leggi").disabled = true;
+    try { esito(await chiama("leggi", { codice })); } catch (e) { if (e.message !== "sessione scaduta") msg("esito", "Lettura non riuscita: " + e.message, "err"); }
+    $("codice").value = ""; occupato = false; $("leggi").disabled = false; ultime();
+  }
+  $("entra").addEventListener("click", async () => {
+    msg("p-msg", ""); const pin = $("pin").value.trim(); if (!/^\d{6}$/.test(pin)) { msg("p-msg", "Il PIN è di 6 cifre.", "err"); return; }
+    $("entra").disabled = true;
+    try {
+      const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione: "accedi", pin }) }); const j = await r.json();
+      if (j.esito === "ok") { mem.set("banco_token", j.token); $("pin").value = ""; mostra("banco"); ultime(); }
+      else if (j.esito === "bloccato") msg("p-msg", "Troppi tentativi: riprova tra 15 minuti.", "err");
+      else if (j.esito === "non_configurato") msg("p-msg", "Il PIN del banco non è ancora impostato: va impostato dal gestionale.", "avv");
+      else msg("p-msg", "PIN non corretto.", "err");
+    } catch { msg("p-msg", "Collegamento non riuscito: riprova.", "err"); }
+    $("entra").disabled = false;
+  });
+  $("pin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("entra").click(); });
+  $("leggi").addEventListener("click", () => leggi($("codice").value));
+  $("codice").addEventListener("keydown", (e) => { if (e.key === "Enter") leggi($("codice").value); });
+  $("esci").addEventListener("click", async () => { try { await chiama("esci", {}); } catch { /* */ } mem.set("banco_token", null); fermaCamera(); mostra("pin"); });
+  function fermaCamera() { if (flusso) { flusso.getTracks().forEach((t) => t.stop()); flusso = null; } $("video").hidden = true; $("camera").textContent = "Leggi con la fotocamera"; }
+  if ("BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("camera").hidden = false;
+  $("camera").addEventListener("click", async () => {
+    if (flusso) { fermaCamera(); return; }
+    try {
+      flusso = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const v = $("video"); v.srcObject = flusso; v.hidden = false; await v.play(); $("camera").textContent = "Chiudi la fotocamera";
+      const det = new BarcodeDetector({ formats: ["qr_code"] });
+      const ciclo = async () => { if (!flusso) return; try { const r = await det.detect(v); if (r.length && !occupato && /^BBQ:/i.test(r[0].rawValue || "")) { fermaCamera(); await leggi(r[0].rawValue); return; } } catch { /* riprova */ } setTimeout(ciclo, 250); };
+      ciclo();
+    } catch (e) { msg("esito", "Fotocamera non disponibile: scrivi il codice a mano.", "avv"); fermaCamera(); }
+  });
+  if (mem.get("banco_token")) { mostra("banco"); ultime(); } else mostra("pin");
+})();
+</script>
+</body>
+</html>

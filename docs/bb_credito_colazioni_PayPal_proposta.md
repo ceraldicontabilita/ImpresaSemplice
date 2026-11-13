@@ -118,3 +118,8 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 - Sale: nome, ordini abilitati, coperto attivo e importo. La pagina NON emette lo scontrino: lo batte il registratore telematico.
 - Risposte del titolare (13/11/2026): QR asporto da ritirare entro le 12:00 (da costruire); il titolare rinomina da sé le strutture; il banco da tablet con un PIN del banco (da costruire).
 - Corretto un difetto dell'aiuto `el()` del sito: non accettava elementi figli, per cui diverse schede B&B/Prima nota (menu a tendina, liste con elementi) non si disegnavano bene.
+
+## Banco da tablet (13/11/2026) — migrazione 0106, funzione `bb-banco-tablet`, pagina `public/banco.html`
+- Pagina pubblica `/banco.html` per il tablet del banco: PIN del banco (6 cifre, lo imposta il titolare da B&B › Banco), sessione di 10 ore dall'ultimo uso,
+  5 errori = blocco di 15 minuti. Legge i QR con la fotocamera o scrivendo il codice e vede solo le ultime letture; non accede ad altro del gestionale.
+- Regola del titolare: i QR asporto si ritirano entro le 12:00 (`bb_asporto_ritiro_entro`); il QR asporto non è ancora costruito.

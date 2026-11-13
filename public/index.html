@@ -343,6 +343,13 @@
       <button id="bn-camera" class="btn small" type="button" hidden>Leggi con la fotocamera</button>
       <video id="bn-video" playsinline muted hidden style="width:100%;max-height:50vh;margin-top:.5rem;border-radius:10px;background:#000"></video>
       <p class="muted">Ogni QR si legge una sola volta: qui si scala il credito dell'albergo. Un QR già usato o annullato non scala nulla.</p>
+      <h3 style="margin:1rem 0 .4rem">Banco da tablet</h3>
+      <p class="muted">Il tablet del banco apre la pagina «banco.html» e legge i QR con un PIN del banco (6 cifre, scelto da te). Vede solo la lettura dei QR, nient'altro del gestionale.</p>
+      <div class="inv" style="grid-template-columns:1fr auto">
+        <input id="bn-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN del banco" aria-label="PIN del banco">
+        <button id="bn-pin-salva" class="btn small" type="button">Imposta il PIN</button>
+      </div>
+      <p><a id="bn-link-tablet" class="btn small" href="banco.html" target="_blank" rel="noopener">Apri la pagina del tablet</a></p>
       <h3 style="margin:1rem 0 .4rem">Ultime letture</h3>
       <div id="lista-bn"></div>
     </div>
@@ -1561,6 +1568,12 @@
     $("bn-codice").value = ""; bancoOccupato = false;
     await caricaBbBanco();
   }
+  $("bn-pin-salva").addEventListener("click", async () => {
+    const pin = $("bn-pin").value.trim(); if (!/^\d{6}$/.test(pin)) { avviso("Il PIN è di 6 cifre."); return; }
+    const { error } = await db.rpc("bb_banco_imposta_pin", { p_pin: pin });
+    if (error) { avviso("PIN non impostato: " + error.message); return; }
+    $("bn-pin").value = ""; avviso("PIN del banco impostato. I tablet già collegati devono rimetterlo.");
+  });
   $("bn-leggi").addEventListener("click", () => { const c = $("bn-codice").value.trim(); if (c) leggiBanco(c); });
   $("bn-codice").addEventListener("keydown", (e) => { if (e.key === "Enter") $("bn-leggi").click(); });
   function fermaFotocamera() { if (bancoVideo) { bancoVideo.getTracks().forEach((t) => t.stop()); bancoVideo = null; } $("bn-video").hidden = true; $("bn-camera").textContent = "Leggi con la fotocamera"; }
