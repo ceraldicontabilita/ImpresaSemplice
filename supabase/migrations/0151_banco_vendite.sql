@@ -1,0 +1,5 @@
+-- Applicata il 13/11/2026 (testo completo nella migrazione 0151 di Supabase): vendite al banco = mandati al banco − avanzi (decisione del titolare).
+-- Tabelle banco_invii (passaggi manuali dalle riserve) e banco_vendite (venduti per giorno, ricetta, unità; scarto = mandati − venduti);
+-- viste banco_giornata (produzioni «al banco» + passaggi), banco_giornata_elenco, banco_vendite_elenco (con categoria e prezzo banco);
+-- RPC banco_invia, banco_invio_annulla, banco_chiusura_registra (oltre i mandati o data futura = errore; si può chiudere anche il giorno dopo; riregistrare corregge).
+-- Provata con rollback: 10 mandati, 8 venduti → scarto 2; correzione a 9 → scarto 1.
