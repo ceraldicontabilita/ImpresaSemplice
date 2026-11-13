@@ -33,6 +33,8 @@
   .griglia { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
   .griglia3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .chip.on { background:var(--acc); color:var(--acc-testo); }
+  .scelta { background:transparent; color:var(--testo); border:2px solid var(--linea); }
+  .scelta.on { background:var(--acc); color:var(--acc-testo); border-color:var(--acc); }
   .msg { padding:12px; border-radius:10px; margin:10px 0; border:1px solid var(--linea); background:var(--carta); }
   .msg.err { border-color:var(--err); color:var(--err); } .msg.ok { border-color:var(--ok); color:var(--ok); } .msg.avv { border-color:var(--avv); color:var(--avv); }
   .qr { display:flex; gap:12px; align-items:center; border-top:1px solid var(--linea); padding:10px 0; }
@@ -139,10 +141,12 @@
       <div class="griglia3" id="tagli"></div>
       <label for="importo">Oppure un altro importo (euro)</label>
       <input id="importo" type="text" inputmode="decimal" placeholder="0,00" aria-label="Importo">
-      <div class="griglia" style="margin-top:10px">
-        <button id="carta" type="button">Paga con carta</button>
-        <button id="bonifico" class="secondario" type="button">Bonifico</button>
+      <p class="tenue" style="margin:12px 0 4px">Come vuoi pagare?</p>
+      <div class="griglia" role="group" aria-label="Come vuoi pagare">
+        <button id="m-carta" class="scelta on" type="button" aria-pressed="true">Carta</button>
+        <button id="m-bon" class="scelta" type="button" aria-pressed="false">Bonifico</button>
       </div>
+      <button id="paga" type="button" style="margin-top:10px;width:100%">Paga con carta</button>
       <div id="bon" class="msg" hidden></div>
       <p class="tenue">Dopo il pagamento tocca «Aggiorna»: la carta si vede in pochi minuti, il bonifico quando arriva in banca.</p>
     </div>
@@ -357,27 +361,38 @@
     if (v < min || v > max) { messaggio("msg", "La ricarica è da " + euro(min) + " a " + euro(max) + ".", "err"); return null; }
     return Math.round(v * 100) / 100;
   }
-  $("carta").addEventListener("click", async () => {
+  // Un solo pulsante di pagamento; si sceglie prima il metodo (Carta o Bonifico). Con lo stesso importo il bonifico non crea un altro ordine.
+  let metodo = "carta", ultimoBonifico = null;
+  function scegliMetodo(m) {
+    metodo = m;
+    $("m-carta").classList.toggle("on", m === "carta"); $("m-carta").setAttribute("aria-pressed", String(m === "carta"));
+    $("m-bon").classList.toggle("on", m === "bonifico"); $("m-bon").setAttribute("aria-pressed", String(m === "bonifico"));
+    $("paga").textContent = m === "carta" ? "Paga con carta" : "Mostra i dati del bonifico";
+    if (m === "carta") $("bon").hidden = true; else if (ultimoBonifico) mostraBonifico(ultimoBonifico);
+    messaggio("msg", "");
+  }
+  $("m-carta").addEventListener("click", () => scegliMetodo("carta"));
+  $("m-bon").addEventListener("click", () => scegliMetodo("bonifico"));
+  function mostraBonifico(r) {
+    const b = $("bon"); b.hidden = false; b.replaceChildren();
+    const righe = [["Importo", euro(r.importo)], ["IBAN", r.iban || "–"], ["Intestato a", "Ceraldi Group S.r.l."], ["Causale (obbligatoria)", r.causale]];
+    righe.forEach(([k, val]) => { const d = document.createElement("div"); const kk = document.createElement("span"); kk.className = "tenue"; kk.textContent = k + ": "; const c = document.createElement("code"); c.textContent = val; d.append(kk, c); b.append(d); });
+    const cp = document.createElement("button"); cp.type = "button"; cp.className = "secondario piccolo"; cp.style.marginTop = "8px"; cp.textContent = "Copia la causale";
+    cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(r.causale); cp.textContent = "Copiata"; } catch { cp.textContent = r.causale; } });
+    b.append(cp);
+    const n = document.createElement("p"); n.className = "tenue"; n.textContent = "Scrivi la causale esattamente così: il credito arriva quando il bonifico è in banca con questo codice e questo importo. Se rivuoi questi dati con lo stesso importo, non si crea un altro ordine."; b.append(n);
+  }
+  $("paga").addEventListener("click", async () => {
     messaggio("msg", ""); const v = importoRicarica(); if (v === null) return;
-    $("carta").disabled = true;
-    try { const r = await chiama("ricarica_carta", { importo: v }); location.href = r.link; }
-    catch (e) { messaggio("msg", e.message, "err"); $("carta").disabled = false; }
-  });
-  $("bonifico").addEventListener("click", async () => {
-    messaggio("msg", ""); const v = importoRicarica(); if (v === null) return;
-    $("bonifico").disabled = true;
+    $("paga").disabled = true;
     try {
-      const r = await chiama("ricarica_bonifico", { importo: v });
-      const b = $("bon"); b.hidden = false; b.replaceChildren();
-      const righe = [["Importo", euro(r.importo)], ["IBAN", r.iban || "–"], ["Intestato a", "Ceraldi Group S.r.l."], ["Causale (obbligatoria)", r.causale]];
-      righe.forEach(([k, val]) => { const d = document.createElement("div"); const kk = document.createElement("span"); kk.className = "tenue"; kk.textContent = k + ": "; const c = document.createElement("code"); c.textContent = val; d.append(kk, c); b.append(d); });
-      const cp = document.createElement("button"); cp.type = "button"; cp.className = "secondario piccolo"; cp.style.marginTop = "8px"; cp.textContent = "Copia la causale";
-      cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(r.causale); cp.textContent = "Copiata"; } catch { cp.textContent = r.causale; } });
-      b.append(cp);
-      const n = document.createElement("p"); n.className = "tenue"; n.textContent = "Scrivi la causale esattamente così: il credito arriva quando il bonifico è in banca con questo codice e questo importo."; b.append(n);
+      if (metodo === "carta") { const r = await chiama("ricarica_carta", { importo: v }); location.href = r.link; return; }
+      if (ultimoBonifico && ultimoBonifico.importo === v) { mostraBonifico(ultimoBonifico); }
+      else { const r = await chiama("ricarica_bonifico", { importo: v }); ultimoBonifico = Object.assign({}, r, { importo: Number(r.importo) }); await carica().catch(() => null); mostraBonifico(ultimoBonifico); }
     } catch (e) { messaggio("msg", e.message, "err"); }
-    $("bonifico").disabled = false;
+    $("paga").disabled = false;
   });
+  $("importo").addEventListener("input", () => { if (metodo === "bonifico") $("bon").hidden = true; });
 
   // ── app sulla schermata Home (manifest creato qui perché l'indirizzo contiene la struttura) ──
   try {
