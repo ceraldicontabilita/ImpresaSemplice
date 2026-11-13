@@ -2040,7 +2040,16 @@
       };
       const mail = f.email_ordini || f.agente_email || f.email, tel = numTel(f.agente_telefono || f.telefono);
       const bw = el("button", { type: "button", class: "btn small" }, "Invia su WhatsApp"); bw.addEventListener("click", () => { if (!tel) { avviso("Manca il telefono di " + f.denominazione + ": completa la scheda in Fornitori."); return; } invia("whatsapp", (t) => "https://wa.me/" + tel + "?text=" + encodeURIComponent(t)); });
-      const be = el("button", { type: "button", class: "btn small sec" }, "Invia per email"); be.addEventListener("click", () => { if (!mail) { avviso("Manca l'email per gli ordini di " + f.denominazione + ": completa la scheda in Fornitori."); return; } invia("email", (t) => "mailto:" + mail + "?subject=" + encodeURIComponent("Ordine Ceraldi Caffè") + "&body=" + encodeURIComponent(t)); });
+      const be = el("button", { type: "button", class: "btn small sec" }, "Invia per email"); be.addEventListener("click", async () => {
+        if (!mail) { avviso("Manca l'email per gli ordini di " + f.denominazione + ": completa la scheda in Fornitori."); return; }
+        if (!confirm("Inviare ora l'ordine a " + f.denominazione + " (" + mail + ")?")) return;
+        be.disabled = true; let j = null;
+        try { j = await chiamaFunzione("ordine-email", { soggetto_id: sid, testo: testo() }); } catch (e) { j = { ok: false, errore: e.message }; }
+        be.disabled = false;
+        if (j && j.ok) { await invia("email", null); avviso("Email inviata a " + j.a + " e ordine registrato.", true); return; }
+        if (j && j.esito === "non_configurato") { avviso("Invio automatico non ancora attivo: apro il programma di posta."); invia("email", (t) => "mailto:" + mail + "?subject=" + encodeURIComponent("Ordine Ceraldi Caffè") + "&body=" + encodeURIComponent(t)); return; }
+        avviso("Email NON inviata: " + ((j && j.errore) || "errore") + ". Ordine non registrato.");
+      });
       const bt = el("button", { type: "button", class: "btn small sec" }, "Ordinato per telefono"); bt.addEventListener("click", () => { if (confirm("Registrare l'ordine come fatto per telefono?")) invia("telefono", null); });
       c.append(el("div", { class: "row", style: "margin-top:8px" }, bw, be, bt));
       const info = []; if (!tel) info.push("telefono"); if (!mail) info.push("email per gli ordini");
@@ -2082,12 +2091,32 @@
     const r = await qq;
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const righe = r.data || []; if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessun prodotto trovato nelle fatture dal 2025.")); return; }
+    const NOMEU = { "€/kg": "al chilo", "€/l": "al litro", "€/pz": "al pezzo" };
+    const forn = (x) => (orFornTutti.get(x.soggetto_id) || {}).denominazione || "Fornitore";
+    const aggiungi = async (x, b) => {
+      b.disabled = true; const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.descrizione, p_unita: x.unita, p_quantita: 1, p_prezzo: x.prezzo_unitario, p_nota: null });
+      b.disabled = false; if (error) { avviso(error.message); return; }
+      const c = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = c.data || []; disegnaCarrelloOrdini();
+      b.textContent = "✓"; setTimeout(() => { b.textContent = "+"; }, 1200);
+    };
     ["€/kg", "€/l", "€/pz"].forEach((u) => {
       const g = righe.filter((x) => x.unita_confronto === u).sort((a, b) => Number(a.prezzo_confronto) - Number(b.prezzo_confronto) || (a.data_fattura < b.data_fattura ? 1 : -1)); if (!g.length) return;
-      l.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Confronto " + u.replace("€/", "per ").replace("kg", "chilogrammo").replace("per l", "per litro").replace("pz", "pezzo")));
-      g.forEach((x, i) => { const rr = rigaArticolo(x, true); if (i === 0 && g.length > 1) rr.firstChild.append(el("span", { class: "tag info" }, "Più conveniente")); l.append(rr); });
+      const best = g[0], card = el("div", { class: "card" });
+      card.append(el("h3", { style: "margin:0 0 .3rem" }, "Prezzo " + NOMEU[u]));
+      if (g.length > 1) card.append(el("p", { class: "msg ok", style: "margin:.2rem 0" }, "Più conveniente: ", el("b", {}, forn(best) + " · " + orEuro(best.prezzo_confronto) + " " + u.replace("€", "")), " (" + best.descrizione + ")"));
+      const formati = {}; g.forEach((x) => { const k = x.unita || "senza unità"; formati[k] = (formati[k] || 0) + 1; });
+      const ult = [...g].sort((a, b) => (a.data_fattura < b.data_fattura ? 1 : -1))[0];
+      card.append(el("p", { class: "muted", style: "margin:.2rem 0" }, "Come l'hai comprato: " + Object.entries(formati).map(([k, v]) => k + " (" + v + (v === 1 ? " volta" : " volte") + ")").join(", ") + ". Ultimo acquisto: " + (ult.unita || "senza unità") + ", " + forn(ult) + ", " + data(ult.data_fattura) + "."));
+      const t = el("table", { class: "tab", style: "width:100%;font-size:.9rem" }); t.append(el("thead", {}, el("tr", {}, el("th", {}, "Fornitore e articolo"), el("th", {}, u.replace("€", "€ ")), el("th", {}, "Pagato"), el("th", {}, ""))));
+      const tb = el("tbody"); t.append(tb);
+      const riga = (x, i) => { const bt = el("button", { type: "button", class: "btn small", "aria-label": "Aggiungi al carrello" }, "+"); bt.addEventListener("click", () => aggiungi(x, bt));
+        tb.append(el("tr", {}, el("td", {}, el("b", {}, forn(x)), el("br"), x.descrizione, el("br"), el("small", { class: "muted" }, "fattura " + data(x.data_fattura) + (orGiorni(x.data_fattura) > 180 ? " · prezzo vecchio" : ""))), el("td", { style: "white-space:nowrap" }, (i === 0 && g.length > 1 ? "★ " : "") + orEuro(x.prezzo_confronto)), el("td", { style: "white-space:nowrap" }, orEuro(x.prezzo_unitario) + (x.unita ? "/" + x.unita : "")), el("td", {}, bt))); };
+      g.slice(0, 5).forEach(riga); card.append(t);
+      if (g.length > 5) { const più = el("button", { type: "button", class: "sec small", style: "margin-top:6px" }, "Mostra tutti i " + g.length); più.addEventListener("click", () => { g.slice(5).forEach((x, i) => riga(x, i + 5)); più.remove(); }); card.append(più); }
+      l.append(card);
     });
-    const nc = righe.filter((x) => !x.unita_confronto).sort((a, b) => (a.data_fattura < b.data_fattura ? 1 : -1)); if (nc.length) { l.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Non confrontabili (la descrizione non dice la misura)")); nc.forEach((x) => l.append(rigaArticolo(x, true))); }
+    const nc = righe.filter((x) => !x.unita_confronto).sort((a, b) => (a.data_fattura < b.data_fattura ? 1 : -1));
+    if (nc.length) { const d = el("details", {}, el("summary", {}, "Non confrontabili (" + nc.length + "): la descrizione non dice la misura")); nc.slice(0, 40).forEach((x) => d.append(rigaArticolo(x, true))); l.append(d); }
   }
   $("cf-cerca").addEventListener("input", () => { clearTimeout(cfTimer); cfTimer = setTimeout(disegnaConfronto, 350); }); $("cf-vecchi").addEventListener("change", disegnaConfronto);
   function disegnaInviati() {

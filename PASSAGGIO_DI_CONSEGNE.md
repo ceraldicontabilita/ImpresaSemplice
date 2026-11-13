@@ -209,3 +209,8 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - Admin in index.html: Personale › Dipendenti e PIN; Lotti › Lavagna magazzino, Scorte minime, Richieste da ordinare.
 - Invio automatico email ordini: serve una chiave di un servizio email (non presente); oggi mailto/WhatsApp per fornitore.
 - Menu: nel database ci sono solo 2 prodotti e 0 foto (le 43 immagini del Drive non sono pubblicate): da importare.
+
+## 18. Menu importato, confronto compatto, invio email ordini (13/11/2026)
+- 0134 `menu_importa_ricette()`: 218 ricette vendibili in Menu come prodotti NASCOSTI e senza prezzo (il titolare li completa in Vetrina Menu; la carta pubblica mostra solo prodotti con prezzo e visibilità «sempre»).
+- Comparatore: card per unità (€/kg, €/l, €/pz) con «più conveniente», formati comprati e ultimo acquisto, tabella con i primi 5.
+- Edge Function `ordine-email` (Resend): servono i segreti Supabase RESEND_API_KEY ed EMAIL_MITTENTE (facoltativi EMAIL_RISPOSTE, EMAIL_COPIA). Senza segreti il sito ripiega su mailto. L'ordine si registra solo se l'email parte.
