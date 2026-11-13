@@ -1,6 +1,6 @@
 # Anteprima: tabella delle destinazioni e spostamento area 01 Fatture
 
-Stato: **bozza, non applicata**. Né il database né Drive sono stati modificati da questo documento. Le cartelle nuove sono già state create su Drive (scheletro); i file non sono stati spostati.
+Stato: **applicata il 13/11/2026** (verificata sul database lo stesso giorno: nessun percorso vecchio residuo, vedi `REGISTRO_RIORDINO.md`). Il testo sotto resta come storico dell'anteprima.
 
 ## 1. Cosa resta da fare, in ordine
 
@@ -37,7 +37,7 @@ Dopo:
 - il totale dei file per anno deve restare uguale;
 - nessun file deve restare fuori dalle cartelle nuove.
 
-## 4. Bozza di migrazione (NON applicata)
+## 4. Migrazione (applicata il 13/11/2026)
 
 Da applicare solo dopo l'approvazione. Aggiorna i percorsi già registrati nel database, senza cancellare nulla:
 
