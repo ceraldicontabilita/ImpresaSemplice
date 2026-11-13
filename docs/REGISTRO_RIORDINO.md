@@ -37,7 +37,9 @@ Registro di quanto è stato eseguito. Ogni passo ha una migrazione del database 
   - 30 elenchi INPS («F24_dettaglio_INPS…», «INPS-CPC Lista F24…») in `INPS/Comunicazioni`.
   - 1 cartella di pagamento (date di notifica nel 2014) in `Riscossione e cartelle/2014`.
   - 5 comunicazioni dell'Agenzia delle Entrate («CV32…», «CO…») in `Avvisi bonari e AdE`.
-  - Restano in `Documenti/F24` 44 PDF: 26 modelli F24 (anno non determinabile in modo affidabile dal testo) e 18 documenti di altro tipo (diritto annuale camerale, stampe CIVIS, risoluzione, articolo, tracciato, dichiarazione 2005, ticket INPS, Cassetto fiscale IMU). Vedi handoff.
+  - Quinto passo (chiusura di `Documenti/F24`): 25 modelli F24 in `F24/Modelli/<anno>` (2021: 2, 2022: 20, 2024: 2, 2025: 1; anno dal primo periodo di riferimento nel testo o, in mancanza, dalla data di ricezione nel nome: euristica, non data di versamento); 7 avvisi sul diritto annuale camerale in `Diritto camerale` (nuova cartella); 12 documenti di altro tipo (stampe CIVIS, risoluzione, articolo, tracciato, dichiarazione 2005, ticket INPS, stampa IMU, un modello F24 senza anno) in `Varie` (nuova cartella). Le due cartelle sono registrate in `cartelle_drive`.
+  - Da controllare: 3 modelli (2024: 1, 2025: 1, più uno del 2024) risultano intestati a persone fisiche e non alla società; vanno forse in `95 File personali`.
+  - `Documenti/F24` è ora vuota secondo `drive_pdf.spostato_in`.
 - Copie identiche byte per byte: verificato sul database (PDF e XML) che nessun gruppo ha più di una copia fuori da «Copie da eliminare». Nulla da spostare.
 - `Dichiarazioni` vecchia (vuota) non cestinata: il proprietario è l'account di servizio del gestionale, il connettore ha solo il ruolo di editor e non può cestinare cartelle altrui.
 
