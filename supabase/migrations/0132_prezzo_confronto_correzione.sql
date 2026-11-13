@@ -1,0 +1,3 @@
+-- Correzione di prezzo_confronto (0131): niente divisione per zero; un articolo a pezzi con la misura del pezzo nella descrizione (es. «MASCARPONE G.250», unità PZ)
+-- si confronta per kg o per litro, non per pezzo (mascarpone 250 g a 1,65 € = 6,60 €/kg).
+-- (testo completo della funzione applicato al database con la migrazione 0132)

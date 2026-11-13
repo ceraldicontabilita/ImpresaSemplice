@@ -197,3 +197,8 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - **Ricettario 13/11/2026** (35 ricette modificate): applicato con `ricettario_aggiorna` dopo backup in `ricettario_backup`; 3 nomi nostri nuovi (sugna, cacao, beretta wurst multipack). Associazioni fornitore → nome nostro non applicate.
 - **Ordini / Lavagna / Comparatore**: si aprono in una nuova scheda (un'app con accesso Google non funziona dentro una pagina incorporata).
 - Da fare: calendario e report HACCP, documenti HACCP (attestati e scadenze), collegamento delle anomalie ai lotti, Rosticceria e stampanti.
+
+## 16. Aggiornamento 13/11/2026 — Ordini sul database di ImpresaSemplice (0130–0132)
+- **Albergatore**: scelta Carta/Bonifico con stato selezionato e un solo pulsante di pagamento; `bb_ricarica_prepara_bonifico` riusa l'ordine in attesa con lo stesso importo (14 giorni); 10 doppioni annullati con nota (0130).
+- **Ordini** (Lotti › Ordini, Lavagna richieste, Comparatore prezzi): catalogo dalle fatture (`ordini_prezzi_ultimi`: ultima riga con prezzo per fornitore e articolo, 4.141 articoli, 227 fornitori, 2.919 confrontabili), carrello per fornitore (`ordini_carrello`), invio WhatsApp/email/telefono con i contatti della scheda fornitore, storico (`ordini`, `ordini_righe`), lavagna (`ordini_richieste`). Confronto per kg/litro/pezzo con `prezzo_confronto` (un articolo a pezzi con la misura nella descrizione, es. «G.250», si confronta per kg).
+- L'elenco di ciò che fa l'applicazione di Valerio e di ciò che resta da costruire è in `docs/ORDINI_DA_COSTRUIRE.md`. Per importare catalogo, prezzi concordati e storico serve il «Backup completo» dell'applicazione (Esporta › Backup completo): senza login non si leggono i suoi dati (le tabelle rispondono vuote).

@@ -639,6 +639,32 @@
       <div id="hc-anomalie"></div>
       <div id="hc-lista"></div>
     </div>
+    <div id="p-ordini" hidden>
+      <div class="tabs" id="or-tab"><button type="button" data-t="ordina" class="on">Ordina</button><button type="button" data-t="lavagna">Lavagna richieste</button><button type="button" data-t="confronta">Confronta prezzi</button><button type="button" data-t="inviati">Ordini inviati</button></div>
+      <div id="or-ordina">
+        <p class="muted">Catalogo ricavato dalle fatture del fornitore: il prezzo è quello dell'ultima fattura. Aggiungi al carrello, poi invia l'ordine dal carrello in fondo.</p>
+        <div class="ced-barra"><select id="or-forn" aria-label="Fornitore"></select><input id="or-cerca" type="search" placeholder="Cerca un prodotto del fornitore" aria-label="Cerca un prodotto"></div>
+        <div id="or-articoli"></div>
+        <h3 style="margin:1rem 0 .4rem">Carrello</h3>
+        <div id="or-carrello"></div>
+      </div>
+      <div id="or-lavagna" hidden>
+        <p class="muted">Le richieste di merce dei reparti. Scrivi cosa serve; poi mettilo nel carrello (cerca il prodotto) o segnalo evaso.</p>
+        <div class="card">
+          <input id="rq-testo" type="text" placeholder="Cosa serve (es. latte intero)" aria-label="Cosa serve" autocomplete="off">
+          <div class="row"><input id="rq-q" type="text" placeholder="Quanto (facoltativo)" aria-label="Quantità" autocomplete="off"><input id="rq-rep" type="text" placeholder="Reparto" aria-label="Reparto" autocomplete="off"><input id="rq-da" type="text" placeholder="Chi lo chiede" aria-label="Chi lo chiede" autocomplete="off"></div>
+          <div class="row" style="margin-top:8px"><button type="button" id="rq-aggiungi">Aggiungi alla lavagna</button></div>
+        </div>
+        <div id="rq-lista"></div>
+      </div>
+      <div id="or-confronta" hidden>
+        <p class="muted">Cerca un prodotto (almeno 3 lettere): vedi tutti i fornitori con l'ultimo prezzo di fattura, confrontato per kg, litro o pezzo quando la descrizione dice la misura. Il più conveniente è segnato; una misura non leggibile resta «non confrontabile».</p>
+        <input id="cf-cerca" type="search" placeholder="Es. mascarpone, farina 00, latte" aria-label="Cerca un prodotto da confrontare">
+        <div id="cf-lista"></div>
+      </div>
+      <div id="or-inviati" hidden><div id="oi-lista"></div></div>
+      <p class="muted" style="margin-top:14px">L'applicazione Ordini di Valerio resta separata: <a href="https://valerioceraldi-hub.github.io/Ceraldi/ceraldi_ordini.html" target="_blank" rel="noopener">aprila qui</a>. Per portare qui il suo catalogo e lo storico serve il suo «Backup completo».</p>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -1828,6 +1854,150 @@
     });
     const md = el("details", { style: "margin-top:6px" }); md.append(el("summary", { style: "cursor:pointer;min-height:36px;display:flex;align-items:center" }, "Modifica il punto"), formPunto(rg, pt)); c.append(md);
     return c;
+  }
+
+  // ── Ordini ai fornitori sul database di ImpresaSemplice: catalogo dalle fatture, carrello, invio, lavagna, confronto prezzi ──
+  let orTab = "ordina", orForn = [], orFornTutti = new Map(), orArt = [], orCarrello = [], orRichieste = [], orInviati = [];
+  const orEuro = (n) => euro(Number(n));
+  const orGiorni = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 86400000);
+  async function caricaOrdini(tab) {
+    avviso(""); if (tab) orTab = tab;
+    const [fo, ca, rq, iv] = await Promise.all([
+      db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,cessato,ultima_fattura,email,email_ordini,agente_email,telefono,agente_telefono,agente_nome").order("denominazione").limit(3000),
+      db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"),
+      db.from("ordini_richieste").select("*").order("id", { ascending: false }).limit(300),
+      db.from("ordini").select("*,righe:ordini_righe(descrizione,quantita,unita,prezzo_unitario)").order("id", { ascending: false }).limit(100),
+    ]);
+    const errore = fo.error || ca.error || rq.error || iv.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    orFornTutti = new Map((fo.data || []).map((x) => [x.soggetto_id, x]));
+    orForn = (fo.data || []).filter((x) => x.lotti_stato === "merce" && !x.cessato);
+    orCarrello = ca.data || []; orRichieste = rq.data || []; orInviati = iv.data || [];
+    const sel = $("or-forn"); const prima = sel.value || ricorda("or_forn") || ""; sel.replaceChildren(el("option", { value: "" }, "Scegli il fornitore…"));
+    orForn.forEach((x) => sel.append(el("option", { value: x.soggetto_id }, x.denominazione))); if (prima && orForn.some((x) => x.soggetto_id === prima)) sel.value = prima;
+    vaiTabOrdini(orTab);
+  }
+  function vaiTabOrdini(t) {
+    orTab = t; $("or-tab").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+    ["ordina", "lavagna", "confronta", "inviati"].forEach((x) => { $("or-" + x).hidden = x !== t; });
+    if (t === "ordina") { caricaArticoliOrdini(); disegnaCarrelloOrdini(); } else if (t === "lavagna") disegnaRichieste(); else if (t === "confronta") disegnaConfronto(); else disegnaInviati();
+  }
+  $("or-tab").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => vaiTabOrdini(b.dataset.t)));
+  async function caricaArticoliOrdini() {
+    const id = $("or-forn").value; ricorda("or_forn", id);
+    if (!id) { orArt = []; disegnaArticoliOrdini(); return; }
+    const r = await db.from("ordini_prezzi_ultimi").select("*").eq("soggetto_id", id).order("descrizione").limit(3000);
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } orArt = r.data || []; disegnaArticoliOrdini();
+  }
+  function rigaArticolo(x, conForn) {
+    const r = el("div", { class: "inv" });
+    const vecchio = x.data_fattura && orGiorni(x.data_fattura) > 180;
+    r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, orEuro(x.prezzo_unitario) + (x.unita ? " / " + x.unita : "")));
+    r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (conForn ? (orFornTutti.get(x.soggetto_id) || {}).denominazione + " · " : "") + "fattura " + x.fattura + " del " + data(x.data_fattura) + (vecchio ? " · prezzo vecchio: controlla" : "") + (x.prezzo_confronto ? " · " + orEuro(x.prezzo_confronto) + " " + x.unita_confronto.replace("€", "") : " · non confrontabile")));
+    const q = el("input", { type: "text", inputmode: "decimal", value: "1", "aria-label": "Quantità", style: "width:80px;min-height:40px" });
+    const b = el("button", { type: "button", class: "btn small" }, "+ Carrello");
+    b.addEventListener("click", async () => {
+      const n = Number(q.value.replace(",", ".")); if (!(n > 0)) { avviso("Scrivi una quantità maggiore di zero."); return; }
+      b.disabled = true; const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.descrizione, p_unita: x.unita, p_quantita: n, p_prezzo: x.prezzo_unitario, p_nota: null });
+      b.disabled = false; if (error) { avviso(error.message); return; }
+      const c = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = c.data || []; disegnaCarrelloOrdini();
+      b.textContent = "Aggiunto ✓"; setTimeout(() => { b.textContent = "+ Carrello"; }, 1200);
+    });
+    const w = el("div", { class: "row", style: "grid-column:1/-1;justify-content:flex-start;align-items:center" }, q, b); r.append(w); return r;
+  }
+  function disegnaArticoliOrdini() {
+    const l = $("or-articoli"); l.replaceChildren(); const q = norm2(ricercaPulita($("or-cerca")));
+    if (!$("or-forn").value) { l.append(el("p", { class: "muted" }, orForn.length ? "Scegli un fornitore." : "Nessun fornitore «merce»: decidilo in Fornitori (Per Lotti › Merce).")); return; }
+    const vis = orArt.filter((x) => !q || norm2(x.descrizione).includes(q));
+    vis.slice(0, 150).forEach((x) => l.append(rigaArticolo(x, false)));
+    if (vis.length > 150) l.append(el("p", { class: "muted" }, "Mostrati 150 su " + vis.length + ": restringi la ricerca."));
+    if (!vis.length) l.append(el("p", { class: "muted" }, orArt.length ? "Nessun prodotto con questa ricerca." : "Questo fornitore non ha righe con prezzo nelle fatture dal 2025."));
+  }
+  $("or-forn").addEventListener("change", caricaArticoliOrdini); $("or-cerca").addEventListener("input", disegnaArticoliOrdini);
+  const numTel = (t) => { const d = String(t || "").replace(/[^\d+]/g, ""); if (!d) return ""; if (d.startsWith("+")) return d.slice(1); if (d.startsWith("00")) return d.slice(2); return d.startsWith("39") && d.length >= 11 ? d : "39" + d; };
+  function disegnaCarrelloOrdini() {
+    const box = $("or-carrello"); box.replaceChildren();
+    if (!orCarrello.length) { box.append(el("p", { class: "muted" }, "Il carrello è vuoto.")); return; }
+    const gruppi = new Map(); orCarrello.forEach((x) => gruppi.set(x.soggetto_id, [...(gruppi.get(x.soggetto_id) || []), x]));
+    gruppi.forEach((righe, sid) => {
+      const f = orFornTutti.get(sid) || {}; const c = el("div", { class: "card" });
+      const tot = righe.reduce((a, x) => a + (x.prezzo_unitario ? x.quantita * x.prezzo_unitario : 0), 0);
+      c.append(el("div", { style: "font-weight:700" }, f.denominazione || "Fornitore"), el("div", { class: "m" }, "Totale stimato (prezzi dell'ultima fattura): " + orEuro(tot)));
+      righe.forEach((x) => {
+        const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, x.prezzo_unitario ? orEuro(x.quantita * x.prezzo_unitario) : "–"));
+        const q = el("input", { type: "text", inputmode: "decimal", value: String(x.quantita), "aria-label": "Quantità", style: "width:80px;min-height:40px" });
+        q.addEventListener("change", async () => { const n = Number(q.value.replace(",", ".")); const { error } = await db.rpc("ordini_carrello_quantita", { p_id: x.id, p_quantita: Number.isFinite(n) ? n : 0 }); if (error) { avviso(error.message); return; } const cc = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = cc.data || []; disegnaCarrelloOrdini(); });
+        const t = el("button", { type: "button", class: "small sec" }, "Togli"); t.addEventListener("click", async () => { await db.rpc("ordini_carrello_quantita", { p_id: x.id, p_quantita: 0 }); orCarrello = orCarrello.filter((y) => y.id !== x.id); disegnaCarrelloOrdini(); });
+        r.append(el("div", { class: "row", style: "grid-column:1/-1;justify-content:flex-start;align-items:center" }, q, el("span", { class: "m" }, x.unita || ""), t)); c.append(r);
+      });
+      const nota = el("input", { type: "text", placeholder: "Nota per il fornitore (facoltativa)", "aria-label": "Nota per il fornitore", autocomplete: "off" }); c.append(nota);
+      const testo = () => "Buongiorno" + (f.agente_nome ? " " + f.agente_nome : "") + ", vorrei ordinare per Ceraldi Caffè:\n" + righe.map((x) => "• " + x.descrizione + " × " + x.quantita + (x.unita ? " " + x.unita : "")).join("\n") + (nota.value.trim() ? "\nNota: " + nota.value.trim() : "") + "\nGrazie.";
+      const invia = async (canale, apri) => {
+        const t = testo(); const { error } = await db.rpc("ordine_invia", { p_soggetto: sid, p_canale: canale, p_nota: nota.value.trim() || null, p_testo: t });
+        if (error) { avviso("Ordine non registrato: " + error.message); return; }
+        if (apri) window.open(apri(t), "_blank", "noopener");
+        avviso("Ordine registrato (" + canale + "). Controlla che il messaggio sia partito.", true); await caricaOrdini("ordina");
+      };
+      const mail = f.email_ordini || f.agente_email || f.email, tel = numTel(f.agente_telefono || f.telefono);
+      const bw = el("button", { type: "button", class: "btn small" }, "Invia su WhatsApp"); bw.addEventListener("click", () => { if (!tel) { avviso("Manca il telefono di " + f.denominazione + ": completa la scheda in Fornitori."); return; } invia("whatsapp", (t) => "https://wa.me/" + tel + "?text=" + encodeURIComponent(t)); });
+      const be = el("button", { type: "button", class: "btn small sec" }, "Invia per email"); be.addEventListener("click", () => { if (!mail) { avviso("Manca l'email per gli ordini di " + f.denominazione + ": completa la scheda in Fornitori."); return; } invia("email", (t) => "mailto:" + mail + "?subject=" + encodeURIComponent("Ordine Ceraldi Caffè") + "&body=" + encodeURIComponent(t)); });
+      const bt = el("button", { type: "button", class: "btn small sec" }, "Ordinato per telefono"); bt.addEventListener("click", () => { if (confirm("Registrare l'ordine come fatto per telefono?")) invia("telefono", null); });
+      c.append(el("div", { class: "row", style: "margin-top:8px" }, bw, be, bt));
+      const info = []; if (!tel) info.push("telefono"); if (!mail) info.push("email per gli ordini");
+      if (info.length) c.append(el("div", { class: "m" }, "Nella scheda del fornitore manca: " + info.join(", ") + "."));
+      box.append(c);
+    });
+  }
+  function disegnaRichieste() {
+    const l = $("rq-lista"); l.replaceChildren();
+    const ord = { nuova: 0, in_carrello: 1, evasa: 2, scartata: 3 }; const vis = orRichieste.slice().sort((a, b) => ord[a.stato] - ord[b.stato] || b.id - a.id);
+    vis.forEach((x) => {
+      const r = el("div", { class: "inv" + (x.stato === "nuova" ? " giallo" : "") });
+      r.append(el("span", { class: "f" }, x.testo + (x.quantita ? " · " + x.quantita : "")), el("span", { class: "tag " + (x.stato === "nuova" ? "giallo" : "info") }, { nuova: "Nuova", in_carrello: "In carrello", evasa: "Evasa", scartata: "Scartata" }[x.stato]));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, [x.reparto, x.richiesto_da, new Date(x.creato_il).toLocaleDateString("it-IT")].filter(Boolean).join(" · ")));
+      const w = el("div", { class: "row", style: "grid-column:1/-1" });
+      if (x.stato === "nuova") {
+        const cerca = el("button", { type: "button", class: "small" }, "Cerca il prodotto"); cerca.addEventListener("click", () => { $("cf-cerca").value = x.testo; vaiTabOrdini("confronta"); disegnaConfronto(); }); w.append(cerca);
+        const bc = el("button", { type: "button", class: "small sec" }, "Messa nel carrello"); bc.addEventListener("click", async () => { await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "in_carrello" }); await caricaOrdini("lavagna"); }); w.append(bc);
+      }
+      if (x.stato === "nuova" || x.stato === "in_carrello") {
+        const be = el("button", { type: "button", class: "small sec" }, "Evasa"); be.addEventListener("click", async () => { await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "evasa" }); await caricaOrdini("lavagna"); }); w.append(be);
+        const bs = el("button", { type: "button", class: "small sec" }, "Scarta"); bs.addEventListener("click", async () => { const m = window.prompt("Perché la scarti?"); if (!m || !m.trim()) return; await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "scartata", p_nota: m }); await caricaOrdini("lavagna"); }); w.append(bs);
+      }
+      r.append(w); l.append(r);
+    });
+    if (!vis.length) l.append(el("p", { class: "muted" }, "Nessuna richiesta."));
+  }
+  $("rq-aggiungi").addEventListener("click", async () => {
+    const t = $("rq-testo").value.trim(); if (!t) { avviso("Scrivi cosa serve."); return; }
+    const { error } = await db.rpc("richiesta_aggiungi", { p_testo: t, p_quantita: $("rq-q").value, p_reparto: $("rq-rep").value, p_da: $("rq-da").value });
+    if (error) { avviso(error.message); return; } ["rq-testo", "rq-q"].forEach((i) => { $(i).value = ""; }); await caricaOrdini("lavagna");
+  });
+  let cfTimer = null;
+  async function disegnaConfronto() {
+    const q = ricercaPulita($("cf-cerca")); const l = $("cf-lista"); l.replaceChildren();
+    if (q.length < 3) { l.append(el("p", { class: "muted" }, "Scrivi almeno 3 lettere.")); return; }
+    const r = await db.from("ordini_prezzi_ultimi").select("*").ilike("descrizione", "%" + q.replace(/[%_]/g, "") + "%").limit(300);
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    const righe = r.data || []; if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessun prodotto trovato nelle fatture dal 2025.")); return; }
+    ["€/kg", "€/l", "€/pz"].forEach((u) => {
+      const g = righe.filter((x) => x.unita_confronto === u).sort((a, b) => Number(a.prezzo_confronto) - Number(b.prezzo_confronto)); if (!g.length) return;
+      l.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Confronto " + u.replace("€/", "per ").replace("kg", "chilogrammo").replace("per l", "per litro").replace("pz", "pezzo")));
+      g.forEach((x, i) => { const rr = rigaArticolo(x, true); if (i === 0 && g.length > 1) rr.firstChild.append(el("span", { class: "tag info" }, "Più conveniente")); l.append(rr); });
+    });
+    const nc = righe.filter((x) => !x.unita_confronto); if (nc.length) { l.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Non confrontabili (la descrizione non dice la misura)")); nc.forEach((x) => l.append(rigaArticolo(x, true))); }
+  }
+  $("cf-cerca").addEventListener("input", () => { clearTimeout(cfTimer); cfTimer = setTimeout(disegnaConfronto, 350); });
+  function disegnaInviati() {
+    const l = $("oi-lista"); l.replaceChildren();
+    orInviati.forEach((o) => {
+      const r = el("div", { class: "inv" + (o.stato === "annullato" ? " rosso" : "") });
+      r.append(el("span", { class: "f" }, ((orFornTutti.get(o.soggetto_id) || {}).denominazione || "Fornitore") + " · " + new Date(o.creato_il).toLocaleString("it-IT")), el("span", { class: "a" }, o.totale_stimato ? orEuro(o.totale_stimato) : "–"));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, o.canale + " · " + (o.righe || []).map((x) => x.descrizione + " × " + x.quantita).join(", ") + (o.stato === "annullato" ? " · ANNULLATO: " + o.annullato_motivo : "")));
+      if (o.stato === "inviato") { const b = el("button", { type: "button", class: "small sec", style: "grid-column:1/-1" }, "Annulla l'ordine"); b.addEventListener("click", async () => { const m = window.prompt("Perché annulli l'ordine?"); if (!m || !m.trim()) return; const { error } = await db.rpc("ordine_annulla", { p_id: o.id, p_motivo: m }); if (error) { avviso(error.message); return; } await caricaOrdini("inviati"); }); r.append(b); }
+      l.append(r);
+    });
+    if (!orInviati.length) l.append(el("p", { class: "muted" }, "Nessun ordine inviato."));
   }
 
   // ── Assegni: movimenti «VOSTRO ASSEGNO N.» (vista assegni_banca), registro degli emessi, numeri mancanti ──
@@ -3365,9 +3535,9 @@
       { id: "archivio", nome: "Lotti e archivio", pannello: "archivio" },
       { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
       { id: "etichette", nome: "Etichette", pannello: "etichette" },
-      { id: "ordini", nome: "Ordini", pannello: "esterno", esterno: { titolo: "Ordini", url: APP_ORDINI, nota: "Catalogo dei fornitori, carrello, invio dell'ordine, storico e analisi: è l'applicazione Ordini. L'accesso è quello dell'applicazione Ordini." } },
-      { id: "lavagna", nome: "Lavagna richieste", pannello: "esterno", esterno: { titolo: "Richieste", url: APP_RICHIESTE, nota: "Le richieste di merce dei reparti. Le richieste da decidere finiscono nel carrello della scheda Ordini." } },
-      { id: "comparatore", nome: "Comparatore prezzi", pannello: "esterno", esterno: { titolo: "Ordini · Analisi", url: APP_ORDINI, nota: "Per confrontare i prezzi tra fornitori apri un prodotto del catalogo (i prezzi di ogni fornitore, con la data) oppure la voce Analisi in basso: aumenti di prezzo e risparmi." } },
+      { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
+      { id: "lavagna", nome: "Lavagna richieste", pannello: "ordini", tab: "lavagna" },
+      { id: "comparatore", nome: "Comparatore prezzi", pannello: "ordini", tab: "confronta" },
       { id: "haccp", nome: "HACCP", pannello: "haccp" } ] },
     { id: "menu", nome: "Menu", schede: [
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
@@ -3427,7 +3597,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -3454,6 +3624,7 @@
     else if (s.pannello === "etichette") caricaEtichette();
     else if (s.pannello === "fornitori") caricaFornitori();
     else if (s.pannello === "haccp") caricaHaccp();
+    else if (s.pannello === "ordini") caricaOrdini(s.tab);
     else if (s.pannello === "esterno") mostraEsterno(s.esterno);
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
