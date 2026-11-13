@@ -195,6 +195,7 @@ async function immagini(inizio: number) {
   // la ricerca su tutto il Drive è lenta: gli spostamenti hanno un tempo loro, fino a 100 secondi dall'inizio
   const LIMITE_SPOSTAMENTI = 100_000;
   const conteggi = { viste: 0, spostate: 0, gia_li: 0, errori: 0, rimaste: 0 };
+  const esclusi = new Set(((await impostazione("drive_immagini_escludi")) ?? "").split(",").map((x) => x.trim()).filter(Boolean));
   const spostaImmagine = async (id: string, padri: string[]): Promise<Record<string, unknown>> => {
     try {
       const q = new URLSearchParams({ addParents: dest, supportsAllDrives: "true", fields: "id" });
@@ -233,6 +234,7 @@ async function immagini(inizio: number) {
       // tutte le righe con le stesse colonne (l'inserimento in blocco le prende dalla prima)
       riga.spostato_in = null; riga.spostato_il = null; riga.errore = null;
       if (padri.length === 1 && padri[0] === dest) { conteggi.gia_li++; continue; }   // già spostata: la riga resta com'è
+      if (padri.some((x) => esclusi.has(x))) continue;   // cartelle che il titolare vuole lasciare dove sono (es. immagini del ricettario)
       if (Date.now() - inizio < LIMITE_SPOSTAMENTI) Object.assign(riga, await spostaImmagine(f.id, padri));
       righe.push(riga);
     }

@@ -1,0 +1,5 @@
+-- Immagini del ricettario (illustrazioni, non fotografie): dal Drive del titolare (cartella tenuta fuori dal giro «Copie da eliminare»,
+-- impostazione drive_immagini_escludi) a un contenitore pubblico di Supabase, ridotte, e collegate alle ricette per nome ESATTO.
+-- Applicata in produzione il 13/11/2026: tabella ricette_immagini, colonna ricette.foto_url, bucket «ricette»,
+-- funzioni nome_norm(), ricette_immagini_collega() e avvia_ricette_immagini() (chiama la Edge Function ricette-immagini).
+-- Il testo completo è nella migrazione 0135 di Supabase; qui resta il riassunto per la consegna.
