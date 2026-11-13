@@ -19,7 +19,30 @@ Registro di quanto è stato eseguito. Ogni passo ha una migrazione del database 
 - Cestinata vuota: `Estratti conto` (radice).
 - Migrazione applicata; nessun percorso vecchio residuo.
 
+## Area 04 Tributi e contributi (13/11/2026)
+- Spostati in `04 Tributi e contributi` 3.230 PDF (conteggio da `drive_pdf.spostato_in`):
+  - F24: quietanze 2008–2026 (882), modelli 2013–2026 (219), ricevute Entratel (179), elenchi Cassetto fiscale (8).
+  - INPS: DM10 2006–2026 (242), comunicazioni (197), regolarità contributiva (91), dilazioni (18).
+  - Dichiarazioni: 770 2014–2024 (40), altre dichiarazioni (595).
+  - Riscossione e cartelle 2009–2026 (578), verbali e sanzioni (170), avvisi bonari e AdE (11).
+- Ultimo passo: 10 quietanze con data nel nome (2015: 1, 2016: 3, 2017: 5, 2018: 1) spostate da `Documenti/F24` a `F24/Quietanze/<anno>`; `drive_pdf.spostato_in` aggiornato per le stesse 10 righe.
+- Secondo passo (regole del titolare del 13/11/2026), con `drive_pdf.spostato_in` aggiornato per tutte le 203 righe:
+  - 111 quietanze bancarie del 2018 (protocollo e data nel testo) in `F24/Quietanze/2018`. Non sono copie identiche byte per byte dei file già presenti, quindi non vanno in «Copie da eliminare».
+  - 75 F24 scaricati dal Cassetto fiscale (intestazione di scarico, data del versamento, ABI e CAB) in `F24/Quietanze/<anno>`: 2008: 11, 2010: 1, 2015: 1, 2016: 1, 2017: 13, 2018: 15, 2019: 7, 2022: 18, 2023: 1, 2024: 3, 2025: 4.
+  - 17 elenchi di versamenti del Cassetto fiscale in `F24/Elenchi Cassetto fiscale`.
+- Totali dell'area dopo il secondo passo: 3.433 PDF; quietanze 1.068; elenchi Cassetto fiscale 25.
+- Terzo passo: 12 modelli F23 scaricati dal Cassetto fiscale (data, ABI e CAB nel testo) in `F24/Quietanze/<anno>`: 2007: 3 (cartella `2007` creata, registrata in `cartelle_drive`), 2008: 2, 2009: 2, 2011: 1, 2013: 4. Quietanze nel database: 1.080.
+- Restano in `Documenti/F24` 80 PDF, non spostati: 30 elenchi INPS, 26 modelli F24 con data ABI/CAB nel modello ma senza intestazione di scarico, 24 tra comunicazioni e altro. Vedi `ANTEPRIMA_04_F24_RESIDUI.md` e `HANDOFF_2026-11-13.md`, sezione 13.
+- Copie identiche byte per byte: verificato sul database (PDF e XML) che nessun gruppo ha più di una copia fuori da «Copie da eliminare». Nulla da spostare.
+- `Dichiarazioni` vecchia (vuota) non cestinata: il proprietario è l'account di servizio del gestionale, il connettore ha solo il ruolo di editor e non può cestinare cartelle altrui.
+
+## Verifica delle migrazioni 01–04 (13/11/2026, sola lettura)
+- `drive_file.spostato_in`: solo `01 Fatture` (6.783), `02 Corrispettivi` (1.309), `Copie da eliminare` (5.734), `Conservati da classificare` (131). Nessun prefisso vecchio.
+- `cartelle_drive.percorso`: nessun `Fatture ricevute`, `Fatture emesse`, `Corrispettivi`, `Estratti conto`. Restano voci vecchie per aree non iniziate: `Documenti/…` (21), `Personale/…` (7), `F24` (radice vecchia, 1).
+- Le migrazioni risultano applicate: la dicitura «non applicata» nelle anteprime 01 e 02 era superata.
+
 ## Da fare, con decisione del titolare
 - «Copie da eliminare» (19.821 PDF + 5.734 XML): non toccata. Dentro ci sono 3.571 cedolini pre-2023 che non vanno cancellati senza verifica.
 - Rinomina di `File personali` in `95 File personali` e di `Copie da eliminare` in `99 Copie da eliminare`.
-- Aree 04–08, 90, Vecchio Drive e Lavoro sul gestionale.
+- Gli 80 PDF residui di `Documenti/F24`.
+- Aree 05–08, 90, Vecchio Drive e Lavoro sul gestionale.

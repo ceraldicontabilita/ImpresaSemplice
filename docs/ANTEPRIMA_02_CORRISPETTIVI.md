@@ -1,6 +1,6 @@
 # Anteprima: 02 Corrispettivi (non eseguita)
 
-Stato: **anteprima**. Nulla è stato spostato né migrato.
+Stato: **applicata il 13/11/2026** (verificata sul database lo stesso giorno, vedi `REGISTRO_RIORDINO.md`). Il testo sotto resta come storico dell'anteprima.
 
 ## 1. Come entrano i corrispettivi nel database
 
@@ -25,7 +25,7 @@ Totale: 1.309 XML. La cartella `Corrispettivi` contiene solo queste quattro cart
 
 Le cartelle annuali si spostano intere. La cartella radice `Corrispettivi` resta, vuota, fino a conferma.
 
-## 3. Migrazione dei percorsi (bozza, non applicata)
+## 3. Migrazione dei percorsi (applicata il 13/11/2026)
 
 ```sql
 -- Bozza: NON eseguire senza approvazione del titolare.
