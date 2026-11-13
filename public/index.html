@@ -54,6 +54,9 @@
   .tag.rosso{background:#fde0e0;color:#8f1d1d}
   .inv.giallo{border-left:6px solid #d9a400}
   .inv.rosso{border-left:6px solid #c0392b}
+  .inv.conf{border:2px solid #1f5fbf;background:#e8f0fd;border-left:8px solid #1f5fbf}
+  .tag.conf{background:#1f5fbf;color:#fff}
+  .tag.fatto{background:#d6eed9;color:#1b5e20}
   .msg{padding:10px 12px;border-radius:10px;margin:8px 0;background:var(--warn-soft);color:var(--warn);font-weight:600}
   .msg.ok{background:var(--accent-soft);color:var(--accent)}
   table{border-collapse:collapse;width:100%;font-size:.9rem}
@@ -1098,18 +1101,23 @@
     registrato_da_collegare: ["Registrato, da collegare", "giallo"], non_registrato: ["Non registrato", "giallo"],
     importo_diverso: ["Importo diverso", "rosso"], duplicato: ["Numero duplicato", "rosso"],
   };
-  let assegniBanca = [], assegniNonTransitati = [], assegniMancanti = [], assegniProposte = [];
+  let assegniBanca = [], assegniNonTransitati = [], assegniMancanti = [], assegniProposte = [], assegniConferme = new Map(), assegniRapporto = new Map();
   async function caricaAssegni() {
     avviso("");
-    const [ab, nt, nm, pr] = await Promise.all([
+    const [ab, nt, nm, pr, cf, rp] = await Promise.all([
       db.from("assegni_banca").select("*").gte("data", "2026-01-01").order("data", { ascending: false }).limit(2000),
       db.from("assegni_non_transitati").select("*").order("data_consegna").limit(500),
       db.from("assegni_numeri_mancanti").select("numero").order("numero", { ascending: false }).limit(500),
       db.from("banca_proposte_collegamento").select("*").not("numero_assegno", "is", null).limit(2000),
+      db.from("assegni_da_confermare").select("*").limit(2000),
+      db.from("report_fatture_2026").select("numero,totale,movimenti").like("movimenti", "B,%").limit(3000),
     ]);
     const errore = ab.error || nt.error || nm.error || pr.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     assegniBanca = ab.data || []; assegniNonTransitati = nt.data || []; assegniMancanti = nm.data || []; assegniProposte = pr.data || [];
+    assegniConferme = new Map((cf.data || []).map((x) => [x.movimento_id, x]));
+    assegniRapporto = new Map();
+    (rp.data || []).forEach((x) => { const m = String(x.movimenti || "").match(/(\d{8,})\s*$/); if (m) assegniRapporto.set(m[1], x); });
     disegnaAssegni();
   }
   function disegnaAssegni() {
@@ -1125,12 +1133,35 @@
     const l = $("lista-assegni"); l.replaceChildren();
     assegniBanca.forEach((x) => {
       const [testo, colore] = STATO_ASSEGNO[x.stato] || [x.stato, ""];
-      const r = el("div", { class: "inv" + (colore === "rosso" ? " rosso" : "") });
+      const conf = assegniConferme.get(x.movimento_id);
+      const daConf = conf && !conf.confermato_il;
+      const r = el("div", { class: "inv" + (daConf ? " conf" : colore === "rosso" ? " rosso" : "") });
       const t = el("span", { class: "f" }, data(x.data) + " · n. " + x.numero);
-      t.append(el("span", { class: "tag " + colore }, testo));
+      t.append(el("span", { class: "tag " + (daConf ? "conf" : colore) }, daConf ? "Associazione da confermare" : testo));
+      if (conf && conf.confermato_il) t.append(el("span", { class: "tag fatto" }, "Confermata"));
       r.append(t, el("span", { class: "a" }, euro(x.importo)));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fatture ? "Fatture: " + x.fatture : (x.beneficiario ? "Beneficiario: " + x.beneficiario : "Nessuna fattura collegata")));
-      if (x.stato !== "riconciliato") {
+      if (daConf) {
+        r.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Associata a: fatt. " + conf.fattura + " del " + data(conf.data_fattura) + " · " + conf.denominazione + " (importo uguale al centesimo, unica possibilità)"));
+        const bc = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Conferma associazione");
+        bc.addEventListener("click", async () => {
+          bc.disabled = true;
+          const { error } = await db.rpc("assegno_conferma", { p_collegamento: conf.collegamento_id });
+          if (error) { bc.disabled = false; avviso("Non confermata: " + error.message); return; }
+          await caricaAssegni();
+        });
+        const bn = el("button", { class: "btn small sec", type: "button", style: "grid-column:1/-1" }, "Non è questa: ritira");
+        bn.addEventListener("click", async () => {
+          bn.disabled = true;
+          const { error } = await db.rpc("banca_scollega", { p_collegamento: conf.collegamento_id, p_motivo: "Associazione ritirata dal titolare: non è la fattura di questo assegno" });
+          if (error) { bn.disabled = false; avviso("Non ritirata: " + error.message); return; }
+          await caricaAssegni();
+        });
+        r.append(bc, bn);
+      }
+      const rap = assegniRapporto.get(x.numero);
+      if (rap && x.stato !== "riconciliato" && !daConf) r.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Dal tuo rapporto: fattura " + rap.numero + " di " + euro(rap.totale) + (x.stato === "non_registrato" ? " (non ancora tra le fatture importate)" : "")));
+      if (x.stato !== "riconciliato" && !daConf) {
         (perMovimento.get(x.movimento_id) || []).slice(0, 3).forEach((p) => {
           const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" },
             "Collega fatt. " + p.numero_fattura + " · " + p.denominazione + (p.candidati_fattura > 1 || p.fatture_movimento > 1 ? " (più candidati)" : ""));
