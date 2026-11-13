@@ -97,3 +97,18 @@ Non ancora letti: `tracciabilitalotti@gmail.com`, `vincenzoceraldi@gmail.com`, �
 - Conteggi di file e cartelle su Drive (punto 4).
 - Verifica dei documenti di `Dichiarazioni fiscali` e dei zip `Dipendenti` (punto 5).
 - Altri Drive (punto 6).
+
+### 3. Cedolini (aggiornamento)
+- Il sistema ha registrato su Drive, in `Personale/Cedolini`: 2022: 2, 2023: 153, 2024: 157, 2025: 197, 2026: 137.
+- In `Copie da eliminare/Cedolini precedenti al 2023` ci sono **3.571 PDF**: sono cedolini pre-2023 classificati come copie da eliminare. Il file di riferimento contiene cedolini dal 2011 al 2022 (181 nel solo 2022). Questa cartella **non va cancellata** prima di averne verificato il contenuto: potrebbero essere cedolini unici, non copie.
+- Anche `Copie da eliminare/Stesso documento, file diverso` (1.215 PDF) e `Copie identiche` (822 PDF) contengono cedolini: vanno verificati prima della cancellazione.
+
+### 4. Conteggi (dal database, cioè da quanto il sistema ha letto da Drive)
+- PDF: `Copie da eliminare` 19.821 · `Documenti` 7.030 · non ancora spostati 1.688 · `F24` 1.091 · `Personale` 646 · `Estratti conto` 48 · `Dichiarazioni` 40 · `File personali` 40 · `Conservati da classificare` 10.
+- XML: `Fatture ricevute` 6.760 · `Copie da eliminare` 5.734 · `Corrispettivi` 1.309 · `Conservati da classificare` 131 · `Fatture emesse` 23.
+- Totale copie da eliminare: 19.821 PDF + 5.734 XML = 25.555, coerente con la stima di circa 26.000.
+- Questi numeri sono quelli letti dal sistema, non un conteggio diretto su Drive: vanno confermati con un controllo su Drive prima di usarli come dato definitivo.
+
+### 5. Dichiarazioni e zip
+- Nel database `Dichiarazioni` ha 40 PDF (770). `Documenti/Dichiarazioni fiscali` (595) non è verificato nel contenuto.
+- Gli zip `Dipendenti_Parte_0X_di_04` non sono stati aperti, come previsto.
