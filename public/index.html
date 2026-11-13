@@ -621,9 +621,12 @@
       <div id="fo-lista"></div>
     </div>
     <div id="p-esterno" hidden>
-      <p class="muted" id="es-nota"></p>
-      <div class="row" style="justify-content:flex-start;margin-bottom:8px"><a class="btn small" id="es-apri" href="#" target="_blank" rel="noopener">Apri a schermo intero</a></div>
-      <iframe id="es-frame" title="Applicazione Ordini" style="width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff" allow="clipboard-write; camera" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe>
+      <div class="card" style="text-align:center">
+        <h3 id="es-titolo" style="margin:4px 0 8px"></h3>
+        <p class="muted" id="es-nota"></p>
+        <a class="btn" id="es-apri" href="#" target="_blank" rel="noopener" style="margin:8px auto">Apri l'applicazione</a>
+        <p class="muted" style="margin-top:10px">Si apre in una nuova scheda: l'accesso (Google, password o codice email) è quello dell'applicazione e un'applicazione ospitata altrove non può accedere dentro questa pagina. Sul telefono puoi aggiungerla alla schermata Home.</p>
+      </div>
     </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
@@ -1682,9 +1685,8 @@
   // ── Ordini, Lavagna richieste, Comparatore prezzi: si usa l'applicazione Ordini del titolare (non le pagine del vecchio gestionale) ──
   const APP_ORDINI = "https://valerioceraldi-hub.github.io/Ceraldi/ceraldi_ordini.html", APP_RICHIESTE = "https://valerioceraldi-hub.github.io/Ceraldi/ceraldi_richieste.html";
   function mostraEsterno(x) {
-    $("es-nota").textContent = x.nota; $("es-apri").href = x.url;
-    const f = $("es-frame"); f.title = x.titolo;
-    if (f.dataset.url !== x.url) { f.dataset.url = x.url; f.src = x.url; }
+    $("es-titolo").textContent = x.titolo; $("es-nota").textContent = x.nota; $("es-apri").href = x.url;
+    $("es-apri").textContent = "Apri " + x.titolo;
   }
   // ── Assegni: movimenti «VOSTRO ASSEGNO N.» (vista assegni_banca), registro degli emessi, numeri mancanti ──
   const STATO_ASSEGNO = {
