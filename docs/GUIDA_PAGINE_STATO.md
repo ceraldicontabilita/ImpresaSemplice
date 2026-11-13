@@ -61,3 +61,23 @@ Il menu attuale di `public/index.html` (array `SEZIONI`) non segue le 21 sezioni
 | 19–21 Colazioni B&B | gruppo B&B: Strutture, Offerte, Ricariche, Banco | Non corrisponde alla guida: da decidere |
 
 Decisione presa dal titolare: il menu è stato riallineato alle 21 sezioni della guida (array `SEZIONI` in `public/index.html`). Le schede esistenti sono state spostate, senza cambiarne gli identificativi; le voci mancanti sono segnalate con «Da costruire». Restano da decidere le sezioni 19–21 (B&B).
+
+## Sezione 3 — Cassa, banca e pagamenti (13/11/2026)
+
+| Voce della guida | Nel menu | Stato |
+|---|---|---|
+| Prima nota | Prima nota | costruita, da verificare in produzione |
+| Verifica e pulizia prima nota | Verifica prima nota | costruita, da verificare |
+| Movimenti banca | Conti (estratti) e Riconciliazione banca (movimenti 2026) | da verificare: il dettaglio dei movimenti va separato? |
+| Riconciliazione: riepilogo e banca | Riconciliazione banca | costruita, da verificare |
+| Riconciliazione: stipendi | segnaposto | da costruire |
+| Riconciliazione: documenti | segnaposto | da costruire |
+| Coerenza POS | Coerenza POS | costruita, da verificare |
+| Assegni | Assegni | costruita, da verificare |
+| Bonifici | segnaposto | da costruire |
+| Distinta bonifici | segnaposto | da costruire |
+| PagoPA | segnaposto | da costruire |
+| PayPal | segnaposto | da costruire |
+| Regole banca | segnaposto | da costruire |
+| Pagamenti | Da pagare | da confermare con il titolare |
+| (non in guida) | Cassa, Da collegare, Vendite al banco | presenti nel menu, da collocare |
