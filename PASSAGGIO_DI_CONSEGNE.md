@@ -259,3 +259,7 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - Lotti › Vendite al banco: per giorno, i prodotti mandati al banco (produzioni «al banco» + «Manda al banco») e i venduti registrati la sera o il giorno dopo; scarto = mandati − venduti.
 - Bilancio › Analitiche › Ricette più vendute: classifica, scarto medio e per prodotto, media giornaliera e mensile, ricavo stimato per categoria (pz × prezzo banco). Il margine per categoria aspetta i costi delle ricette (dizionario e schede).
 - Da fare: chiusura serale anche dal tablet del banco; scarto in valore (costo ricetta).
+
+## 27. Magazzino ridisegnato (13/11/2026)
+- Nel vecchio gestionale Preleva e carrello erano confusi. Ora ogni articolo ha tre azioni distinte e spiegate: Preleva (scarico), Ordina (carrello, giacenza invariata), Butta (smaltimento con motivo).
+- Letto dal vecchio sito (accesso in sola lettura): confronto pagina per pagina nell'artifact «Vecchio gestionale e nuovo».

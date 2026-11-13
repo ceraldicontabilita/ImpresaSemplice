@@ -1,0 +1,4 @@
+-- Applicata il 13/11/2026 (testo completo nella migrazione 0152 di Supabase): vista magazzino_articoli (lotti raggruppati per articolo del fornitore, anche senza nome nostro;
+-- 678 articoli in giacenza) e RPC magazzino_preleva(righe[], quantità, nota, chiave): scarica dai lotti più vecchi, idempotente, giacenza insufficiente = rifiutato.
+-- Magazzino ridisegnato: tre azioni distinte per articolo (Preleva = esce ora; Ordina = carrello, la giacenza non cambia; Butta = smaltimento con motivo),
+-- schede In magazzino / Carrello / Movimenti. Provata con rollback: 33,649 → 32,149 dopo un prelievo di 1,5; ripetizione = «già registrato».
