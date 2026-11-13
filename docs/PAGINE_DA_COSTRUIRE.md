@@ -149,7 +149,7 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [x] Corrispettivi – Vedere i corrispettivi giornalieri → Acquisti e vendite › Cassa (RT) + Coerenza POS — [apri](https://impresasemplice.onrender.com/#/vendite/coerenza)
 - [ ] Ordini hotel – Gestire gli ordini delle strutture ricettive
 - [ ] Tracciabilità e documenti – Lotti, registri e documenti per i controlli
-- [ ] Lotti e archivio – Cercare un lotto prodotto, la scadenza e il richiamo
+- [x] Lotti e archivio – Cercare un lotto prodotto, la scadenza e il richiamo → https://impresasemplice.onrender.com/#/lotti/archivio
 - [ ] Storico produzioni – Rivedere le produzioni già registrate
 - [ ] Mappa tracciabilità – Seguire un prodotto dalla fattura allo smaltimento
 - [ ] Registro HACCP – Consultare il registro unico di tutti i controlli
