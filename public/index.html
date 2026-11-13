@@ -65,6 +65,26 @@
   th{font-size:.76rem;color:var(--muted);text-transform:uppercase}
   .tw{overflow-x:auto}
   a.btn{display:inline-block;text-decoration:none;font-weight:700;min-height:48px;line-height:26px;padding:10px 16px;border-radius:10px;background:var(--accent);color:var(--on-accent)}
+  .ced-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .ced-barra select,.ced-barra input{width:auto;flex:0 1 auto;min-height:44px}
+  .ced-barra input{flex:1 1 180px}
+  .ced-leg{font-size:.82rem;color:var(--muted);margin:4px 0 10px;line-height:2.1}
+  .ced-tw{border:1px solid var(--line);border-radius:10px;max-height:70vh}
+  table.ced{font-size:.86rem;border-collapse:separate;border-spacing:0;min-width:820px}
+  table.ced th{position:sticky;top:0;background:var(--card);z-index:2;text-align:center;border-bottom:2px solid var(--line);padding:8px 4px}
+  table.ced td{padding:6px 3px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.ced th:first-child,table.ced td:first-child{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;white-space:normal;min-width:150px;max-width:190px;font-weight:700;padding-left:10px;border-right:1px solid var(--line)}
+  table.ced th:first-child{z-index:3}
+  table.ced tbody tr:nth-child(even) td{background:#faf7f0}
+  table.ced tbody tr:nth-child(even) td:first-child{background:#faf7f0}
+  table.ced td:not(:first-child),table.ced th:not(:first-child){min-width:66px}
+  table.ced tr.ced-tot td{font-weight:700;border-top:2px solid var(--line);background:var(--accent-soft)}
+  .ced-chip{display:inline-block;min-width:54px;padding:3px 7px;border-radius:8px;font-size:.8rem;font-weight:700;background:var(--accent-soft);color:var(--accent);text-decoration:none;font-variant-numeric:tabular-nums}
+  a.ced-chip:hover{outline:2px solid var(--accent)}
+  .ced-chip.zero{background:#eee;color:var(--muted)}
+  .ced-chip.manca{background:var(--warn-soft);color:var(--warn)}
+  .ced-chip.fine{background:#e1eafc;color:#1f4f9f}
+  .ced-chip.nonf{background:#eee;color:#7a8187;font-weight:600;font-size:.74rem}
   .tabs.sez{margin-bottom:2px}
   .tabs#schede button{font-weight:600;font-size:.88rem;min-height:40px}
   .vuota h1{margin-top:0}
@@ -192,9 +212,19 @@
       <p class="muted">Per ogni rigo del 770 si cerca l'F24 vero: conta la data della quietanza, non quella scritta nel 770. «Non versato»: ritenute dichiarate senza versamento. «In ritardo senza ravvedimento»: pagato dopo la scadenza senza la X del ravvedimento. «F24 non ancora scaricato»: l'anno non è ancora tra gli F24 letti.</p>
     </div>
     <div id="p-cedolini" hidden>
-      <select id="ced-anno" aria-label="Anno"></select>
-      <div class="tw"><table id="ced-tab"></table></div>
-      <p class="muted">Netto del mese per dipendente (13 = tredicesima, 14 = quattordicesima). <span class="tag">manca</span> = mese senza cedolino tra il primo e l'ultimo dell'anno. Da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
+      <div class="ced-barra">
+        <select id="ced-anno" aria-label="Anno"></select>
+        <input id="ced-cerca" type="search" placeholder="Cerca dipendente" aria-label="Cerca dipendente">
+        <select id="ced-filtro" aria-label="Quali dipendenti"><option value="tutti">Tutti</option><option value="da_vedere">Con mesi da vedere</option></select>
+      </div>
+      <div class="ced-leg">
+        <span class="ced-chip">importo</span> netto del mese (apre il cedolino)
+        <span class="ced-chip manca">manca</span> in forza ma senza cedolino
+        <span class="ced-chip fine">fine</span> contratto finito o dimissioni (apre il documento)
+        <span class="ced-chip nonf">fuori</span> non in forza (fuori dal rapporto)
+      </div>
+      <div class="tw ced-tw"><table id="ced-tab" class="ced"></table></div>
+      <p class="muted">Netto per dipendente (13ª = tredicesima, 14ª = quattordicesima). I periodi di rapporto si leggono dai documenti già archiviati: ricevute UNILAV (assunzione, proroga, cessazione) e moduli di recesso (dimissioni). Il rapporto finisce il giorno prima della decorrenza delle dimissioni. Un mese senza cedolino <b>dentro</b> il rapporto è «manca» (da richiedere al consulente); <b>fuori</b> dal rapporto è «non in forza». Senza documenti per quel dipendente vale il vecchio controllo: «manca» tra il primo e l'ultimo cedolino. Cedolini da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
     </div>
     <div id="p-associa" hidden>
       <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="prodotti">Da associare</button><button type="button" data-modo="dizionario">Dizionario</button></div>
@@ -2231,19 +2261,65 @@
   }
 
   // ── Cedolini ──────────────────────────────────────────────────────────────
-  let cedTutti = [];
+  // I periodi di rapporto si ricavano dagli eventi letti dai documenti (vista rapporto_eventi): assunzione (con data fine se a termine),
+  // proroga (sposta la fine, stessa data di inizio), dimissioni/risoluzione (fine = giorno prima della decorrenza), cessazione (ultimo giorno).
+  let cedTutti = [], cedEventi = [];
   async function caricaCedolini() {
     const copia = await listaCopia({ nome: "cedolini", tabella: "cedolini_elenco", colData: "anno", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     cedTutti = copia.data;
+    const ev = await db.from("rapporto_eventi").select("*").limit(3000);
+    cedEventi = ev.error ? [] : (ev.data || []);
     const anni = [...new Set(cedTutti.map((x) => x.anno))].sort((a, b) => b - a);
     const sel = $("ced-anno"); const prima = sel.value; sel.replaceChildren();
     anni.forEach((a) => sel.append(el("option", { value: a }, String(a))));
     if (prima && anni.map(String).includes(prima)) sel.value = prima;
     disegnaCedolini();
   }
+  const FINE_TIPO = { dimissioni: "Dimissioni", risoluzione: "Risoluzione consensuale", cessazione: "Cessazione", assunzione: "Fine contratto a termine", proroga: "Fine contratto (dopo proroga)" };
+  function periodiRapporto(cf) {
+    const ev = cedEventi.filter((e) => e.cf === cf);
+    const per = new Map();
+    const get = (inizio) => { if (!per.has(inizio)) per.set(inizio, { inizio, fine: null, docFine: null, tipoFine: null, docInizio: null }); return per.get(inizio); };
+    ev.filter((e) => e.evento === "assunzione" && e.data_inizio).forEach((e) => { const p = get(e.data_inizio); p.docInizio = p.docInizio || e; if (e.data_fine && !p.docFine) { p.fine = e.data_fine; p.docFine = e; p.tipoFine = "assunzione"; } });
+    ev.filter((e) => e.evento === "proroga" && e.data_inizio && e.data_fine).forEach((e) => { const p = get(e.data_inizio); if (!p.fine || e.data_fine > p.fine || p.tipoFine === "assunzione") { p.fine = e.data_fine; p.docFine = e; p.tipoFine = "proroga"; } });
+    ev.filter((e) => ["dimissioni", "risoluzione", "cessazione"].includes(e.evento) && e.data_inizio && e.data_fine).forEach((e) => { const p = get(e.data_inizio); p.fine = e.data_fine; p.docFine = e; p.tipoFine = e.evento; });
+    return [...per.values()].sort((x, y) => x.inizio.localeCompare(y.inizio));
+  }
+  const linkDoc = (e) => e && e.drive_id ? "https://drive.google.com/file/d/" + encodeURIComponent(e.drive_id) + "/view" : null;
+  function cellaCedolino(cf, a, m, c, periodi, primo, ultimo) {
+    const td = el("td");
+    if (c) {
+      const testo = c.netto === null ? "letto" : num(c.netto, 2);
+      const cl = "ced-chip" + (Number(c.netto) === 0 ? " zero" : "");
+      td.append(c.drive_id ? el("a", { class: cl, href: "https://drive.google.com/file/d/" + encodeURIComponent(c.drive_id) + "/view", target: "_blank", rel: "noopener" }, testo) : el("span", { class: cl }, testo));
+      return td;
+    }
+    if (m > 12) return td;
+    const mIni = a + "-" + String(m).padStart(2, "0") + "-01";
+    const mFin = a + "-" + String(m).padStart(2, "0") + "-" + String(new Date(a, m, 0).getDate()).padStart(2, "0");
+    if (periodi.length) {
+      const dentro = periodi.find((p) => p.inizio <= mFin && (!p.fine || p.fine >= mIni));
+      if (dentro) {
+        const finisceQui = dentro.fine && dentro.fine >= mIni && dentro.fine <= mFin;
+        if (finisceQui && dentro.docFine) {
+          const u = linkDoc(dentro.docFine);
+          const t = FINE_TIPO[dentro.tipoFine] + " il " + data(dentro.fine);
+          td.append(u ? el("a", { class: "ced-chip fine", href: u, target: "_blank", rel: "noopener", title: t + " · " + dentro.docFine.nome_file }, "fine " + data(dentro.fine).slice(0, 5)) : el("span", { class: "ced-chip fine", title: t }, "fine " + data(dentro.fine).slice(0, 5)));
+        } else td.append(el("span", { class: "ced-chip manca", title: "In forza dal " + data(dentro.inizio) + (dentro.fine ? " al " + data(dentro.fine) : "") + ": cedolino da richiedere" }, "manca"));
+        return td;
+      }
+      const prec = [...periodi].reverse().find((p) => p.fine && p.fine < mIni);
+      const titolo = prec ? "Non in forza dopo il " + data(prec.fine) + " (" + FINE_TIPO[prec.tipoFine].toLowerCase() + ")" : "Non in forza: nessun rapporto documentato in questo mese";
+      td.append(el("span", { class: "ced-chip nonf", title: titolo }, "fuori"));
+      return td;
+    }
+    if (m > primo && m < ultimo) td.append(el("span", { class: "ced-chip manca", title: "Tra il primo e l'ultimo cedolino dell'anno, nessun documento di rapporto" }, "manca"));
+    return td;
+  }
   function disegnaCedolini() {
     const a = Number($("ced-anno").value);
+    const q = $("ced-cerca").value.trim().toLowerCase();
     const anno = cedTutti.filter((x) => x.anno === a);
     const persone = {};
     cedTutti.forEach((x) => { if (x.nominativo) persone[x.codice_fiscale] = x.nominativo; });
@@ -2251,24 +2327,28 @@
     anno.forEach((x) => { (perCf[x.codice_fiscale] = perCf[x.codice_fiscale] || {})[x.mese] = x; });
     const t = $("ced-tab"); t.replaceChildren();
     const mesi = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-    const tr = el("tr"); tr.append(el("th", {}, "Dipendente")); mesi.forEach((m) => tr.append(el("th", { class: "n" }, m <= 12 ? MESI[m - 1].slice(0, 3) : (m === 13 ? "13ª" : "14ª")))); t.append(tr);
+    const th = el("thead"); const tr = el("tr"); tr.append(el("th", {}, "Dipendente")); mesi.forEach((m) => tr.append(el("th", {}, m <= 12 ? MESI[m - 1].slice(0, 3) : (m === 13 ? "13ª" : "14ª")))); th.append(tr); t.append(th);
+    const tb = el("tbody"); const somme = new Array(15).fill(0); let righe = 0;
     Object.keys(perCf).sort((x, y) => (persone[x] || x).localeCompare(persone[y] || y)).forEach((cf) => {
-      const r = el("tr"); r.append(el("td", {}, (persone[cf] || cf)));
+      if (q && !(persone[cf] || cf).toLowerCase().includes(q)) return;
       const presenti = Object.keys(perCf[cf]).map(Number).filter((m) => m <= 12);
       const primo = Math.min(...presenti), ultimo = Math.max(...presenti);
-      mesi.forEach((m) => {
-        const c = perCf[cf][m];
-        const td = el("td", { class: "n" });
-        if (c) {
-          if (c.drive_id) td.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(c.drive_id) + "/view", target: "_blank", rel: "noopener" }, c.netto === null ? "letto" : num(c.netto, 2)));
-          else td.textContent = c.netto === null ? "letto" : num(c.netto, 2);
-        } else if (m <= 12 && m > primo && m < ultimo) td.append(el("span", { class: "tag" }, "manca"));
-        r.append(td);
-      });
-      t.append(r);
+      const periodi = periodiRapporto(cf);
+      const celle = mesi.map((m) => cellaCedolino(cf, a, m, perCf[cf][m], periodi, primo, ultimo));
+      if ($("ced-filtro").value === "da_vedere" && !celle.some((td) => td.querySelector(".ced-chip.manca"))) return;
+      const r = el("tr"); r.append(el("td", {}, persone[cf] || cf));
+      celle.forEach((td, i) => { r.append(td); const c = perCf[cf][mesi[i]]; if (c && c.netto !== null) somme[mesi[i]] += Number(c.netto); });
+      tb.append(r); righe++;
     });
-    if (!Object.keys(perCf).length) t.append(el("caption", { class: "muted" }, "Nessun cedolino per quest'anno."));
+    t.append(tb);
+    if (righe) {
+      const rt = el("tr", { class: "ced-tot" }); rt.append(el("td", {}, "Totale netto"));
+      mesi.forEach((m) => rt.append(el("td", {}, somme[m] ? num(somme[m], 0) : "")));
+      const tf = el("tfoot"); tf.append(rt); t.append(tf);
+    } else t.append(el("caption", { class: "muted" }, "Nessun cedolino per questa scelta."));
   }
+  $("ced-cerca").addEventListener("input", disegnaCedolini);
+  $("ced-filtro").addEventListener("change", disegnaCedolini);
 
   // ── Lotti: da associare e dizionario ──────────────────────────────────────
   let asFornitori = [], asCoda = [], nomiNostri = [];
