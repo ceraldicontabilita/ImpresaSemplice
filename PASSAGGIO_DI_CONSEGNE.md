@@ -202,3 +202,10 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - **Albergatore**: scelta Carta/Bonifico con stato selezionato e un solo pulsante di pagamento; `bb_ricarica_prepara_bonifico` riusa l'ordine in attesa con lo stesso importo (14 giorni); 10 doppioni annullati con nota (0130).
 - **Ordini** (Lotti › Ordini, Lavagna richieste, Comparatore prezzi): catalogo dalle fatture (`ordini_prezzi_ultimi`: ultima riga con prezzo per fornitore e articolo, 4.141 articoli, 227 fornitori, 2.919 confrontabili), carrello per fornitore (`ordini_carrello`), invio WhatsApp/email/telefono con i contatti della scheda fornitore, storico (`ordini`, `ordini_righe`), lavagna (`ordini_richieste`). Confronto per kg/litro/pezzo con `prezzo_confronto` (un articolo a pezzi con la misura nella descrizione, es. «G.250», si confronta per kg).
 - L'elenco di ciò che fa l'applicazione di Valerio e di ciò che resta da costruire è in `docs/ORDINI_DA_COSTRUIRE.md`. Per importare catalogo, prezzi concordati e storico serve il «Backup completo» dell'applicazione (Esporta › Backup completo): senza login non si leggono i suoi dati (le tabelle rispondono vuote).
+
+## 17. Lavagna magazzino, PIN, scorte minime (13/11/2026)
+- Migrazione 0133: `dipendenti` (da cedolini), PIN personale (hash, mostrato una sola volta, sessione 3 minuti, blocco dopo 10 errori/15 min), `lavagna_magazzino`, `scorte_minime`, trigger che mette nel carrello (automatica) l'articolo sotto scorta.
+- Edge Function `magazzino-tablet` + pagina `public/magazzino.html` (tablet del magazzino).
+- Admin in index.html: Personale › Dipendenti e PIN; Lotti › Lavagna magazzino, Scorte minime, Richieste da ordinare.
+- Invio automatico email ordini: serve una chiave di un servizio email (non presente); oggi mailto/WhatsApp per fornitore.
+- Menu: nel database ci sono solo 2 prodotti e 0 foto (le 43 immagini del Drive non sono pubblicate): da importare.

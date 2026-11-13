@@ -680,6 +680,33 @@
       <div id="or-inviati" hidden><div id="oi-lista"></div></div>
       <p class="muted" style="margin-top:14px">L'applicazione Ordini di Valerio resta separata: <a href="https://valerioceraldi-hub.github.io/Ceraldi/ceraldi_ordini.html" target="_blank" rel="noopener">aprila qui</a>. Per portare qui il suo catalogo e lo storico serve il suo «Backup completo».</p>
     </div>
+    <div id="p-dipendenti" hidden>
+      <p class="muted">L'anagrafica dei dipendenti (dai cedolini) con il <b>PIN personale</b> per prendere i prodotti dal tablet del magazzino. Il PIN non si conserva in chiaro: «Genera PIN» ne crea uno nuovo e lo mostra <b>una sola volta</b>. Dopo l'inserimento sul tablet il PIN apre una sessione di 3 minuti.</p>
+      <div id="dp-nuovo"></div>
+      <div id="dp-lista"></div>
+    </div>
+    <div id="p-lavmag" hidden>
+      <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
+      <div class="card">
+        <label for="lm-nome">Prodotto (nome nostro)</label><input id="lm-nome" type="text" list="lm-nomi" placeholder="Scrivi e scegli un nome nostro" autocomplete="off"><datalist id="lm-nomi"></datalist>
+        <div class="row"><div><label for="lm-q">Quantità</label><input id="lm-q" type="text" inputmode="decimal" placeholder="Es. 2"></div><div><label for="lm-u">Unità</label><select id="lm-u"><option>kg</option><option>g</option><option>l</option><option>ml</option><option>pz</option></select></div></div>
+        <label for="lm-testo">Oppure scrivi un promemoria libero (senza scarico)</label><input id="lm-testo" type="text" placeholder="Es. teglie del forno" autocomplete="off">
+        <div class="row" style="margin-top:8px"><button type="button" id="lm-aggiungi">Aggiungi alla lavagna</button></div>
+      </div>
+      <div id="lm-lista"></div>
+    </div>
+    <div id="p-scorte" hidden>
+      <p class="muted">Per ogni prodotto: la scorta minima e che cosa ordinare quando scende sotto. Il magazzino scala da solo ad ogni produzione e ad ogni prelievo; sotto la soglia l'articolo scelto entra nel <b>carrello</b> (Ordini) con la quantità preimpostata. L'amministratore conferma o modifica e poi invia l'ordine, diviso per fornitore.</p>
+      <div class="card">
+        <label for="sc-nome">Prodotto (nome nostro)</label><select id="sc-nome"></select>
+        <div class="row"><div><label for="sc-fam">Si misura in</label><select id="sc-fam"><option value="massa">peso (grammi / kg)</option><option value="volume">volume (ml / litri)</option><option value="pezzi">pezzi</option></select></div><div><label for="sc-min">Scorta minima</label><input id="sc-min" type="text" inputmode="decimal" placeholder="Es. 5"></div><div><label for="sc-u">in</label><select id="sc-u"></select></div></div>
+        <label for="sc-forn">Ordina da</label><select id="sc-forn"></select>
+        <label for="sc-art">Articolo da ordinare</label><select id="sc-art"></select>
+        <div class="row"><div><label for="sc-q">Quantità da ordinare</label><input id="sc-q" type="text" inputmode="decimal" placeholder="Es. 2"></div><div><label for="sc-qu">Unità dell'ordine (come in fattura)</label><input id="sc-qu" type="text" placeholder="Es. KG, CT, PZ"></div></div>
+        <div class="row" style="margin-top:8px"><button type="button" id="sc-salva">Salva la scorta minima</button></div>
+      </div>
+      <div id="sc-lista"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -1997,7 +2024,7 @@
       const tot = righe.reduce((a, x) => a + (x.prezzo_unitario ? x.quantita * x.prezzo_unitario : 0), 0);
       c.append(el("div", { style: "font-weight:700" }, f.denominazione || "Fornitore"), el("div", { class: "m" }, "Totale stimato (prezzi dell'ultima fattura): " + orEuro(tot)));
       righe.forEach((x) => {
-        const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, x.prezzo_unitario ? orEuro(x.quantita * x.prezzo_unitario) : "–"));
+        const r = el("div", { class: "inv" + (x.automatica ? " giallo" : "") }); const fd = el("span", { class: "f" }, x.descrizione); if (x.automatica) fd.append(el("span", { class: "tag giallo" }, "Sotto scorta: da confermare")); r.append(fd, el("span", { class: "a" }, x.prezzo_unitario ? orEuro(x.quantita * x.prezzo_unitario) : "–"));
         const q = el("input", { type: "text", inputmode: "decimal", value: String(x.quantita), "aria-label": "Quantità", style: "width:80px;min-height:40px" });
         q.addEventListener("change", async () => { const n = Number(q.value.replace(",", ".")); const { error } = await db.rpc("ordini_carrello_quantita", { p_id: x.id, p_quantita: Number.isFinite(n) ? n : 0 }); if (error) { avviso(error.message); return; } const cc = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = cc.data || []; disegnaCarrelloOrdini(); });
         const t = el("button", { type: "button", class: "small sec" }, "Togli"); t.addEventListener("click", async () => { await db.rpc("ordini_carrello_quantita", { p_id: x.id, p_quantita: 0 }); orCarrello = orCarrello.filter((y) => y.id !== x.id); disegnaCarrelloOrdini(); });
@@ -2074,6 +2101,91 @@
     });
     if (!orInviati.length) l.append(el("p", { class: "muted" }, "Nessun ordine inviato."));
   }
+
+  // ── Dipendenti e PIN, Lavagna del magazzino, Scorte minime ──
+  const UM = { massa: [["g", 1], ["kg", 1000]], volume: [["ml", 1], ["l", 1000]], pezzi: [["pz", 1]] };
+  async function caricaDipendenti() {
+    avviso("");
+    const r = await db.from("dipendenti_elenco").select("*").order("attivo", { ascending: false }).order("nominativo").limit(500);
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    const l = $("dp-lista"); l.replaceChildren(); $("dp-nuovo").replaceChildren();
+    (r.data || []).forEach((d) => {
+      const x = el("div", { class: "inv" + (d.attivo ? "" : " giallo") });
+      x.append(el("span", { class: "f" }, d.nominativo), el("span", { class: "tag " + (d.pin_impostato ? "info" : "giallo") }, d.pin_impostato ? "PIN impostato" : "Senza PIN"));
+      x.append(el("span", { class: "m", style: "grid-column:1/-1" }, (d.attivo ? "Attivo" : "Non attivo (nessun cedolino recente)") + (d.pin_impostato_il ? " · PIN del " + new Date(d.pin_impostato_il).toLocaleDateString("it-IT") : "")));
+      const w = el("div", { class: "row", style: "grid-column:1/-1" });
+      const g = el("button", { type: "button", class: "small" }, d.pin_impostato ? "Nuovo PIN" : "Genera PIN");
+      g.addEventListener("click", async () => {
+        if (d.pin_impostato && !confirm("Generare un nuovo PIN per " + d.nominativo + "? Il vecchio non funzionerà più.")) return;
+        const { data: pin, error } = await db.rpc("dipendente_pin_genera", { p_id: d.id }); if (error) { avviso(error.message); return; }
+        const n = $("dp-nuovo"); n.replaceChildren(el("div", { class: "msg ok" }, "PIN di " + d.nominativo + ": ", el("b", { style: "font-size:1.4rem;letter-spacing:.2em" }, pin), " — comunicalo ora al dipendente: non si rivede più (si può solo generarne uno nuovo)."));
+        n.scrollIntoView({ block: "center" }); await caricaDipendenti(); $("dp-nuovo").replaceChildren(n.firstChild || "");
+      });
+      const a = el("button", { type: "button", class: "small sec" }, d.attivo ? "Segna non attivo" : "Segna attivo");
+      a.addEventListener("click", async () => { const { error } = await db.rpc("dipendente_salva", { p_id: d.id, p_attivo: !d.attivo }); if (error) { avviso(error.message); return; } await caricaDipendenti(); });
+      w.append(g, a); x.append(w); l.append(x);
+    });
+    if (!(r.data || []).length) l.append(el("p", { class: "muted" }, "Nessun dipendente: l'anagrafica nasce dai cedolini."));
+  }
+  async function caricaLavMag() {
+    avviso("");
+    const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000)]);
+    if (lv.error || nn.error) { avviso("Lettura non riuscita: " + (lv.error || nn.error).message); return; }
+    nomiNostri = nn.data || []; const dl = $("lm-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
+    const l = $("lm-lista"); l.replaceChildren();
+    (lv.data || []).forEach((v) => {
+      const r = el("div", { class: "inv" + (v.stato === "da_prendere" ? " giallo" : "") });
+      r.append(el("span", { class: "f" }, v.testo), el("span", { class: "a" }, prNum(v.quantita) + " " + v.unita));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, ({ da_prendere: "Da prendere", preso: "Preso da " + v.preso_da + " il " + new Date(v.preso_il).toLocaleString("it-IT"), annullata: "Annullata" })[v.stato] + (v.nota ? " · " + v.nota : "")));
+      if (v.stato === "da_prendere") { const b = el("button", { type: "button", class: "small sec", style: "grid-column:1/-1" }, "Annulla"); b.addEventListener("click", async () => { await db.rpc("lavagna_annulla", { p_id: v.id }); await caricaLavMag(); }); r.append(b); }
+      l.append(r);
+    });
+    if (!(lv.data || []).length) l.append(el("p", { class: "muted" }, "La lavagna è vuota."));
+  }
+  $("lm-aggiungi").addEventListener("click", async () => {
+    const nome = $("lm-nome").value.trim(), n = nomiNostri.find((x) => x.nome.toLowerCase() === nome.toLowerCase());
+    const q = Number($("lm-q").value.replace(",", ".")); if (!(q > 0)) { avviso("Scrivi la quantità."); return; }
+    if (nome && !n) { avviso("Il prodotto deve essere un nome nostro del dizionario, oppure scrivi un promemoria libero."); return; }
+    const testo = $("lm-testo").value.trim(); if (!n && !testo) { avviso("Scegli un prodotto o scrivi un promemoria."); return; }
+    const { error } = await db.rpc("lavagna_aggiungi", { p_nome: n ? n.id : null, p_testo: n ? null : testo, p_quantita: q, p_unita: $("lm-u").value });
+    if (error) { avviso(error.message); return; } ["lm-nome", "lm-q", "lm-testo"].forEach((i) => { $(i).value = ""; }); await caricaLavMag();
+  });
+  let scFornitori = [], scArticoli = [];
+  async function caricaScorte() {
+    avviso("");
+    const [sc, nn, fo] = await Promise.all([db.from("scorte_minime").select("*").limit(1000), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000), db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,cessato").order("denominazione").limit(3000)]);
+    const errore = sc.error || nn.error || fo.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    nomiNostri = nn.data || []; scFornitori = (fo.data || []).filter((x) => x.lotti_stato === "merce" && !x.cessato);
+    const sn = $("sc-nome"); sn.replaceChildren(el("option", { value: "" }, "Scegli il prodotto…")); nomiNostri.forEach((n) => sn.append(el("option", { value: n.id }, n.nome)));
+    const sf = $("sc-forn"); sf.replaceChildren(el("option", { value: "" }, "Scegli il fornitore…")); scFornitori.forEach((x) => sf.append(el("option", { value: x.soggetto_id }, x.denominazione)));
+    aggiornaUnitaScorta(); $("sc-art").replaceChildren();
+    const l = $("sc-lista"); l.replaceChildren();
+    (sc.data || []).forEach((x) => {
+      const n = nomiNostri.find((y) => y.id === x.nome_nostro_id) || { nome: "?" }, f = scFornitori.find((y) => y.soggetto_id === x.soggetto_id) || { denominazione: "fornitore non attivo" };
+      const r = el("div", { class: "inv" + (x.attiva ? "" : " giallo") }); const um = x.famiglia === "massa" ? "g" : x.famiglia === "volume" ? "ml" : "pz";
+      r.append(el("span", { class: "f" }, n.nome), el("span", { class: "a" }, "min " + prNum(x.minima) + " " + um));
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Sotto soglia ordina " + prNum(x.ordine_quantita) + " " + (x.ordine_unita || "") + " da " + f.denominazione + (x.attiva ? "" : " · disattivata")));
+      const b = el("button", { type: "button", class: "small sec", style: "grid-column:1/-1" }, x.attiva ? "Disattiva" : "Riattiva");
+      b.addEventListener("click", async () => { await db.rpc("scorta_salva", { p_nome: x.nome_nostro_id, p_famiglia: x.famiglia, p_minima: x.minima, p_quantita: x.ordine_quantita, p_unita: x.ordine_unita, p_soggetto: x.soggetto_id, p_chiave: x.articolo_chiave, p_attiva: !x.attiva }); await caricaScorte(); }); r.append(b); l.append(r);
+    });
+    if (!(sc.data || []).length) l.append(el("p", { class: "muted" }, "Nessuna scorta minima impostata."));
+  }
+  function aggiornaUnitaScorta() { const u = $("sc-u"); u.replaceChildren(); UM[$("sc-fam").value].forEach(([n]) => u.append(el("option", { value: n }, n))); }
+  $("sc-fam").addEventListener("change", aggiornaUnitaScorta);
+  $("sc-forn").addEventListener("change", async () => {
+    const id = $("sc-forn").value, a = $("sc-art"); a.replaceChildren(); if (!id) return;
+    const r = await db.from("ordini_prezzi_ultimi").select("chiave,descrizione,unita,data_fattura").eq("soggetto_id", id).order("data_fattura", { ascending: false }).limit(400); scArticoli = r.data || [];
+    a.append(el("option", { value: "" }, "Scegli l'articolo…")); scArticoli.forEach((x) => a.append(el("option", { value: x.chiave }, x.descrizione + " (" + (x.unita || "—") + ", " + data(x.data_fattura) + ")")));
+  });
+  $("sc-art").addEventListener("change", () => { const x = scArticoli.find((y) => y.chiave === $("sc-art").value); if (x && x.unita) $("sc-qu").value = x.unita; });
+  $("sc-salva").addEventListener("click", async () => {
+    const mi = Number($("sc-min").value.replace(",", ".")), q = Number($("sc-q").value.replace(",", "."));
+    if (!$("sc-nome").value || !$("sc-forn").value || !$("sc-art").value) { avviso("Scegli prodotto, fornitore e articolo."); return; }
+    if (!(mi >= 0) || $("sc-min").value.trim() === "" || !(q > 0)) { avviso("Scrivi la scorta minima e la quantità da ordinare."); return; }
+    const um = UM[$("sc-fam").value].find(([n]) => n === $("sc-u").value)[1];
+    const { error } = await db.rpc("scorta_salva", { p_nome: $("sc-nome").value, p_famiglia: $("sc-fam").value, p_minima: mi * um, p_quantita: q, p_unita: $("sc-qu").value.trim() || null, p_soggetto: $("sc-forn").value, p_chiave: $("sc-art").value, p_attiva: true });
+    if (error) { avviso(error.message); return; } avviso("Scorta minima salvata.", true); await caricaScorte();
+  });
 
   // ── Assegni: movimenti «VOSTRO ASSEGNO N.» (vista assegni_banca), registro degli emessi, numeri mancanti ──
   const STATO_ASSEGNO = {
@@ -3478,7 +3590,7 @@
       b.classList.toggle("on", scelti.has(a.codice)); b.classList.toggle("prop", proposti.has(a.codice));
       b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = true; }); ch.append(b);
     });
-    $("pp-all-ok").checked = false;
+    $("pp-all-ok").checked = !!(x.allergeni_confermati && x.allergeni !== null);
   }
   async function salvaProdotto() {
     const x = prodottoAperto; if (!x) return;
@@ -3600,7 +3712,8 @@
     { id: "personale", nome: "Personale", schede: [
       { id: "collaboratori", nome: "Collaboratori", vuota: VUOTA("Collaboratori", "Anagrafica, contratti, documenti e fascicolo di ogni collaboratore.", "Cedolini e comunicazioni obbligatorie.", "Da costruire.") },
       { id: "presenze", nome: "Presenze", vuota: VUOTA("Presenze", "Timbrature, turni, ferie e permessi.", "Timbrature.", "Da costruire.") },
-      { id: "cedolini", nome: "Paghe", pannello: "cedolini" } ] },
+      { id: "cedolini", nome: "Paghe", pannello: "cedolini" },
+      { id: "dipendenti", nome: "Dipendenti e PIN", pannello: "dipendenti" } ] },
     { id: "lotti", nome: "Lotti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
@@ -3611,7 +3724,9 @@
       { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
       { id: "etichette", nome: "Etichette", pannello: "etichette" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
-      { id: "lavagna", nome: "Lavagna richieste", pannello: "ordini", tab: "lavagna" },
+      { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
+      { id: "scorte", nome: "Scorte minime", pannello: "scorte" },
+      { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna" },
       { id: "comparatore", nome: "Comparatore prezzi", pannello: "ordini", tab: "confronta" },
       { id: "haccp", nome: "HACCP", pannello: "haccp" } ] },
     { id: "menu", nome: "Menu", schede: [
@@ -3672,7 +3787,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -3700,6 +3815,9 @@
     else if (s.pannello === "fornitori") caricaFornitori();
     else if (s.pannello === "haccp") caricaHaccp();
     else if (s.pannello === "ordini") caricaOrdini(s.tab);
+    else if (s.pannello === "dipendenti") caricaDipendenti();
+    else if (s.pannello === "lavmag") caricaLavMag();
+    else if (s.pannello === "scorte") caricaScorte();
     else if (s.pannello === "esterno") mostraEsterno(s.esterno);
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
