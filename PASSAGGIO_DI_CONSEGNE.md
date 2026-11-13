@@ -221,3 +221,9 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - 0137 Fascicolo tributi (F24 / fonte / estratto conto / esito / ravvedimento) nella pagina Fisco › Tributi.
 - 0138 Vault: `segreto(nome)`; chiavi nel Vault, mai nel repository. `ordine-email` legge EMAIL_SMTP_USER/PASS dal Vault.
 - Ordina: stesso prodotto in più formati = una scheda con scelta del formato (collo / pezzo, 250 g / 500 g).
+
+## 20. Verifica dei collegamenti (13/11/2026)
+- Navigazione: 40 schede provate (390 px, dati di prova): ognuna apre il suo pannello, nessun errore. Segnaposto «da costruire»: Oggi, Impostazioni › Utenti e accessi / Collegamenti / Sistema.
+- Fattura nuova → già automatico: fornitore in anagrafica, righe in articoli_fornitore, lotti/magazzino e prezzi (viste), ricontrollo banca.
+- Reso automatico con 0139: collegamento banca → Prima Nota Banca; nome identico → dizionario/associazione.
+- Ancora NON automatico: dizionario (10.939 articoli, 37 associati: serve la scelta del titolare o una coda di proposte), pagamenti con PayPal/carta/SumUp → prima nota, 252 fatture 2026 senza alcun pagamento registrato, 1.762 movimenti banca da collegare.

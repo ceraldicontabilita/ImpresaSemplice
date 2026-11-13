@@ -1,0 +1,6 @@
+-- Applicata il 13/11/2026: funzione contabilita_aggancia() + cron «contabilita-aggancia» ogni 5 minuti (idempotente, non cancella niente).
+-- 1) collegamento fattura–movimento di banca attivo → riga di Prima Nota Banca (fatture e pagamenti dal 2026; metodo ricavato dalla causale; importo negativo).
+-- 2) articolo di fattura con nome IDENTICO a un nome proposto dal ricettario (misure e confezioni tolte) → entra nel dizionario e si associa
+--    (deciso_da «automatico: nome identico»); gli ingredienti con lo stesso nome si collegano. I casi dubbi restano al titolare.
+-- Primo giro: 13 righe di prima nota, 27 nomi nostri, 37 articoli associati, 209 ingredienti collegati.
+-- Il testo completo è nella migrazione 0139 di Supabase.
