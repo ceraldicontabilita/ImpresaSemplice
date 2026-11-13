@@ -50,9 +50,8 @@ Legenda: [x] fatto in ImpresaSemplice · [ ] da costruire · (B) serve il Backup
 ## Impostazioni, import, esportazioni
 - [ ] Importa listino del fornitore (Excel/CSV/PDF/foto) con anteprima delle differenze e applicazione solo dei prezzi
 - [ ] Esporta catalogo in Excel, modello prezzi da mandare a un fornitore, ordini in CSV
-- [ ] Importa il «Backup completo» di Ordini (catalogo, fornitori, ordini, impostazioni) (B)
+- [x] Nessun backup da importare: l'app Ordini non ne ha (decisione del titolare 13/11/2026); catalogo e prezzi nascono dalle fatture, lo storico ordini riparte dal nuovo sito
 - [ ] Notifiche push, diagnostica, assistente (sola lettura)
 
 ## Cosa serve da te
-1. Il file «Backup completo» dell'applicazione Ordini (Esporta › Backup completo).
-2. Dire quali di queste voci servono davvero nel nuovo sito: molte sono nate per il vecchio catalogo.
+1. Dire quali di queste voci servono davvero nel nuovo sito: molte sono nate per il vecchio catalogo.

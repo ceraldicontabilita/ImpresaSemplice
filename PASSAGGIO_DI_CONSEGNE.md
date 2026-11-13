@@ -233,3 +233,7 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - PayPal 2026: 48 uscite; 14 sono lo specchio di pagamenti già riconciliati dalla banca (SDD); ambigue: Ricambi Manzo 0332 (3 addebiti uguali, 20,99) e Van Berkel (2 fatture da 597,55 e un solo trasferimento); le altre non hanno una fattura con lo stesso importo.
 - Carte: estratti 2026 incompleti (7620 fino al 26/01, 9998 fino al 30/09; solo 3 uscite 2026); 29 pagamenti «carta» dichiarati senza movimento.
 - SumUp: 48 pagamenti fornitori dichiarati (registro sumup) senza estratto del conto SumUp Business: manca la fonte.
+
+## 22. Chiarimenti del titolare (13/11/2026)
+- L'app Ordini non ha un backup: non c'è nulla da importare (catalogo e prezzi dalle fatture; storico ordini riparte dal nuovo sito).
+- La BNL è chiusa da oltre 3 anni: non esistono conti correnti, carte ed estratti BNL da attendere. Restano da chiarire solo le carte Nexi 7620 e 9998 (estratti dopo 26/01 e 30/09/2026) e l'estratto SumUp Business 2026.
