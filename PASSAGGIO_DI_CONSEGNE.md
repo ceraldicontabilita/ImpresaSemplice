@@ -213,4 +213,4 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 ## 18. Menu importato, confronto compatto, invio email ordini (13/11/2026)
 - 0134 `menu_importa_ricette()`: 218 ricette vendibili in Menu come prodotti NASCOSTI e senza prezzo (il titolare li completa in Vetrina Menu; la carta pubblica mostra solo prodotti con prezzo e visibilità «sempre»).
 - Comparatore: card per unità (€/kg, €/l, €/pz) con «più conveniente», formati comprati e ultimo acquisto, tabella con i primi 5.
-- Edge Function `ordine-email` (Resend): servono i segreti Supabase RESEND_API_KEY ed EMAIL_MITTENTE (facoltativi EMAIL_RISPOSTE, EMAIL_COPIA). Senza segreti il sito ripiega su mailto. L'ordine si registra solo se l'email parte.
+- Edge Function `ordine-email` (Gmail SMTP): servono i segreti Supabase EMAIL_SMTP_USER ed EMAIL_SMTP_PASS (Gmail, password per le app; facoltativo EMAIL_COPIA). Senza segreti il sito ripiega su mailto. L'ordine si registra solo se l'email parte.
