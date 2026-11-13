@@ -725,6 +725,13 @@
       <div class="tabs" id="an-tab"><button type="button" data-t="vendite" class="on">Vendite e acquisti</button><button type="button" data-t="prezzi">Prezzi</button><button type="button" data-t="acquisti">Acquisti</button><button type="button" data-t="spreco">Spreco</button><button type="button" data-t="ricette">Ricette più vendute</button></div>
       <div id="an-corpo"></div>
     </div>
+    <div id="p-smaltimenti" hidden>
+      <p class="muted">Quando butti un prodotto (scaduto, sbagliato, rovinato) registralo qui con il motivo: esce dal magazzino, si calcola il valore perso (quantità × prezzo di fattura) e compare in Analitiche › Spreco. Un errore si annulla con il motivo e il prodotto torna in magazzino.</p>
+      <input id="sm-cerca" type="search" placeholder="Cerca il prodotto in magazzino (es. mascarpone, uova)" aria-label="Cerca il prodotto" autocomplete="off">
+      <div id="sm-lotti"></div>
+      <h3 style="margin:1.2rem 0 .3rem">Ultimi smaltimenti</h3>
+      <div id="sm-lista"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -2198,15 +2205,57 @@
     if (!orInviati.length) l.append(el("p", { class: "muted" }, "Nessun ordine inviato."));
   }
 
+  // ── Smaltimenti (spreco) con motivo ──
+  const MOTIVI_SPRECO = { scadenza: "Scaduto", errore: "Errore di lavorazione", danno: "Danneggiato o rotto", qualita: "Qualità non buona", avanzo: "Avanzo non riutilizzabile", altro: "Altro (scrivi la nota)" };
+  let smTimer = null;
+  async function caricaSmaltimenti() {
+    avviso(""); await cercaLottiSmaltimento(); await listaSmaltimenti();
+  }
+  async function cercaLottiSmaltimento() {
+    const q = ricercaPulita($("sm-cerca")); const l = $("sm-lotti"); l.replaceChildren();
+    if (q.length < 3) { l.append(el("p", { class: "muted" }, "Scrivi almeno 3 lettere per cercare nei lotti in magazzino.")); return; }
+    const r = await db.from("magazzino_lotti").select("riga_id,descrizione,fornitore,numero,data_fattura,unita,giacenza").gt("giacenza", 0).ilike("descrizione", "%" + q.replace(/[%_]/g, "") + "%").order("data_fattura").limit(30);
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    if (!(r.data || []).length) { l.append(el("p", { class: "muted" }, "Nessun lotto con giacenza per questa ricerca. Il magazzino parte dalle fatture di settembre 2026.")); return; }
+    r.data.forEach((x) => {
+      const box = el("details", { class: "card", style: "margin:.4rem 0" });
+      box.append(el("summary", {}, el("b", {}, x.descrizione), " · " + prNum(x.giacenza) + " " + (x.unita || "") + " · " + x.fornitore + ", fattura " + x.numero + " del " + data(x.data_fattura)));
+      const qn = el("input", { type: "text", inputmode: "decimal", value: prNum(x.giacenza), "aria-label": "Quantità da smaltire", style: "width:110px" });
+      const mo = el("select", { "aria-label": "Motivo" }); mo.append(el("option", { value: "" }, "Motivo…")); Object.entries(MOTIVI_SPRECO).forEach(([k, v]) => mo.append(el("option", { value: k }, v)));
+      const nota = el("input", { type: "text", placeholder: "Nota (obbligatoria con «Altro»)", autocomplete: "off", "aria-label": "Nota" });
+      const ok = el("button", { type: "button", class: "small" }, "Registra lo smaltimento");
+      ok.addEventListener("click", async () => {
+        const n = Number(qn.value.replace(",", ".")); if (!(n > 0)) { avviso("Scrivi la quantità."); return; } if (!mo.value) { avviso("Scegli il motivo."); return; }
+        ok.disabled = true; const { data: j, error } = await db.rpc("smaltimento_registra", { p_riga: x.riga_id, p_quantita: n, p_motivo: mo.value, p_nota: nota.value || null, p_chiave: crypto.randomUUID() }); ok.disabled = false;
+        if (error) { avviso(error.message); return; }
+        if (j.esito === "giacenza_insufficiente") { avviso("In magazzino ci sono solo " + prNum(j.disponibile) + " " + (j.unita || "") + " di questo lotto."); return; }
+        avviso("Smaltimento registrato" + (j.valore !== null && j.valore !== undefined ? ": valore perso " + euro(j.valore) : "") + ".", true); await caricaSmaltimenti();
+      });
+      box.append(el("div", { class: "row", style: "align-items:center;margin-top:6px" }, qn, el("span", { class: "m" }, x.unita || "")), mo, nota, ok); l.append(box);
+    });
+  }
+  async function listaSmaltimenti() {
+    const r = await db.from("smaltimenti").select("*").order("id", { ascending: false }).limit(40); const l = $("sm-lista"); l.replaceChildren();
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    if (!(r.data || []).length) { l.append(el("p", { class: "muted" }, "Nessuno smaltimento registrato.")); return; }
+    r.data.forEach((x) => {
+      const c = el("div", { class: "inv" + (x.annullato_il ? " giallo" : "") }); c.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, x.valore === null ? "–" : euro(x.valore)));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, prNum(x.quantita) + " " + (x.unita || "") + " · " + (MOTIVI_SPRECO[x.motivo] || x.motivo) + (x.nota ? " · " + x.nota : "") + " · " + new Date(x.creato_il).toLocaleString("it-IT") + " · " + (x.operatore || "") + (x.annullato_il ? " · ANNULLATO: " + x.annullato_motivo : "")));
+      if (!x.annullato_il) { const b = el("button", { type: "button", class: "small sec", style: "grid-column:1/-1" }, "Annulla (torna in magazzino)"); b.addEventListener("click", async () => { const m = window.prompt("Perché annulli lo smaltimento?"); if (!m || !m.trim()) return; const { error } = await db.rpc("smaltimento_annulla", { p_id: x.id, p_motivo: m }); if (error) { avviso(error.message); return; } await caricaSmaltimenti(); }); c.append(b); }
+      l.append(c);
+    });
+  }
+  $("sm-cerca").addEventListener("input", () => { clearTimeout(smTimer); smTimer = setTimeout(cercaLottiSmaltimento, 350); });
+
   // ── Analitiche: solo con i dati che esistono (corrispettivi e righe di fattura) ──
   let anDati = null, anTab = "vendite";
   const MESI_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const etMese = (m) => MESI_IT[Number(m.slice(5, 7)) - 1] + " " + m.slice(2, 4);
   async function caricaAnalitiche() {
     avviso("");
-    const [m, p, a] = await Promise.all([db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48), db.from("analitiche_prezzi").select("*").limit(3000), db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300)]);
-    const er = m.error || p.error || a.error; if (er) { avviso("Lettura non riuscita: " + er.message); return; }
-    anDati = { mesi: (m.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)), prezzi: p.data || [], articoli: a.data || [] }; disegnaAnalitiche();
+    const [m, p, a, sp] = await Promise.all([db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48), db.from("analitiche_prezzi").select("*").limit(3000), db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300), db.from("smaltimenti").select("*").is("annullato_il", null).limit(5000)]);
+    const er = m.error || p.error || a.error || sp.error; if (er) { avviso("Lettura non riuscita: " + er.message); return; }
+    anDati = { mesi: (m.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)), prezzi: p.data || [], articoli: a.data || [], spreco: sp.data || [] }; disegnaAnalitiche();
   }
   const barra = (v, max, col) => el("div", { style: "background:var(--line);border-radius:4px;height:14px;position:relative" }, el("div", { style: "background:" + col + ";height:100%;border-radius:4px;width:" + Math.max(0, Math.min(100, (Number(v) / (max || 1)) * 100)) + "%" }));
   function disegnaAnalitiche() {
@@ -2237,7 +2286,13 @@
       c.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Gli articoli su cui spendi di più")); anDati.articoli.slice(0, 20).forEach((x) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, euro(x.spesa))); r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + x.acquisti + (x.acquisti === 1 ? " acquisto" : " acquisti") + " · ultimo " + data(x.ultimo_acquisto))); c.append(r); });
       c.append(el("p", { class: "muted" }, "La spesa per categoria arriverà quando il dizionario avrà le categorie dei prodotti (oggi sono associati pochissimi articoli)."));
     } else if (anTab === "spreco") {
-      c.append(el("div", { class: "msg" }, el("b", {}, "Nessun dato di spreco. "), "Oggi il magazzino registra solo gli scarichi di produzione: nessuno smaltimento, scadenza o rottura. Per misurare incidenti, valore perso, prodotto più sprecato e cause (errore, scadenza, danno) serve registrare ogni smaltimento con il motivo. È la prossima funzione da costruire in Magazzino: ti servono pochi tocchi sul tablet (prodotto, quantità, motivo)."));
+      const sp = anDati.spreco; const tot = sp.reduce((x, y) => x + Number(y.valore || 0), 0);
+      if (!sp.length) { c.append(el("div", { class: "msg" }, el("b", {}, "Nessuno smaltimento registrato. "), "Registrali in Lotti › Smaltimenti, con il motivo: qui compariranno incidenti, valore perso, prodotto più sprecato e cause.")); return; }
+      const perMotivo = new Map(), perProd = new Map(); sp.forEach((x) => { const v = Number(x.valore || 0); perMotivo.set(x.motivo, (perMotivo.get(x.motivo) || { n: 0, v: 0 })); perMotivo.get(x.motivo).n++; perMotivo.get(x.motivo).v += v; perProd.set(x.descrizione, (perProd.get(x.descrizione) || { n: 0, v: 0 })); perProd.get(x.descrizione).n++; perProd.get(x.descrizione).v += v; });
+      const prodotti = [...perProd.entries()].sort((a, b) => b[1].v - a[1].v), motivi = [...perMotivo.entries()].sort((a, b) => b[1].v - a[1].v);
+      c.append(el("div", { class: "kpis" }, el("div", {}, el("span", {}, "Incidenti"), el("b", {}, String(sp.length))), el("div", {}, el("span", {}, "Valore perso"), el("b", {}, euro(tot))), el("div", {}, el("span", {}, "Più sprecato"), el("b", { style: "font-size:.95rem" }, prodotti[0] ? prodotti[0][0] : "–")), el("div", {}, el("span", {}, "Causa principale"), el("b", {}, motivi[0] ? MOTIVI_SPRECO[motivi[0][0]] || motivi[0][0] : "–"))));
+      c.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Per causa")); motivi.forEach(([k, x]) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, MOTIVI_SPRECO[k] || k), el("span", { class: "a" }, euro(x.v)), el("span", { class: "m", style: "grid-column:1/-1" }, x.n + (x.n === 1 ? " incidente" : " incidenti")), el("div", { style: "grid-column:1/-1" }, barra(x.v, motivi[0][1].v || 1, "#b5472f"))); c.append(r); });
+      c.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Prodotti più sprecati")); prodotti.slice(0, 12).forEach(([k, x]) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, k), el("span", { class: "a" }, euro(x.v)), el("span", { class: "m", style: "grid-column:1/-1" }, x.n + (x.n === 1 ? " incidente" : " incidenti"))); c.append(r); });
     } else {
       c.append(el("div", { class: "msg" }, el("b", {}, "Nessun dato di vendita per ricetta. "), "I corrispettivi sono totali del giorno e SumUp non dice cosa è stato venduto: gli ordini della Cassa e del QR sono vuoti. Per le ricette più e meno vendute e per il margine per categoria serve una fonte che dica i pezzi venduti per prodotto (scontrini della cassa con le righe, oppure gli ordini dal tavolo/banco). Dimmi da dove arrivano oggi le battute della cassa."));
     }
@@ -3985,6 +4040,7 @@
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
       { id: "scorte", nome: "Scorte minime", pannello: "scorte" },
+      { id: "smaltimenti", nome: "Smaltimenti", pannello: "smaltimenti" },
       { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna" },
       { id: "comparatore", nome: "Comparatore prezzi", pannello: "ordini", tab: "confronta" },
       { id: "haccp", nome: "HACCP", pannello: "haccp" } ] },
@@ -4046,7 +4102,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4074,6 +4130,7 @@
     else if (s.pannello === "fornitori") caricaFornitori();
     else if (s.pannello === "haccp") caricaHaccp();
     else if (s.pannello === "ordini") caricaOrdini(s.tab);
+    else if (s.pannello === "smaltimenti") caricaSmaltimenti();
     else if (s.pannello === "analitiche") caricaAnalitiche();
     else if (s.pannello === "dipendenti") caricaDipendenti();
     else if (s.pannello === "lavmag") caricaLavMag();

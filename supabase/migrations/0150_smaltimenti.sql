@@ -1,0 +1,4 @@
+-- Applicata il 13/11/2026 (testo completo nella migrazione 0150 di Supabase): tabella smaltimenti (motivo: scadenza, errore, danno, qualità, avanzo, altro con nota),
+-- smaltimento_registra(riga, quantità, motivo, nota, chiave): scarica il lotto scelto (movimento manuale), calcola il valore perso (quantità × prezzo di fattura), idempotente;
+-- smaltimento_annulla(id, motivo): storno, il prodotto torna in magazzino. Provata con rollback: giacenza 5 → 4 → 5, ripetizione = «già registrato», troppa quantità rifiutata, «altro» senza nota rifiutato.
+-- Il trigger delle scorte minime scatta anche sugli smaltimenti (sotto soglia → carrello automatico).

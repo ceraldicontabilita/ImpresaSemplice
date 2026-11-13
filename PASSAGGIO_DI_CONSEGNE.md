@@ -249,3 +249,8 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - Bilancio › Analitiche: Vendite e acquisti (mese per mese, merce/vendite), Prezzi (rincari e cali, mediana e media), Acquisti (spesa per fornitore e per articolo).
 - Spreco e Ricette più vendute: pagina che spiega il dato mancante. Servono: registrazione degli smaltimenti con motivo (Magazzino) e una fonte di vendite per prodotto (righe di scontrino o ordini Cassa/QR).
 - Ottobre 2026: solo 12 giorni di corrispettivi letti (14.983 € netti contro 33.288 € di merce): mese incompleto, segnato a schermo.
+
+## 25. Smaltimenti (13/11/2026)
+- Lotti › Smaltimenti: si cerca il prodotto in magazzino, si sceglie il lotto, quantità e motivo; esce dal magazzino e si registra il valore perso. Annullo con motivo (storno).
+- Bilancio › Analitiche › Spreco: incidenti, valore perso, prodotto più sprecato, per causa.
+- Da fare: smaltimento anche dal tablet del magazzino con PIN personale.
