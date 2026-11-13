@@ -446,6 +446,23 @@
       <p class="muted">Ciò che i clienti vedranno nel Menu, con quello che manca a ogni prodotto. I prezzi si inseriscono e si cambiano qui sotto: un prezzo lasciato vuoto resta «non deciso».</p>
       <div id="lista-vt"></div>
     </div>
+    <div id="p-magazzino" hidden>
+      <div class="tot">
+        <div><span>Prodotti in giacenza</span><b id="mg-n">–</b></div>
+        <div><span>Fornitori di merce</span><b id="mg-fm">–</b></div>
+        <div><span>Fornitori da decidere</span><b id="mg-fd">–</b></div>
+        <div><span>Righe da associare</span><b id="mg-da">–</b></div>
+      </div>
+      <p class="muted">La giacenza nasce dalle righe delle fatture di <b>fornitori di merce</b> dal 1° settembre 2026: ogni riga è un lotto (fattura + data + fornitore). Lo scarico segue il FIFO: prima il lotto con la fattura più vecchia, solo acquisti recenti (un mese per uova, latte e latticini, tre mesi per il resto). Mai sotto zero.</p>
+      <div id="mg-avvisi"></div>
+      <input id="mg-cerca" type="search" placeholder="Cerca un prodotto" aria-label="Cerca un prodotto" style="margin:.5rem 0">
+      <div id="lista-mg"></div>
+      <h3 style="margin:1rem 0 .4rem">Merce da associare a un nome nostro</h3>
+      <p class="muted">Righe di fornitori di merce senza nome nostro: non entrano nelle giacenze dei prodotti finché non le associ in Fornitori e dizionario.</p>
+      <div id="lista-mg-da"></div>
+      <h3 style="margin:1rem 0 .4rem">Ultimi scarichi</h3>
+      <div id="lista-mg-mov"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -1647,6 +1664,68 @@
     });
   }
 
+  // ── Lotti · Magazzino (FIFO) ──
+  let mgLotti = [], mgGiac = [];
+  const ORIGINI_SCARICO = ["Produzione", "Bar", "Scarto o spreco", "Altro"];
+  async function caricaMagazzino() {
+    avviso("");
+    const [lo, gi, fo, mo] = await Promise.all([
+      db.from("magazzino_lotti").select("*").order("data_fattura").order("riga_id").limit(6000),
+      db.from("magazzino_giacenze").select("*").order("nome_nostro").limit(3000),
+      db.from("lotti_fornitori").select("stato").limit(5000),
+      db.from("magazzino_movimenti").select("id,creato_il,quantita,unita,origine,metodo,operatore,riga:fatture_righe(descrizione)").order("creato_il", { ascending: false }).limit(30),
+    ]);
+    const errore = lo.error || gi.error || fo.error || mo.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    mgLotti = lo.data || []; mgGiac = (gi.data || []).filter((x) => Number(x.giacenza) > 0);
+    const stati = (fo.data || []).reduce((a, x) => { a[x.stato] = (a[x.stato] || 0) + 1; return a; }, {});
+    const daAssociare = mgLotti.filter((x) => !x.nome_nostro_id);
+    $("mg-n").textContent = mgGiac.length; $("mg-fm").textContent = stati.merce || 0; $("mg-fd").textContent = stati.da_decidere || 0; $("mg-da").textContent = daAssociare.length;
+    const av = $("mg-avvisi"); av.replaceChildren();
+    const vai = () => { const b = document.querySelector('#schede button[data-scheda="associa"]'); if (b) b.click(); };
+    if (!(stati.merce || 0)) { const d = el("div", { class: "msg" }, "Nessun fornitore è ancora segnato come «merce»: senza questa decisione il magazzino resta vuoto. " + (stati.da_decidere || 0) + " fornitori aspettano la tua decisione. "); const b = el("button", { type: "button", class: "btn small" }, "Decidi in Fornitori e dizionario"); b.addEventListener("click", vai); d.append(b); av.append(d); }
+    else if (daAssociare.length) { const d = el("div", { class: "msg" }, daAssociare.length + " righe di merce non hanno ancora un nome nostro. "); const b = el("button", { type: "button", class: "btn small" }, "Associa i nomi"); b.addEventListener("click", vai); d.append(b); av.append(d); }
+    disegnaMagazzino();
+    const l = $("lista-mg-da"); l.replaceChildren();
+    daAssociare.slice(0, 40).forEach((x) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, Number(x.carico) + " " + (x.unita || "")), el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · fattura " + x.numero + " del " + data(x.data_fattura))); l.append(r); });
+    if (!daAssociare.length) l.append(el("p", { class: "muted" }, "Niente da associare."));
+    if (daAssociare.length > 40) l.append(el("p", { class: "muted" }, "Altre " + (daAssociare.length - 40) + " righe."));
+    const m = $("lista-mg-mov"); m.replaceChildren();
+    (mo.data || []).forEach((x) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, (x.riga && x.riga.descrizione) || "–"), el("span", { class: "a" }, "−" + Number(x.quantita) + " " + (x.unita || "")),
+      el("span", { class: "m", style: "grid-column:1/-1" }, new Date(x.creato_il).toLocaleString("it-IT") + " · " + x.origine + " · " + x.metodo + " · " + (x.operatore || ""))); m.append(r); });
+    if (!(mo.data || []).length) m.append(el("p", { class: "muted" }, "Nessuno scarico ancora."));
+  }
+  function disegnaMagazzino() {
+    const q = $("mg-cerca").value.trim().toLowerCase(), l = $("lista-mg"); l.replaceChildren();
+    const vis = mgGiac.filter((x) => !q || x.nome_nostro.toLowerCase().includes(q));
+    vis.forEach((g) => {
+      const d = el("details", { class: "inv", style: "display:block" });
+      d.append(el("summary", {}, g.nome_nostro + " · " + Number(g.giacenza) + " " + (g.unita || "") + " · " + g.lotti + " lotti (il più vecchio: fattura del " + data(g.piu_vecchio) + ")"));
+      mgLotti.filter((x) => x.nome_nostro_id === g.nome_nostro_id && (x.unita || null) === (g.unita || null) && Number(x.giacenza) > 0).forEach((x) => {
+        d.append(el("div", { class: "m", style: "padding:4px 0" }, x.lotto + (x.lotto_fornitore ? " · lotto fornitore " + x.lotto_fornitore : "") + " · carico " + Number(x.carico) + ", scaricato " + Number(x.scaricato) + ", giacenza " + Number(x.giacenza) + " " + (x.unita || "")));
+      });
+      const f = el("div", { class: "inv", style: "grid-template-columns:1fr 1fr" });
+      const quant = el("input", { type: "text", inputmode: "decimal", placeholder: "Quantità (" + (g.unita || "unità") + ")", "aria-label": "Quantità da scaricare" });
+      const orig = el("select", { "aria-label": "Origine" }); ORIGINI_SCARICO.forEach((o) => orig.append(el("option", { value: o }, o)));
+      const esito = el("span", { class: "m", style: "grid-column:1/-1" });
+      const go = el("button", { type: "button", class: "btn small", style: "grid-column:1/-1" }, "Scarica (FIFO)");
+      let chiave = null;
+      go.addEventListener("click", async () => {
+        const v = Number(quant.value.trim().replace(",", ".")); if (!Number.isFinite(v) || v <= 0 || Math.abs(Math.round(v * 1000) - v * 1000) > 1e-6) { esito.textContent = "Quantità non valida: un numero maggiore di zero, al massimo tre decimali."; return; }
+        if (!confirm("Scaricare " + v + " " + (g.unita || "") + " di " + g.nome_nostro + " (" + orig.value + ")?")) return;
+        if (!chiave) chiave = crypto.randomUUID(); go.disabled = true; esito.textContent = "Scarico…";
+        const { data: r, error } = await db.rpc("magazzino_scarica", { p_nome_nostro: g.nome_nostro_id, p_quantita: v, p_unita: g.unita || null, p_origine: orig.value, p_chiave: chiave, p_metodo: "manuale" });
+        go.disabled = false;
+        if (error) { esito.textContent = "Non scaricato: " + error.message; return; }
+        if (r.esito === "giacenza_insufficiente") { esito.textContent = "Giacenza insufficiente: disponibili " + Number(r.disponibile) + " " + (r.unita || "") + " (solo acquisti recenti). Non è stato scaricato nulla."; chiave = null; return; }
+        chiave = null; await caricaMagazzino();
+      });
+      f.append(quant, orig, go, esito); d.append(f); l.append(d);
+    });
+    if (!vis.length) l.append(el("p", { class: "muted" }, mgGiac.length ? "Nessun prodotto con questa ricerca." : "Nessuna giacenza: servono fornitori di merce e nomi nostri associati."));
+  }
+  $("mg-cerca").addEventListener("input", disegnaMagazzino);
+
   // ── Banco: lettura del QR ospite ──
   let bancoOccupato = false, bancoVideo = null, bancoCicli = 0;
   async function caricaBbBanco() {
@@ -2405,7 +2484,7 @@
       { id: "cedolini", nome: "Paghe", pannello: "cedolini" } ] },
     { id: "lotti", nome: "Lotti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
-      { id: "magazzino", nome: "Magazzino", vuota: VUOTA("Magazzino", "Per ogni nome nostro i carichi delle fatture dal 1° settembre 2026, dal più vecchio, con il lotto del fornitore. Carico a mano per la merce senza fattura.", "Fatture e carichi manuali.", "Da costruire.") },
+      { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
       { id: "ricette", nome: "Ricette", pannello: "ricette" },
       { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "produzione", nome: "Produzione", vuota: VUOTA("Produzione", "Si sceglie ricetta e dosi, si vede lo scarico dal magazzino e si crea il lotto: si registra cosa si è usato davvero.", "Ricette e magazzino.", "Da costruire.") },
@@ -2460,7 +2539,7 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -2480,6 +2559,7 @@
     else if (s.pannello === "cartaqr") caricaCartaQr();
     else if (s.pannello === "cassasale") caricaCassaSale();
     else if (s.pannello === "vetrina") caricaVetrina();
+    else if (s.pannello === "magazzino") caricaMagazzino();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 

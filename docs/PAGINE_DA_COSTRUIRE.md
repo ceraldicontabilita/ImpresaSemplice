@@ -1,0 +1,425 @@
+# Pagine del vecchio gestionale da guardare e ricostruire qui
+
+Fonte: file «Tutti i link del gestionale» del titolare (13/11/2026). Indirizzo base del vecchio sito: https://impresasemplice.online. Le pagine riservate chiedono l'accesso; Lotti è l'elenco già verificato in produzione.
+
+Nuovo sito: https://impresasemplice.onrender.com (gestionale, accesso con utente ammesso) · carta: /carta.html · albergatore: /albergatore.html?s=… · banco tablet: /banco.html
+
+Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); **[ ]** = da guardare nel vecchio sito e costruire. Regole: la logica sta nel vecchio gestionale (AGENT_RULES e codice), non si ricopiano i dati.
+
+
+## 1. Gestionale (ERP) – 81 pagine
+
+- [ ] Accesso
+- [ ] Login
+- [ ] Gestione riservata
+- [ ] Dashboard
+- [ ] Dashboard
+- [ ] Inserimento rapido
+- [ ] Fatture
+- [x] Archivio fatture → Acquisti e vendite › Fatture
+- [x] Corrispettivi → Acquisti e vendite › Cassa (RT) + Coerenza POS
+- [x] Verifica fatture estere → Acquisti e vendite › Fatture estere
+- [ ] Fatture emesse
+- [ ] Righe acquisti
+- [ ] Fornitori
+- [ ] Fornitori
+- [ ] Prima-nota
+- [x] Prima Nota → Bilancio › Prima nota
+- [ ] Pulizia Prima Nota
+- [ ] Noleggio
+- [ ] Flotta noleggio
+- [ ] Verbali noleggio
+- [ ] Costi noleggio
+- [ ] Dettaglio verbale: https://impresasemplice.online/verbali-noleggio/:identificativo (si apre da una scheda, con un identificativo)
+- [ ] Posizione auto e driver
+- [ ] Fascicoli noleggio
+- [ ] Contabilita
+- [ ] Piano dei Conti
+- [ ] Bilancio
+- [ ] Verifica Bilancio
+- [ ] Libro Giornale
+- [ ] Controllo mensile
+- [ ] Calendario fiscale
+- [ ] Cespiti
+- [ ] Finanziaria
+- [ ] Chiusura esercizio
+- [ ] Budget
+- [ ] Mutui
+- [ ] Contabilita avanzata
+- [ ] Utile obiettivo
+- [ ] Previsioni acquisti
+- [ ] Scadenze
+- [ ] Gestione IVA
+- [ ] Dati ISA
+- [ ] Situazione fiscale
+- [ ] Piano tributi
+- [x] Tributi → Fisco › Tributi
+- [ ] Scheda F24: https://impresasemplice.online/fiscale/f24/:id (si apre da una scheda, con un identificativo)
+- [ ] Tributo per codice: https://impresasemplice.online/fiscale/tributi/:codice (si apre da una scheda, con un identificativo)
+- [ ] Revisione dell’utile
+- [ ] Strumenti
+- [ ] Learning Machine
+- [ ] Verifica coerenza
+- [ ] Commercialista
+- [ ] Pianificazione
+- [ ] Visure
+- [ ] Agenti AI
+- [ ] Mappa gestionale
+- [ ] Personale
+- [ ] Ritenute
+- [ ] Scheda busta paga: https://impresasemplice.online/personale/cedolini/:id (si apre da una scheda, con un identificativo)
+- [ ] Riconciliazione
+- [ ] Riconciliazione dashboard
+- [x] Riconciliazione banca → Banca e pagamenti › Da collegare
+- [ ] Riconciliazione F24
+- [ ] Riconciliazione stipendi
+- [ ] Riconciliazione documenti
+- [ ] Archivio bonifici
+- [x] Assegni → Banca e pagamenti › Assegni
+- [x] PayPal → dati PayPal letti (nessuna pagina dedicata)
+- [x] Coerenza POS → Acquisti e vendite › Coerenza POS
+- [x] Movimenti banca → Banca e pagamenti › Conti
+- [ ] Riconciliazione PagoPA
+- [ ] Regole banca
+- [ ] Distinta bonifici
+- [x] Pagamenti confermati dal titolare → Banca e pagamenti › Da collegare (conferme)
+- [ ] Documenti
+- [ ] Import documenti
+- [ ] Archivio documenti
+- [ ] Atti amministrativi
+- [ ] Posta in arrivo
+- [ ] Integrazioni
+- [ ] Impostazioni F24 email
+- [ ] Impostazioni AI
+- [ ] Integrazione OpenAPI
+- [ ] Mittenti Email attendibili
+- [ ] A-Cube fatture
+- [ ] Notifiche Telegram
+- [ ] Admin
+- [ ] Admin sistema
+- [ ] Admin MFA
+- [ ] Elaborazioni amministrative
+- [ ] Elaborazioni legacy
+- [ ] Utenti
+- [ ] Protocollo
+- [ ] Scheda protocollo: https://impresasemplice.online/protocollo/:id (si apre da una scheda, con un identificativo)
+- [ ] Fisco
+- [x] Tributi e cartelle → Fisco › Tributi (cartelle: da fare)
+
+## 2. Lotti (magazzino e HACCP) – 58 pagine
+
+- [ ] Apertura e controlli – Situazione di oggi e registri HACCP giornalieri
+- [ ] Oggi – Vedere la situazione del giorno e cosa richiede attenzione
+- [ ] Controlli HACCP – Vedere attività, controlli da fare e non conformità aperte
+- [ ] Temperature positive – Registrare le temperature dei frigoriferi
+- [ ] Temperature negative – Registrare le temperature dei congelatori
+- [ ] Ricezione merce – Controllare e registrare la merce in ingresso
+- [ ] Sanificazione – Registrare le pulizie e le sanificazioni
+- [ ] Temperature cottura – Registrare la temperatura al cuore delle cotture
+- [ ] Olio frittura – Registrare il controllo dell’olio di frittura
+- [ ] Anomalie – Aprire e chiudere anomalie con le azioni correttive
+- [ ] Disinfestazione – Registrare gli interventi di disinfestazione e i controlli infestanti
+- [ ] Controlli HACCP del reparto – Aprire i registri HACCP nella schermata da tablet
+- [ ] Tutti i reparti – Scegliere il reparto ed entrare con il PIN personale
+- [ ] Produzione – Ricette, dosi e produzione dei reparti
+- [x] Ricette – Consultare le ricette, produrre e vedere costi e prezzi → Lotti › Ricette
+- [ ] Gelati e semilavorati – Calcolare dosi e registrare produzioni di gelati e basi
+- [ ] Produzione consigliata – Decidere quanto produrre da storico, invenduto e festività
+- [ ] Lotti da usare oggi – Vedere i lotti da consumare prima, per scadenza e valore
+- [ ] Calcolatore impasti – Calcolare farina, acqua, sale e lievito da ore e temperatura
+- [ ] Pasticceria – Registrare la produzione del giorno della pasticceria
+- [ ] Colazione – Preparare e registrare la lista della colazione di oggi
+- [ ] Rosticceria – Registrare la produzione del giorno della rosticceria
+- [ ] Bar – Registrare le preparazioni e gli scarichi del bar
+- [ ] Magazzino e acquisti – Scorte, prelievi, ordini e fornitori
+- [x] Magazzino – Vedere giacenze, prelievi, movimenti e rifornimenti → Lotti › Magazzino (FIFO, 13/11/2026)
+- [ ] Materie prime – Cercare una materia prima e la sua giacenza
+- [ ] Merce ferma e dosi – Trovare merce mai scaricata e ricette senza dosi
+- [ ] Acquisti – Preparare e inviare gli ordini ai fornitori
+- [ ] Confronto prezzi – Confrontare i prezzi dello stesso articolo tra fornitori
+- [ ] Fornitori – Consultare anagrafica e contatti dei fornitori
+- [x] Listini e cataloghi – Consultare listini, cataloghi fornitori e prezzi di banco → tasto Prezzi + Lotti › Vetrina Menu
+- [ ] Magazzino del reparto – Prelevare merce dal magazzino dalla schermata tablet
+- [ ] Lavagna richieste – Mostrare le richieste di merce dei reparti
+- [ ] Prepara ordine – Preparare un ordine dal tablet con carrello e catalogo
+- [ ] Banco e vendite – Venduto, invenduto, incassi e ordini clienti
+- [ ] Banco: venduto e invenduto – Segnare il venduto e l’invenduto del banco
+- [x] Corrispettivi – Vedere i corrispettivi giornalieri → Acquisti e vendite › Cassa (RT) + Coerenza POS
+- [ ] Ordini hotel – Gestire gli ordini delle strutture ricettive
+- [ ] Tracciabilità e documenti – Lotti, registri e documenti per i controlli
+- [ ] Lotti e archivio – Cercare un lotto prodotto, la scadenza e il richiamo
+- [ ] Storico produzioni – Rivedere le produzioni già registrate
+- [ ] Mappa tracciabilità – Seguire un prodotto dalla fattura allo smaltimento
+- [ ] Registro HACCP – Consultare il registro unico di tutti i controlli
+- [ ] Manuale HACCP – Leggere il manuale di autocontrollo
+- [ ] Libro allergeni – Consultare ingredienti, allergeni e tracce dei prodotti
+- [ ] Schede tecniche – Consultare schede tecniche e composizioni dei prodotti
+- [ ] Impostazioni e altre app – Configurazione, verifiche e resto del gestionale
+- [ ] Tutte le impostazioni – Aprire le impostazioni: azienda, collaboratori, PIN e ruoli
+- [ ] Attività e cadenze HACCP – Definire punti di controllo, limiti e cadenze
+- [ ] Frigoriferi e congelatori – Rinominare, aggiungere o togliere frigoriferi e congelatori
+- [ ] Attendibilità registri HACCP – Dichiarare lo storico HACCP senza firma come non attendibile
+- [x] Ingredienti da normalizzare – Associare i nomi di fattura ai nomi nostri → Lotti › Fornitori e dizionario
+- [x] Nomi e categorie – Decidere cosa appare in magazzino, con nome e categoria → Lotti › Fornitori e dizionario
+- [ ] Omaggi ricevuti – Vedere la merce ricevuta gratis e il suo valore
+- [ ] Soglie di riordino – Impostare la scorta minima dei prodotti
+- [x] Fornitori e inclusione nel magazzino – Scegliere quali fornitori entrano nel magazzino → Lotti › Fornitori e dizionario
+- [ ] Cataloghi fornitori – Gestire le fonti dei cataloghi dei fornitori
+- [ ] Verifica dati – Trovare e correggere i dati sbagliati
+- [ ] Collaudi – Segnare le verifiche manuali dopo le modifiche
+- [ ] Attività di accesso – Vedere chi è entrato e cosa ha fatto
+- [ ] Stampanti – Configurare le stampanti delle etichette
+- [ ] Copie di sicurezza – Creare e scaricare le copie di sicurezza
+- [ ] Configurazione guidata – Rifare la configurazione iniziale passo per passo
+- [ ] Guida – Leggere la guida all’uso di Lotti
+
+## 3. Personale (HR) – 22 pagine
+
+- [ ] Ingresso Personale
+- [ ] Portale del collaboratore
+- [ ] Pannello di controllo
+- [ ] Anagrafica
+- [ ] Assunzione e contratti
+- [ ] Documenti
+- [ ] Presenze
+- [ ] Turni
+- [ ] Ferie e permessi
+- [ ] Timbrature
+- [ ] Missioni
+- [ ] Archivio completo salari
+- [ ] Archivio paghe
+- [ ] Bonifici da associare
+- [ ] Posizione collaboratore
+- [ ] Fascicolo mensile
+- [ ] Calcola F24
+- [ ] 13ª e 14ª
+- [ ] TFR
+- [ ] Bonifici effettuati
+- [ ] Diagnostica
+- [ ] Impostazioni del personale
+
+## 4. Menu – 12 pagine
+
+- [x] Carta pubblica → /carta.html
+- [x] Carta (sezioni) → /carta.html
+- [ ] Informativa privacy
+- [ ] Informativa cookie
+- [ ] Accesso amministratore
+- [ ] Pannello amministratore
+- [x] Da completare → Menu › Prodotti (filtro «da completare») + Lotti › Vetrina Menu
+- [x] Ordini → Menu › Cassa e sale › Ordini
+- [x] Cassa → Menu › Cassa e sale › Cassa
+- [ ] Cucina
+- [x] Magazzino → Lotti › Magazzino (FIFO, 13/11/2026)
+- [x] Sale → Menu › Cassa e sale › Sale
+
+## 5. B&B / Convenzioni (colazioni) – 17 pagine
+
+- [ ] Home
+- [ ] Area riservata del bar
+- [ ] Area del bar (titolare)
+- [ ] Riepilogo colazioni e strutture
+- [x] Pacchetti da €4 → sostituiti dai QR ospite con menu da 4 € (B&B › Offerte)
+- [ ] Produzione colazioni
+- [x] Verifica e consegna buoni QR → B&B › Banco + /banco.html
+- [ ] Prenotazioni colazioni per soggiorno
+- [x] Ordini prodotti degli hotel → /albergatore.html › Ordine asporto
+- [x] Strutture → B&B › Strutture
+- [ ] Prodotti ordinabili dall’hotel
+- [ ] Fatture delle ricariche
+- [x] Offerte colazione e varianti → B&B › Offerte
+- [ ] Impostazioni
+- [x] Area dell’albergatore (si entra col link personale di ogni hotel: /convenzioni/#/hotel/&lt;codice&gt;) → /albergatore.html
+- [x] Colazioni: https://impresasemplice.online/convenzioni/#/albergatore/home → /albergatore.html (QR ospite per camera)
+- [x] Ordini prodotti: https://impresasemplice.online/convenzioni/#/albergatore/prodotti → /albergatore.html › Ordine asporto
+- [ ] Camere: https://impresasemplice.online/convenzioni/#/albergatore/camere
+- [ ] Profilo: https://impresasemplice.online/convenzioni/#/albergatore/profilo
+- [ ] Altri indirizzi del B&B: ospite #/ospite/&lt;id&gt;, asporto #/asporto/&lt;id&gt;, recupero PIN #/recupero/&lt;codice&gt;, recensioni #/recensioni.
+
+---
+Riepilogo: 34 voci già costruite o sostituite su 214 righe dell'elenco (le righe senza « – » dentro l'ERP sono titoli di gruppo o pagine; il conteggio è indicativo).
+
+
+## Indirizzi estratti dal documento (vecchio sito)
+
+- https://impresasemplice.online/
+- https://impresasemplice.online/admin
+- https://impresasemplice.online/admin/batch-processor
+- https://impresasemplice.online/admin/elaborazioni
+- https://impresasemplice.online/admin/mfa
+- https://impresasemplice.online/agenti
+- https://impresasemplice.online/contabilita
+- https://impresasemplice.online/contabilita/avanzata
+- https://impresasemplice.online/contabilita/bilancio
+- https://impresasemplice.online/contabilita/budget
+- https://impresasemplice.online/contabilita/calendario
+- https://impresasemplice.online/contabilita/cespiti
+- https://impresasemplice.online/contabilita/chiusura
+- https://impresasemplice.online/contabilita/controllo
+- https://impresasemplice.online/contabilita/dati-isa
+- https://impresasemplice.online/contabilita/finanziaria
+- https://impresasemplice.online/contabilita/giornale
+- https://impresasemplice.online/contabilita/mutui
+- https://impresasemplice.online/contabilita/previsioni-acquisti
+- https://impresasemplice.online/contabilita/revisione-utile
+- https://impresasemplice.online/contabilita/utile
+- https://impresasemplice.online/contabilita/verifica
+- https://impresasemplice.online/convenzioni/
+- https://impresasemplice.online/convenzioni/#/titolare
+- https://impresasemplice.online/convenzioni/#/titolare/cruscotto
+- https://impresasemplice.online/convenzioni/#/titolare/fatture
+- https://impresasemplice.online/convenzioni/#/titolare/forniture
+- https://impresasemplice.online/convenzioni/#/titolare/impostazioni
+- https://impresasemplice.online/convenzioni/#/titolare/menu
+- https://impresasemplice.online/convenzioni/#/titolare/ordini
+- https://impresasemplice.online/convenzioni/#/titolare/pacchetti
+- https://impresasemplice.online/convenzioni/#/titolare/prodotti
+- https://impresasemplice.online/convenzioni/#/titolare/produzione
+- https://impresasemplice.online/convenzioni/#/titolare/scan
+- https://impresasemplice.online/convenzioni/#/titolare/strutture
+- https://impresasemplice.online/distinta-bonifici
+- https://impresasemplice.online/documenti/archivio
+- https://impresasemplice.online/documenti/atti
+- https://impresasemplice.online/documenti/import
+- https://impresasemplice.online/documenti/posta
+- https://impresasemplice.online/fatture
+- https://impresasemplice.online/fatture-estere-verifica
+- https://impresasemplice.online/fatture/corrispettivi
+- https://impresasemplice.online/fatture/emesse
+- https://impresasemplice.online/fatture/righe
+- https://impresasemplice.online/fornitori
+- https://impresasemplice.online/gestione-riservata
+- https://impresasemplice.online/hr/
+- https://impresasemplice.online/hr/dipendenti/anagrafica
+- https://impresasemplice.online/hr/dipendenti/assunzione
+- https://impresasemplice.online/hr/dipendenti/bonifici-banca
+- https://impresasemplice.online/hr/dipendenti/bonifici-da-associare
+- https://impresasemplice.online/hr/dipendenti/calcola-f24
+- https://impresasemplice.online/hr/dipendenti/dashboard
+- https://impresasemplice.online/hr/dipendenti/diagnostica
+- https://impresasemplice.online/hr/dipendenti/documenti
+- https://impresasemplice.online/hr/dipendenti/fascicolo-mensile
+- https://impresasemplice.online/hr/dipendenti/ferie-permessi
+- https://impresasemplice.online/hr/dipendenti/hr-workspace
+- https://impresasemplice.online/hr/dipendenti/impostazioni
+- https://impresasemplice.online/hr/dipendenti/mensilita-aggiuntive
+- https://impresasemplice.online/hr/dipendenti/missioni
+- https://impresasemplice.online/hr/dipendenti/paghe-bonifici
+- https://impresasemplice.online/hr/dipendenti/posizione-dipendente
+- https://impresasemplice.online/hr/dipendenti/presenze
+- https://impresasemplice.online/hr/dipendenti/tfr
+- https://impresasemplice.online/hr/dipendenti/timbrature
+- https://impresasemplice.online/hr/dipendenti/turni
+- https://impresasemplice.online/hr/portale
+- https://impresasemplice.online/impostazioni-ai
+- https://impresasemplice.online/impostazioni-f24-email
+- https://impresasemplice.online/impostazioni-notifiche
+- https://impresasemplice.online/integrazioni
+- https://impresasemplice.online/integrazioni/acube
+- https://impresasemplice.online/integrazioni/mittenti-email
+- https://impresasemplice.online/iva
+- https://impresasemplice.online/learning-machine
+- https://impresasemplice.online/login
+- https://impresasemplice.online/lotti/#allergeni
+- https://impresasemplice.online/lotti/#anomalie
+- https://impresasemplice.online/lotti/#calcolatore_impasti
+- https://impresasemplice.online/lotti/#comparatore
+- https://impresasemplice.online/lotti/#controllo_olio
+- https://impresasemplice.online/lotti/#corrispettivi
+- https://impresasemplice.online/lotti/#cosa_usare_oggi
+- https://impresasemplice.online/lotti/#dashboard
+- https://impresasemplice.online/lotti/#disinfestazione
+- https://impresasemplice.online/lotti/#fornitori
+- https://impresasemplice.online/lotti/#gelati
+- https://impresasemplice.online/lotti/#guida
+- https://impresasemplice.online/lotti/#haccp_hub
+- https://impresasemplice.online/lotti/#impostazioni
+- https://impresasemplice.online/lotti/#impostazioni/attendibilita_haccp
+- https://impresasemplice.online/lotti/#impostazioni/attivita_backoffice
+- https://impresasemplice.online/lotti/#impostazioni/attrezzature
+- https://impresasemplice.online/lotti/#impostazioni/backoffice
+- https://impresasemplice.online/lotti/#impostazioni/backup
+- https://impresasemplice.online/lotti/#impostazioni/cataloghi_esterni
+- https://impresasemplice.online/lotti/#impostazioni/collaudi
+- https://impresasemplice.online/lotti/#impostazioni/configura
+- https://impresasemplice.online/lotti/#impostazioni/controllo_dati
+- https://impresasemplice.online/lotti/#impostazioni/dizionario
+- https://impresasemplice.online/lotti/#impostazioni/fornitori_magazzino
+- https://impresasemplice.online/lotti/#impostazioni/haccp_configurazione
+- https://impresasemplice.online/lotti/#impostazioni/magazzino_prodotti
+- https://impresasemplice.online/lotti/#impostazioni/sconti_merce
+- https://impresasemplice.online/lotti/#impostazioni/stampanti
+- https://impresasemplice.online/lotti/#lotti
+- https://impresasemplice.online/lotti/#manuale
+- https://impresasemplice.online/lotti/#mappa_tracciabilita
+- https://impresasemplice.online/lotti/#materie
+- https://impresasemplice.online/lotti/#merce_ferma
+- https://impresasemplice.online/lotti/#movimenti_magazzino
+- https://impresasemplice.online/lotti/#ordini
+- https://impresasemplice.online/lotti/#ordini_hotel
+- https://impresasemplice.online/lotti/#prodotti
+- https://impresasemplice.online/lotti/#produzione_consigliata
+- https://impresasemplice.online/lotti/#registro_haccp
+- https://impresasemplice.online/lotti/#ricette
+- https://impresasemplice.online/lotti/#ricezione_merce
+- https://impresasemplice.online/lotti/#sanificazione
+- https://impresasemplice.online/lotti/#schede_tecniche
+- https://impresasemplice.online/lotti/#storico_produzioni
+- https://impresasemplice.online/lotti/#tablet/bar
+- https://impresasemplice.online/lotti/#tablet/haccp
+- https://impresasemplice.online/lotti/#tablet/home
+- https://impresasemplice.online/lotti/#tablet/lavagna
+- https://impresasemplice.online/lotti/#tablet/magazzino
+- https://impresasemplice.online/lotti/#tablet/ordini
+- https://impresasemplice.online/lotti/#tablet/pasticceria
+- https://impresasemplice.online/lotti/#tablet/pasticceria/colazione
+- https://impresasemplice.online/lotti/#tablet/rosticceria
+- https://impresasemplice.online/lotti/#tablet/vendita
+- https://impresasemplice.online/lotti/#temp_cottura
+- https://impresasemplice.online/lotti/#temp_negative
+- https://impresasemplice.online/lotti/#temp_positive
+- https://impresasemplice.online/mappa-gestionale
+- https://impresasemplice.online/menu/
+- https://impresasemplice.online/menu/admin
+- https://impresasemplice.online/menu/admin/cassa
+- https://impresasemplice.online/menu/admin/cucina
+- https://impresasemplice.online/menu/admin/da-completare
+- https://impresasemplice.online/menu/admin/login
+- https://impresasemplice.online/menu/admin/magazzino
+- https://impresasemplice.online/menu/admin/ordini
+- https://impresasemplice.online/menu/admin/sale
+- https://impresasemplice.online/menu/carta/
+- https://impresasemplice.online/menu/cookie
+- https://impresasemplice.online/menu/privacy
+- https://impresasemplice.online/noleggio
+- https://impresasemplice.online/noleggio/costi
+- https://impresasemplice.online/noleggio/fascicoli
+- https://impresasemplice.online/noleggio/posizione
+- https://impresasemplice.online/noleggio/verbali
+- https://impresasemplice.online/pagamenti-confermati
+- https://impresasemplice.online/prima-nota
+- https://impresasemplice.online/prima-nota/pulizia
+- https://impresasemplice.online/rapido
+- https://impresasemplice.online/riconciliazione
+- https://impresasemplice.online/riconciliazione/archivio-bonifici
+- https://impresasemplice.online/riconciliazione/assegni
+- https://impresasemplice.online/riconciliazione/banca
+- https://impresasemplice.online/riconciliazione/coerenza-pos
+- https://impresasemplice.online/riconciliazione/documenti
+- https://impresasemplice.online/riconciliazione/f24
+- https://impresasemplice.online/riconciliazione/movimenti-banca
+- https://impresasemplice.online/riconciliazione/pagopa
+- https://impresasemplice.online/riconciliazione/paypal
+- https://impresasemplice.online/riconciliazione/regole-banca
+- https://impresasemplice.online/riconciliazione/stipendi
+- https://impresasemplice.online/scadenze
+- https://impresasemplice.online/situazione-fiscale
+- https://impresasemplice.online/situazione-fiscale/piano
+- https://impresasemplice.online/situazione-fiscale/ritenute
+- https://impresasemplice.online/situazione-fiscale/tributi-per-codice
+- https://impresasemplice.online/strumenti
+- https://impresasemplice.online/strumenti/commercialista
+- https://impresasemplice.online/strumenti/pianificazione
+- https://impresasemplice.online/strumenti/visure
+- https://impresasemplice.online/tributi-cartelle
+- https://impresasemplice.online/utenti

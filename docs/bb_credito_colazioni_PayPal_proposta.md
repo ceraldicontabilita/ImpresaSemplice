@@ -139,3 +139,10 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 - Lotti › Vetrina Menu: tutti i prodotti con ciò che manca (prezzo, tavolo, descrizione, foto, allergeni da confermare) e i prezzi modificabili.
 - Dai siti vecchi (impresasemplice.online/lotti e /menu/carta) si è potuto leggere solo la carta: filtri allergeni e dieta («Abbattuto, Vegano, Congelato, Halal, Kosher, Vegetariano, Bio, Piccante»),
   nota «tutti i prodotti possono contenere tracce». Il filtro dieta non è ancora costruito (mancano i dati sul prodotto).
+
+## Lotti › Magazzino (13/11/2026) — migrazioni 0110-0111
+- Giacenze dalle righe di fattura (dal 1/9/2026) dei fornitori segnati «merce»; ogni riga è un lotto (fattura + data + fornitore, più il lotto del fornitore se scritto: «LOTTO 256», «L.190-…»).
+- Un solo scarico (`magazzino_scarica`): FIFO per nome nostro e unità, solo acquisti recenti (un mese uova/latte/latticini, tre mesi il resto), mai sotto zero, nessun scarico parziale nascosto,
+  stesso comando = nessun doppio scarico. Provato su dati reali annullati: 3 lotti per 40 CT, scarico, ripetizione, quantità oltre la giacenza (mostra 39 disponibili), unità diversa, zero e negativi.
+- Oggi nessun fornitore è «merce» e nessun nome nostro è associato: la scheda lo dice e rimanda a Fornitori e dizionario. Non ancora fatto: conversione dei confezionamenti (X6, X12…), storno, FIFO con lotti incerti.
+- Elenco delle pagine del vecchio gestionale da ricostruire: `docs/PAGINE_DA_COSTRUIRE.md`.
