@@ -185,3 +185,8 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - `banca_candidati` e `assegni_aggancia_esatti` leggono la nuova anagrafica; la vecchia tabella `anagrafica_fornitori` (0028) resta ma non è più letta.
 - Stato dopo il riempimento: 74 fornitori merce, 166 non merce, 251 da decidere (239 storici, 11 senza decisione, 1 nuovo). Fornitori nuovi da completare: 1 (Any Lamp B.V.).
 - Nome dell'azienda corretto in «Ceraldi»; sulle etichette «Prodotto da: Ceraldi Group SRL».
+
+## 14. Aggiornamento 13/11/2026 — Ordini dall'applicazione Ordini, ricette dal Ricettario (0126)
+- **Ordini, Lavagna richieste, Comparatore prezzi** (Lotti): si usano le applicazioni del titolare `ceraldi_ordini.html` e `ceraldi_richieste.html` (valerioceraldi-hub.github.io/Ceraldi), incorporate nelle schede; non le pagine del vecchio gestionale. L'applicazione Ordini ha il suo database (catalogo, prezzi, carrello, richieste dei dipendenti): non è ancora collegato al database di ImpresaSemplice.
+- **Ricette**: importate dall'artefatto «Ricettario» (244 ricette, 1.846 ingredienti, 11 nomi nuovi): base = ricettario originale, sopra le 28 ricette modificate dal titolare (salvataggio 11/11/2026). Solo aggiunte (`ricettario_importa`). Il nome normalizzato del Ricettario è una proposta (`ricette_ingredienti.nome_proposto`), non un collegamento; collegati solo gli 11 nomi nuovi creati dal titolare. Le ricette segnate «elimina» (7) sono nascoste, non cancellate. Le 41 varianti non ancora riviste restano con gli ingredienti completi e senza base. Le associazioni fornitore → nome nostro salvate nel Ricettario non sono state applicate (alcune sembrano errate).
+- Etichetta: «Prodotto da: Ceraldi Group SRL · Piazza Carità, 14 · 80134 Napoli · Tel. 081 552 3488».
