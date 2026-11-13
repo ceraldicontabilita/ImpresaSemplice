@@ -1,6 +1,6 @@
 // Invio automatico dell'ordine al fornitore. Solo utente ammesso (JWT + ammesso()).
 // {soggetto_id, testo} → l'indirizzo si legge dal database (email_ordini → agente_email → email), mai dal browser.
-// Invio da Gmail (SMTP, porta 465): segreti Supabase EMAIL_SMTP_USER (indirizzo Gmail) e EMAIL_SMTP_PASS (password per le app Google); facoltativo EMAIL_COPIA.
+// Invio da Gmail (SMTP, porta 465): segreti (variabili della funzione o Vault) EMAIL_SMTP_USER (indirizzo Gmail) e EMAIL_SMTP_PASS (password per le app Google); facoltativo EMAIL_COPIA.
 // Senza segreti risponde «non_configurato» e il sito ripiega sul programma di posta.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
@@ -13,6 +13,12 @@ const CORS = { "Access-Control-Allow-Origin": ORIGINE, "Access-Control-Allow-Hea
 const risposta = (obj: unknown, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...CORS } });
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// i segreti si leggono dalle variabili della funzione oppure dal Vault di Supabase (cifrato; funzione segreto(), solo ruolo di servizio)
+async function segreto(nome: string): Promise<string | undefined> {
+  const e = Deno.env.get(nome); if (e) return e;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/segreto`, { method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_nome: nome }) });
+  if (!r.ok) return undefined; const j = await r.json().catch(() => null); return typeof j === "string" && j ? j : undefined;
+}
 
 async function ammesso(auth: string): Promise<boolean> {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ammesso`, { method: "POST", headers: { apikey: ANON_KEY, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
@@ -23,7 +29,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return risposta({ errore: "usare POST" }, 405);
   if (!(await ammesso(req.headers.get("Authorization") || ""))) return risposta({ errore: "accesso non consentito" }, 403);
-  const utente = Deno.env.get("EMAIL_SMTP_USER"), chiave = Deno.env.get("EMAIL_SMTP_PASS");
+  const utente = await segreto("EMAIL_SMTP_USER"), chiave = await segreto("EMAIL_SMTP_PASS");
   if (!utente || !chiave) return risposta({ ok: false, esito: "non_configurato", errore: "Invio automatico non configurato: mancano i segreti dell'email nel database." });
   let c: Record<string, any>;
   try { c = await req.json(); } catch { return risposta({ errore: "corpo non valido" }, 400); }
@@ -35,7 +41,7 @@ Deno.serve(async (req: Request) => {
   if (!s) return risposta({ ok: false, esito: "errore", errore: "fornitore non trovato" }, 404);
   const a = [s.email_ordini, s.agente_email, s.email].find((x: unknown) => typeof x === "string" && EMAIL.test(x.trim()));
   if (!a) return risposta({ ok: false, esito: "senza_email", errore: "Manca l'email per gli ordini di " + s.denominazione });
-  const copia = Deno.env.get("EMAIL_COPIA");
+  const copia = await segreto("EMAIL_COPIA");
   const client = new SMTPClient({ connection: { hostname: "smtp.gmail.com", port: 465, tls: true, auth: { username: utente, password: chiave } } });
   try {
     await client.send({ from: "Ceraldi Caffè <" + utente + ">", to: a.trim(), replyTo: utente, ...(copia && EMAIL.test(copia) ? { bcc: copia } : {}), subject: "Ordine Ceraldi Caffè", content: testo, html: "<div style=\"font-family:sans-serif;white-space:pre-wrap\">" + esc(testo) + "</div>" });

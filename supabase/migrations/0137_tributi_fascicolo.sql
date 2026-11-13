@@ -1,0 +1,7 @@
+-- Fascicolo del tributo (applicata il 13/11/2026): tabella tributi_fascicoli, funzione tributo_fonte_attesa(), vista tributi_fascicolo,
+-- RPC tributo_fascicolo_salva(). Per ogni codice/periodo: F24 con quietanza sì/no, fonte originaria (dichiarazione) sì/no,
+-- riga di estratto conto sì/no (stesso importo e «DATA INCASSO» uguale alla data di versamento). Il modello F24 del commercialista
+-- dichiara ma NON è fonte. Esiti: «Corretto, controllato e pagato», «Manca la fonte originaria» (si sceglie: scaricare dal sito,
+-- chiedere alla commercialista, caricarla), «Pagamento inferiore al dovuto», «Pagamento maggiore: controllare il ravvedimento»,
+-- «In ritardo senza ravvedimento registrato». Il ravvedimento si registra (sanzione, interessi, nota) per i controlli sulle cartelle esattoriali.
+-- Il testo completo è nella migrazione 0137 di Supabase.

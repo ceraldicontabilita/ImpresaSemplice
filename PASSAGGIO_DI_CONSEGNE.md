@@ -214,3 +214,10 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - 0134 `menu_importa_ricette()`: 218 ricette vendibili in Menu come prodotti NASCOSTI e senza prezzo (il titolare li completa in Vetrina Menu; la carta pubblica mostra solo prodotti con prezzo e visibilità «sempre»).
 - Comparatore: card per unità (€/kg, €/l, €/pz) con «più conveniente», formati comprati e ultimo acquisto, tabella con i primi 5.
 - Edge Function `ordine-email` (Gmail SMTP): servono i segreti Supabase EMAIL_SMTP_USER ed EMAIL_SMTP_PASS (Gmail, password per le app; facoltativo EMAIL_COPIA). Senza segreti il sito ripiega su mailto. L'ordine si registra solo se l'email parte.
+
+## 19. Menu dal vecchio sito, immagini, fascicolo tributi, formati in Ordina (13/11/2026)
+- 0136: Menu importato da https://impresasemplice.online/menu/api/menu/carta (511 prodotti, 30 categorie): prezzo unico → prezzo banco, allergeni «da confermare», foto copiate in Storage (bucket `ricette`, Edge Function `ricette-immagini`, azione `menu_foto`). 163 prodotti senza prezzo restano nascosti.
+- Illustrazioni ricettario (Drive, 368 PNG): `ricette-immagini` azione `importa`; collegamento per nome esatto con `ricette_immagini_collega()`. Le cartelle sono escluse dal giro «Copie da eliminare» (impostazioni.drive_immagini_escludi).
+- 0137 Fascicolo tributi (F24 / fonte / estratto conto / esito / ravvedimento) nella pagina Fisco › Tributi.
+- 0138 Vault: `segreto(nome)`; chiavi nel Vault, mai nel repository. `ordine-email` legge EMAIL_SMTP_USER/PASS dal Vault.
+- Ordina: stesso prodotto in più formati = una scheda con scelta del formato (collo / pezzo, 250 g / 500 g).
