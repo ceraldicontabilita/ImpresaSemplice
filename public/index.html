@@ -1684,7 +1684,7 @@
     const av = $("mg-avvisi"); av.replaceChildren();
     const vai = () => { const b = document.querySelector('#schede button[data-scheda="associa"]'); if (b) b.click(); };
     if (!(stati.merce || 0)) { const d = el("div", { class: "msg" }, "Nessun fornitore è ancora segnato come «merce»: senza questa decisione il magazzino resta vuoto. " + (stati.da_decidere || 0) + " fornitori aspettano la tua decisione. "); const b = el("button", { type: "button", class: "btn small" }, "Decidi in Fornitori e dizionario"); b.addEventListener("click", vai); d.append(b); av.append(d); }
-    else if (daAssociare.length) { const d = el("div", { class: "msg" }, daAssociare.length + " righe di merce non hanno ancora un nome nostro. "); const b = el("button", { type: "button", class: "btn small" }, "Associa i nomi"); b.addEventListener("click", vai); d.append(b); av.append(d); }
+    else if (daAssociare.length) { const d = el("div", { class: "msg" }, (daAssociare.length === 1 ? "1 riga di merce non ha ancora un nome nostro. " : daAssociare.length + " righe di merce non hanno ancora un nome nostro. ")); const b = el("button", { type: "button", class: "btn small" }, "Associa i nomi"); b.addEventListener("click", vai); d.append(b); av.append(d); }
     disegnaMagazzino();
     const l = $("lista-mg-da"); l.replaceChildren();
     daAssociare.slice(0, 40).forEach((x) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, Number(x.carico) + " " + (x.unita || "")), el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · fattura " + x.numero + " del " + data(x.data_fattura))); l.append(r); });
