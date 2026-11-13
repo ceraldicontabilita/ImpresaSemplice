@@ -317,3 +317,5 @@ Controllato su `main` e sul database (sola lettura). Dove una riga del passaggio
 - Chiavi `.env` da rigenerare e PIN del sito vecchio da cambiare: non verificabili da qui, da fare dal titolare.
 - Prezzo tavolo del Menu: confermato dal titolare il 13/11 (i prezzi attuali vanno bene).
 - Da confermare dal titolare: allergeni del Menu, PIN dei 15 dipendenti, dichiarazione IRAP nel fascicolo.
+
+**Anagrafiche dipendenti (decisione del titolare, 13/11/2026)**: «per adesso importa le anagrafiche e diventano un dato statico nella pagina per i cedolini; i successivi si importano da Drive». Questo deroga alla regola 1 e vale solo per le anagrafiche, non per i PIN. Stato: il database vecchio (`lohczjdiawjryuopncwc`, 51 tabelle) non ha tabelle di dipendenti, quindi non è ancora chiaro da dove prendere i dati. Nel nuovo database ci sono già 31 dipendenti dai cedolini (15 attivi), tutti con codice fiscale e nessun PIN impostato.
