@@ -136,6 +136,10 @@
   .tast .g button{min-height:60px;font-size:1.5rem;background:var(--card);color:var(--ink);border-color:var(--line)}
   .tast .g button.ok{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
   input.importo,input.datait{cursor:pointer;font-variant-numeric:tabular-nums}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}
+  .kpis div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px}
+  .kpis span{font-size:.8rem;color:var(--muted)}
+  .kpis b{font-size:1.15rem}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
   .chips button{min-height:40px;padding:6px 10px;font-size:.88rem;font-weight:600;background:var(--card);color:var(--ink);border-color:var(--line)}
   .chips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -716,6 +720,10 @@
         <div class="row" style="margin-top:8px"><button type="button" id="sc-salva">Salva la scorta minima</button></div>
       </div>
       <div id="sc-lista"></div>
+    </div>
+    <div id="p-analitiche" hidden>
+      <div class="tabs" id="an-tab"><button type="button" data-t="vendite" class="on">Vendite e acquisti</button><button type="button" data-t="prezzi">Prezzi</button><button type="button" data-t="acquisti">Acquisti</button><button type="button" data-t="spreco">Spreco</button><button type="button" data-t="ricette">Ricette più vendute</button></div>
+      <div id="an-corpo"></div>
     </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
@@ -2189,6 +2197,52 @@
     });
     if (!orInviati.length) l.append(el("p", { class: "muted" }, "Nessun ordine inviato."));
   }
+
+  // ── Analitiche: solo con i dati che esistono (corrispettivi e righe di fattura) ──
+  let anDati = null, anTab = "vendite";
+  const MESI_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+  const etMese = (m) => MESI_IT[Number(m.slice(5, 7)) - 1] + " " + m.slice(2, 4);
+  async function caricaAnalitiche() {
+    avviso("");
+    const [m, p, a] = await Promise.all([db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48), db.from("analitiche_prezzi").select("*").limit(3000), db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300)]);
+    const er = m.error || p.error || a.error; if (er) { avviso("Lettura non riuscita: " + er.message); return; }
+    anDati = { mesi: (m.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)), prezzi: p.data || [], articoli: a.data || [] }; disegnaAnalitiche();
+  }
+  const barra = (v, max, col) => el("div", { style: "background:var(--line);border-radius:4px;height:14px;position:relative" }, el("div", { style: "background:" + col + ";height:100%;border-radius:4px;width:" + Math.max(0, Math.min(100, (Number(v) / (max || 1)) * 100)) + "%" }));
+  function disegnaAnalitiche() {
+    if (!anDati) return; $("an-tab").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === anTab));
+    const c = $("an-corpo"); c.replaceChildren();
+    if (anTab === "vendite") {
+      const mesi = anDati.mesi.slice(-14); const max = Math.max(...mesi.map((x) => Math.max(Number(x.venduto_netto) || 0, Number(x.merce) || 0)), 1);
+      c.append(el("p", { class: "muted" }, "Vendite al netto dell'IVA (dai corrispettivi) e acquisti di merce (righe di fattura dei fornitori «merce», IVA esclusa). Il rapporto è l'incidenza della merce sulle vendite: non è ancora il food cost, che richiede costo e vendite per ricetta."));
+      const t = el("table"); t.append(el("tr", {}, ["Mese", "Vendite", "Acquisti merce", "Merce / vendite"].map((h, i) => el("th", i > 0 ? { class: "n" } : {}, h))));
+      mesi.reverse().forEach((x) => {
+        const inc = x.venduto_netto > 0 && x.merce ? Math.round((x.merce / x.venduto_netto) * 100) : null, parz = x.giorni !== null && x.giorni < 25 && x.mese !== "2025-02";
+        t.append(el("tr", {}, el("td", { style: "min-width:110px" }, etMese(x.mese), parz ? el("span", { class: "tag giallo", title: "Pochi giorni di corrispettivi: mese incompleto?" }, x.giorni + " gg") : ""), el("td", { class: "n" }, x.venduto_netto === null ? "—" : euro(x.venduto_netto)), el("td", { class: "n" }, x.merce === null ? "—" : euro(x.merce)), el("td", { class: "n" }, inc === null ? "—" : inc + "%")));
+        t.append(el("tr", {}, el("td", { colspan: 4, style: "padding-top:0" }, barra(x.venduto_netto, max, "var(--accent)"), el("div", { style: "height:3px" }), barra(x.merce, max, "#c98a2b"))));
+      });
+      c.append(el("div", { class: "tw ced-tw" }, t), el("p", { class: "muted" }, "Barra verde: vendite · barra arancione: acquisti di merce. Un mese con pochi giorni di corrispettivi è segnato: il dato può mancare."));
+    } else if (anTab === "prezzi") {
+      const pz = anDati.prezzi, vv = pz.map((x) => Number(x.variazione)).sort((a, b) => a - b), med = vv.length ? vv[Math.floor(vv.length / 2)] : null, media = vv.length ? vv.reduce((s, x) => s + x, 0) / vv.length : null;
+      c.append(el("p", { class: "muted" }, "Articoli dei fornitori «merce» comprati almeno due volte negli ultimi 12 mesi con la stessa unità: primo prezzo contro ultimo prezzo."));
+      c.append(el("div", { class: "kpis" }, el("div", {}, el("span", {}, "Articoli confrontati"), el("b", {}, String(pz.length))), el("div", {}, el("span", {}, "Variazione mediana"), el("b", {}, med === null ? "—" : med.toFixed(1) + "%")), el("div", {}, el("span", {}, "Variazione media"), el("b", {}, media === null ? "—" : media.toFixed(1) + "%")), el("div", {}, el("span", {}, "Aumentati / calati"), el("b", {}, pz.filter((x) => x.variazione > 0).length + " / " + pz.filter((x) => x.variazione < 0).length))));
+      const lista = (titolo, righe) => { c.append(el("h3", { style: "margin:1rem 0 .3rem" }, titolo)); righe.forEach((x) => { const r = el("div", { class: "inv" + (Math.abs(x.variazione) > 100 ? " giallo" : "") }); r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, (x.variazione > 0 ? "+" : "") + x.variazione + "%")); r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + euro(x.primo) + " → " + euro(x.ultimo) + (x.unita ? " / " + x.unita : "") + " · " + x.acquisti + " acquisti dal " + data(x.dal) + (Math.abs(x.variazione) > 100 ? " · controlla: può essere un cambio di formato" : ""))); c.append(r); }); };
+      lista("I rincari più forti", [...pz].filter((x) => x.variazione > 0).sort((a, b) => b.variazione - a.variazione).slice(0, 15));
+      lista("I cali più forti", [...pz].filter((x) => x.variazione < 0).sort((a, b) => a.variazione - b.variazione).slice(0, 8));
+    } else if (anTab === "acquisti") {
+      const tot = anDati.articoli.reduce((s, x) => s + Number(x.spesa || 0), 0), perForn = new Map(); anDati.articoli.forEach((x) => perForn.set(x.fornitore, (perForn.get(x.fornitore) || 0) + Number(x.spesa || 0)));
+      const forn = [...perForn.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12), maxF = forn[0] ? forn[0][1] : 1;
+      c.append(el("p", { class: "muted" }, "Ultimi 12 mesi, fornitori «merce»: spesa totale " + euro(tot) + " (IVA esclusa)."));
+      c.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Spesa per fornitore")); forn.forEach(([n, v]) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, n), el("span", { class: "a" }, euro(v)), el("div", { style: "grid-column:1/-1" }, barra(v, maxF, "var(--accent)"))); c.append(r); });
+      c.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Gli articoli su cui spendi di più")); anDati.articoli.slice(0, 20).forEach((x) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, euro(x.spesa))); r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + x.acquisti + (x.acquisti === 1 ? " acquisto" : " acquisti") + " · ultimo " + data(x.ultimo_acquisto))); c.append(r); });
+      c.append(el("p", { class: "muted" }, "La spesa per categoria arriverà quando il dizionario avrà le categorie dei prodotti (oggi sono associati pochissimi articoli)."));
+    } else if (anTab === "spreco") {
+      c.append(el("div", { class: "msg" }, el("b", {}, "Nessun dato di spreco. "), "Oggi il magazzino registra solo gli scarichi di produzione: nessuno smaltimento, scadenza o rottura. Per misurare incidenti, valore perso, prodotto più sprecato e cause (errore, scadenza, danno) serve registrare ogni smaltimento con il motivo. È la prossima funzione da costruire in Magazzino: ti servono pochi tocchi sul tablet (prodotto, quantità, motivo)."));
+    } else {
+      c.append(el("div", { class: "msg" }, el("b", {}, "Nessun dato di vendita per ricetta. "), "I corrispettivi sono totali del giorno e SumUp non dice cosa è stato venduto: gli ordini della Cassa e del QR sono vuoti. Per le ricette più e meno vendute e per il margine per categoria serve una fonte che dica i pezzi venduti per prodotto (scontrini della cassa con le righe, oppure gli ordini dal tavolo/banco). Dimmi da dove arrivano oggi le battute della cassa."));
+    }
+  }
+  $("an-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; anTab = b.dataset.t; disegnaAnalitiche(); });
 
   // ── Dipendenti e PIN, Lavagna del magazzino, Scorte minime ──
   const UM = { massa: [["g", 1], ["kg", 1000]], volume: [["ml", 1], ["l", 1000]], pezzi: [["pz", 1]] };
@@ -3910,6 +3964,7 @@
       { id: "inps", nome: "INPS", vuota: VUOTA("INPS", "Diffide, dilazioni e contributi versati.", "PDF INPS e F24.", "Da costruire.") } ] },
     { id: "bilancio", nome: "Bilancio", schede: [
       { id: "registrazioni", nome: "Prima nota", pannello: "primanota" },
+      { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
       { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
       { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") },
       { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Registrazioni.", "Da costruire.") } ] },
@@ -3991,7 +4046,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4019,6 +4074,7 @@
     else if (s.pannello === "fornitori") caricaFornitori();
     else if (s.pannello === "haccp") caricaHaccp();
     else if (s.pannello === "ordini") caricaOrdini(s.tab);
+    else if (s.pannello === "analitiche") caricaAnalitiche();
     else if (s.pannello === "dipendenti") caricaDipendenti();
     else if (s.pannello === "lavmag") caricaLavMag();
     else if (s.pannello === "scorte") caricaScorte();

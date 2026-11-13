@@ -244,3 +244,8 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - Ricetta: colonna «Scheda tecnica» per ingrediente (lista, additivi, allergeni, «Manca la scheda tecnica»).
 - Etichetta: ingredienti come prima; origini «descrizione — fornitore, fattura N del data»; allergeni = quelli del prodotto + «Da schede tecniche»; avviso a schermo (non stampato) se manca la scheda di un ingrediente usato.
 - Da fare: lettura automatica delle schede PDF (chiave Anthropic già nel Vault) con proposta da confermare.
+
+## 24. Analitiche (13/11/2026)
+- Bilancio › Analitiche: Vendite e acquisti (mese per mese, merce/vendite), Prezzi (rincari e cali, mediana e media), Acquisti (spesa per fornitore e per articolo).
+- Spreco e Ricette più vendute: pagina che spiega il dato mancante. Servono: registrazione degli smaltimenti con motivo (Magazzino) e una fonte di vendite per prodotto (righe di scontrino o ordini Cassa/QR).
+- Ottobre 2026: solo 12 giorni di corrispettivi letti (14.983 € netti contro 33.288 € di merce): mese incompleto, segnato a schermo.

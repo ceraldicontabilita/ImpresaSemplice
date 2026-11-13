@@ -1,0 +1,4 @@
+-- Applicata il 13/11/2026 (testo completo nella migrazione 0149 di Supabase): viste analitiche_mesi (vendite nette dai corrispettivi e acquisti di merce per mese),
+-- analitiche_prezzi (variazione primo→ultimo prezzo degli articoli comprati almeno 2 volte in 12 mesi con la stessa unità; 644 articoli, variazione media 14%),
+-- analitiche_articoli (spesa 12 mesi per articolo e fornitore). Pagina: Bilancio › Analitiche.
+-- Spreco e ricette più vendute NON hanno dato: nessuno smaltimento registrato, nessuna vendita per ricetta (menu_ordini vuoto).
