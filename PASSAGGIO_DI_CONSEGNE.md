@@ -293,3 +293,26 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 **Fatto di recente**: Magazzino (Preleva/Ordina/Butta), Smaltimenti, Vendite al banco, Analitiche, Schede tecniche, Dizionario con proposte, Fascicolo tributi, Da pagare, Oggi, Ricette con foto, Menu importato (511 prodotti, 400 con foto).
 **Da fare**: Avvisi e cartelle, IVA, INPS, Collaboratori/Presenze, Beni e noleggi, Previsioni/Bilancio, produzione (gelati, impasti, consigliata, lotti da usare, merce ferma), Ordini hotel, Omaggi, Impostazioni; lettura automatica schede PDF; prezzo tavolo e allergeni del Menu da confermare; PIN dei 15 dipendenti; estratti Nexi (7620 dopo 26/01, 9998 dopo 30/09) e SumUp Business 2026; dichiarazione IRAP nel fascicolo; domanda aperta: chiusura serale con «venduti» o «invenduto».
 **Insidie**: apply_migration va in timeout con `drop`; le viste pesanti vanno materializzate (CTE `materialized`); execute_sql restituisce solo l'ultimo risultato; test con `do $t$ … raise exception 'RISULTATO …'` per il rollback.
+
+## 30. STATO VERIFICATO (13/11/2026)
+Controllato su `main` e sul database (sola lettura). Dove una riga del passaggio precedente non corrisponde, vale questa sezione.
+
+**Fatto (verificato)**
+- Magazzino: Preleva/Ordina/Butta (04bbddd), Smaltimenti (2bad844), Vendite al banco (9aed859), Analitiche (171dfe0), Schede tecniche (5771666), dizionario con proposte (3eaf090, 0141–0147), fascicolo tributi (0137), Da pagare (0153), Oggi (297e8e1), Ricette con foto (0135).
+- Menu importato: **622 prodotti, 498 con foto** (le cifre 511 e 400 erano vecchie). 391 hanno foto e categoria.
+- Automatismi: `contabilita-giro` gira ogni 10 minuti (`*/10 * * * *`). Le letture sono attive: estratti, F24, cedolini, fatture estere, PayPal, SumUp, Satispay, POS, immagini.
+- Vault: `ANTHROPIC_API_KEY`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS` presenti. Le chiavi PayPal, SumUp e Drive non sono nel Vault: stanno negli Edge Function Secrets, che da qui non si leggono.
+- Estratti carte: carta 7620 dal 30/09/2021 al 31/01/2026 (49 estratti); carta 9998 dal 31/03/2026 al 30/09/2026 (7 estratti).
+- SumUp rendiconti: 77 dal 01/08/2026 al 09/11/2026.
+
+**Non fatto o da verificare**
+- Migrazioni nel repository: mancano i file 0146, 0147 e 0148, che sono già applicati sul database. Vanno salvati con lo stesso nome (regola 28). Il numero 0112 non esiste né nel repository né sul database.
+- Estratti da completare: carta 7620 dopo il 31/01/2026 (il passaggio diceva «dopo il 26/01»: da confermare); carta 9998 dopo il 30/09/2026; SumUp Business da gennaio a luglio 2026.
+- Pagine del sito non trovate: Gelati, Impasti, Produzione consigliata, Lotti da usare, Merce ferma, Omaggi, Ordini hotel. Le voci Avvisi e cartelle, IVA, INPS, Bilancio, Previsioni, Beni, Collaboratori, Presenze sono nel menu, ma non ho verificato se sono costruite o solo segnaposto.
+- Lettura automatica delle schede tecniche in PDF: nessuna funzione dedicata nel repository.
+- Documenti senza categoria: 19.372 su 30.466 (vedi analisi del 13/11).
+- Credenziali PayPal Live: il collegamento risponde `401 invalid_client`. Da ricopiare dall'app Live, a pagina non tradotta.
+- Cartella del vecchio gestionale `/home/user/gestionalecloud`: non presente in questa sessione.
+- Chiusura serale: la regola è stata cambiata il 13/11 (anche dai tablet, vedi sopra). Resta aperta solo la scelta tra «venduti» e «invenduto».
+- Chiavi `.env` da rigenerare e PIN del sito vecchio da cambiare: non verificabili da qui, da fare dal titolare.
+- Da confermare dal titolare: prezzo tavolo e allergeni del Menu, PIN dei 15 dipendenti, dichiarazione IRAP nel fascicolo.
