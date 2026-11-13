@@ -269,3 +269,24 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - Banca e pagamenti › Da pagare: vista fatture_da_pagare (82 fatture, 33.033 €), per fornitore.
 - Lotti › Ricette: schede con foto (239 ricette hanno l'illustrazione), foto anche nel dettaglio.
 - Ancora da costruire dal vecchio: Avvisi e cartelle, IVA, INPS, Collaboratori e Presenze, Beni e noleggi, Previsioni, Bilancio, Archivio documenti, Impostazioni, Gelati e semilavorati, Calcolatore impasti, Produzione consigliata, Lotti da usare oggi, Merce ferma, Ordini hotel, Omaggi ricevuti.
+
+## 29. PASSAGGIO DI CONSEGNE FINALE (13/11/2026)
+**Dove sta il lavoro**
+- Repo `ceraldicontabilita/ImpresaSemplice`, commit direttamente su `main` (nessuna PR). Sito: `public/index.html` (pagina unica, funzioni in un solo ambito: controllare i nomi doppi), `public/magazzino.html` (tablet operatori), Render https://impresasemplice.onrender.com. Database Supabase `qswbzkfyphpzivjogthe` (migrazioni 0001–0153 in `supabase/migrations`, alcune solo come riassunto: il testo completo è nella cronologia di Supabase). Edge Function in `supabase/functions` (ordine-email, magazzino-tablet, ricette-immagini, drive-ordina, fatture-carica…).
+- Vecchio gestionale (solo lettura): https://impresasemplice.online, codice in `/home/user/gestionalecloud`. Schermate e confronto pagina per pagina nell'artifact «Vecchio gestionale e nuovo».
+
+**Regole del titolare**
+- Rispondere in italiano; mai cancellare dati; mai inventare dati; dubbi = decide il titolare; dopo ogni costruzione schermate e collegamenti.
+- Chiusura serale del banco solo amministratore; operatori solo magazzino sul tablet (PIN personale, sessione 3 minuti).
+- Contabilità dal 2026: i pagamenti del 2025 non entrano.
+- Copiare struttura e ragionamento del vecchio gestionale, sul database pulito.
+
+**Automatismi (pg_cron)**
+- contabilita-giro ogni 10 minuti (rapporto Fatture ricevute 2026 → prima nota; collegamenti banca; PayPal/carte; nomi identici → dizionario). Import fatture, estratti, F24, PayPal, SumUp, immagini (esclusa la cartella delle illustrazioni).
+
+**Segreti**
+- Nel Vault di Supabase: ANTHROPIC_API_KEY, EMAIL_SMTP_USER, EMAIL_SMTP_PASS (lettura con `segreto(nome)`, solo ruolo di servizio). I segreti delle funzioni (SumUp, PayPal, Drive) sono già impostati. Il file .env è passato in chat: rigenerare le chiavi.
+
+**Fatto di recente**: Magazzino (Preleva/Ordina/Butta), Smaltimenti, Vendite al banco, Analitiche, Schede tecniche, Dizionario con proposte, Fascicolo tributi, Da pagare, Oggi, Ricette con foto, Menu importato (511 prodotti, 400 con foto).
+**Da fare**: Avvisi e cartelle, IVA, INPS, Collaboratori/Presenze, Beni e noleggi, Previsioni/Bilancio, produzione (gelati, impasti, consigliata, lotti da usare, merce ferma), Ordini hotel, Omaggi, Impostazioni; lettura automatica schede PDF; prezzo tavolo e allergeni del Menu da confermare; PIN dei 15 dipendenti; estratti Nexi (7620 dopo 26/01, 9998 dopo 30/09) e SumUp Business 2026; dichiarazione IRAP nel fascicolo; domanda aperta: chiusura serale con «venduti» o «invenduto».
+**Insidie**: apply_migration va in timeout con `drop`; le viste pesanti vanno materializzate (CTE `materialized`); execute_sql restituisce solo l'ultimo risultato; test con `do $t$ … raise exception 'RISULTATO …'` per il rollback.
