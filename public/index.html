@@ -151,6 +151,10 @@
   label.ck{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:1rem;margin:6px 0}
   label.ck input{width:24px;min-height:24px;height:24px}
   [hidden]{display:none !important}
+  .percorso{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:.95rem;margin:2px 0 8px}
+  .percorso .crumb{min-height:40px;padding:4px 6px;font-size:.95rem;font-weight:600;background:transparent;color:var(--accent);border:0;text-decoration:underline}
+  .percorso .crumb-ora{padding:4px 6px;font-weight:700}
+  .percorso .sep{color:var(--muted);padding:0 2px}
 </style>
 </head>
 <body>
@@ -191,6 +195,7 @@
 
   <!-- ELENCO -->
   <section id="v-elenco" hidden>
+    <nav id="percorso" aria-label="Percorso" class="percorso"></nav>
     <nav class="tabs sez" id="sezioni" aria-label="Sezioni"></nav>
     <nav class="tabs" id="schede" aria-label="Schede"></nav>
     <div id="p-vuota" hidden></div>
@@ -4260,6 +4265,16 @@
     ricorda("scheda_" + z.id, s.id);
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
+    const pc = $("percorso");
+    if (pc) {
+      pc.replaceChildren();
+      const parti = [["Gestionale", () => sezione(SEZIONI[0].id)], [z.nome, () => sezione(z.id)], [s.nome, null]];
+      parti.forEach(([t, f], i) => {
+        if (i) pc.append(el("span", { class: "sep", "aria-hidden": "true" }, "›"));
+        if (f) { const b = el("button", { type: "button", class: "crumb" }, t); b.addEventListener("click", f); pc.append(b); }
+        else pc.append(el("span", { class: "crumb-ora", "aria-current": "page" }, t));
+      });
+    }
     $("p-fatture").hidden = s.pannello !== "fatture";
     ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
