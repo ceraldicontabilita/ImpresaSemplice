@@ -740,7 +740,7 @@
   }
 
   function disegna() {
-    const q = $("cerca").value.trim().toLowerCase();
+    const q = ricercaPulita($("cerca")).toLowerCase();
     const lista = $("lista"); lista.replaceChildren();
     const visibili = righeMese.filter((f) => !q || (f.denominazione || "").toLowerCase().includes(q) || (f.numero || "").toLowerCase().includes(q) || (f.partita_iva || "").includes(q));
     if (!visibili.length) { lista.append(el("p", { class: "muted" }, righeMese.length ? "Nessuna fattura con questa ricerca." : "")); return; }
@@ -2905,6 +2905,9 @@
   $("e-cerca").addEventListener("input", disegnaMovimenti);
   $("b-aggiorna").addEventListener("click", caricaStato);
   $("mese").addEventListener("change", caricaMese);
+  // Il browser può compilare da solo le caselle di ricerca con l'email salvata dell'accesso: filtrerebbe tutte le fatture e la lista sembrerebbe vuota.
+  document.querySelectorAll('input[type="search"]').forEach((i) => { i.setAttribute("autocomplete", "off"); i.setAttribute("name", "ricerca_" + (i.id || "campo")); i.setAttribute("data-lpignore", "true"); i.setAttribute("data-form-type", "other"); });
+  function ricercaPulita(i) { const v = i.value.trim(); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { i.value = ""; return ""; } return v; }
   $("cerca").addEventListener("input", disegna);
   $("b-indietro").addEventListener("click", () => mostra("v-elenco"));
   $("esci").addEventListener("click", async () => { await db.auth.signOut(); });
