@@ -516,6 +516,14 @@
       <p id="po-esito" class="muted"></p>
       <div id="po-box"></div>
     </div>
+    <div id="p-finanziaria" hidden>
+      <p class="muted">Disponibilità contabile dal 2026 per registro. Non è il saldo della banca in tempo reale. Le entrate di vendita non sono ancora tutte in prima nota, quindi i saldi possono risultare negativi.</p>
+      <div id="fi-box"></div>
+    </div>
+    <div id="p-controllomese" hidden>
+      <p class="muted">Confronto mese per mese fra corrispettivi, POS e movimenti bancari (sola lettura).</p>
+      <div id="cm-box"></div>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4213,7 +4221,7 @@
       { id: "avvisi", nome: "Avvisi e cartelle", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle, rate e rottamazioni, ognuno con il suo fascicolo e le quietanze collegate.", "PDF su Drive.", "Da costruire.") },
       { id: "inps", nome: "INPS", vuota: VUOTA("INPS", "Diffide, dilazioni e contributi versati.", "PDF INPS e F24.", "Da costruire.") } ] },
     { id: "bilancio", nome: "Bilancio", schede: [
-      { id: "registrazioni", nome: "Prima nota", pannello: "primanota" }, { id: "verificapn", nome: "Verifica prima nota", pannello: "verificapn" }, { id: "riconc", nome: "Riconciliazione banca", pannello: "riconc" },
+      { id: "registrazioni", nome: "Prima nota", pannello: "primanota" }, { id: "verificapn", nome: "Verifica prima nota", pannello: "verificapn" }, { id: "riconc", nome: "Riconciliazione banca", pannello: "riconc" }, { id: "finanziaria", nome: "Finanziaria", pannello: "finanziaria" }, { id: "controllomese", nome: "Controllo mensile", pannello: "controllomese" },
       { id: "inserisci", nome: "Inserisci", pannello: "inserisci" },
       { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
       { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
@@ -4309,7 +4317,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4335,6 +4343,8 @@
     else if (s.pannello === "posta") caricaPosta();
     else if (s.pannello === "verificapn") caricaVerificaPN();
     else if (s.pannello === "riconc") caricaRiconc();
+    else if (s.pannello === "finanziaria") caricaFinanziaria();
+    else if (s.pannello === "controllomese") caricaControlloMensile();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
@@ -4657,6 +4667,33 @@
     righe.forEach((x) => box.append(el("div", { class: "row" },
       el("span", {}, (x.descrizione || x.email) + " · " + x.email + " · va in " + (x.destinazione || "–")),
       el("span", { class: "tag" }, x.tipo))));
+  }
+
+  // ── Finanziaria e Controllo mensile (sola lettura) ──
+  async function caricaFinanziaria() {
+    const box = $("fi-box"); box.textContent = "Carico…";
+    const r = await db.rpc("finanziaria_riepilogo");
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    const d = r.data || {}; box.textContent = "";
+    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totale dal 2026"),
+      el("div", { class: "row" }, el("span", {}, "Saldo complessivo"), el("b", {}, soldi(d.saldo_totale)))));
+    (d.registri || []).forEach((x) => box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, x.registro),
+      el("div", { class: "row" }, el("span", {}, "Entrate"), el("b", {}, soldi(x.entrate))),
+      el("div", { class: "row" }, el("span", {}, "Uscite"), el("b", {}, soldi(x.uscite))),
+      el("div", { class: "row" }, el("span", {}, "Saldo"), el("b", {}, soldi(x.saldo))))));
+  }
+  async function caricaControlloMensile() {
+    const box = $("cm-box"); box.textContent = "Carico…";
+    const r = await db.rpc("controllo_mensile");
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    const righe = r.data || []; box.textContent = "";
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun mese dal 2026.")); return; }
+    righe.forEach((x) => box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, x.mese),
+      el("div", { class: "row" }, el("span", {}, "Venduto da corrispettivi"), el("b", {}, soldi(x.venduto_corrispettivi))),
+      el("div", { class: "row" }, el("span", {}, "Incassi POS"), el("b", {}, soldi(x.pos_totale))),
+      el("div", { class: "row" }, el("span", {}, "Differenza POS"), el("b", {}, soldi(x.differenza_pos))),
+      el("div", { class: "row" }, el("span", {}, "Entrate in banca"), el("b", {}, soldi(x.banca_entrate))),
+      el("div", { class: "row" }, el("span", {}, "Uscite dalla banca"), el("b", {}, soldi(x.banca_uscite))))));
   }
 
   function versoFatture(v) {
