@@ -4301,14 +4301,17 @@
   const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   let sezioneAperta = null;
 
+  // Le 21 sezioni in un unico elenco a tendina, numerate come nella guida: meno confusione che 21 bottoni.
   function disegnaSezioni() {
     const n = $("sezioni"); n.replaceChildren();
-    SEZIONI.forEach((z) => {
-      const b = el("button", { type: "button" }, z.nome);
-      b.classList.toggle("on", z.id === sezioneAperta);
-      b.addEventListener("click", () => sezione(z.id));
-      n.append(b);
+    const sel = el("select", { id: "sezione-scelta", "aria-label": "Sezione del gestionale", style: "width:100%;font-size:1.05rem;padding:.6rem .8rem;border-radius:10px" });
+    SEZIONI.forEach((z, i) => {
+      const o = el("option", { value: z.id }, (i + 1) + ". " + z.nome);
+      if (z.id === sezioneAperta) o.selected = true;
+      sel.append(o);
     });
+    sel.addEventListener("change", () => sezione(sel.value));
+    n.append(sel);
   }
 
   // Indirizzo di ogni scheda: https://…/#/<sezione>/<scheda> (per esempio #/s14/magazzino). Si può copiare e incollare.
