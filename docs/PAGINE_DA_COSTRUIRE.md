@@ -154,7 +154,7 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Mappa tracciabilità – Seguire un prodotto dalla fattura allo smaltimento
 - [ ] Registro HACCP – Consultare il registro unico di tutti i controlli
 - [ ] Manuale HACCP – Leggere il manuale di autocontrollo
-- [ ] Libro allergeni – Consultare ingredienti, allergeni e tracce dei prodotti
+- [x] Libro allergeni – Consultare ingredienti, allergeni e tracce dei prodotti → https://impresasemplice.onrender.com/#/lotti/allergeni
 - [ ] Schede tecniche – Consultare schede tecniche e composizioni dei prodotti
 - [ ] Impostazioni e altre app – Configurazione, verifiche e resto del gestionale
 - [ ] Tutte le impostazioni – Aprire le impostazioni: azienda, collaboratori, PIN e ruoli

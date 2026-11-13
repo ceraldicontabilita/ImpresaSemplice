@@ -85,6 +85,29 @@
   .ced-chip.manca{background:var(--warn-soft);color:var(--warn)}
   .ced-chip.fine{background:#e1eafc;color:#1f4f9f}
   .ced-chip.nonf{background:#eee;color:#7a8187;font-weight:600;font-size:.74rem}
+  /* Libro allergeni e etichette */
+  .al-chip{display:inline-block;margin:2px 3px 2px 0;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:700;border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent)}
+  .al-chip.prop{background:transparent;color:var(--accent);border-style:dashed}
+  .al-chip.trac{background:#fff1c2;color:#6b4e00;border-color:#d9a400}
+  table.al{border-collapse:collapse;font-size:.8rem;min-width:900px}
+  table.al th,table.al td{border:1px solid var(--line);padding:4px 5px;text-align:center}
+  table.al th{background:var(--card);position:sticky;top:0;font-size:.7rem}
+  table.al td:first-child,table.al th:first-child{text-align:left;min-width:150px;position:sticky;left:0;background:var(--card);font-weight:700}
+  #et-stampa{display:none}
+  @media print{
+    @page{margin:6mm}
+    body.stampa-etichetta main,body.stampa-etichetta header,body.stampa-etichetta #prezzi-fab,body.stampa-etichetta #prezzi-pannello{display:none!important}
+    body.stampa-etichetta #et-stampa{display:block}
+    #et-stampa .et-label{box-sizing:border-box;page-break-after:always;break-after:page;overflow:hidden;font:11px/1.25 Arial,Helvetica,sans-serif;color:#000;padding:2mm}
+    #et-stampa .et-label:last-child{page-break-after:auto;break-after:auto}
+    #et-stampa .et-label h4{margin:0 0 1mm;font-size:14px}
+    #et-stampa .et-label b{font-weight:700}
+    body.stampa-libro main > *:not(#v-elenco),body.stampa-libro header,body.stampa-libro #prezzi-fab,body.stampa-libro #prezzi-pannello{display:none!important}
+    body.stampa-libro #v-elenco > *:not(#p-allergeni){display:none!important}
+    body.stampa-libro #p-allergeni .ced-barra,body.stampa-libro #p-allergeni > p{display:none!important}
+    body.stampa-libro #p-allergeni{border:0;padding:0}
+    body.stampa-libro .tw{max-height:none;overflow:visible;border:0}
+  }
   .tabs.sez{margin-bottom:2px}
   .tabs#schede button{font-weight:600;font-size:.88rem;min-height:40px}
   .vuota h1{margin-top:0}
@@ -551,6 +574,35 @@
       <div id="ar-richiamo"></div>
       <div id="ar-lista"></div>
     </div>
+    <div id="p-allergeni" hidden>
+      <p class="muted">Ingredienti, allergeni e tracce dei prodotti del Menu. <b>Pieno</b> = presente e confermato dal titolare; <b>tratteggiato</b> = proposto dagli ingredienti, da confermare; «Nessun allergene» compare solo se confermato. Un dato mancante <b>non</b> vuol dire «nessun allergene». Si conferma in Menu › Prodotti.</p>
+      <div class="ced-barra">
+        <input id="al-cerca" type="search" placeholder="Cerca prodotto o ingrediente" aria-label="Cerca prodotto o ingrediente">
+        <select id="al-stato" aria-label="Stato"><option value="tutti">Tutti</option><option value="confermati">Confermati</option><option value="proposti">Da confermare (proposti)</option><option value="mancanti">Dato mancante</option></select>
+        <select id="al-con" aria-label="Allergene"><option value="">Qualsiasi allergene</option></select>
+        <select id="al-vista" aria-label="Vista"><option value="elenco">Elenco</option><option value="tabella">Tabella</option></select>
+        <button type="button" class="sec small" id="al-stampa">Stampa il libro</button>
+      </div>
+      <div class="tot">
+        <div><span>Prodotti</span><b id="al-n">–</b></div>
+        <div><span>Confermati</span><b id="al-ok">–</b></div>
+        <div><span>Da confermare</span><b id="al-pr">–</b></div>
+        <div><span>Dato mancante</span><b id="al-ma">–</b></div>
+      </div>
+      <div id="al-lista"></div>
+    </div>
+    <div id="p-etichette" hidden>
+      <p class="muted">Etichette dei lotti prodotti per <b>riserve</b> e <b>produzione standard</b> (Al banco non ha etichetta). Compaiono solo produzioni registrate. La prima volta è «stampa», le volte dopo «ristampa»; ogni stampa si registra. Si stampa dalla finestra di stampa del dispositivo: scegli la stampante delle etichette. Un dato mancante resta vuoto o segnalato.</p>
+      <div class="card">
+        <div class="row">
+          <div><label for="et-w">Larghezza etichetta (mm)</label><input id="et-w" type="number" inputmode="numeric" min="20" max="200" placeholder="mm"></div>
+          <div><label for="et-h">Altezza (mm)</label><input id="et-h" type="number" inputmode="numeric" min="20" max="300" placeholder="mm"></div>
+        </div>
+        <p class="muted" style="margin:6px 0 0">Le misure restano su questo dispositivo. Vuote = la dimensione scelta nella finestra di stampa.</p>
+      </div>
+      <input id="et-cerca" type="search" placeholder="Cerca lotto o ricetta" aria-label="Cerca lotto o ricetta" style="margin:.5rem 0">
+      <div id="et-lista"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -630,6 +682,7 @@
     <div class="g" id="tast-g"></div>
   </div></div>
 </main>
+<div id="et-stampa" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -649,7 +702,7 @@
   const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
   const nomeMese = (m) => MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4);
   // Un elemento con attributi e, dopo, testo o altri elementi (stringhe e numeri diventano testo; null, undefined e false si saltano).
-  const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); figli.forEach((f) => { if (f === undefined || f === null || f === false) return; e.append(f instanceof Node ? f : document.createTextNode(String(f))); }); return e; };
+  const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); figli.flat(Infinity).forEach((f) => { if (f === undefined || f === null || f === false) return; e.append(f instanceof Node ? f : document.createTextNode(String(f))); }); return e; };
 
   let verso = "ricevuta", mesi = [], righeMese = [];
 
@@ -1350,6 +1403,160 @@
     if (!vis.length) l.append(el("p", { class: "muted" }, arProd.length ? "Nessun lotto con questa ricerca." : "Nessun lotto: si creano da Lotti › Produzione."));
   }
   $("ar-cerca").addEventListener("input", disegnaArchivio); $("ar-filtro").addEventListener("change", disegnaArchivio);
+
+  // ── Libro allergeni: consultazione di ingredienti, allergeni e tracce (sola lettura; si conferma in Menu › Prodotti) ──
+  let alProd = [], alAll = [], alIngr = new Map();
+  async function caricaAllergeni() {
+    avviso("");
+    const [pr, al, ing] = await Promise.all([
+      db.from("menu_prodotti_elenco").select("id,codice,nome,categoria,origine,ricetta_id,ricetta_nome,allergeni,allergeni_confermati,allergeni_fonte,tracce,allergeni_proposti").order("nome").limit(3000),
+      db.from("allergeni").select("codice,nome,ordine").order("ordine"),
+      db.from("ricette_ingredienti").select("ricetta_id,testo,quantita,unita,ordine").order("ordine").limit(20000),
+    ]);
+    const errore = pr.error || al.error || ing.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    alProd = pr.data || []; alAll = al.data || []; alIngr = new Map();
+    (ing.data || []).forEach((x) => alIngr.set(x.ricetta_id, [...(alIngr.get(x.ricetta_id) || []), x]));
+    const sel = $("al-con"); const prima = sel.value; sel.replaceChildren(el("option", { value: "" }, "Qualsiasi allergene"));
+    alAll.forEach((a) => sel.append(el("option", { value: a.codice }, "Contiene: " + a.nome))); sel.value = prima;
+    disegnaAllergeni();
+  }
+  const statoAllergeni = (x) => x.allergeni_confermati && x.allergeni !== null ? "confermati" : ((x.allergeni_proposti || []).length ? "proposti" : "mancanti");
+  function disegnaAllergeni() {
+    const q = norm2(ricercaPulita($("al-cerca"))), st = $("al-stato").value, con = $("al-con").value, vista = $("al-vista").value;
+    const nome = (c) => (alAll.find((a) => a.codice === c) || { nome: c }).nome;
+    const cont = { confermati: 0, proposti: 0, mancanti: 0 }; alProd.forEach((x) => cont[statoAllergeni(x)]++);
+    $("al-n").textContent = alProd.length; $("al-ok").textContent = cont.confermati; $("al-pr").textContent = cont.proposti; $("al-ma").textContent = cont.mancanti;
+    const vis = alProd.filter((x) => {
+      const s = statoAllergeni(x);
+      if (st !== "tutti" && st !== s) return false;
+      if (con && !((x.allergeni || []).includes(con) || (s === "proposti" && (x.allergeni_proposti || []).includes(con)))) return false;
+      if (!q) return true;
+      return norm2(x.nome).includes(q) || (alIngr.get(x.ricetta_id) || []).some((i) => norm2(i.testo).includes(q));
+    });
+    const l = $("al-lista"); l.replaceChildren();
+    if (!vis.length) { l.append(el("p", { class: "muted" }, alProd.length ? "Nessun prodotto con questa scelta." : "Nessun prodotto nel Menu: si creano in Menu › Prodotti.")); return; }
+    if (vista === "tabella") {
+      const w = el("div", { class: "tw ced-tw" }); const t = el("table", { class: "al" });
+      const h = el("tr"); h.append(el("th", {}, "Prodotto")); alAll.forEach((a) => h.append(el("th", { title: a.nome }, a.nome.replace("Cereali con ", "").replace("Frutta a ", "").slice(0, 10)))); h.append(el("th", {}, "Stato")); t.append(h);
+      vis.forEach((x) => {
+        const s = statoAllergeni(x); const r = el("tr"); r.append(el("td", {}, x.nome));
+        alAll.forEach((a) => {
+          const pres = (x.allergeni || []).includes(a.codice), prop = s === "proposti" && (x.allergeni_proposti || []).includes(a.codice), tr = (x.tracce || []).includes(a.codice);
+          r.append(el("td", { title: a.nome }, s === "confermati" ? (pres ? "●" : tr ? "○" : "–") : prop ? "◐" : "?"));
+        });
+        r.append(el("td", {}, { confermati: "Confermato", proposti: "Da confermare", mancanti: "Mancante" }[s])); t.append(r);
+      });
+      w.append(t); l.append(w, el("p", { class: "muted" }, "● presente (confermato) · ○ possibili tracce (confermate) · – assente (confermato) · ◐ proposto dagli ingredienti, da confermare · ? dato mancante")); return;
+    }
+    vis.forEach((x) => {
+      const s = statoAllergeni(x);
+      const d = el("details", { class: "inv" + (s === "mancanti" ? " giallo" : ""), style: "display:block" });
+      const t = el("summary", {}, x.nome + (x.categoria ? " · " + x.categoria : "") + " ");
+      t.append(el("span", { class: "tag " + (s === "confermati" ? "info" : "giallo") }, { confermati: "Confermato", proposti: "Da confermare", mancanti: "Dato mancante" }[s])); d.append(t);
+      const box = el("div", { style: "padding:6px 0" });
+      if (s === "confermati") {
+        if ((x.allergeni || []).length) x.allergeni.forEach((c) => box.append(el("span", { class: "al-chip" }, nome(c)))); else box.append(el("span", { class: "m" }, "Nessun allergene (confermato)."));
+      } else if (s === "proposti") { (x.allergeni_proposti || []).forEach((c) => box.append(el("span", { class: "al-chip prop" }, nome(c)))); box.append(el("div", { class: "m" }, "Proposti dagli ingredienti: non ancora confermati dal titolare.")); }
+      else box.append(el("div", { class: "m" }, "Allergeni non compilati: un dato mancante non vuol dire «nessun allergene»."));
+      if (x.tracce === null || x.tracce === undefined) box.append(el("div", { class: "m" }, "Tracce: non dichiarate."));
+      else if (!x.tracce.length) box.append(el("div", { class: "m" }, "Tracce: nessuna dichiarata."));
+      else { box.append(el("span", { class: "m" }, "Possibili tracce: ")); x.tracce.forEach((c) => box.append(el("span", { class: "al-chip trac" }, nome(c)))); }
+      d.append(box);
+      const ing = alIngr.get(x.ricetta_id) || [];
+      d.append(el("div", { class: "m", style: "padding:2px 0" }, ing.length ? "Ingredienti: " + ing.map((i) => i.testo).join(", ") + "." : (x.origine === "ricetta" ? "Ricetta senza ingredienti scritti." : "Prodotto non prodotto da noi: ingredienti dalla scheda del fornitore (non ancora collegata).")));
+      if (x.allergeni_fonte) d.append(el("div", { class: "m" }, "Fonte: " + x.allergeni_fonte));
+      const b = el("button", { type: "button", class: "btn small sec", style: "margin-top:6px" }, "Apri in Prodotti per confermare");
+      b.addEventListener("click", () => { location.hash = "#/menu/prodotti"; }); d.append(b);
+      l.append(d);
+    });
+  }
+  ["al-cerca"].forEach((id) => $(id).addEventListener("input", disegnaAllergeni)); ["al-stato", "al-con", "al-vista"].forEach((id) => $(id).addEventListener("change", disegnaAllergeni));
+  $("al-stampa").addEventListener("click", () => {
+    const aperti = [...document.querySelectorAll("#al-lista details")]; aperti.forEach((d) => { d.dataset.era = d.open ? "1" : ""; d.open = true; });
+    document.body.classList.add("stampa-libro");
+    const fine = () => { document.body.classList.remove("stampa-libro"); aperti.forEach((d) => { d.open = d.dataset.era === "1"; }); window.removeEventListener("afterprint", fine); };
+    window.addEventListener("afterprint", fine); window.print();
+  });
+
+  // ── Etichette dei lotti prodotti: anteprima, stampa e ristampa registrate ──
+  let etProd = [], etStampe = new Map(), etOrig = new Map(), etIngr = new Map(), etProdotti = new Map();
+  const memoLocale = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } } };
+  async function caricaEtichette() {
+    avviso("");
+    $("et-w").value = memoLocale.get("et_w") || ""; $("et-h").value = memoLocale.get("et_h") || "";
+    const [pr, st, og, ing, pd, al] = await Promise.all([
+      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500),
+      db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").limit(5000),
+      db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita").limit(8000),
+      db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").order("ordine").limit(20000),
+      db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").not("ricetta_id", "is", null).limit(3000),
+      db.from("allergeni").select("codice,nome"),
+    ]);
+    const errore = pr.error || st.error || og.error || ing.error || pd.error || al.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    etProd = pr.data || []; etStampe = new Map(); (st.data || []).forEach((x) => etStampe.set(x.produzione_id, [...(etStampe.get(x.produzione_id) || []), x]));
+    etOrig = new Map(); (og.data || []).filter((o) => Number(o.quantita) > 0).forEach((o) => etOrig.set(o.produzione_id, [...(etOrig.get(o.produzione_id) || []), o]));
+    etIngr = new Map(); (ing.data || []).forEach((i) => etIngr.set(i.ricetta_id, [...(etIngr.get(i.ricetta_id) || []), i]));
+    etProdotti = new Map((pd.data || []).map((x) => [x.ricetta_id, x]));
+    alAll = al.data && al.data.length ? al.data : alAll;
+    disegnaEtichette();
+  }
+  function costruisciEtichetta(x) {
+    const nome = (c) => (alAll.find((a) => a.codice === c) || { nome: c }).nome;
+    const pd = etProdotti.get(x.ricetta_id);
+    const L = el("div", { class: "et-label" });
+    L.append(el("h4", {}, (x.ricetta && x.ricetta.nome) || "Prodotto"));
+    const ing = etIngr.get(x.ricetta_id) || [];
+    L.append(el("div", {}, [el("b", {}, "Ingredienti: "), ing.length ? ing.map((i) => i.testo).join(", ") : ""]));
+    const all = el("div", {}); all.append(el("b", {}, "Allergeni: "));
+    if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all.append(pd.allergeni.length ? pd.allergeni.map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"); if (pd.tracce && pd.tracce.length) all.append(" · Possibili tracce: " + pd.tracce.map(nome).join(", ")); }
+    else all.append("DA CONFERMARE");
+    L.append(all);
+    L.append(el("div", {}, [el("b", {}, "Lotto: "), x.lotto_codice, "  ", el("b", {}, "Prodotto il: "), data(x.data_produzione)]));
+    L.append(el("div", {}, [el("b", {}, "Da consumarsi entro: "), x.scadenza ? data(x.scadenza) : "" , x.scadenza ? "" : "(scadenza da definire)"]));
+    L.append(el("div", {}, [el("b", {}, "Quantità: "), prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz"), "  ", el("b", {}, "Conservazione: "), x.modalita]));
+    const lotti = (etOrig.get(x.id) || []).filter((o) => o.lotto_fornitore);
+    if (lotti.length) L.append(el("div", { style: "font-size:9px" }, "Lotti ingredienti: " + lotti.map((o) => o.descrizione + " " + o.lotto_fornitore).join("; ")));
+    return L;
+  }
+  function disegnaEtichette() {
+    const q = norm2(ricercaPulita($("et-cerca"))); const l = $("et-lista"); l.replaceChildren();
+    const vis = etProd.filter((x) => !q || norm2(x.lotto_codice).includes(q) || norm2(x.ricetta && x.ricetta.nome).includes(q));
+    vis.forEach((x) => {
+      const volte = etStampe.get(x.id) || [];
+      const r = el("details", { class: "inv", style: "display:block" });
+      const t = el("summary", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "") + " · " + prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + " · " + x.destinazione + " ");
+      t.append(el("span", { class: "tag " + (volte.length ? "info" : "giallo") }, volte.length ? "Stampata " + volte.reduce((a, v) => a + v.copie, 0) + " copie in " + volte.length + (volte.length === 1 ? " volta" : " volte") : "Mai stampata")); r.append(t);
+      const anteprima = el("div", { style: "border:1px dashed var(--line);padding:6px;margin:6px 0;background:#fff;color:#000;font:12px/1.3 Arial,sans-serif" });
+      anteprima.append(costruisciEtichetta(x).cloneNode(true)); r.append(anteprima);
+      const f = el("div", { class: "row" });
+      const copie = el("input", { type: "number", min: "1", max: "100", value: "1", inputmode: "numeric", "aria-label": "Copie" });
+      const b = el("button", { type: "button", class: "btn small" }, volte.length ? "Ristampa" : "Stampa");
+      b.addEventListener("click", async () => {
+        const n = Number(copie.value); if (!Number.isInteger(n) || n < 1 || n > 100) { avviso("Le copie vanno da 1 a 100."); return; }
+        b.disabled = true;
+        const { data: out, error } = await db.rpc("etichetta_registra", { p_produzione: x.id, p_copie: n });
+        if (error) { b.disabled = false; avviso("Non registrata: " + error.message); return; }
+        const box = $("et-stampa"); box.replaceChildren();
+        const w = Number($("et-w").value), h = Number($("et-h").value);
+        memoLocale.set("et_w", $("et-w").value); memoLocale.set("et_h", $("et-h").value);
+        const stile = document.getElementById("et-pagina") || document.head.appendChild(el("style", { id: "et-pagina" }));
+        stile.textContent = w > 0 && h > 0 ? "@media print{@page{size:" + w + "mm " + h + "mm;margin:0} #et-stampa .et-label{width:" + w + "mm;height:" + h + "mm}}" : "";
+        for (let i = 0; i < n; i++) box.append(costruisciEtichetta(x));
+        document.body.classList.add("stampa-etichetta");
+        const fine = () => { document.body.classList.remove("stampa-etichetta"); box.replaceChildren(); window.removeEventListener("afterprint", fine); };
+        window.addEventListener("afterprint", fine); window.print();
+        avviso(out.tipo === "ristampa" ? "Ristampa registrata per " + out.lotto : "Stampa registrata per " + out.lotto, true);
+        await caricaEtichette();
+      });
+      f.append(copie, b); r.append(f);
+      if (volte.length) r.append(el("div", { class: "m" }, "Ultima stampa: " + new Date(volte.map((v) => v.stampata_il).sort().pop()).toLocaleString("it-IT")));
+      l.append(r);
+    });
+    if (!vis.length) l.append(el("p", { class: "muted" }, etProd.length ? "Nessun lotto con questa ricerca." : "Nessun lotto da etichettare: servono produzioni registrate con destinazione riserve o standard (Lotti › Produzione)."));
+  }
+  $("et-cerca").addEventListener("input", disegnaEtichette);
 
   // ── Assegni: movimenti «VOSTRO ASSEGNO N.» (vista assegni_banca), registro degli emessi, numeri mancanti ──
   const STATO_ASSEGNO = {
@@ -2881,7 +3088,8 @@
       { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
       { id: "archivio", nome: "Lotti e archivio", pannello: "archivio" },
-      { id: "etichette", nome: "Etichette", vuota: VUOTA("Etichette e stampanti", "L'etichetta del lotto con il consumo registrato alla produzione; un dato mancante resta vuoto. Le stampanti per reparto (Pasticceria 192.168.1.23).", "Lotti di produzione.", "Da costruire.") },
+      { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
+      { id: "etichette", nome: "Etichette", pannello: "etichette" },
       { id: "haccp", nome: "HACCP", vuota: VUOTA("HACCP", "Temperature, cottura, olio, sanificazione, disinfestazione, attrezzature e registro.", "Registrazioni dei reparti.", "Da costruire.") } ] },
     { id: "menu", nome: "Menu", schede: [
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
@@ -2941,7 +3149,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -2964,6 +3172,8 @@
     else if (s.pannello === "magazzino") caricaMagazzino();
     else if (s.pannello === "produzione") caricaProduzione();
     else if (s.pannello === "archivio") caricaArchivio();
+    else if (s.pannello === "allergeni") caricaAllergeni();
+    else if (s.pannello === "etichette") caricaEtichette();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 
