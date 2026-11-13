@@ -591,43 +591,6 @@
       <h3 style="margin:1rem 0 .4rem">Prodotti non pubblicati</h3>
       <div id="lista-cq"></div>
     </div>
-    <div id="p-cassasale" hidden>
-      <div class="inv" style="grid-template-columns:repeat(3,1fr)">
-        <button id="cs-t-banco" class="btn small" type="button">Cassa</button>
-        <button id="cs-t-ordini" class="btn small" type="button">Ordini</button>
-        <button id="cs-t-sale" class="btn small" type="button">Sale</button>
-      </div>
-      <div id="cs-banco">
-        <input id="cs-cerca" type="search" placeholder="Cerca un prodotto" aria-label="Cerca un prodotto" style="margin:.5rem 0">
-        <div id="cs-prodotti"></div>
-        <h3 style="margin:1rem 0 .4rem">Ordine</h3>
-        <div id="cs-carrello"></div>
-        <div class="inv" style="grid-template-columns:1fr 1fr">
-          <select id="cs-sala" aria-label="Sala"></select>
-          <input id="cs-tavolo" type="text" placeholder="Tavolo" aria-label="Tavolo">
-          <input id="cs-cliente" type="text" placeholder="Nome del cliente" aria-label="Nome del cliente">
-          <input id="cs-coperti" type="text" inputmode="numeric" placeholder="Coperti" aria-label="Coperti">
-          <input id="cs-nota" type="text" placeholder="Nota per la cucina" aria-label="Nota" style="grid-column:1/-1">
-          <select id="cs-pagamento" aria-label="Pagamento" style="grid-column:1/-1">
-            <option value="">Da pagare</option><option value="contanti">Pagato · contanti</option><option value="pos">Pagato · POS</option>
-            <option value="satispay">Pagato · Satispay</option><option value="paypal">Pagato · PayPal</option><option value="altro">Pagato · altro</option>
-          </select>
-        </div>
-        <p id="cs-totale" style="font-size:1.4rem;font-weight:700;margin:.5rem 0"></p>
-        <button id="cs-invia" class="btn" type="button" style="width:100%">Invia l'ordine</button>
-        <p class="muted">Il prezzo lo legge sempre il sistema dal Menu: banco senza sala, tavolo con la sala. Se manca il prezzo la vendita si blocca. Questa pagina non emette lo scontrino: lo batte il registratore telematico.</p>
-      </div>
-      <div id="cs-ordini" hidden>
-        <p class="muted">Ordini di oggi ancora da servire. Si aggiorna da solo ogni 10 secondi.</p>
-        <div id="lista-cs-ordini"></div>
-      </div>
-      <div id="cs-sale" hidden>
-        <p class="muted">Le sale in cui si servono i tavoli. Gli ordini di una sala usano il prezzo tavolo; il coperto, se attivo, si aggiunge per ogni coperto indicato.</p>
-        <div id="lista-cs-sale"></div>
-        <h3 style="margin:1rem 0 .4rem">Nuova sala</h3>
-        <div class="inv" style="grid-template-columns:1fr auto"><input id="cs-sala-nuova" type="text" placeholder="Nome della sala" aria-label="Nome della sala"><button id="cs-sala-crea" class="btn small" type="button">Aggiungi</button></div>
-      </div>
-    </div>
     <div id="p-vetrina" hidden>
       <div class="tot">
         <div><span>Prodotti</span><b id="vt-n">–</b></div>
@@ -3009,131 +2972,6 @@
     w.document.close(); w.focus(); w.print();
   });
 
-  // ── Menu · Cassa e sale ──
-  let csProdotti = [], csSale = [], csCarrello = new Map(), csRichiesta = null, csVista = "banco", csTimer = null;
-  const STATI_ORDINE = { nuovo: "Nuovo", in_corso: "In corso", pronto: "Pronto" };
-  async function caricaCassaSale() {
-    avviso("");
-    const [pr, sa] = await Promise.all([
-      db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,prezzo_tavolo,visibilita,categoria,codice").order("nome").limit(3000),
-      db.from("menu_sale").select("*").order("nome"),
-    ]);
-    if (pr.error || sa.error) { avviso("Lettura non riuscita: " + (pr.error || sa.error).message); return; }
-    csProdotti = (pr.data || []).filter((x) => x.visibilita !== "esaurito"); csSale = sa.data || [];
-    vistaCassaSale(csVista);
-  }
-  function vistaCassaSale(v) {
-    csVista = v;
-    ["banco", "ordini", "sale"].forEach((x) => { $("cs-" + x).hidden = x !== v; $("cs-t-" + x).classList.toggle("on", x === v); });
-    clearInterval(csTimer); csTimer = null;
-    if (v === "banco") { disegnaSelezioneSale(); disegnaCassa(); }
-    if (v === "ordini") { caricaOrdiniCs(); csTimer = setInterval(() => { if ($("p-cassasale").hidden || csVista !== "ordini") { clearInterval(csTimer); csTimer = null; return; } caricaOrdiniCs(); }, 10000); }
-    if (v === "sale") disegnaSaleCs();
-  }
-  const salaScelta = () => csSale.find((x) => x.id === $("cs-sala").value) || null;
-  const prezzoCs = (p) => (salaScelta() ? p.prezzo_tavolo : p.prezzo_banco);
-  function disegnaSelezioneSale() {
-    const sel = $("cs-sala"), corrente = sel.value; sel.replaceChildren(el("option", { value: "" }, "Banco (nessuna sala)"));
-    csSale.filter((x) => x.ordini_abilitati).forEach((x) => sel.append(el("option", { value: x.id }, x.nome))); sel.value = csSale.some((x) => x.id === corrente && x.ordini_abilitati) ? corrente : "";
-  }
-  function disegnaCassa() {
-    const q = $("cs-cerca").value.trim().toLowerCase(), l = $("cs-prodotti"); l.replaceChildren();
-    const vis = csProdotti.filter((x) => !q || x.nome.toLowerCase().includes(q)).slice(0, 80);
-    if (!csProdotti.length) l.append(el("p", { class: "muted" }, "Nessun prodotto nel Menu: aggiungili da Menu › Prodotti."));
-    vis.forEach((x) => {
-      const pr = prezzoCs(x), b = el("button", { type: "button", class: "inv" + (pr === null ? " giallo" : ""), style: "text-align:left" });
-      b.append(el("span", { class: "f" }, x.nome), el("span", { class: "a" }, pr === null ? "manca il prezzo " + (salaScelta() ? "tavolo" : "banco") : euro(pr)));
-      b.addEventListener("click", () => { if (pr === null) { avviso("Vendita bloccata: manca il prezzo " + (salaScelta() ? "tavolo" : "banco") + " di " + x.nome + ". Si apre la finestra dei prezzi."); apriPrezzi(x.nome); return; } csCarrello.set(x.id, (csCarrello.get(x.id) || 0) + 1); csRichiesta = null; disegnaCarrello(); });
-      l.append(b);
-    });
-    disegnaCarrello();
-  }
-  function totaleCs() {
-    const s = salaScelta(); let t = 0;
-    csCarrello.forEach((q, id) => { const p = csProdotti.find((x) => x.id === id); if (p && prezzoCs(p) !== null) t += prezzoCs(p) * q; });
-    const c = Number($("cs-coperti").value) || 0; if (s && s.coperto_attivo && c > 0) t += Number(s.coperto_importo) * c;
-    return t;
-  }
-  function disegnaCarrello() {
-    const l = $("cs-carrello"); l.replaceChildren();
-    csCarrello.forEach((q, id) => {
-      const p = csProdotti.find((x) => x.id === id); if (!p) return;
-      const r = el("div", { class: "inv", style: "grid-template-columns:1fr auto auto auto" });
-      const meno = el("button", { type: "button", class: "btn small", "aria-label": "Uno in meno" }, "−"), piu = el("button", { type: "button", class: "btn small", "aria-label": "Uno in più" }, "+");
-      meno.addEventListener("click", () => { if (q <= 1) csCarrello.delete(id); else csCarrello.set(id, q - 1); csRichiesta = null; disegnaCarrello(); });
-      piu.addEventListener("click", () => { csCarrello.set(id, q + 1); csRichiesta = null; disegnaCarrello(); });
-      r.append(el("span", { class: "f" }, p.nome), meno, el("b", {}, String(q)), piu); l.append(r);
-    });
-    if (!csCarrello.size) l.append(el("p", { class: "muted" }, "Tocca un prodotto per aggiungerlo."));
-    $("cs-totale").textContent = "Totale " + euro(totaleCs());
-  }
-  async function inviaOrdineCs() {
-    if (!csCarrello.size) { avviso("L'ordine è vuoto."); return; }
-    if (!csRichiesta) csRichiesta = crypto.randomUUID();
-    const righe = [...csCarrello].map(([id, q]) => ({ prodotto_id: id, quantita: q }));
-    const pag = $("cs-pagamento").value, coperti = Number($("cs-coperti").value) || null;
-    $("cs-invia").disabled = true;
-    const { data: o, error } = await db.rpc("ordine_crea", { p_righe: righe, p_sala: $("cs-sala").value || null, p_tavolo: $("cs-tavolo").value, p_cliente: $("cs-cliente").value, p_nota: $("cs-nota").value,
-      p_coperti: coperti, p_pagato: !!pag, p_metodo: pag || null, p_request: csRichiesta, p_fonte: "cassa" });
-    $("cs-invia").disabled = false;
-    if (error) { avviso("Ordine non inviato: " + error.message); return; }
-    avviso("Ordine n. " + (o.numero_giorno || "") + " inviato · " + euro(o.totale || 0) + (o.gia_creato ? " (già inviato prima)" : ""));
-    csCarrello = new Map(); csRichiesta = null; ["cs-tavolo", "cs-cliente", "cs-coperti", "cs-nota"].forEach((x) => { $(x).value = ""; }); $("cs-pagamento").value = ""; disegnaCarrello();
-  }
-  async function caricaOrdiniCs() {
-    const r = await db.from("menu_ordini").select("id,numero_giorno,tavolo,cliente,nota,stato,pagato,metodo_pagamento,totale,creato_il,sala:menu_sale(nome),righe:menu_ordini_righe(nome,quantita,nota)")
-      .in("stato", ["nuovo", "in_corso", "pronto"]).order("creato_il").limit(200);
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
-    const l = $("lista-cs-ordini"); l.replaceChildren();
-    (r.data || []).forEach((o) => {
-      const c = el("div", { class: "inv" + (o.stato === "pronto" ? "" : o.stato === "nuovo" ? " giallo" : "") });
-      const t = el("span", { class: "f" }, "N. " + o.numero_giorno + (o.sala ? " · " + o.sala.nome : "") + (o.tavolo ? " · tavolo " + o.tavolo : "") + (o.cliente ? " · " + o.cliente : ""));
-      t.append(el("span", { class: "tag" }, STATI_ORDINE[o.stato]), el("span", { class: "tag " + (o.pagato ? "" : "giallo") }, o.pagato ? "Pagato" : "Da pagare"));
-      c.append(t, el("span", { class: "a" }, euro(o.totale)));
-      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, (o.righe || []).map((x) => x.quantita + "× " + x.nome + (x.nota ? " (" + x.nota + ")" : "")).join(", ") + (o.nota ? " · " + o.nota : "")));
-      const az = el("div", { style: "grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap" });
-      const passa = (stato, testo) => { const b = el("button", { type: "button", class: "btn small" }, testo); b.addEventListener("click", async () => { b.disabled = true; const { error } = await db.rpc("ordine_stato", { p_id: o.id, p_stato: stato }); if (error) avviso("Non cambiato: " + error.message); caricaOrdiniCs(); }); az.append(b); };
-      if (o.stato === "nuovo") passa("in_corso", "In corso");
-      if (o.stato !== "pronto") passa("pronto", "Pronto");
-      passa("completato", "Consegnato");
-      if (!o.pagato) { const sel = el("select", { "aria-label": "Pagamento" }, el("option", { value: "" }, "Segna pagato…"), ...["contanti", "pos", "satispay", "paypal", "altro"].map((m) => el("option", { value: m }, m)));
-        sel.addEventListener("change", async () => { if (!sel.value) return; const { error } = await db.rpc("ordine_pagamento", { p_id: o.id, p_pagato: true, p_metodo: sel.value }); if (error) avviso("Non segnato: " + error.message); caricaOrdiniCs(); }); az.append(sel); }
-      const an = el("button", { type: "button", class: "btn small" }, "Annulla"); an.addEventListener("click", async () => { const m = prompt("Motivo dell'annullamento (obbligatorio):"); if (!m || !m.trim()) return; const { error } = await db.rpc("ordine_stato", { p_id: o.id, p_stato: "annullato", p_motivo: m }); if (error) avviso("Non annullato: " + error.message); caricaOrdiniCs(); }); az.append(an);
-      c.append(az); l.append(c);
-    });
-    if (!(r.data || []).length) l.append(el("p", { class: "muted" }, "Nessun ordine da servire."));
-  }
-  function disegnaSaleCs() {
-    const l = $("lista-cs-sale"); l.replaceChildren();
-    csSale.forEach((s) => {
-      const c = el("div", { class: "inv", style: "grid-template-columns:1fr 1fr" });
-      const nome = el("input", { type: "text", value: s.nome, "aria-label": "Nome della sala", style: "grid-column:1/-1" });
-      const abil = el("input", { type: "checkbox", style: "width:auto;min-height:0" }); abil.checked = s.ordini_abilitati;
-      const cop = el("input", { type: "checkbox", style: "width:auto;min-height:0" }); cop.checked = s.coperto_attivo;
-      const imp = el("input", { type: "text", inputmode: "decimal", value: String(s.coperto_importo).replace(".", ","), "aria-label": "Importo del coperto" });
-      const salva = el("button", { type: "button", class: "btn small", style: "grid-column:1/-1" }, "Salva la sala");
-      salva.addEventListener("click", async () => {
-        const v = Number(imp.value.trim().replace(",", ".")); if (!Number.isFinite(v) || v < 0) { avviso("Coperto non valido."); return; }
-        const { error } = await db.rpc("sala_salva", { p_id: s.id, p_nome: nome.value, p_abilitata: abil.checked, p_coperto_attivo: cop.checked, p_coperto_importo: v });
-        if (error) { avviso("Non salvata: " + error.message); return; } await caricaCassaSale();
-      });
-      c.append(nome, el("label", {}, abil, " Ordini abilitati"), el("label", {}, cop, " Coperto attivo"), imp, salva); l.append(c);
-    });
-    if (!csSale.length) l.append(el("p", { class: "muted" }, "Nessuna sala: gli ordini si fanno solo al banco."));
-  }
-  $("cs-t-banco").addEventListener("click", () => vistaCassaSale("banco"));
-  $("cs-t-ordini").addEventListener("click", () => vistaCassaSale("ordini"));
-  $("cs-t-sale").addEventListener("click", () => vistaCassaSale("sale"));
-  $("cs-cerca").addEventListener("input", disegnaCassa);
-  $("cs-sala").addEventListener("change", () => { csRichiesta = null; disegnaCassa(); });
-  $("cs-coperti").addEventListener("input", disegnaCarrello);
-  $("cs-invia").addEventListener("click", inviaOrdineCs);
-  $("cs-sala-crea").addEventListener("click", async () => {
-    const nome = $("cs-sala-nuova").value.trim(); if (!nome) { avviso("Scrivi il nome della sala."); return; }
-    const { error } = await db.rpc("sala_salva", { p_id: null, p_nome: nome, p_abilitata: true, p_coperto_attivo: false, p_coperto_importo: 0 });
-    if (error) { avviso("Non creata: " + error.message); return; } $("cs-sala-nuova").value = ""; await caricaCassaSale(); vistaCassaSale("sale");
-  });
-
   // ── Prezzi: un solo scrittore per tutte le pagine (funzione prodotto_prezzi_salva) ──
   const COLONNE_VETRINA = "id,codice,nome,categoria,origine,prezzo_banco,prezzo_tavolo,senza_prezzo,manca_tavolo,manca_banco,senza_descrizione,senza_foto,allergeni_da_confermare,visibilita";
   const prezzoTesto = (v) => (v === null || v === undefined ? "" : Number(v).toFixed(2).replace(".", ","));
@@ -4286,8 +4124,7 @@
     { id: "s18", nome: "Menu digitale: carta e servizio", schede: [
       { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
-      { id: "carta", nome: "Carta e QR", pannello: "cartaqr" },
-      { id: "sale", nome: "Cassa e sale", pannello: "cassasale" } ] },
+      { id: "carta", nome: "Carta e QR", pannello: "cartaqr" } ] },
     { id: "s19", nome: "Colazioni B&B: area del titolare", schede: [
       { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
       { id: "offerte", nome: "Offerte", pannello: "bboff" },
@@ -4355,7 +4192,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4388,7 +4225,6 @@
     else if (s.pannello === "bboff") caricaBbOfferte();
     else if (s.pannello === "bbricariche") caricaBbRicariche();
     else if (s.pannello === "cartaqr") caricaCartaQr();
-    else if (s.pannello === "cassasale") caricaCassaSale();
     else if (s.pannello === "vetrina") caricaVetrina();
     else if (s.pannello === "magazzino") caricaMagazzino();
     else if (s.pannello === "produzione") caricaProduzione();

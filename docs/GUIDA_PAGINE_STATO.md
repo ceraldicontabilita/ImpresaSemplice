@@ -81,3 +81,9 @@ Decisione presa dal titolare: il menu è stato riallineato alle 21 sezioni della
 | Regole banca | segnaposto | da costruire |
 | Pagamenti | Da pagare | da confermare con il titolare |
 | (non in guida) | Cassa, Da collegare, Vendite al banco | presenti nel menu, da collocare |
+
+## Modifiche all'albero (13/11/2026)
+
+- Tolta «Vendite al banco» (sezione 3): nel gestionale non c'è una funzione di vendita al banco. Il riquadro dei fornitori ora rimanda a «Cassa».
+- Tolta «Cassa e sale» (sezione 18), con la sua pagina e il suo codice nel file `public/index.html`. Restano nel database le funzioni `ordine_crea`, `sala_salva` e le tabelle `menu_sale` e `menu_ordini`: non sono state cancellate.
+- Restano nel menu «Cassa» (riepilogo mensile dei corrispettivi, alimenta la prima nota cassa) e «Da collegare», che è in attesa di conferma.
