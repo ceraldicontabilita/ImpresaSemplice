@@ -263,3 +263,9 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 ## 27. Magazzino ridisegnato (13/11/2026)
 - Nel vecchio gestionale Preleva e carrello erano confusi. Ora ogni articolo ha tre azioni distinte e spiegate: Preleva (scarico), Ordina (carrello, giacenza invariata), Butta (smaltimento con motivo).
 - Letto dal vecchio sito (accesso in sola lettura): confronto pagina per pagina nell'artifact «Vecchio gestionale e nuovo».
+
+## 28. Oggi, Da pagare, Ricette con foto (13/11/2026)
+- Oggi › Da fare: «Cosa devo fare oggi» (fatture senza pagamento, sotto scorta, lavagna, banco da chiudere, lotti vecchi, schede tecniche mancanti, dizionario, PIN). Ogni voce apre la sua scheda.
+- Banca e pagamenti › Da pagare: vista fatture_da_pagare (82 fatture, 33.033 €), per fornitore.
+- Lotti › Ricette: schede con foto (239 ricette hanno l'illustrazione), foto anche nel dettaglio.
+- Ancora da costruire dal vecchio: Avvisi e cartelle, IVA, INPS, Collaboratori e Presenze, Beni e noleggi, Previsioni, Bilancio, Archivio documenti, Impostazioni, Gelati e semilavorati, Calcolatore impasti, Produzione consigliata, Lotti da usare oggi, Merce ferma, Ordini hotel, Omaggi ricevuti.
