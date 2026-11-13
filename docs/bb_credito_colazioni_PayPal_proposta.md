@@ -110,3 +110,11 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 - Visibilità: sempre, o dalle-alle (ora italiana, fasce notturne ammesse); esaurito e nascosto no; categoria nascosta o fuori orario nasconde i prodotti.
 - «Di stagione» NON si pubblica finché il titolare non decide la regola. Senza alcun prezzo il prodotto non si pubblica.
 - Scheda del gestionale: indirizzo, QR da stampare, elenco dei prodotti non pubblicati con il motivo.
+
+## Cassa e sale (13/11/2026) — migrazione 0105, scheda Menu › Cassa e sale
+- Cassa: si toccano i prodotti, il prezzo lo legge il sistema dal Menu (banco senza sala, tavolo con la sala; mai uno al posto dell'altro; senza prezzo la vendita è bloccata).
+  Ordine con sala, tavolo, cliente, coperti (coperto a parte per sala), nota e pagamento (da pagare o contanti/POS/Satispay/PayPal/altro). Stesso comando = nessun doppione.
+- Ordini: monitor di oggi (nuovo → in corso → pronto → consegnato) che si aggiorna ogni 10 secondi; annullo solo con motivo; ogni cambio di stato resta nello storico.
+- Sale: nome, ordini abilitati, coperto attivo e importo. La pagina NON emette lo scontrino: lo batte il registratore telematico.
+- Risposte del titolare (13/11/2026): QR asporto da ritirare entro le 12:00 (da costruire); il titolare rinomina da sé le strutture; il banco da tablet con un PIN del banco (da costruire).
+- Corretto un difetto dell'aiuto `el()` del sito: non accettava elementi figli, per cui diverse schede B&B/Prima nota (menu a tendina, liste con elementi) non si disegnavano bene.
