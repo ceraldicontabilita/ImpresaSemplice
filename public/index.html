@@ -502,6 +502,10 @@
       <p class="muted">Controllo della prima nota dal 2026 (sola lettura): possibili doppioni e registrazioni senza fattura né movimento bancario.</p>
       <div id="vp-box"></div>
     </div>
+    <div id="p-riconc" hidden>
+      <p class="muted">Movimenti della banca dal 2026 e se sono registrati in prima nota (sola lettura). Un movimento senza registrazione va chiarito.</p>
+      <div id="rc-box"></div>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4199,7 +4203,7 @@
       { id: "avvisi", nome: "Avvisi e cartelle", vuota: VUOTA("Avvisi e cartelle", "Avvisi bonari, cartelle, rate e rottamazioni, ognuno con il suo fascicolo e le quietanze collegate.", "PDF su Drive.", "Da costruire.") },
       { id: "inps", nome: "INPS", vuota: VUOTA("INPS", "Diffide, dilazioni e contributi versati.", "PDF INPS e F24.", "Da costruire.") } ] },
     { id: "bilancio", nome: "Bilancio", schede: [
-      { id: "registrazioni", nome: "Prima nota", pannello: "primanota" }, { id: "verificapn", nome: "Verifica prima nota", pannello: "verificapn" },
+      { id: "registrazioni", nome: "Prima nota", pannello: "primanota" }, { id: "verificapn", nome: "Verifica prima nota", pannello: "verificapn" }, { id: "riconc", nome: "Riconciliazione banca", pannello: "riconc" },
       { id: "inserisci", nome: "Inserisci", pannello: "inserisci" },
       { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
       { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
@@ -4295,7 +4299,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "verificapn", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "verificapn", "riconc", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4318,6 +4322,7 @@
     else if (s.pannello === "atti") caricaAtti();
     else if (s.pannello === "protocollo") caricaProtocollo();
     else if (s.pannello === "verificapn") caricaVerificaPN();
+    else if (s.pannello === "riconc") caricaRiconc();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
@@ -4576,6 +4581,29 @@
       ...g.map((x) => el("p", { class: "muted", style: "margin:2px 0" }, "n. " + x.id + " · " + (x.riferimento || x.nota || "senza descrizione"))))));
     if (sole.length) box.append(el("div", { class: "card" }, el("b", {}, "Da collegare o confermare"),
       ...sole.slice(0, 50).map((x) => el("p", { class: "muted", style: "margin:2px 0" }, "n. " + x.id + " · " + x.data + " · " + x.registro + " · " + soldi(x.importo) + " · " + (x.nota || "")))));
+  }
+
+  // ── Riconciliazione banca (sola lettura) ──
+  async function caricaRiconc() {
+    const box = $("rc-box"); box.textContent = "Carico…";
+    const [mov, pn] = await Promise.all([
+      db.from("movimenti_banca").select("id,data_contabile,importo,descrizione").gte("data_contabile", "2026-01-01").order("data_contabile", { ascending: false }).limit(1000),
+      db.from("prima_nota").select("movimento_id").not("movimento_id", "is", null).is("annullato_il", null).limit(5000),
+    ]);
+    const err = [mov, pn].find((x) => x.error);
+    if (err) { box.textContent = "Non riuscito: " + err.error.message; return; }
+    const registrati = new Set((pn.data || []).map((x) => x.movimento_id));
+    const righe = mov.data || [];
+    const aperti = righe.filter((x) => !registrati.has(x.id));
+    box.textContent = "";
+    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Riepilogo dal 2026"),
+      el("div", { class: "row" }, el("span", {}, "Movimenti controllati"), el("b", {}, String(righe.length))),
+      el("div", { class: "row" }, el("span", {}, "Registrati in prima nota"), el("b", {}, String(righe.length - aperti.length))),
+      el("div", { class: "row" }, el("span", {}, "Da chiarire"), el("b", {}, String(aperti.length)))));
+    aperti.slice(0, 100).forEach((x) => box.append(el("div", { class: "row" },
+      el("span", {}, x.data_contabile + " · " + (x.descrizione || "senza descrizione")),
+      el("b", {}, soldi(x.importo)))));
+    if (aperti.length > 100) box.append(el("p", { class: "muted" }, "Mostrati 100 di " + aperti.length + "."));
   }
 
   function versoFatture(v) {
