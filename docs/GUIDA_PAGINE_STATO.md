@@ -33,3 +33,31 @@ Fonte: `Guida_completa_pagine_gestionale.pdf` (240 voci, 21 sezioni, 5 aree). Og
 | 19 | Colazioni B&B — Area del titolare | da leggere nel PDF |
 | 20 | Colazioni B&B — Area dell'albergatore | da leggere nel PDF |
 | 21 | Colazioni B&B — Pagine pubbliche e dell'ospite | da leggere nel PDF |
+
+## Confronto con l'albero della guida (13/11/2026)
+
+Il menu attuale di `public/index.html` (array `SEZIONI`) non segue le 21 sezioni della guida. Il riferimento della guida è la versione `main` commit `42d5a0848`, che non è presente in questo repository. Confronto fatto sui nomi del menu: una voce può esistere con un nome diverso.
+
+| Sezione guida | Nel nostro menu | Esito |
+|---|---|---|
+| 1 Pagine iniziali | Oggi (Da fare, Dashboard, Alert), Documenti (Importa) | Mancano Inserisci nel gruppo giusto |
+| 2 Fatture e documenti | Acquisti e vendite | Quasi tutte presenti |
+| 3 Cassa, banca e pagamenti | Banca e pagamenti, Cassa, Coerenza POS | Mancano Movimenti banca, Bonifici, Distinta, PagoPA, PayPal, Regole banca |
+| 4 Contabilità e prospetti | Bilancio, Finanziaria, Controllo mensile, Analitiche, Previsioni | Mancano Piano dei conti, Cespiti, Mutui, Budget, Dati ISA, Chiusura esercizio, Libro giornale |
+| 5 Tributi e cartelle | Fisco: Tributi, Avvisi e cartelle | Parziale |
+| 6 Altre pagine fiscali | Fisco: F24, 770, IVA, INPS | Parziale: mancano Calendario fiscale, Scadenze, Dilazioni |
+| 7 Vecchie voci fiscali | nessuna | Mancante |
+| 8 Noleggi e veicoli | solo Beni, mutui e noleggi | Mancano Fascicoli noleggio, Auto e conducenti, Verbali dei noleggi, Costi dei noleggi |
+| 9 Controlli, consulente, assistenza | nessuna | Quasi assente |
+| 10 Impostazioni e integrazioni | Impostazioni, Utenti, Collegamenti, Sistema | Mancano Integrazioni, Mittenti email, Assistente AI |
+| 11 Collaboratori e paghe: persone | Personale: Collaboratori, Presenze, Dipendenti e PIN | Mancano Anagrafica, Contratti, Turni, Ferie e permessi, Timbrature, Missioni |
+| 12 Retribuzioni e pagamenti | Paghe | Parziale |
+| 13 Portale collaboratori | nessuna | Mancante |
+| 14 HACCP e Lotti: produzione, scorte, acquisti | Magazzino, Ricette, Produzione, Lotti, Ordini, Scorte, Smaltimenti | In gran parte presenti |
+| 15 Registri HACCP | HACCP, Allergeni | Mancano Temperature, Sanificazione, Disinfestazione, Ricezione merce, Reclami, Checklist |
+| 16 Impostazioni HACCP | nessuna | Mancante |
+| 17 Home reparti (tablet) | nessuna | Mancante |
+| 18 Menu digitale | Menu, Prodotti, Carta e QR, Vetrina Menu | Parziale |
+| 19–21 Colazioni B&B | gruppo B&B: Strutture, Offerte, Ricariche, Banco | Non corrisponde alla guida: da decidere |
+
+Decisione da prendere: riallineare il menu alle 21 sezioni della guida, oppure mantenere il menu attuale e completare questa checklist.
