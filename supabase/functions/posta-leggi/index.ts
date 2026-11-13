@@ -1,0 +1,223 @@
+// Posta in arrivo: legge la casella in SOLA LETTURA (IMAP, EXAMINE) e prende solo i messaggi
+// dei mittenti attivi in mittenti_attendibili. Scarica gli allegati PDF e XML e li mette in «00 DA LEGGERE».
+// Non etichetta, non sposta e non cancella nulla. I messaggi già letti si ricordano in posta_letti.
+// Accesso: solo utente ammesso (JWT + ammesso()). Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili).
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const ORIGINE = "https://impresasemplice.onrender.com";
+const CORS = { "Access-Control-Allow-Origin": ORIGINE, "Access-Control-Allow-Headers": "content-type, authorization, apikey", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
+const MAX_MESSAGGI = 25;
+const DAL = "01-Jan-2026"; // dal 2026 in avanti (regola 10)
+
+const risposta = (obj: unknown, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+async function db(path: string, init: RequestInit = {}, prefer?: string) {
+  const headers: Record<string, string> = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" };
+  if (prefer) headers["Prefer"] = prefer;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, headers });
+  const testo = await r.text();
+  if (!r.ok) throw new Error(`database ${r.status}: ${testo.slice(0, 200)}`);
+  return testo ? JSON.parse(testo) : null;
+}
+
+async function segreto(nome: string): Promise<string | undefined> {
+  const e = Deno.env.get(nome); if (e) return e;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/segreto`, { method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_nome: nome }) });
+  if (!r.ok) return undefined; const j = await r.json().catch(() => null); return typeof j === "string" && j ? j : undefined;
+}
+
+async function ammesso(auth: string): Promise<boolean> {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ammesso`, { method: "POST", headers: { apikey: ANON_KEY, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
+  return r.ok && (await r.json()) === true;
+}
+
+// ── IMAP minimale su TLS, solo comandi di lettura ──
+class Imap {
+  private conn!: Deno.TlsConn; private buf = new Uint8Array(0); private tag = 0;
+  async apri(host: string, porta: number) { this.conn = await Deno.connectTls({ hostname: host, port: porta }); await this.leggiLinea(); }
+  private async riempi(): Promise<void> {
+    const b = new Uint8Array(65536); const n = await this.conn.read(b);
+    if (n === null) throw new Error("connessione chiusa dal server");
+    const nuovo = new Uint8Array(this.buf.length + n); nuovo.set(this.buf); nuovo.set(b.subarray(0, n), this.buf.length); this.buf = nuovo;
+  }
+  private async leggiLinea(): Promise<string> {
+    while (true) {
+      const i = this.buf.indexOf(13); // \r
+      if (i >= 0 && this.buf[i + 1] === 10) {
+        const riga = new TextDecoder().decode(this.buf.subarray(0, i)); this.buf = this.buf.slice(i + 2); return riga;
+      }
+      await this.riempi();
+    }
+  }
+  private async leggiByte(n: number): Promise<Uint8Array> {
+    while (this.buf.length < n) await this.riempi();
+    const out = this.buf.slice(0, n); this.buf = this.buf.slice(n); return out;
+  }
+  // Ritorna le righe non taggate (con eventuali letterali) e lo stato finale.
+  async comando(cmd: string): Promise<{ righe: { testo: string; letterale?: Uint8Array }[]; stato: string }> {
+    const tag = "A" + (++this.tag).toString().padStart(4, "0");
+    await this.conn.write(new TextEncoder().encode(`${tag} ${cmd}\r\n`));
+    const righe: { testo: string; letterale?: Uint8Array }[] = [];
+    while (true) {
+      const riga = await this.leggiLinea();
+      if (riga.startsWith(tag + " ")) {
+        const stato = riga.slice(tag.length + 1);
+        if (!/^OK/i.test(stato)) throw new Error("IMAP: " + stato.slice(0, 120));
+        return { righe, stato };
+      }
+      const m = riga.match(/\{(\d+)\}$/);
+      if (m) { const lett = await this.leggiByte(Number(m[1])); righe.push({ testo: riga, letterale: lett }); }
+      else righe.push({ testo: riga });
+    }
+  }
+  async chiudi() { try { await this.comando("LOGOUT"); } catch { /* */ } try { this.conn.close(); } catch { /* */ } }
+}
+
+const quota = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+
+// ── MIME: estrae gli allegati PDF/XML ──
+function intestazioni(testo: string): Record<string, string> {
+  const out: Record<string, string> = {}; let ultima = "";
+  for (const r of testo.split(/\r?\n/)) {
+    if (/^\s/.test(r) && ultima) out[ultima] += " " + r.trim();
+    else { const i = r.indexOf(":"); if (i > 0) { ultima = r.slice(0, i).toLowerCase(); out[ultima] = r.slice(i + 1).trim(); } }
+  }
+  return out;
+}
+function parametro(valore: string | undefined, nome: string): string | undefined {
+  if (!valore) return undefined;
+  const m = valore.match(new RegExp(nome + '\\s*=\\s*(?:"([^"]*)"|([^;\\s]+))', "i"));
+  return m ? (m[1] ?? m[2]) : undefined;
+}
+type Allegato = { nome: string; tipo: string; bytes: Uint8Array };
+function allegati(raw: string, out: Allegato[] = []): Allegato[] {
+  const cut = raw.indexOf("\r\n\r\n") >= 0 ? raw.indexOf("\r\n\r\n") : raw.indexOf("\n\n");
+  const intest = intestazioni(cut >= 0 ? raw.slice(0, cut) : raw);
+  const corpo = cut >= 0 ? raw.slice(cut + (raw.indexOf("\r\n\r\n") >= 0 ? 4 : 2)) : "";
+  const tipo = (intest["content-type"] ?? "text/plain").toLowerCase();
+  if (tipo.startsWith("multipart/")) {
+    const confine = parametro(intest["content-type"], "boundary"); if (!confine) return out;
+    for (const parte of corpo.split("--" + confine)) { if (parte.trim() && !parte.startsWith("--")) allegati(parte.replace(/^\r?\n/, ""), out); }
+    return out;
+  }
+  const dispo = (intest["content-disposition"] ?? "").toLowerCase();
+  const nome = parametro(intest["content-disposition"], "filename") ?? parametro(intest["content-type"], "name");
+  const pdfOxml = /application\/pdf|application\/xml|text\/xml|application\/octet-stream/.test(tipo) && /\.(pdf|xml)$/i.test(nome ?? "");
+  if (nome && (dispo.startsWith("attachment") || pdfOxml) && pdfOxml) {
+    const cod = (intest["content-transfer-encoding"] ?? "").toLowerCase();
+    if (cod === "base64") {
+      const pulito = corpo.replace(/\s+/g, "");
+      const bin = atob(pulito); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      out.push({ nome, tipo, bytes });
+    }
+  }
+  return out;
+}
+
+// ── Drive: token con la chiave del servizio, caricamento nella cartella 00 DA LEGGERE ──
+const b64url = (dati: Uint8Array | string) => {
+  const bytes = typeof dati === "string" ? new TextEncoder().encode(dati) : dati;
+  let s = ""; for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+};
+function leggiChiave(grezzo: string): { client_email?: string; private_key?: string } {
+  const t = grezzo.trim();
+  try { return JSON.parse(t); } catch { /* */ }
+  try { return JSON.parse(atob(t)); } catch { /* */ }
+  throw new Error("chiave Google non leggibile");
+}
+async function tokenGoogle(): Promise<string> {
+  const sa = leggiChiave(Deno.env.get("GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON") ?? "");
+  const ora = Math.floor(Date.now() / 1000);
+  const daFirmare = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." + b64url(JSON.stringify({
+    iss: sa.client_email, scope: "https://www.googleapis.com/auth/drive", aud: "https://oauth2.googleapis.com/token", iat: ora, exp: ora + 3600 }));
+  const pem = (sa.private_key ?? "").replace(/\\n/g, "\n").replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const chiave = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const firma = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", chiave, new TextEncoder().encode(daFirmare)));
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${daFirmare}.${b64url(firma)}` }) });
+  const j = await r.json();
+  if (!j.access_token) throw new Error(`Google ha rifiutato la chiave: ${j.error ?? r.status}`);
+  return j.access_token;
+}
+async function caricaSuDrive(token: string, cartella: string, nome: string, tipo: string, bytes: Uint8Array) {
+  const confine = "conf" + crypto.randomUUID().replace(/-/g, "");
+  const meta = JSON.stringify({ name: nome, parents: [cartella] });
+  const testa = new TextEncoder().encode(`--${confine}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${confine}\r\nContent-Type: ${tipo}\r\n\r\n`);
+  const coda = new TextEncoder().encode(`\r\n--${confine}--`);
+  const corpo = new Uint8Array(testa.length + bytes.length + coda.length);
+  corpo.set(testa, 0); corpo.set(bytes, testa.length); corpo.set(coda, testa.length + bytes.length);
+  const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true", { method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": `multipart/related; boundary=${confine}` }, body: corpo });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Drive ${r.status}: ${String(j?.error?.message ?? "").slice(0, 160)}`);
+  return j.id as string;
+}
+
+const pulisci = (s: string) => s.replace(/[^A-Za-z0-9@._-]+/g, "_").slice(0, 80);
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "POST") return risposta({ errore: "usare POST" }, 405);
+  if (!(await ammesso(req.headers.get("Authorization") || ""))) return risposta({ errore: "accesso non consentito" }, 403);
+  const inizio = Date.now();
+  const esito = { messaggi_nuovi: 0, allegati_caricati: 0, gia_letti: 0, errori: [] as string[] };
+  let imap: Imap | null = null;
+  try {
+    const utente = await segreto("EMAIL_SMTP_USER"), chiave = await segreto("EMAIL_SMTP_PASS");
+    if (!utente || !chiave) return risposta({ esito: "non_configurato", messaggio: "manca l'accesso alla posta nel Vault" });
+    const cartella = (await db("impostazioni?chiave=eq.cartella_da_leggere&select=valore"))[0]?.valore;
+    if (!cartella) return risposta({ esito: "non_configurato", messaggio: "cartella 00 DA LEGGERE non impostata" });
+    const mittenti: { email: string }[] = await db("mittenti_attendibili?select=email&attivo=eq.true");
+    const gia: { message_id: string }[] = await db("posta_letti?select=message_id");
+    const visti = new Set(gia.map((x) => x.message_id));
+    const token = await tokenGoogle();
+
+    imap = new Imap(); await imap.apri("imap.gmail.com", 993);
+    await imap.comando(`LOGIN ${quota(utente)} ${quota(chiave)}`);
+    await imap.comando("EXAMINE INBOX"); // sola lettura
+
+    const uidVisti = new Set<string>();
+    let contati = 0;
+    for (const m of mittenti) {
+      if (contati >= MAX_MESSAGGI || Date.now() - inizio > 110_000) break;
+      const cerca = await imap.comando(`UID SEARCH FROM ${quota(m.email)} SINCE ${DAL}`);
+      const riga = cerca.righe.find((r) => r.testo.startsWith("* SEARCH"));
+      const uids = (riga?.testo.replace("* SEARCH", "").trim().split(/\s+/) ?? []).filter(Boolean);
+      for (const uid of uids) {
+        if (uidVisti.has(uid) || contati >= MAX_MESSAGGI) continue;
+        uidVisti.add(uid);
+        try {
+          const testa = await imap.comando(`UID FETCH ${uid} BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]`);
+          const idRiga = testa.righe.find((r) => r.letterale);
+          const idMsg = idRiga ? (new TextDecoder().decode(idRiga.letterale!).match(/Message-ID:\s*(<[^>]+>)/i)?.[1] ?? `uid-${uid}`) : `uid-${uid}`;
+          if (visti.has(idMsg)) { esito.gia_letti++; continue; }
+          contati++;
+          const corpo = await imap.comando(`UID FETCH ${uid} BODY.PEEK[]`);
+          const parte = corpo.righe.find((r) => r.letterale);
+          const raw = parte ? new TextDecoder("latin1").decode(parte.letterale!) : "";
+          const intest = intestazioni(raw.slice(0, raw.indexOf("\r\n\r\n") >= 0 ? raw.indexOf("\r\n\r\n") : 0));
+          const data = new Date(intest["date"] ?? "");
+          const dataIso = isNaN(data.getTime()) ? "senza-data" : data.toISOString().slice(0, 10);
+          const trovati = allegati(raw);
+          for (const a of trovati) {
+            await caricaSuDrive(token, cartella, `${dataIso}_${pulisci(m.email)}_${pulisci(a.nome)}`, a.tipo.split(";")[0], a.bytes);
+            esito.allegati_caricati++;
+          }
+          await db("posta_letti", { method: "POST", body: JSON.stringify({ message_id: idMsg, mittente: m.email, allegati: trovati.length }) }, "return=minimal");
+          visti.add(idMsg); esito.messaggi_nuovi++;
+        } catch (e) { esito.errori.push(`uid ${uid}: ${(e as Error).message.slice(0, 140)}`); }
+      }
+    }
+    return risposta({ esito: "ok", ...esito, nota: "sola lettura: nessun messaggio modificato" });
+  } catch (e) {
+    return risposta({ esito: "errore", messaggio: (e as Error).message.slice(0, 200), ...esito }, 500);
+  } finally {
+    if (imap) await imap.chiudi();
+  }
+});
