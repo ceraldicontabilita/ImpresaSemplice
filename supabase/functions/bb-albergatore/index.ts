@@ -1,6 +1,6 @@
 // B&B · area dell'albergatore (pagina pubblica albergatore.html). Accesso con PIN, sessione di 30 minuti dall'ultimo uso.
 // Azioni: invito_stato {struttura_id, invito} · imposta_pin {struttura_id, invito, pin} (l'albergatore sceglie il PIN) · accedi {struttura_id, pin} · borsellino {token} · aggiorna {token} · ricarica_carta {token, importo} · ricarica_bonifico {token, importo}
-//         emetti {token, camera, numero, importo, chiave, principale?, bevanda?} · annulla {token, codice} · esci {token}
+//         emetti {token, camera, numero, importo, chiave, principale?, bevanda?} · annulla {token, codice} · asporto_crea {token, giorno, ora, righe, chiave, nota?} · asporto_annulla {token, codice} · avvisi_letti {token} · esci {token}
 // Il PIN non si conserva in chiaro e dopo 5 errori l'accesso si blocca 15 minuti (funzioni del database). Il token non dà accesso ad altre strutture.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -67,6 +67,9 @@ Deno.serve(async (req: Request) => {
     if (c.azione === "emetti") return risposta(await rpc("bb_alb_emetti", { p_token: token, p_camera: String(c.camera ?? ""), p_numero: Number(c.numero), p_importo: Number(c.importo), p_chiave: String(c.chiave ?? ""),
       p_principale: c.principale ? Number(c.principale) : null, p_bevanda: c.bevanda ? Number(c.bevanda) : null }));
     if (c.azione === "annulla") return risposta({ esito: await rpc("bb_alb_voucher_annulla", { p_token: token, p_codice: String(c.codice ?? "") }) });
+    if (c.azione === "asporto_crea") return risposta(await rpc("bb_alb_asporto_crea", { p_token: token, p_giorno: String(c.giorno ?? ""), p_ora: String(c.ora ?? ""), p_righe: c.righe ?? [], p_chiave: String(c.chiave ?? ""), p_nota: c.nota ? String(c.nota) : null }));
+    if (c.azione === "asporto_annulla") return risposta({ esito: await rpc("bb_alb_asporto_annulla", { p_token: token, p_codice: String(c.codice ?? "") }) });
+    if (c.azione === "avvisi_letti") { await rpc("bb_alb_avvisi_letti", { p_token: token }); return risposta({ esito: "ok" }); }
     return risposta({ errore: "azione sconosciuta" }, 400);
   } catch (e) {
     const m = String((e as Error).message);

@@ -86,9 +86,49 @@
     try { const u = await chiama("ultime", {}); u.forEach((x) => { const r = document.createElement("div"); r.className = "ult"; r.textContent = (x.struttura || "") + " · camera " + x.camera + (x.scelta ? " · " + x.scelta : "") + " · " + new Date(x.usato_il).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); l.append(r); });
       if (!u.length) { const p = document.createElement("p"); p.className = "tenue"; p.textContent = "Nessuna lettura ancora."; l.append(p); } } catch { /* torna al PIN */ }
   }
+  function asporto(a) {
+    const box = $("esito"); box.replaceChildren();
+    const d = document.createElement("div"), b = document.createElement("b"), p = document.createElement("div");
+    const quando = a.giorno ? new Date(a.giorno + "T12:00:00").toLocaleDateString("it-IT") + " " + String(a.ora).slice(0, 5) : "";
+    if (a.esito === "sconosciuto") { d.className = "esito err"; b.textContent = "QR non riconosciuto"; p.textContent = "Controlla il codice e riprova."; d.append(b, p); box.append(d); return; }
+    if (a.esito !== "ordinato") {
+      d.className = "esito avv"; b.textContent = ({ consegnato: "Asporto già ritirato", annullato: "Ordine annullato", non_ritirato: "Ordine scaduto (non ritirato)" })[a.esito] || a.esito;
+      p.textContent = (a.struttura || "") + " · ritiro " + quando + " · nessun credito scalato adesso"; d.append(b, p); box.append(d); return;
+    }
+    d.className = "esito ok"; b.textContent = "Asporto · " + (a.struttura || ""); p.textContent = "Ritiro " + quando + ". Indica quanto viene consegnato (di default tutto):"; d.append(b, p);
+    const campi = [];
+    a.righe.forEach((r) => {
+      const riga = document.createElement("div"); riga.className = "riga"; riga.style.alignItems = "center"; riga.style.margin = "6px 0";
+      const n = document.createElement("div"); n.style.flex = "1"; n.textContent = r.nome + " · " + euro(r.prezzo) + " (ordinati " + r.quantita + ")";
+      const i = document.createElement("input"); i.type = "number"; i.inputMode = "numeric"; i.min = "0"; i.max = String(r.quantita); i.value = String(r.quantita); i.style.width = "90px"; i.setAttribute("aria-label", "Quantità consegnata di " + r.nome);
+      riga.append(n, i); d.append(riga); campi.push([r, i]);
+    });
+    const tot = document.createElement("div"); tot.className = "tenue"; d.append(tot);
+    const calcola = () => { const t = campi.reduce((s, [r, i]) => s + Math.min(r.quantita, Math.max(0, Number(i.value) || 0)) * Number(r.prezzo), 0); tot.textContent = "Si addebita " + euro(t) + " su " + euro(a.impegnato) + " impegnati" + (t < Number(a.impegnato) ? " · la differenza torna nel credito dell'albergo" : ""); };
+    campi.forEach(([, i]) => i.addEventListener("input", calcola)); calcola();
+    const bt = document.createElement("button"); bt.type = "button"; bt.style.width = "100%"; bt.style.marginTop = "8px"; bt.textContent = "Conferma la consegna";
+    bt.addEventListener("click", async () => {
+      bt.disabled = true;
+      try {
+        const consegnate = campi.map(([r, i]) => ({ riga_id: r.id, quantita: Math.min(r.quantita, Math.max(0, Number(i.value) || 0)) }));
+        const x = await chiama("asporto_consegna", { codice: a.codice, consegnate });
+        const e = document.createElement("div"); e.className = "esito ok"; const t = document.createElement("b"); t.textContent = x.esito === "consegnato" ? "✔ Consegnato" : "Già gestito"; const pp = document.createElement("div");
+        pp.textContent = x.esito === "consegnato" ? "Addebitati " + euro(x.addebitato) + (x.tornano > 0 ? " · tornano " + euro(x.tornano) + " nel credito (l'albergatore è avvisato)" : "") : "Questo ordine era già stato consegnato: nessun addebito in più.";
+        e.append(t, pp); box.replaceChildren(e);
+      } catch (err) { if (err.message !== "sessione scaduta") msg("esito", "Consegna non riuscita: " + err.message, "err"); }
+      ultime();
+    });
+    d.append(bt); box.append(d);
+  }
   async function leggi(codice) {
     if (occupato || !codice.trim()) return; occupato = true; $("leggi").disabled = true;
-    try { esito(await chiama("leggi", { codice })); } catch (e) { if (e.message !== "sessione scaduta") msg("esito", "Lettura non riuscita: " + e.message, "err"); }
+    try {
+      if (/^BBA:/i.test(codice.trim())) asporto(await chiama("asporto_apri", { codice }));
+      else {
+        const r = await chiama("leggi", { codice });
+        if (r.esito === "sconosciuto") { const a = await chiama("asporto_apri", { codice }); if (a.esito !== "sconosciuto") asporto(a); else esito(r); } else esito(r);
+      }
+    } catch (e) { if (e.message !== "sessione scaduta") msg("esito", "Lettura non riuscita: " + e.message, "err"); }
     $("codice").value = ""; occupato = false; $("leggi").disabled = false; ultime();
   }
   $("entra").addEventListener("click", async () => {
@@ -115,7 +155,7 @@
       flusso = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
       const v = $("video"); v.srcObject = flusso; v.hidden = false; await v.play(); $("camera").textContent = "Chiudi la fotocamera";
       const det = new BarcodeDetector({ formats: ["qr_code"] });
-      const ciclo = async () => { if (!flusso) return; try { const r = await det.detect(v); if (r.length && !occupato && /^BBQ:/i.test(r[0].rawValue || "")) { fermaCamera(); await leggi(r[0].rawValue); return; } } catch { /* riprova */ } setTimeout(ciclo, 250); };
+      const ciclo = async () => { if (!flusso) return; try { const r = await det.detect(v); if (r.length && !occupato && /^BB[QA]:/i.test(r[0].rawValue || "")) { fermaCamera(); await leggi(r[0].rawValue); return; } } catch { /* riprova */ } setTimeout(ciclo, 250); };
       ciclo();
     } catch (e) { msg("esito", "Fotocamera non disponibile: scrivi il codice a mano.", "avv"); fermaCamera(); }
   });

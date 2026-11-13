@@ -89,6 +89,12 @@
       <button id="aggiorna" class="secondario piccolo" type="button" style="margin-top:10px">Aggiorna</button>
     </div>
 
+    <div id="avvisi" class="carta" hidden>
+      <b>Avvisi</b>
+      <div id="avvisi-lista"></div>
+      <button id="avvisi-letti" class="secondario piccolo" type="button" style="margin-top:8px">Ho letto</button>
+    </div>
+
     <h2>Colazioni per camera</h2>
     <div class="carta">
       <label for="camera">Camera</label>
@@ -110,6 +116,23 @@
       <button id="crea" type="button" style="width:100%">Crea i QR</button>
       <p class="tenue">Il credito si scala quando il banco legge il QR, non adesso. Un QR non usato si può annullare e il credito non cambia. I QR non scadono.</p>
     </div>
+
+    <h2>Ordine asporto</h2>
+    <div class="carta">
+      <p class="tenue" style="margin-top:0">Prodotti da ritirare al banco (per esempio per portarli in albergo), ai prezzi del banco. L'importo è <b>impegnato</b> subito sul credito e si addebita alla consegna, sulla quantità ritirata. Ritiro <b id="as-limite">entro le 12:00</b>: un ordine non ritirato in tempo si addebita, perché il prodotto è stato preparato.</p>
+      <div class="griglia">
+        <div><label for="as-giorno">Giorno</label><select id="as-giorno" aria-label="Giorno del ritiro"></select></div>
+        <div><label for="as-ora">Ora</label><select id="as-ora" aria-label="Ora del ritiro"></select></div>
+      </div>
+      <div id="as-prodotti" style="margin-top:8px"></div>
+      <label for="as-nota">Nota (facoltativa)</label>
+      <input id="as-nota" type="text" autocomplete="off" aria-label="Nota">
+      <p class="tenue" id="as-riepilogo"></p>
+      <button id="as-crea" type="button" style="width:100%">Crea l'ordine asporto</button>
+      <p class="tenue">Annulli fino a un'ora prima del ritiro: l'impegno si libera. Dopo si addebita quanto ritirato.</p>
+    </div>
+    <h3>I tuoi ordini asporto</h3>
+    <div class="carta" id="as-lista"></div>
 
     <h2>Ricarica il credito</h2>
     <div class="carta">
@@ -160,8 +183,8 @@
     return j;
   }
 
-  function disegnaQr(codice, svgCont) {
-    const q = qrcode(0, "M"); q.addData("BBQ:" + codice); q.make();
+  function disegnaQr(codice, svgCont, completo) {
+    const q = qrcode(0, "M"); q.addData(completo ? codice : "BBQ:" + codice); q.make();
     svgCont.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
   }
 
@@ -174,6 +197,7 @@
     const tg = $("tagli"); if (!tg.children.length) String(s.tagli || "").split(",").filter(Boolean).forEach((t) => { const b = document.createElement("button"); b.type = "button"; b.className = "secondario chip"; b.textContent = t + " €"; b.addEventListener("click", () => { $("importo").value = t; [...tg.children].forEach((x) => x.classList.toggle("on", x === b)); }); tg.append(b); });
     aggiornaScelta();
     aggiornaRiepilogo();
+    disegnaAsporto();
     const q = $("qr"); q.replaceChildren();
     const validi = s.qr.filter((x) => x.stato === "valido"), altri = s.qr.filter((x) => x.stato !== "valido");
     [...validi, ...altri].forEach((x) => {
@@ -208,6 +232,74 @@
     const ammessiB = m.bevande.filter((b) => pPrezzo === undefined || Number(pPrezzo) + Number(b.prezzo) <= imp + 1e-9);
     riempi($("bevanda"), ammessiB, bSel);
   }
+  // ── Asporto ──
+  let asChiave = null, asQuantita = new Map();
+  const OGGI = () => new Date();
+  const isoGiorno = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  function disegnaAsporto() {
+    const s = stato; if (!s) return;
+    $("as-limite").textContent = "entro le " + (s.ritiro_entro || "12:00").slice(0, 5);
+    const g = $("as-giorno"), gc = g.value; if (!g.options.length) { for (let i = 0; i < 7; i++) { const d = new Date(OGGI().getTime() + i * 86400000); const o = document.createElement("option"); o.value = isoGiorno(d); o.textContent = (i === 0 ? "Oggi " : i === 1 ? "Domani " : "") + data(d.toISOString()); g.append(o); } }
+    if (gc) g.value = gc;
+    const o = $("as-ora"), limite = (s.ritiro_entro || "12:00").slice(0, 5); if (!o.options.length) { for (let m = 6 * 60; m <= Number(limite.slice(0, 2)) * 60 + Number(limite.slice(3, 5)); m += 30) { const t = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); const op = document.createElement("option"); op.value = t; op.textContent = t; o.append(op); } o.value = "09:00"; }
+    const box = $("as-prodotti"); box.replaceChildren();
+    if (!s.asporto_prodotti.length) { const p = document.createElement("p"); p.className = "tenue"; p.textContent = "Nessun prodotto disponibile per l'asporto al momento."; box.append(p); }
+    let cat = null;
+    s.asporto_prodotti.forEach((p) => {
+      if (p.categoria !== cat) { cat = p.categoria; const h = document.createElement("div"); h.className = "tenue"; h.style.margin = ".6rem 0 .2rem"; h.textContent = cat || "Altro"; box.append(h); }
+      const riga = document.createElement("div"); riga.className = "riga"; riga.style.alignItems = "center"; riga.style.padding = "4px 0";
+      const nome = document.createElement("div"); nome.style.flex = "1"; nome.textContent = p.nome + " · " + euro(p.prezzo);
+      const meno = document.createElement("button"); meno.type = "button"; meno.className = "secondario piccolo"; meno.textContent = "−"; meno.setAttribute("aria-label", "Uno in meno");
+      const q = document.createElement("b"); q.style.minWidth = "2ch"; q.style.textAlign = "center"; q.textContent = String(asQuantita.get(p.id) || 0);
+      const piu = document.createElement("button"); piu.type = "button"; piu.className = "secondario piccolo"; piu.textContent = "+"; piu.setAttribute("aria-label", "Uno in più");
+      const cambia = (d) => { const v = Math.max(0, (asQuantita.get(p.id) || 0) + d); if (v) asQuantita.set(p.id, v); else asQuantita.delete(p.id); asChiave = null; q.textContent = String(v); riepilogoAsporto(); };
+      meno.addEventListener("click", () => cambia(-1)); piu.addEventListener("click", () => cambia(1));
+      riga.append(nome, meno, q, piu); box.append(riga);
+    });
+    riepilogoAsporto();
+    const l = $("as-lista"); l.replaceChildren();
+    s.asporto.forEach((a) => {
+      const r = document.createElement("div"); r.className = "qr";
+      const info = document.createElement("div"); info.className = "info";
+      const t = document.createElement("div"); t.textContent = data(a.giorno + "T12:00:00") + " alle " + String(a.ora).slice(0, 5) + " · " + euro(a.stato === "ordinato" ? a.impegnato : (a.addebitato ?? a.impegnato));
+      const e = document.createElement("span"); e.className = "etichetta"; e.textContent = ({ ordinato: "da ritirare", consegnato: "ritirato", annullato: "annullato", non_ritirato: "non ritirato" })[a.stato] || a.stato; t.append(e);
+      const c = document.createElement("div"); c.className = "tenue"; c.textContent = (a.righe || []).map((x) => (x.consegnata !== null && x.consegnata !== undefined ? x.consegnata + "/" : "") + x.quantita + "× " + x.nome).join(", ");
+      info.append(t, c);
+      if (a.stato === "ordinato") {
+        const box2 = document.createElement("div"); box2.style.cursor = "pointer"; const cont = document.createElement("div"); cont.style.width = "72px"; cont.style.height = "72px"; disegnaQr("BBA:" + a.codice, cont, true); box2.append(cont);
+        box2.addEventListener("click", () => { disegnaQr("BBA:" + a.codice, $("qr-grande"), true); $("qr-testo").textContent = "Asporto " + data(a.giorno + "T12:00:00") + " alle " + String(a.ora).slice(0, 5) + " · " + a.codice; mostra("v-qr"); });
+        const b = document.createElement("button"); b.className = "secondario piccolo"; b.type = "button"; b.textContent = "Annulla";
+        b.addEventListener("click", async () => { if (!confirm("Annullare l'ordine asporto? L'impegno sul credito si libera.")) return; try { const x = await chiama("asporto_annulla", { codice: a.codice }); if (x.esito === "annullato") messaggio("msg", "Ordine annullato.", "ok"); else messaggio("msg", x.esito === "oltre_il_termine" ? "Non si può più annullare: manca meno di un'ora al ritiro." : "Ordine non annullabile.", "avv"); await carica(); } catch (err) { messaggio("msg", err.message, "err"); } });
+        r.append(box2, info, b);
+      } else r.append(info);
+      l.append(r);
+    });
+    if (!s.asporto.length) { const p = document.createElement("p"); p.className = "tenue"; p.textContent = "Nessun ordine asporto."; l.append(p); }
+    const av = $("avvisi"), al = $("avvisi-lista"); al.replaceChildren(); av.hidden = !s.avvisi.length;
+    s.avvisi.forEach((x) => { const p = document.createElement("p"); p.style.margin = ".4rem 0"; p.textContent = data(x.creato_il) + " · " + x.testo; al.append(p); });
+  }
+  function riepilogoAsporto() {
+    let tot = 0, n = 0; (stato ? stato.asporto_prodotti : []).forEach((p) => { const q = asQuantita.get(p.id) || 0; tot += q * Number(p.prezzo); n += q; });
+    $("as-riepilogo").textContent = n ? n + " pezzi · totale " + euro(tot) + " (impegnato sul credito)" : "";
+  }
+  $("as-giorno").addEventListener("change", () => { asChiave = null; });
+  $("as-ora").addEventListener("change", () => { asChiave = null; });
+  $("as-crea").addEventListener("click", async () => {
+    messaggio("msg", "");
+    const righe = [...asQuantita].map(([id, q]) => ({ prodotto_id: id, quantita: q }));
+    if (!righe.length) { messaggio("msg", "Scegli almeno un prodotto.", "err"); return; }
+    if (!asChiave) asChiave = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+    $("as-crea").disabled = true;
+    try {
+      const r = await chiama("asporto_crea", { giorno: $("as-giorno").value, ora: $("as-ora").value, righe, chiave: asChiave, nota: $("as-nota").value.trim() || null });
+      if (r.esito === "credito_insufficiente") messaggio("msg", "Mancano " + euro(r.mancano) + " · Ricarica. Non è stato creato nessun ordine.", "avv");
+      else { asChiave = null; asQuantita = new Map(); $("as-nota").value = ""; messaggio("msg", (r.esito === "gia_creato" ? "Ordine già creato: " : "Ordine creato: ") + "mostra il QR al banco per il ritiro.", "ok"); }
+      await carica();
+    } catch (e) { messaggio("msg", e.message, "err"); }
+    $("as-crea").disabled = false;
+  });
+  $("avvisi-letti").addEventListener("click", async () => { try { await chiama("avvisi_letti", {}); await carica(); } catch (e) { messaggio("msg", e.message, "err"); } });
+
   function aggiornaRiepilogo() {
     const n = Math.max(0, Number($("ospiti").value) || 0) * Math.max(0, Number($("giorni").value) || 0), imp = Number($("offerta").value) || 0;
     $("riepilogo").textContent = n ? n + " QR da " + euro(imp) + " = " + euro(n * imp) + (n > 60 ? " · massimo 60 QR per richiesta" : "") : "";

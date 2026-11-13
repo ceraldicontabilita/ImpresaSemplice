@@ -24,6 +24,13 @@ Deno.serve(async (req: Request) => {
   if (!(await ammesso(req.headers.get("Authorization") || ""))) return risposta({ errore: "accesso non consentito" }, 403);
   let c: Record<string, any>;
   try { c = await req.json(); } catch { return risposta({ errore: "corpo non valido" }, 400); }
+  if (c.azione === "asporto_apri" || c.azione === "asporto_consegna" || /^BBA:/i.test(String(c.codice ?? "").trim())) {
+    try {
+      const nome = c.azione === "asporto_consegna" ? "bb_asporto_consegna" : "bb_asporto_apri";
+      const args = c.azione === "asporto_consegna" ? { p_codice: String(c.codice ?? ""), p_consegnate: c.consegnate ?? null } : { p_codice: String(c.codice ?? "") };
+      return risposta({ tipo: "asporto", ...(await rest(`rpc/${nome}`, { method: "POST", body: JSON.stringify(args) })) });
+    } catch (e) { return risposta({ esito: "errore", motivo: String((e as Error).message) }, 400); }
+  }
   const codice = String(c.codice ?? "").trim().replace(/^BBQ:/i, "").toUpperCase();
   if (!/^[A-Z0-9]{8,20}$/.test(codice)) return risposta({ esito: "codice_non_valido" });
   try {

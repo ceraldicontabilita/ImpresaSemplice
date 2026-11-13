@@ -1,5 +1,5 @@
 // B&B · banco da tablet condiviso (pagina pubblica banco.html). PIN del banco impostato dal titolare, sessione di 10 ore, 5 errori = blocco di 15 minuti.
-// Azioni: accedi {pin} · leggi {token, codice} · ultime {token} · esci {token}. Il tablet legge i QR e non vede altro.
+// Azioni: accedi {pin} · leggi {token, codice} · ultime {token} · asporto_apri {token, codice} · asporto_consegna {token, codice, consegnate?} · esci {token}. Il tablet legge i QR e non vede altro.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -26,6 +26,8 @@ Deno.serve(async (req: Request) => {
     if (c.azione === "esci") { await rpc("bb_banco_esci", { p_token: token }); return risposta({ esito: "ok" }); }
     if (c.azione === "leggi") return risposta(await rpc("bb_banco_leggi", { p_token: token, p_codice: String(c.codice ?? "") }));
     if (c.azione === "ultime") return risposta(await rpc("bb_banco_ultime", { p_token: token }));
+    if (c.azione === "asporto_apri") return risposta(await rpc("bb_banco_asporto_apri", { p_token: token, p_codice: String(c.codice ?? "") }));
+    if (c.azione === "asporto_consegna") return risposta(await rpc("bb_banco_asporto_consegna", { p_token: token, p_codice: String(c.codice ?? ""), p_consegnate: c.consegnate ?? null }));
     return risposta({ errore: "azione sconosciuta" }, 400);
   } catch (e) {
     const m = String((e as Error).message);

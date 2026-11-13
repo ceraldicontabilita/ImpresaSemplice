@@ -1554,11 +1554,43 @@
     if (!(letture.data || []).length) l.append(el("p", { class: "muted" }, "Nessuna lettura ancora."));
     $("bn-camera").hidden = !("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
+  function mostraAsportoBanco(a) {
+    const box = $("bn-esito"); box.style.display = "grid";
+    if (a.esito === "sconosciuto") { box.className = "inv rosso"; box.replaceChildren(el("span", { class: "f" }, "QR non riconosciuto"), el("span", { class: "m", style: "grid-column:1/-1" }, "Controlla il codice e riprova.")); return; }
+    const quando = a.giorno ? new Date(a.giorno + "T12:00:00").toLocaleDateString("it-IT") + " " + String(a.ora).slice(0, 5) : "";
+    if (a.esito !== "ordinato") {
+      box.className = "inv giallo"; box.replaceChildren(el("span", { class: "f" }, ({ consegnato: "Asporto già ritirato", annullato: "Ordine annullato", non_ritirato: "Ordine scaduto (non ritirato)" })[a.esito] || a.esito),
+        el("span", { class: "m", style: "grid-column:1/-1" }, (a.struttura || "") + " · ritiro " + quando + " · nessun credito scalato adesso")); return;
+    }
+    box.className = "inv"; box.replaceChildren(el("span", { class: "f" }, "Asporto · " + (a.struttura || "")), el("span", { class: "a" }, euro(a.impegnato)), el("span", { class: "m", style: "grid-column:1/-1" }, "Ritiro " + quando + ". Indica quanto viene consegnato (di default tutto):"));
+    const campi = [];
+    a.righe.forEach((r) => {
+      const i = el("input", { type: "text", inputmode: "numeric", value: String(r.quantita), "aria-label": "Quantità consegnata di " + r.nome, style: "width:90px" });
+      const riga = el("div", { style: "grid-column:1/-1;display:flex;gap:8px;align-items:center" }, el("span", { style: "flex:1" }, r.nome + " · " + euro(r.prezzo) + " (ordinati " + r.quantita + ")"), i);
+      box.append(riga); campi.push([r, i]);
+    });
+    const tot = el("span", { class: "m", style: "grid-column:1/-1" }); box.append(tot);
+    const q = ([r, i]) => Math.min(r.quantita, Math.max(0, Math.floor(Number(i.value) || 0)));
+    const calcola = () => { const t = campi.reduce((x, c) => x + q(c) * Number(c[0].prezzo), 0); tot.textContent = "Si addebita " + euro(t) + " su " + euro(a.impegnato) + (t < Number(a.impegnato) ? " · la differenza torna nel credito dell'albergo" : ""); };
+    campi.forEach((c) => c[1].addEventListener("input", calcola)); calcola();
+    const ok = el("button", { type: "button", class: "btn", style: "grid-column:1/-1" }, "Conferma la consegna");
+    ok.addEventListener("click", async () => {
+      ok.disabled = true;
+      try {
+        const x = await chiamaFunzione("bb-banco", { azione: "asporto_consegna", codice: a.codice, consegnate: campi.map((c) => ({ riga_id: c[0].id, quantita: q(c) })) });
+        box.className = "inv"; box.replaceChildren(el("span", { class: "f" }, x.esito === "consegnato" ? "✔ Consegnato" : "Già gestito"),
+          el("span", { class: "m", style: "grid-column:1/-1" }, x.esito === "consegnato" ? "Addebitati " + euro(x.addebitato) + (x.tornano > 0 ? " · tornano " + euro(x.tornano) + " nel credito (l'albergatore è avvisato)" : "") : "Questo ordine era già stato consegnato: nessun addebito in più."));
+      } catch (err) { avviso("Consegna non riuscita: " + err.message); ok.disabled = false; }
+    });
+    box.append(ok);
+  }
   async function leggiBanco(codice) {
     if (bancoOccupato) return; bancoOccupato = true;
     const box = $("bn-esito"); box.style.display = "grid"; box.className = "inv"; box.replaceChildren(el("span", { class: "f" }, "Leggo…"));
     try {
+      if (/^BBA:/i.test(codice.trim())) { mostraAsportoBanco(await chiamaFunzione("bb-banco", { azione: "asporto_apri", codice })); bancoOccupato = false; $("bn-codice").value = ""; return; }
       const e = await chiamaFunzione("bb-banco", { codice });
+      if (e.esito === "sconosciuto") { const a = await chiamaFunzione("bb-banco", { azione: "asporto_apri", codice }); if (a.esito !== "sconosciuto") { mostraAsportoBanco(a); bancoOccupato = false; $("bn-codice").value = ""; return; } }
       const nomeStr = (e.struttura || "") + (e.camera ? " · camera " + e.camera : "") + (e.scelta ? " · " + e.scelta : "");
       if (e.esito === "consumato") { box.className = "inv"; box.replaceChildren(el("span", { class: "f" }, "✔ Consegna: " + (e.scelta || "la colazione")), el("span", { class: "a" }, euro(e.importo)), el("span", { class: "m", style: "grid-column:1/-1" }, nomeStr + " · credito scalato")); }
       else if (e.esito === "usato") { box.className = "inv giallo"; box.replaceChildren(el("span", { class: "f" }, "Già usato"), el("span", { class: "m", style: "grid-column:1/-1" }, nomeStr + " · questo QR non vale più: nessun credito scalato")); }
@@ -1585,7 +1617,7 @@
       const rilevatore = new BarcodeDetector({ formats: ["qr_code"] });
       const ciclo = async () => {
         if (!bancoVideo) return;
-        try { const r = await rilevatore.detect(v); if (r.length && !bancoOccupato) { const testo = r[0].rawValue || ""; if (/^BBQ:/i.test(testo)) { fermaFotocamera(); await leggiBanco(testo); return; } } } catch { /* riprova */ }
+        try { const r = await rilevatore.detect(v); if (r.length && !bancoOccupato) { const testo = r[0].rawValue || ""; if (/^BB[QA]:/i.test(testo)) { fermaFotocamera(); await leggiBanco(testo); return; } } } catch { /* riprova */ }
         setTimeout(ciclo, 250);
       };
       ciclo();

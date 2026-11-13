@@ -123,3 +123,10 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 - Pagina pubblica `/banco.html` per il tablet del banco: PIN del banco (6 cifre, lo imposta il titolare da B&B › Banco), sessione di 10 ore dall'ultimo uso,
   5 errori = blocco di 15 minuti. Legge i QR con la fotocamera o scrivendo il codice e vede solo le ultime letture; non accede ad altro del gestionale.
 - Regola del titolare: i QR asporto si ritirano entro le 12:00 (`bb_asporto_ritiro_entro`); il QR asporto non è ancora costruito.
+
+## QR asporto (13/11/2026) — migrazioni 0107-0108
+- L'albergatore sceglie giorno e ora (fino alle 12:00) e i prodotti ai prezzi banco; l'importo è **impegnato** sul credito (non spendibile, non addebitato). QR «BBA:…».
+- Si addebita alla consegna sulla quantità ritirata; consegna parziale al banco (tablet o gestionale): la differenza torna nel credito e l'albergatore trova un avviso con saldo prima e dopo.
+- Annullo fino a un'ora prima del ritiro; dopo le 12:00 un ordine non ritirato si addebita (giro ogni 15 minuti) con avviso all'albergatore.
+- Il credito libero è saldo − QR ospite validi − impegni asporto. Prove con dati annullati: impegno, stessa chiave, ritiro oltre le 12:00, ritiro nel passato, credito insufficiente,
+  annullo, consegna parziale (9 su 10 = 15,30 € addebitati, 1,70 € tornano), seconda consegna senza doppio addebito, scadenza, annullo troppo tardi.
