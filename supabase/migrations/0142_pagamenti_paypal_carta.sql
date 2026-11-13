@@ -1,0 +1,4 @@
+-- Applicata il 13/11/2026: contabilita_pagamenti_elettronici() (PayPal e carte dal 2026) e contabilita_giro() esteso (rapporto → banca → PayPal/carte), ogni 10 minuti.
+-- PayPal: uscita con importo uguale a UNA sola fattura (finestra -5/+90 giorni) e nome controparte coerente col fornitore; carte: solo fatture già dichiarate pagate con carta.
+-- Dichiarata → riconciliata con riferimento e data del movimento; mai doppioni; ambigui e non trovati restano fermi.
+-- Esito del primo giro: 1 riga carta riconciliata (Amazon 82,61). Il testo completo è nella migrazione 0142 di Supabase.

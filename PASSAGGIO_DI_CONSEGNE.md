@@ -227,3 +227,9 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 - Fattura nuova → già automatico: fornitore in anagrafica, righe in articoli_fornitore, lotti/magazzino e prezzi (viste), ricontrollo banca.
 - Reso automatico con 0139: collegamento banca → Prima Nota Banca; nome identico → dizionario/associazione.
 - Ancora NON automatico: dizionario (10.939 articoli, 37 associati: serve la scelta del titolare o una coda di proposte), pagamenti con PayPal/carta/SumUp → prima nota, 252 fatture 2026 senza alcun pagamento registrato, 1.762 movimenti banca da collegare.
+
+## 21. PayPal, carte, SumUp (13/11/2026)
+- 0142: collegamento prudente PayPal/carte → prima nota (nel giro ogni 10 minuti). Primo giro: 1 carta riconciliata.
+- PayPal 2026: 48 uscite; 14 sono lo specchio di pagamenti già riconciliati dalla banca (SDD); ambigue: Ricambi Manzo 0332 (3 addebiti uguali, 20,99) e Van Berkel (2 fatture da 597,55 e un solo trasferimento); le altre non hanno una fattura con lo stesso importo.
+- Carte: estratti 2026 incompleti (7620 fino al 26/01, 9998 fino al 30/09; solo 3 uscite 2026); 29 pagamenti «carta» dichiarati senza movimento.
+- SumUp: 48 pagamenti fornitori dichiarati (registro sumup) senza estratto del conto SumUp Business: manca la fonte.
