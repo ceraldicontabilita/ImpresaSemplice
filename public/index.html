@@ -250,13 +250,18 @@
       <p class="muted">Netto per dipendente (13ª = tredicesima, 14ª = quattordicesima). I periodi di rapporto si leggono dai documenti già archiviati: ricevute UNILAV (assunzione, proroga, cessazione) e moduli di recesso (dimissioni). Il rapporto finisce il giorno prima della decorrenza delle dimissioni. Un mese senza cedolino <b>dentro</b> il rapporto è «manca» (da richiedere al consulente); <b>fuori</b> dal rapporto è «non in forza». Senza documenti per quel dipendente vale il vecchio controllo: «manca» tra il primo e l'ultimo cedolino. Cedolini da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
     </div>
     <div id="p-associa" hidden>
-      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="prodotti">Da associare</button><button type="button" data-modo="dizionario">Dizionario</button></div>
+      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="proposte">Proposte</button><button type="button" data-modo="prodotti">Da associare</button><button type="button" data-modo="dizionario">Dizionario</button></div>
       <div id="as-fornitori">
         <div class="forn-banner"></div>
         <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
         <div class="row"><select id="as-stato" aria-label="Fornitori"><option value="da_decidere">Da decidere</option><option value="merce">Merce</option><option value="non_merce">Non è merce</option></select>
           <input id="as-cerca-f" type="search" placeholder="Cerca fornitore" aria-label="Cerca fornitore"></div>
         <div id="as-lista-f"></div>
+      </div>
+      <div id="as-proposte" hidden>
+        <p class="muted">Per ogni nome del ricettario, gli articoli di fattura non ancora associati che lo contengono. Sono <b>proposte</b>: spunta solo quelli giusti e conferma. «Seleziona quelli che iniziano col nome» spunta i più probabili (es. «ZUCCHERO SUPERFINE…»), ma controlla sempre: «PASTA NIDI SEMOLA» non è semola.</p>
+        <input id="as-cerca-pr" type="search" placeholder="Cerca un nome o un articolo" aria-label="Cerca nelle proposte" autocomplete="off">
+        <div id="as-lista-pr"></div>
       </div>
       <div id="as-prodotti" hidden>
         <input id="as-cerca-p" type="search" placeholder="Cerca prodotto o fornitore" aria-label="Cerca prodotto">
@@ -3443,10 +3448,41 @@
   let asFornitori = [], asCoda = [], nomiNostri = [];
   function modoAssocia(m) {
     $("as-modo").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.modo === m));
-    $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti"; $("as-dizionario").hidden = m !== "dizionario";
+    $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti"; $("as-proposte").hidden = m !== "proposte"; $("as-dizionario").hidden = m !== "dizionario";
     ricorda("associa_modo", m);
-    if (m === "fornitori") caricaFornitoriLotti(); else if (m === "dizionario") caricaDizionario(); else caricaCoda();
+    if (m === "fornitori") caricaFornitoriLotti(); else if (m === "dizionario") caricaDizionario(); else if (m === "proposte") caricaProposte(); else caricaCoda();
   }
+  // ── Proposte del dizionario (vista dizionario_proposte): conferma a gruppi, mai in automatico per i casi dubbi ──
+  let proposte = [];
+  async function caricaProposte() {
+    const { data: d, error } = await db.from("dizionario_proposte").select("*").limit(5000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    proposte = d || []; disegnaProposte();
+  }
+  function disegnaProposte() {
+    const q = norm2(ricercaPulita($("as-cerca-pr")) || ""); const l = $("as-lista-pr"); l.replaceChildren();
+    const gruppi = new Map();
+    proposte.filter((x) => !q || norm2(x.nome_proposto + " " + x.descrizione).includes(q)).forEach((x) => { if (!gruppi.has(x.nome_proposto)) gruppi.set(x.nome_proposto, []); gruppi.get(x.nome_proposto).push(x); });
+    if (!gruppi.size) { l.append(el("p", { class: "muted" }, proposte.length ? "Nessuna proposta con questa ricerca." : "Nessuna proposta: tutto ciò che si poteva proporre è già associato.")); return; }
+    l.append(el("p", { class: "muted" }, proposte.length + " articoli in " + gruppi.size + " nomi."));
+    [...gruppi.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 60).forEach(([nome, righe]) => {
+      const box = el("details", { class: "card", style: "margin:.4rem 0" }); box.append(el("summary", {}, el("b", {}, nome), " · " + righe.length + (righe.length === 1 ? " articolo" : " articoli")));
+      const caselle = righe.map((x) => { const c = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:8px" }); c.dataset.id = x.articolo_id; box.append(el("label", { style: "display:flex;align-items:flex-start;padding:4px 0" }, c, el("span", {}, x.descrizione, el("span", { class: "muted" }, " · " + (x.righe || 0) + " righe" + (x.ultima_data ? " · ultimo " + data(x.ultima_data) : ""))))); return [c, x]; });
+      const inizia = el("button", { type: "button", class: "small sec" }, "Seleziona quelli che iniziano col nome");
+      inizia.addEventListener("click", () => { const k = norm2(nome).slice(0, 5); caselle.forEach(([c, x]) => { c.checked = norm2(x.descrizione).startsWith(k); }); });
+      const tutti = el("button", { type: "button", class: "small sec" }, "Togli tutte"); tutti.addEventListener("click", () => caselle.forEach(([c]) => { c.checked = false; }));
+      const ok = el("button", { type: "button", class: "small" }, "Conferma i selezionati come «" + nome + "»");
+      ok.addEventListener("click", async () => {
+        const ids = caselle.filter(([c]) => c.checked).map(([, x]) => x.articolo_id); if (!ids.length) { avviso("Spunta almeno un articolo."); return; }
+        ok.disabled = true; const { data: n, error: er } = await db.rpc("dizionario_conferma", { p_nome: nome, p_articoli: ids }); ok.disabled = false;
+        if (er) { avviso(er.message); return; } avviso(n + " articoli associati a «" + nome + "».", true); await caricaProposte();
+      });
+      box.append(el("div", { class: "row", style: "margin-top:6px" }, inizia, tutti, ok)); l.append(box);
+    });
+    if (gruppi.size > 60) l.append(el("p", { class: "muted" }, "Mostrati i 60 nomi con più articoli: restringi la ricerca per vedere gli altri."));
+  }
+  $("as-cerca-pr").addEventListener("input", () => { clearTimeout(prTimer); prTimer = setTimeout(disegnaProposte, 300); });
+  let prTimer = null;
   async function caricaAssocia() { modoAssocia(ricorda("associa_modo") || "fornitori"); }
   async function caricaFornitoriLotti() {
     const { data: d, error } = await db.from("lotti_fornitori_elenco").select("*").eq("stato", $("as-stato").value).order("righe", { ascending: false }).limit(1000);

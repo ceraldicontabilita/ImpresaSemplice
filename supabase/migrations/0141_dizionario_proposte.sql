@@ -1,0 +1,3 @@
+-- Applicata il 13/11/2026: vista dizionario_proposte (articoli non associati dei fornitori «merce» e nome del ricettario più specifico i cui termini compaiono tutti
+-- nella descrizione; 1.766 proposte in 142 nomi) e RPC dizionario_conferma(nome, articoli[]) (crea il nome nostro se manca, associa, collega gli ingredienti).
+-- Pagina: Lotti › Fornitori e dizionario › Proposte. Non si decide in automatico: conferma del titolare (es. «PASTA NIDI SEMOLA» non è semola).

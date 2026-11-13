@@ -1,0 +1,4 @@
+-- Applicata il 13/11/2026: contabilita_giro() = prima_nota_da_report() poi contabilita_aggancia(); cron «contabilita-giro» ogni 10 minuti
+-- (sostituisce «contabilita-aggancia»). Annullati con motivo i 9 doppioni creati dal giro automatico prima della rilettura del rapporto.
+-- Il rapporto «Fatture ricevute 2026» non veniva più riletto dopo il 12/11: 172 fatture pagate secondo il titolare non erano in prima nota (194 scarti «fattura non ancora letta»).
+-- Rilanciato: +180 righe di prima nota; le fatture 2026 senza pagamento registrato passano da 252 a 82.
