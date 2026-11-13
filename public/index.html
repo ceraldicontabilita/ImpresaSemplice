@@ -285,6 +285,13 @@
         <div><span>Imponibile</span><b id="i-mese">–</b></div>
         <div><span>IVA</span><b id="v-mese">–</b></div>
       </div>
+      <details class="card" id="fc-box">
+        <summary style="font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center">Carica fatture XML (anche uno ZIP)</summary>
+        <p class="muted">Per esempio l'esportazione «Fatture ricevute» dell'Agenzia delle Entrate. Ogni fattura già presente viene riconosciuta e non si duplica; un file che non è una fattura resta segnalato con il motivo.</p>
+        <input id="fc-file" type="file" accept=".xml,.zip,application/zip,text/xml,application/xml" multiple>
+        <div class="row" style="margin-top:10px"><button type="button" id="fc-avvia">Carica le fatture</button></div>
+        <p id="fc-esito" class="muted"></p>
+      </details>
       <p id="nota-mese" class="muted"></p>
       <div id="lista"></div>
     </div>
@@ -610,6 +617,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 (() => {
   const URL_DB = "https://qswbzkfyphpzivjogthe.supabase.co";
@@ -1905,27 +1913,38 @@
     const vis = mgGiac.filter((x) => !q || x.nome_nostro.toLowerCase().includes(q));
     vis.forEach((g) => {
       const d = el("details", { class: "inv", style: "display:block" });
-      d.append(el("summary", {}, g.nome_nostro + " · " + Number(g.giacenza) + " " + (g.unita || "") + " · " + g.lotti + " lotti (il più vecchio: fattura del " + data(g.piu_vecchio) + ")"));
+      const lottiNome = mgLotti.filter((x) => x.nome_nostro_id === g.nome_nostro_id && (x.unita || null) === (g.unita || null) && Number(x.giacenza) > 0);
+      const conPezzi = lottiNome.filter((x) => x.pezzi_giacenza !== null && x.pezzi_giacenza !== undefined);
+      const pezziTot = conPezzi.reduce((a, x) => a + Number(x.pezzi_giacenza), 0);
+      const pezziOk = conPezzi.length === lottiNome.length && lottiNome.length > 0 && !["pz", "nr", "n", "pezzi"].includes(String(g.unita || "").toLowerCase().replace(/[. ]/g, ""));
+      d.append(el("summary", {}, g.nome_nostro + " · " + Number(g.giacenza) + " " + (g.unita || "") + (pezziOk ? " (= " + Math.floor(pezziTot) + " pezzi)" : "") + " · " + g.lotti + " lotti (il più vecchio: fattura del " + data(g.piu_vecchio) + ")"));
       mgLotti.filter((x) => x.nome_nostro_id === g.nome_nostro_id && (x.unita || null) === (g.unita || null) && Number(x.giacenza) > 0).forEach((x) => {
-        d.append(el("div", { class: "m", style: "padding:4px 0" }, x.lotto + (x.lotto_fornitore ? " · lotto fornitore " + x.lotto_fornitore : "") + " · carico " + Number(x.carico) + ", scaricato " + Number(x.scaricato) + ", giacenza " + Number(x.giacenza) + " " + (x.unita || "")));
+        d.append(el("div", { class: "m", style: "padding:4px 0" }, x.lotto + (x.lotto_fornitore ? " · lotto fornitore " + x.lotto_fornitore : "") + " · carico " + Number(x.carico) + ", scaricato " + Number(x.scaricato) + ", giacenza " + Number(x.giacenza) + " " + (x.unita || "") + (x.pezzi_per_unita ? " (" + Number(x.pezzi_per_unita) + " pezzi per " + (x.unita || "collo") + ", ora " + Math.floor(Number(x.pezzi_giacenza)) + " pezzi)" : "")));
       });
       const f = el("div", { class: "inv", style: "grid-template-columns:1fr 1fr" });
-      const quant = el("input", { type: "text", inputmode: "decimal", placeholder: "Quantità (" + (g.unita || "unità") + ")", "aria-label": "Quantità da scaricare" });
+      const quant = el("input", { type: "text", inputmode: "decimal", placeholder: "Quantità", "aria-label": "Quantità da scaricare" });
+      const um = el("select", { "aria-label": "Unità dello scarico" });
+      if (pezziOk) um.append(el("option", { value: "pezzi" }, "pezzi"));
+      um.append(el("option", { value: "lotto" }, g.unita || "unità"));
       const orig = el("select", { "aria-label": "Origine" }); ORIGINI_SCARICO.forEach((o) => orig.append(el("option", { value: o }, o)));
       const esito = el("span", { class: "m", style: "grid-column:1/-1" });
       const go = el("button", { type: "button", class: "btn small", style: "grid-column:1/-1" }, "Scarica (FIFO)");
       let chiave = null;
       go.addEventListener("click", async () => {
         const v = Number(quant.value.trim().replace(",", ".")); if (!Number.isFinite(v) || v <= 0 || Math.abs(Math.round(v * 1000) - v * 1000) > 1e-6) { esito.textContent = "Quantità non valida: un numero maggiore di zero, al massimo tre decimali."; return; }
-        if (!confirm("Scaricare " + v + " " + (g.unita || "") + " di " + g.nome_nostro + " (" + orig.value + ")?")) return;
+        const aPezzi = um.value === "pezzi";
+        if (aPezzi && !Number.isInteger(v)) { esito.textContent = "I pezzi sono numeri interi."; return; }
+        if (!confirm("Scaricare " + v + " " + (aPezzi ? "pezzi" : (g.unita || "")) + " di " + g.nome_nostro + " (" + orig.value + ")?")) return;
         if (!chiave) chiave = crypto.randomUUID(); go.disabled = true; esito.textContent = "Scarico…";
-        const { data: r, error } = await db.rpc("magazzino_scarica", { p_nome_nostro: g.nome_nostro_id, p_quantita: v, p_unita: g.unita || null, p_origine: orig.value, p_chiave: chiave, p_metodo: "manuale" });
+        const { data: r, error } = aPezzi
+          ? await db.rpc("magazzino_scarica_base", { p_nome: g.nome_nostro_id, p_base: v, p_famiglia: "pezzi", p_origine: orig.value, p_chiave: chiave })
+          : await db.rpc("magazzino_scarica", { p_nome_nostro: g.nome_nostro_id, p_quantita: v, p_unita: g.unita || null, p_origine: orig.value, p_chiave: chiave, p_metodo: "manuale" });
         go.disabled = false;
         if (error) { esito.textContent = "Non scaricato: " + error.message; return; }
-        if (r.esito === "giacenza_insufficiente") { esito.textContent = "Giacenza insufficiente: disponibili " + Number(r.disponibile) + " " + (r.unita || "") + " (solo acquisti recenti). Non è stato scaricato nulla."; chiave = null; return; }
+        if (r.esito === "giacenza_insufficiente") { esito.textContent = "Giacenza insufficiente: disponibili " + Number(r.disponibile) + " " + (r.unita || (aPezzi ? "pezzi" : "")) + " (solo acquisti recenti). Non è stato scaricato nulla."; chiave = null; return; }
         chiave = null; await caricaMagazzino();
       });
-      f.append(quant, orig, go, esito); d.append(f); l.append(d);
+      f.append(quant, um, orig, go, esito); d.append(f); l.append(d);
     });
     if (!vis.length) l.append(el("p", { class: "muted" }, mgGiac.length ? "Nessun prodotto con questa ricerca." : "Nessuna giacenza: servono fornitori di merce e nomi nostri associati."));
   }
@@ -2259,6 +2278,35 @@
       lr.append(r);
     });
   }
+
+  // ── Caricamento manuale di fatture XML / ZIP (funzione fatture-carica) ──
+  const bytesInBase64 = (buf) => { let b = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
+  $("fc-avvia").addEventListener("click", async () => {
+    const files = [...$("fc-file").files]; const out = $("fc-esito");
+    if (!files.length) { out.textContent = "Scegli almeno un file XML o ZIP."; return; }
+    $("fc-avvia").disabled = true; out.textContent = "Preparo i file…";
+    try {
+      const voci = [];
+      for (const f of files) {
+        if (/\.zip$/i.test(f.name)) {
+          if (!window.JSZip) throw new Error("lettore ZIP non caricato: ricaricate la pagina");
+          const z = await window.JSZip.loadAsync(await f.arrayBuffer());
+          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.xml$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
+        } else voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
+      }
+      if (!voci.length) { out.textContent = "Nessun file XML trovato."; $("fc-avvia").disabled = false; return; }
+      const conteggio = {}; const problemi = []; let fatti = 0;
+      for (let i = 0; i < voci.length; i += 4) {
+        const gruppo = await Promise.all(voci.slice(i, i + 4).map(async (v) => ({ nome: v.nome, base64: bytesInBase64(await v.leggi()) })));
+        const r = await chiamaFunzione("fatture-carica", { file: gruppo });
+        (r.esiti || []).forEach((e) => { conteggio[e.esito] = (conteggio[e.esito] || 0) + 1; if (!["letto", "gia_presente"].includes(e.esito) && e.motivo) problemi.push(e.nome + ": " + e.motivo); });
+        fatti += gruppo.length; out.textContent = "Letti " + fatti + " di " + voci.length + "…";
+      }
+      out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") + (problemi.length > 5 ? " (+" + (problemi.length - 5) + ")" : "") : "");
+      await caricaMesi();
+    } catch (err) { out.textContent = "Non riuscito: " + err.message; }
+    $("fc-avvia").disabled = false;
+  });
 
   // ── Cedolini ──────────────────────────────────────────────────────────────
   // I periodi di rapporto si ricavano dagli eventi letti dai documenti (vista rapporto_eventi): assunzione (con data fine se a termine),
