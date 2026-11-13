@@ -250,7 +250,7 @@
       <p class="muted">Netto per dipendente (13ª = tredicesima, 14ª = quattordicesima). I periodi di rapporto si leggono dai documenti già archiviati: ricevute UNILAV (assunzione, proroga, cessazione) e moduli di recesso (dimissioni). Il rapporto finisce il giorno prima della decorrenza delle dimissioni. Un mese senza cedolino <b>dentro</b> il rapporto è «manca» (da richiedere al consulente); <b>fuori</b> dal rapporto è «non in forza». Senza documenti per quel dipendente vale il vecchio controllo: «manca» tra il primo e l'ultimo cedolino. Cedolini da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
     </div>
     <div id="p-associa" hidden>
-      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="proposte">Proposte</button><button type="button" data-modo="prodotti">Da associare</button><button type="button" data-modo="dizionario">Dizionario</button></div>
+      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="proposte">Proposte</button><button type="button" data-modo="schede">Schede tecniche</button><button type="button" data-modo="prodotti">Da associare</button><button type="button" data-modo="dizionario">Dizionario</button></div>
       <div id="as-fornitori">
         <div class="forn-banner"></div>
         <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
@@ -262,6 +262,11 @@
         <p class="muted">Per ogni nome del ricettario, gli articoli di fattura non ancora associati che lo contengono. Sono <b>proposte</b>: spunta solo quelli giusti e conferma. «Seleziona quelli che iniziano col nome» spunta i più probabili (es. «ZUCCHERO SUPERFINE…»), ma controlla sempre: «PASTA NIDI SEMOLA» non è semola.</p>
         <input id="as-cerca-pr" type="search" placeholder="Cerca un nome o un articolo" aria-label="Cerca nelle proposte" autocomplete="off">
         <div id="as-lista-pr"></div>
+      </div>
+      <div id="as-schede" hidden>
+        <p class="muted">Per ogni prodotto che usi nelle ricette o che è entrato con fattura serve la <b>scheda tecnica</b> del fornitore: ingredienti, allergeni, additivi (coloranti, conservanti). Gli allergeni scritti qui entrano nella ricetta e sull'etichetta. Copia i dati dalla scheda (o dall'etichetta del prodotto): una scheda resta «da confermare» finché non la confermi.</p>
+        <input id="as-cerca-sc" type="search" placeholder="Cerca un prodotto" aria-label="Cerca un prodotto" autocomplete="off">
+        <div id="as-lista-sc"></div>
       </div>
       <div id="as-prodotti" hidden>
         <input id="as-cerca-p" type="search" placeholder="Cerca prodotto o fornitore" aria-label="Cerca prodotto">
@@ -1590,21 +1595,23 @@
   });
 
   // ── Etichette dei lotti prodotti: anteprima, stampa e ristampa registrate ──
-  let etProd = [], etStampe = new Map(), etOrig = new Map(), etIngr = new Map(), etProdotti = new Map();
+  let etProd = [], etStampe = new Map(), etOrig = new Map(), etIngr = new Map(), etProdotti = new Map(), etSchede = new Map();
   const memoLocale = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } } };
   async function caricaEtichette() {
     avviso("");
     $("et-w").value = memoLocale.get("et_w") || ""; $("et-h").value = memoLocale.get("et_h") || ""; impostaModoStampa();
-    const [pr, st, og, ing, pd, al] = await Promise.all([
+    const [pr, st, og, sc, ing, pd, al] = await Promise.all([
       db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500),
       db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").limit(5000),
-      db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita").limit(8000),
+      db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").limit(8000),
+      db.from("produzioni_schede").select("produzione_id,schede").limit(8000),
       db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").order("ordine").limit(20000),
       db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").not("ricetta_id", "is", null).limit(3000),
       db.from("allergeni").select("codice,nome"),
     ]);
-    const errore = pr.error || st.error || og.error || ing.error || pd.error || al.error;
+    const errore = pr.error || st.error || og.error || sc.error || ing.error || pd.error || al.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    etSchede = new Map((sc.data || []).map((x) => [x.produzione_id, x.schede || {}]));
     etProd = pr.data || []; etStampe = new Map(); (st.data || []).forEach((x) => etStampe.set(x.produzione_id, [...(etStampe.get(x.produzione_id) || []), x]));
     etOrig = new Map(); (og.data || []).filter((o) => Number(o.quantita) > 0).forEach((o) => etOrig.set(o.produzione_id, [...(etOrig.get(o.produzione_id) || []), o]));
     etIngr = new Map(); (ing.data || []).forEach((i) => etIngr.set(i.ricetta_id, [...(etIngr.get(i.ricetta_id) || []), i]));
@@ -1619,14 +1626,17 @@
     const ing = etIngr.get(x.ricetta_id) || [];
     let all = "DA CONFERMARE";
     if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = pd.allergeni.length ? pd.allergeni.map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (pd.tracce && pd.tracce.length) all += " · Possibili tracce: " + pd.tracce.map(nome).join(", "); }
-    const lotti = (etOrig.get(x.id) || []).filter((o) => o.lotto_fornitore);
+    const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
+    if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
+    const origini = etOrig.get(x.id) || [];
     return {
       titolo: (x.ricetta && x.ricetta.nome) || "Prodotto",
       righe: [["Ingredienti: ", ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
         ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
         ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
         ["Quantità: ", prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + "   Conservazione: " + x.modalita]],
-      piccole: [lotti.length ? "Lotti ingredienti: " + lotti.map((o) => o.descrizione + " " + o.lotto_fornitore).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
+      piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " — " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
+      mancanti: sch.mancanti || [],
     };
   }
   function costruisciEtichetta(x) {
@@ -1693,6 +1703,7 @@
       t.append(el("span", { class: "tag " + (volte.length ? "info" : "giallo") }, volte.length ? "Stampata " + volte.reduce((a, v) => a + v.copie, 0) + " copie in " + volte.length + (volte.length === 1 ? " volta" : " volte") : "Mai stampata")); r.append(t);
       const anteprima = el("div", { style: "border:1px dashed var(--line);padding:6px;margin:6px 0;background:#fff;color:#000;font:12px/1.3 Arial,sans-serif" });
       anteprima.append(costruisciEtichetta(x).cloneNode(true)); r.append(anteprima);
+      const mc = datiEtichetta(x).mancanti; if (mc.length) r.append(el("p", { class: "msg", style: "grid-column:1/-1" }, "Manca la scheda tecnica di: " + mc.join(", ") + ". Gli allergeni di questi prodotti non sono controllati (Fornitori e dizionario › Schede tecniche)."));
       const f = el("div", { class: "row" });
       const copie = el("input", { type: "number", min: "1", max: "100", value: "1", inputmode: "numeric", "aria-label": "Copie" });
       const b = el("button", { type: "button", class: "btn small" }, volte.length ? "Ristampa" : "Stampa");
@@ -3448,9 +3459,9 @@
   let asFornitori = [], asCoda = [], nomiNostri = [];
   function modoAssocia(m) {
     $("as-modo").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.modo === m));
-    $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti"; $("as-proposte").hidden = m !== "proposte"; $("as-dizionario").hidden = m !== "dizionario";
+    $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti"; $("as-proposte").hidden = m !== "proposte"; $("as-schede").hidden = m !== "schede"; $("as-dizionario").hidden = m !== "dizionario";
     ricorda("associa_modo", m);
-    if (m === "fornitori") caricaFornitoriLotti(); else if (m === "dizionario") caricaDizionario(); else if (m === "proposte") caricaProposte(); else caricaCoda();
+    if (m === "fornitori") caricaFornitoriLotti(); else if (m === "dizionario") caricaDizionario(); else if (m === "proposte") caricaProposte(); else if (m === "schede") caricaSchede(); else caricaCoda();
   }
   // ── Proposte del dizionario (vista dizionario_proposte): conferma a gruppi, mai in automatico per i casi dubbi ──
   let proposte = [];
@@ -3466,7 +3477,7 @@
     if (!gruppi.size) { l.append(el("p", { class: "muted" }, proposte.length ? "Nessuna proposta con questa ricerca." : "Nessuna proposta: tutto ciò che si poteva proporre è già associato.")); return; }
     l.append(el("p", { class: "muted" }, proposte.length + " articoli in " + gruppi.size + " nomi."));
     [...gruppi.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 60).forEach(([nome, righe]) => {
-      const box = el("details", { class: "card", style: "margin:.4rem 0" }); box.append(el("summary", {}, el("b", {}, nome), " · " + righe.length + (righe.length === 1 ? " articolo" : " articoli")));
+      const box = el("details", { class: "card", style: "margin:.4rem 0" }); box.append(el("summary", {}, el("b", {}, nome), righe.some((x) => x.derivata) ? el("span", { class: "tag info" }, "nome composto") : "", " · " + righe.length + (righe.length === 1 ? " articolo" : " articoli")));
       const caselle = righe.map((x) => { const c = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:8px" }); c.dataset.id = x.articolo_id; box.append(el("label", { style: "display:flex;align-items:flex-start;padding:4px 0" }, c, el("span", {}, x.descrizione, el("span", { class: "muted" }, " · " + (x.righe || 0) + " righe" + (x.ultima_data ? " · ultimo " + data(x.ultima_data) : ""))))); return [c, x]; });
       const inizia = el("button", { type: "button", class: "small sec" }, "Seleziona quelli che iniziano col nome");
       inizia.addEventListener("click", () => { const k = norm2(nome).slice(0, 5); caselle.forEach(([c, x]) => { c.checked = norm2(x.descrizione).startsWith(k); }); });
@@ -3474,8 +3485,9 @@
       const ok = el("button", { type: "button", class: "small" }, "Conferma i selezionati come «" + nome + "»");
       ok.addEventListener("click", async () => {
         const ids = caselle.filter(([c]) => c.checked).map(([, x]) => x.articolo_id); if (!ids.length) { avviso("Spunta almeno un articolo."); return; }
-        ok.disabled = true; const { data: n, error: er } = await db.rpc("dizionario_conferma", { p_nome: nome, p_articoli: ids }); ok.disabled = false;
-        if (er) { avviso(er.message); return; } avviso(n + " articoli associati a «" + nome + "».", true); await caricaProposte();
+        const no = caselle.filter(([c]) => !c.checked).map(([, x]) => x.articolo_id);
+        ok.disabled = true; const { data: n, error: er } = await db.rpc("dizionario_conferma", { p_nome: nome, p_articoli: ids, p_rifiutati: no }); ok.disabled = false;
+        if (er) { avviso(er.message); return; } avviso(n + " articoli associati a «" + nome + "»" + (no.length ? "; " + no.length + " tolti dalla spunta ti vengono riproposti con un altro nome." : "."), true); await caricaProposte();
       });
       box.append(el("div", { class: "row", style: "margin-top:6px" }, inizia, tutti, ok)); l.append(box);
     });
@@ -3483,6 +3495,35 @@
   }
   $("as-cerca-pr").addEventListener("input", () => { clearTimeout(prTimer); prTimer = setTimeout(disegnaProposte, 300); });
   let prTimer = null;
+  // ── Schede tecniche: prodotti senza scheda (vista schede_tecniche_mancanti) e inserimento ──
+  let schedeMancanti = [], schedeAll = [], schedeEsistenti = new Map();
+  async function caricaSchede() {
+    const [m, a, e] = await Promise.all([db.from("schede_tecniche_mancanti").select("*").order("ricette", { ascending: false }).limit(2000), db.from("allergeni").select("codice,nome,ordine").order("ordine"), db.from("schede_tecniche").select("*").limit(3000)]);
+    const er = m.error || a.error || e.error; if (er) { avviso("Lettura non riuscita: " + er.message); return; }
+    schedeMancanti = m.data || []; schedeAll = a.data || []; schedeEsistenti = new Map((e.data || []).map((x) => [x.nome_nostro_id, x])); disegnaSchede();
+  }
+  function disegnaSchede() {
+    const q = norm2(ricercaPulita($("as-cerca-sc")) || ""); const l = $("as-lista-sc"); l.replaceChildren();
+    const vis = schedeMancanti.filter((x) => !q || norm2(x.nome).includes(q));
+    l.append(el("p", { class: "msg" + (vis.length ? "" : " ok") }, vis.length ? vis.length + " prodotti senza scheda tecnica confermata (" + vis.filter((x) => x.stato === "manca").length + " senza nessuna scheda)." : "Tutte le schede dei prodotti usati sono confermate."));
+    vis.slice(0, 80).forEach((x) => {
+      const ex = schedeEsistenti.get(x.nome_nostro_id) || {}; const box = el("details", { class: "card", style: "margin:.4rem 0" });
+      box.append(el("summary", {}, el("b", {}, x.nome), el("span", { class: "tag " + (x.stato === "manca" ? "rosso" : "giallo") }, x.stato === "manca" ? "scheda mancante" : "da confermare"), " · in " + x.ricette + (x.ricette === 1 ? " ricetta" : " ricette") + (x.ultima_fattura ? " · " + x.ultimo_fornitore + ", fattura " + x.ultima_fattura + " del " + data(x.data_fattura) : "")));
+      const ing = el("textarea", { rows: 4, style: "width:100%", placeholder: "Ingredienti come scritti sulla scheda (es. acqua, zucchero, aroma di limone, colorante E102)", "aria-label": "Ingredienti della scheda" }); ing.value = ex.ingredienti || "";
+      const addit = el("input", { type: "text", placeholder: "Additivi e coloranti, separati da virgola (es. E102 tartrazina)", "aria-label": "Additivi", autocomplete: "off", value: (ex.additivi || []).join(", ") });
+      const doc = el("input", { type: "text", placeholder: "Nome del documento (es. scheda aroma limone.pdf)", "aria-label": "Documento", autocomplete: "off", value: ex.documento || "" });
+      const chips = el("div", { class: "chips" }); const scelti = new Set(ex.allergeni || []), tracce = new Set(ex.tracce || []);
+      schedeAll.forEach((al) => { const b = el("button", { type: "button", class: "chip" }, al.nome); b.classList.toggle("on", scelti.has(al.codice)); b.addEventListener("click", () => { scelti.has(al.codice) ? scelti.delete(al.codice) : scelti.add(al.codice); b.classList.toggle("on", scelti.has(al.codice)); }); chips.append(b); });
+      const ct = el("div", { class: "chips" }); schedeAll.forEach((al) => { const b = el("button", { type: "button", class: "chip" }, al.nome); b.classList.toggle("on", tracce.has(al.codice)); b.addEventListener("click", () => { tracce.has(al.codice) ? tracce.delete(al.codice) : tracce.add(al.codice); b.classList.toggle("on", tracce.has(al.codice)); }); ct.append(b); });
+      const salva = async (conf) => { const { error } = await db.rpc("scheda_tecnica_salva", { p_nome_nostro: x.nome_nostro_id, p_prodotto: x.nome, p_fornitore: x.ultimo_fornitore || null, p_ingredienti: ing.value, p_allergeni: [...scelti], p_additivi: addit.value.split(",").map((t) => t.trim()).filter(Boolean), p_tracce: [...tracce], p_documento: doc.value, p_confermata: conf }); if (error) { avviso(error.message); return; } avviso(conf ? "Scheda confermata." : "Scheda salvata, da confermare.", true); await caricaSchede(); };
+      const b1 = el("button", { type: "button", class: "small sec" }, "Salva (da confermare)"), b2 = el("button", { type: "button", class: "small" }, "Conferma la scheda");
+      b1.addEventListener("click", () => salva(false)); b2.addEventListener("click", () => salva(true));
+      box.append(ing, addit, el("p", { class: "muted", style: "margin:.4rem 0 .1rem" }, "Contiene (allergeni della scheda):"), chips, el("p", { class: "muted", style: "margin:.4rem 0 .1rem" }, "Può contenere tracce di:"), ct, doc, el("div", { class: "row", style: "margin-top:6px" }, b1, b2)); l.append(box);
+    });
+    if (vis.length > 80) l.append(el("p", { class: "muted" }, "Mostrati 80 su " + vis.length + ": restringi la ricerca."));
+  }
+  $("as-cerca-sc").addEventListener("input", () => { clearTimeout(scTimer); scTimer = setTimeout(disegnaSchede, 300); });
+  let scTimer = null;
   async function caricaAssocia() { modoAssocia(ricorda("associa_modo") || "fornitori"); }
   async function caricaFornitoriLotti() {
     const { data: d, error } = await db.from("lotti_fornitori_elenco").select("*").eq("stato", $("as-stato").value).order("righe", { ascending: false }).limit(1000);
@@ -3826,6 +3867,17 @@
       tb.append(tr);
     });
     if (!(r.righe || []).length) tb.append(el("caption", { class: "muted" }, r.base_nome ? "Nessun extra: è la ricetta base." : "Nessun ingrediente scritto."));
+    db.from("ricette_ingredienti_scheda").select("*").eq("ricetta_id", r.id).then(({ data: sc }) => {
+      const per = new Map((sc || []).map((x) => [x.testo, x])); const righe = [...tb.querySelectorAll("tr")];
+      righe[0].append(el("th", {}, "Scheda tecnica"));
+      (r.righe || []).forEach((i, k) => {
+        const x = per.get(i.testo), td = el("td", { class: "muted", style: "font-size:.85rem" });
+        if (x && x.scheda_ingredienti) { td.append(x.scheda_ingredienti); if ((x.scheda_additivi || []).length) td.append(el("div", {}, "Additivi: " + x.scheda_additivi.join(", "))); if ((x.scheda_allergeni || []).length) td.append(el("div", {}, el("b", {}, "Allergeni: " + x.scheda_allergeni.join(", ")))); if (!x.scheda_confermata) td.append(el("div", { class: "tag giallo" }, "da confermare")); }
+        else if (x && x.scheda_mancante) td.append(el("span", { class: "tag rosso" }, "Manca la scheda tecnica"));
+        else td.append("—");
+        if (righe[k + 1]) righe[k + 1].append(td);
+      });
+    });
   }
   $("ri-cerca").addEventListener("input", disegnaRicette); $("ri-filtro").addEventListener("change", disegnaRicette);
 

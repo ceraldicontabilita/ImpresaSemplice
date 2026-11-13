@@ -1,4 +1,4 @@
--- Dizionario più intelligente (richiesta del titolare, 13/11/2026). DA APPLICARE (l'applicazione dal gestionale è rimasta in attesa di approvazione).
+-- Dizionario più intelligente (richiesta del titolare, 13/11/2026). APPLICATA (senza i drop: la funzione dizionario_conferma ora ha tre argomenti).
 --  1) grammatica italiana: articoli, preposizioni e congiunzioni (a, e, i, o, u, di, da, in, con, per, il, lo, la, le, gli, un, del, della…) non contano come parole del prodotto;
 --  2) «zucchero a velo» non è «zucchero»: se dopo il nome c'è «a/di/da/al/alla/in/con + parola» il nome proposto diventa l'espressione intera («Zucchero a velo», «Farina di mandorle»);
 --  3) quello a cui si toglie la spunta non si ripropone con lo stesso nome: si registra come scartato e al giro dopo ricompare con un altro nome (o resta in «Da associare»).
@@ -10,7 +10,6 @@ create table if not exists public.dizionario_scartate (
   primary key (articolo_id, nome_norm)
 );
 alter table public.dizionario_scartate enable row level security;
-drop policy if exists lettura_ammessi on public.dizionario_scartate;
 create policy lettura_ammessi on public.dizionario_scartate for select to authenticated using ((select public.ammesso()));
 revoke all on public.dizionario_scartate from anon;
 revoke insert, update, delete, truncate on public.dizionario_scartate from authenticated;
@@ -53,8 +52,7 @@ from ord o where o.rn = 1;
 grant select on public.dizionario_proposte to authenticated;
 revoke all on public.dizionario_proposte from anon;
 
-drop function if exists public.dizionario_conferma(text, uuid[]);
-create or replace function public.dizionario_conferma(p_nome text, p_articoli uuid[], p_rifiutati uuid[] default array[]::uuid[]) returns integer
+create or replace function public.dizionario_conferma(p_nome text, p_articoli uuid[], p_rifiutati uuid[]) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare v_id uuid; v_n integer;
 begin

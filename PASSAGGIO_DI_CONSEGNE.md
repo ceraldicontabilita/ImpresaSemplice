@@ -237,3 +237,10 @@ Controllo grafico: Playwright con un finto `window.supabase` (vedi /tmp/prova_pa
 ## 22. Chiarimenti del titolare (13/11/2026)
 - L'app Ordini non ha un backup: non c'è nulla da importare (catalogo e prezzi dalle fatture; storico ordini riparte dal nuovo sito).
 - La BNL è chiusa da oltre 3 anni: non esistono conti correnti, carte ed estratti BNL da attendere. Restano da chiarire solo le carte Nexi 7620 e 9998 (estratti dopo 26/01 e 30/09/2026) e l'estratto SumUp Business 2026.
+
+## 23. Schede tecniche (13/11/2026)
+- 0144: tabella `schede_tecniche` (per nome nostro: ingredienti, allergeni, additivi, tracce, documento, confermata), RPC `scheda_tecnica_salva`, viste `schede_tecniche_mancanti`, `ricette_ingredienti_scheda`, `produzioni_schede`; gli allergeni delle schede entrano in `ricetta_allergeni_proposti`.
+- Pagina: Lotti › Fornitori e dizionario › Schede tecniche (elenco dei prodotti usati senza scheda confermata; modulo per ingredienti, allergeni, additivi, tracce, documento).
+- Ricetta: colonna «Scheda tecnica» per ingrediente (lista, additivi, allergeni, «Manca la scheda tecnica»).
+- Etichetta: ingredienti come prima; origini «descrizione — fornitore, fattura N del data»; allergeni = quelli del prodotto + «Da schede tecniche»; avviso a schermo (non stampato) se manca la scheda di un ingrediente usato.
+- Da fare: lettura automatica delle schede PDF (chiave Anthropic già nel Vault) con proposta da confermare.

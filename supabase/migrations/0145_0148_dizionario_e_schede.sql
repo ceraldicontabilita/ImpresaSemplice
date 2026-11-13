@@ -1,0 +1,4 @@
+-- Applicate il 13/11/2026 (testi completi nelle migrazioni 0145–0148 di Supabase):
+-- 0145/0146/0147: dizionario_proposte più veloce (CTE materializzate: prima andava in timeout), nomi composti senza imballaggi («Zucchero di canna», non «Zucchero in sacchetti»).
+-- 0148: vista produzioni_schede (allergeni, additivi e schede mancanti per produzione).
+-- 0144_schede_tecniche.sql è il testo completo delle schede tecniche (tabella, RPC, viste, ricetta_allergeni_proposti con le schede).
