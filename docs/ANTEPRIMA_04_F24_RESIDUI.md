@@ -1,4 +1,6 @@
-# Anteprima: i 295 PDF rimasti in `Documenti/F24`
+# Anteprima: i PDF rimasti in `Documenti/F24`
+
+> **Aggiornamento del 13/11/2026 (sera).** Su indicazione del titolare sono stati spostati 203 dei 295 file: le 111 quietanze «A0GHE» in `F24/Quietanze/2018`, 75 F24 scaricati dal Cassetto fiscale con data, ABI e CAB in `F24/Quietanze/<anno>`, 17 elenchi in `F24/Elenchi Cassetto fiscale`. **Restano 92 file**: 12 modelli F23 scaricati dal Cassetto (data e ABI/CAB presenti, ma in una forma che la lettura automatica non ha ancora preso), 27 modelli F24 senza intestazione di scarico, 53 altri (elenchi INPS, deleghe, comunicazioni). Le domande 1 e 3 in fondo sono superate; resta la 2. Il testo sotto è l'anteprima originale.
 
 Stato: **anteprima, nulla spostato**. Cartella su Drive: `Documenti/F24` (id `1KryGT0zOwJvzu83NARnXGZ9BGvzi7a-i`). Conteggi del 13/11/2026, da elenco Drive (305 file, tutti PDF, nessun nome ripetuto) incrociato con `drive_pdf`, `documenti` e `documenti_testo`.
 
