@@ -4,6 +4,8 @@ Fonte: file «Tutti i link del gestionale» del titolare (13/11/2026). Indirizzo
 
 Nuovo sito: https://impresasemplice.onrender.com (gestionale, accesso con utente ammesso) · carta: /carta.html · albergatore: /albergatore.html?s=… · banco tablet: /banco.html
 
+Come si usa: le voci **[x]** hanno il link al nuovo sito (ogni scheda ha un indirizzo, per esempio `#/lotti/magazzino`); gli indirizzi del vecchio sito sono tenuti in fondo solo come riferimento da guardare.
+
 Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); **[ ]** = da guardare nel vecchio sito e costruire. Regole: la logica sta nel vecchio gestionale (AGENT_RULES e codice), non si ricopiano i dati.
 
 
@@ -16,21 +18,21 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Dashboard
 - [ ] Inserimento rapido
 - [ ] Fatture
-- [x] Archivio fatture → Acquisti e vendite › Fatture
-- [x] Corrispettivi → Acquisti e vendite › Cassa (RT) + Coerenza POS
-- [x] Verifica fatture estere → Acquisti e vendite › Fatture estere
+- [x] Archivio fatture → Acquisti e vendite › Fatture — [apri](https://impresasemplice.onrender.com/#/vendite/fatture)
+- [x] Corrispettivi → Acquisti e vendite › Cassa (RT) + Coerenza POS — [apri](https://impresasemplice.onrender.com/#/vendite/coerenza)
+- [x] Verifica fatture estere → Acquisti e vendite › Fatture estere — [apri](https://impresasemplice.onrender.com/#/vendite/estere)
 - [ ] Fatture emesse
 - [ ] Righe acquisti
 - [ ] Fornitori
 - [ ] Fornitori
 - [ ] Prima-nota
-- [x] Prima Nota → Bilancio › Prima nota
+- [x] Prima Nota → Bilancio › Prima nota — [apri](https://impresasemplice.onrender.com/#/bilancio/registrazioni)
 - [ ] Pulizia Prima Nota
 - [ ] Noleggio
 - [ ] Flotta noleggio
 - [ ] Verbali noleggio
 - [ ] Costi noleggio
-- [ ] Dettaglio verbale: https://impresasemplice.online/verbali-noleggio/:identificativo (si apre da una scheda, con un identificativo)
+- [ ] Dettaglio verbale (si apre da una scheda, con un identificativo)
 - [ ] Posizione auto e driver
 - [ ] Fascicoli noleggio
 - [ ] Contabilita
@@ -53,9 +55,9 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Dati ISA
 - [ ] Situazione fiscale
 - [ ] Piano tributi
-- [x] Tributi → Fisco › Tributi
-- [ ] Scheda F24: https://impresasemplice.online/fiscale/f24/:id (si apre da una scheda, con un identificativo)
-- [ ] Tributo per codice: https://impresasemplice.online/fiscale/tributi/:codice (si apre da una scheda, con un identificativo)
+- [x] Tributi → Fisco › Tributi — [apri](https://impresasemplice.onrender.com/#/fisco/tributi)
+- [x] Scheda F24 → Fisco › F24 (si apre un F24 dalla scheda) — [apri](https://impresasemplice.onrender.com/#/fisco/f24)
+- [x] Tributo per codice → Fisco › Tributi (si apre un tributo dalla scheda) — [apri](https://impresasemplice.onrender.com/#/fisco/tributi)
 - [ ] Revisione dell’utile
 - [ ] Strumenti
 - [ ] Learning Machine
@@ -67,22 +69,22 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Mappa gestionale
 - [ ] Personale
 - [ ] Ritenute
-- [ ] Scheda busta paga: https://impresasemplice.online/personale/cedolini/:id (si apre da una scheda, con un identificativo)
+- [x] Scheda busta paga → Personale › Paghe — [apri](https://impresasemplice.onrender.com/#/personale/cedolini)
 - [ ] Riconciliazione
 - [ ] Riconciliazione dashboard
-- [x] Riconciliazione banca → Banca e pagamenti › Da collegare
+- [x] Riconciliazione banca → Banca e pagamenti › Da collegare — [apri](https://impresasemplice.onrender.com/#/banca/collegare)
 - [ ] Riconciliazione F24
 - [ ] Riconciliazione stipendi
 - [ ] Riconciliazione documenti
 - [ ] Archivio bonifici
-- [x] Assegni → Banca e pagamenti › Assegni
+- [x] Assegni → Banca e pagamenti › Assegni — [apri](https://impresasemplice.onrender.com/#/banca/assegni)
 - [x] PayPal → dati PayPal letti (nessuna pagina dedicata)
-- [x] Coerenza POS → Acquisti e vendite › Coerenza POS
-- [x] Movimenti banca → Banca e pagamenti › Conti
+- [x] Coerenza POS → Acquisti e vendite › Coerenza POS — [apri](https://impresasemplice.onrender.com/#/vendite/coerenza)
+- [x] Movimenti banca → Banca e pagamenti › Conti — [apri](https://impresasemplice.onrender.com/#/banca/conti)
 - [ ] Riconciliazione PagoPA
 - [ ] Regole banca
 - [ ] Distinta bonifici
-- [x] Pagamenti confermati dal titolare → Banca e pagamenti › Da collegare (conferme)
+- [x] Pagamenti confermati dal titolare → Banca e pagamenti › Da collegare (conferme) — [apri](https://impresasemplice.onrender.com/#/banca/collegare)
 - [ ] Documenti
 - [ ] Import documenti
 - [ ] Archivio documenti
@@ -102,9 +104,9 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Elaborazioni legacy
 - [ ] Utenti
 - [ ] Protocollo
-- [ ] Scheda protocollo: https://impresasemplice.online/protocollo/:id (si apre da una scheda, con un identificativo)
+- [ ] Scheda protocollo (si apre da una scheda, con un identificativo)
 - [ ] Fisco
-- [x] Tributi e cartelle → Fisco › Tributi (cartelle: da fare)
+- [x] Tributi e cartelle → Fisco › Tributi (cartelle: da fare) — [apri](https://impresasemplice.onrender.com/#/fisco/tributi)
 
 ## 2. Lotti (magazzino e HACCP) – 58 pagine
 
@@ -122,7 +124,7 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Controlli HACCP del reparto – Aprire i registri HACCP nella schermata da tablet
 - [ ] Tutti i reparti – Scegliere il reparto ed entrare con il PIN personale
 - [ ] Produzione – Ricette, dosi e produzione dei reparti
-- [x] Ricette – Consultare le ricette, produrre e vedere costi e prezzi → Lotti › Ricette
+- [x] Ricette – Consultare le ricette, produrre e vedere costi e prezzi → Lotti › Ricette — [apri](https://impresasemplice.onrender.com/#/lotti/ricette)
 - [ ] Gelati e semilavorati – Calcolare dosi e registrare produzioni di gelati e basi
 - [ ] Produzione consigliata – Decidere quanto produrre da storico, invenduto e festività
 - [ ] Lotti da usare oggi – Vedere i lotti da consumare prima, per scadenza e valore
@@ -132,19 +134,19 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Rosticceria – Registrare la produzione del giorno della rosticceria
 - [ ] Bar – Registrare le preparazioni e gli scarichi del bar
 - [ ] Magazzino e acquisti – Scorte, prelievi, ordini e fornitori
-- [x] Magazzino – Vedere giacenze, prelievi, movimenti e rifornimenti → Lotti › Magazzino (FIFO, 13/11/2026)
+- [x] Magazzino – Vedere giacenze, prelievi, movimenti e rifornimenti → Lotti › Magazzino (FIFO, 13/11/2026) — [apri](https://impresasemplice.onrender.com/#/lotti/magazzino)
 - [ ] Materie prime – Cercare una materia prima e la sua giacenza
 - [ ] Merce ferma e dosi – Trovare merce mai scaricata e ricette senza dosi
 - [ ] Acquisti – Preparare e inviare gli ordini ai fornitori
 - [ ] Confronto prezzi – Confrontare i prezzi dello stesso articolo tra fornitori
 - [ ] Fornitori – Consultare anagrafica e contatti dei fornitori
-- [x] Listini e cataloghi – Consultare listini, cataloghi fornitori e prezzi di banco → tasto Prezzi + Lotti › Vetrina Menu
+- [x] Listini e cataloghi – Consultare listini, cataloghi fornitori e prezzi di banco → tasto Prezzi + Lotti › Vetrina Menu — [apri](https://impresasemplice.onrender.com/#/lotti/vetrina)
 - [ ] Magazzino del reparto – Prelevare merce dal magazzino dalla schermata tablet
 - [ ] Lavagna richieste – Mostrare le richieste di merce dei reparti
 - [ ] Prepara ordine – Preparare un ordine dal tablet con carrello e catalogo
 - [ ] Banco e vendite – Venduto, invenduto, incassi e ordini clienti
 - [ ] Banco: venduto e invenduto – Segnare il venduto e l’invenduto del banco
-- [x] Corrispettivi – Vedere i corrispettivi giornalieri → Acquisti e vendite › Cassa (RT) + Coerenza POS
+- [x] Corrispettivi – Vedere i corrispettivi giornalieri → Acquisti e vendite › Cassa (RT) + Coerenza POS — [apri](https://impresasemplice.onrender.com/#/vendite/coerenza)
 - [ ] Ordini hotel – Gestire gli ordini delle strutture ricettive
 - [ ] Tracciabilità e documenti – Lotti, registri e documenti per i controlli
 - [ ] Lotti e archivio – Cercare un lotto prodotto, la scadenza e il richiamo
@@ -159,11 +161,11 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Attività e cadenze HACCP – Definire punti di controllo, limiti e cadenze
 - [ ] Frigoriferi e congelatori – Rinominare, aggiungere o togliere frigoriferi e congelatori
 - [ ] Attendibilità registri HACCP – Dichiarare lo storico HACCP senza firma come non attendibile
-- [x] Ingredienti da normalizzare – Associare i nomi di fattura ai nomi nostri → Lotti › Fornitori e dizionario
-- [x] Nomi e categorie – Decidere cosa appare in magazzino, con nome e categoria → Lotti › Fornitori e dizionario
+- [x] Ingredienti da normalizzare – Associare i nomi di fattura ai nomi nostri → Lotti › Fornitori e dizionario — [apri](https://impresasemplice.onrender.com/#/lotti/associa)
+- [x] Nomi e categorie – Decidere cosa appare in magazzino, con nome e categoria → Lotti › Fornitori e dizionario — [apri](https://impresasemplice.onrender.com/#/lotti/associa)
 - [ ] Omaggi ricevuti – Vedere la merce ricevuta gratis e il suo valore
 - [ ] Soglie di riordino – Impostare la scorta minima dei prodotti
-- [x] Fornitori e inclusione nel magazzino – Scegliere quali fornitori entrano nel magazzino → Lotti › Fornitori e dizionario
+- [x] Fornitori e inclusione nel magazzino – Scegliere quali fornitori entrano nel magazzino → Lotti › Fornitori e dizionario — [apri](https://impresasemplice.onrender.com/#/lotti/associa)
 - [ ] Cataloghi fornitori – Gestire le fonti dei cataloghi dei fornitori
 - [ ] Verifica dati – Trovare e correggere i dati sbagliati
 - [ ] Collaudi – Segnare le verifiche manuali dopo le modifiche
@@ -200,18 +202,18 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 
 ## 4. Menu – 12 pagine
 
-- [x] Carta pubblica → /carta.html
-- [x] Carta (sezioni) → /carta.html
+- [x] Carta pubblica → /carta.html — [apri](https://impresasemplice.onrender.com/carta.html)
+- [x] Carta (sezioni) → /carta.html — [apri](https://impresasemplice.onrender.com/carta.html)
 - [ ] Informativa privacy
 - [ ] Informativa cookie
 - [ ] Accesso amministratore
 - [ ] Pannello amministratore
-- [x] Da completare → Menu › Prodotti (filtro «da completare») + Lotti › Vetrina Menu
-- [x] Ordini → Menu › Cassa e sale › Ordini
-- [x] Cassa → Menu › Cassa e sale › Cassa
+- [x] Da completare → Menu › Prodotti (filtro «da completare») + Lotti › Vetrina Menu — [apri](https://impresasemplice.onrender.com/#/lotti/vetrina)
+- [x] Ordini → Menu › Cassa e sale › Ordini — [apri](https://impresasemplice.onrender.com/#/menu/sale)
+- [x] Cassa → Menu › Cassa e sale › Cassa — [apri](https://impresasemplice.onrender.com/#/menu/sale)
 - [ ] Cucina
-- [x] Magazzino → Lotti › Magazzino (FIFO, 13/11/2026)
-- [x] Sale → Menu › Cassa e sale › Sale
+- [x] Magazzino → Lotti › Magazzino (FIFO, 13/11/2026) — [apri](https://impresasemplice.onrender.com/#/lotti/magazzino)
+- [x] Sale → Menu › Cassa e sale › Sale — [apri](https://impresasemplice.onrender.com/#/menu/sale)
 
 ## 5. B&B / Convenzioni (colazioni) – 17 pagine
 
@@ -219,28 +221,28 @@ Legenda: **[x]** = già costruita o sostituita nel nuovo sito (si indica dove); 
 - [ ] Area riservata del bar
 - [ ] Area del bar (titolare)
 - [ ] Riepilogo colazioni e strutture
-- [x] Pacchetti da €4 → sostituiti dai QR ospite con menu da 4 € (B&B › Offerte)
+- [x] Pacchetti da €4 → sostituiti dai QR ospite con menu da 4 € (B&B › Offerte) — [apri](https://impresasemplice.onrender.com/#/bb/offerte)
 - [ ] Produzione colazioni
-- [x] Verifica e consegna buoni QR → B&B › Banco + /banco.html
+- [x] Verifica e consegna buoni QR → B&B › Banco + /banco.html — [apri](https://impresasemplice.onrender.com/#/bb/banco)
 - [ ] Prenotazioni colazioni per soggiorno
-- [x] Ordini prodotti degli hotel → /albergatore.html › Ordine asporto
-- [x] Strutture → B&B › Strutture
+- [x] Ordini prodotti degli hotel → /albergatore.html › Ordine asporto — [apri](https://impresasemplice.onrender.com/albergatore.html)
+- [x] Strutture → B&B › Strutture — [apri](https://impresasemplice.onrender.com/#/bb/strutture)
 - [ ] Prodotti ordinabili dall’hotel
 - [ ] Fatture delle ricariche
-- [x] Offerte colazione e varianti → B&B › Offerte
+- [x] Offerte colazione e varianti → B&B › Offerte — [apri](https://impresasemplice.onrender.com/#/bb/offerte)
 - [ ] Impostazioni
-- [x] Area dell’albergatore (si entra col link personale di ogni hotel: /convenzioni/#/hotel/&lt;codice&gt;) → /albergatore.html
-- [x] Colazioni: https://impresasemplice.online/convenzioni/#/albergatore/home → /albergatore.html (QR ospite per camera)
-- [x] Ordini prodotti: https://impresasemplice.online/convenzioni/#/albergatore/prodotti → /albergatore.html › Ordine asporto
-- [ ] Camere: https://impresasemplice.online/convenzioni/#/albergatore/camere
-- [ ] Profilo: https://impresasemplice.online/convenzioni/#/albergatore/profilo
+- [x] Area dell’albergatore (si entra col link personale di ogni hotel: /convenzioni/#/hotel/&lt;codice&gt;) → /albergatore.html — [apri](https://impresasemplice.onrender.com/albergatore.html)
+- [x] Colazioni → /albergatore.html (QR ospite per camera) — [apri](https://impresasemplice.onrender.com/albergatore.html)
+- [x] Ordini prodotti → /albergatore.html › Ordine asporto — [apri](https://impresasemplice.onrender.com/albergatore.html)
+- [ ] Camere
+- [ ] Profilo
 - [ ] Altri indirizzi del B&B: ospite #/ospite/&lt;id&gt;, asporto #/asporto/&lt;id&gt;, recupero PIN #/recupero/&lt;codice&gt;, recensioni #/recensioni.
 
 ---
 Riepilogo: 34 voci già costruite o sostituite su 214 righe dell'elenco (le righe senza « – » dentro l'ERP sono titoli di gruppo o pagine; il conteggio è indicativo).
 
 
-## Indirizzi estratti dal documento (vecchio sito)
+## Indirizzi del VECCHIO sito (solo riferimento per guardare la pagina da ricostruire; non sono pagine del nuovo sito)
 
 - https://impresasemplice.online/
 - https://impresasemplice.online/admin

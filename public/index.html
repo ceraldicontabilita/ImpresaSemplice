@@ -2517,6 +2517,14 @@
     });
   }
 
+  // Indirizzo di ogni scheda: https://…/#/<sezione>/<scheda> (per esempio #/lotti/magazzino). Si può copiare e incollare.
+  function apriDaIndirizzo() {
+    const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/i); if (!m) return false;
+    const z = SEZIONI.find((x) => x.id === m[1]); if (!z) return false;
+    if (m[2] && z.schede.some((x) => x.id === m[2] && x.pannello)) ricorda("scheda_" + z.id, m[2]);
+    sezione(z.id); return true;
+  }
+  window.addEventListener("hashchange", () => { if (!$("v-elenco").hidden) apriDaIndirizzo(); });
   function sezione(id) {
     const z = SEZIONI.find((x) => x.id === id) || SEZIONI[2];
     sezioneAperta = z.id; ricorda("sezione", z.id); disegnaSezioni();
@@ -2537,6 +2545,7 @@
 
   function scheda(z, s) {
     ricorda("scheda_" + z.id, s.id);
+    try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
     ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
@@ -2613,7 +2622,7 @@
   });
 
   db.auth.onAuthStateChange((_evento, sessione) => {
-    if (sessione) { mostra("v-elenco"); setTimeout(() => sezione(ricorda("sezione") || "vendite"), 0); }
+    if (sessione) { mostra("v-elenco"); setTimeout(() => { apriDaIndirizzo() || sezione(ricorda("sezione") || "vendite"); }, 0); }
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });
