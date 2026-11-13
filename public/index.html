@@ -469,6 +469,15 @@
       <p class="muted">Ciò che richiede un controllo o un intervento. I dati vengono dal database, senza cambiare nulla.</p>
       <div id="al-box"></div>
     </div>
+    <div id="p-corrispettivi" hidden>
+      <p class="muted">Chiusure giornaliere del registratore di cassa (sola lettura). Dal 2026 in avanti.</p>
+      <div id="cor-box"></div>
+    </div>
+    <div id="p-righeacquisti" hidden>
+      <p class="muted">Righe delle fatture ricevute: che cosa è stato comprato, quantità e prezzo (sola lettura).</p>
+      <label>Cerca nella descrizione<input id="ra-cerca" type="search" placeholder="es. farina"></label>
+      <div id="ra-box"></div>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4148,7 +4157,7 @@
       { id: "stato", nome: "Caricamento", pannello: "stato" }, { id: "importa", nome: "Importa", pannello: "importa" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
     { id: "vendite", nome: "Acquisti e vendite", schede: [
-      { id: "fatture", nome: "Fatture", pannello: "fatture" },
+      { id: "fatture", nome: "Fatture", pannello: "fatture" }, { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" }, { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
       { id: "estere", nome: "Fatture estere", pannello: "estere" },
       { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
       { id: "cassa", nome: "Cassa", pannello: "cassa" },
@@ -4252,7 +4261,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4269,6 +4278,8 @@
     else if (s.pannello === "importa") caricaImporta();
     else if (s.pannello === "dashboard") caricaDashboard();
     else if (s.pannello === "alert") caricaAlert();
+    else if (s.pannello === "corrispettivi") caricaCorrispettivi();
+    else if (s.pannello === "righeacquisti") caricaRigheAcquisti();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
@@ -4397,6 +4408,42 @@
         el("p", { class: "muted", style: "margin:4px 0" }, x.dettaglio + " · " + x.quantita),
         bt));
     });
+  }
+
+  // ── Corrispettivi e righe acquisti (sola lettura) ──
+  async function caricaCorrispettivi() {
+    const box = $("cor-box"); box.textContent = "Carico…";
+    const r = await db.from("corrispettivi").select("data,progressivo,dispositivo,venduto,imposta,pagato_contanti,pagato_elettronico,non_riscosso,resi,annulli").gte("data", "2026-01-01").order("data", { ascending: false }).limit(400);
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    const righe = r.data || []; box.textContent = "";
+    const somma = (k) => righe.reduce((t, x) => t + Number(x[k] || 0), 0);
+    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totali dal 2026"),
+      el("div", { class: "row" }, el("span", {}, "Venduto"), el("b", {}, soldi(somma("venduto")))),
+      el("div", { class: "row" }, el("span", {}, "IVA"), el("b", {}, soldi(somma("imposta")))),
+      el("div", { class: "row" }, el("span", {}, "Contanti"), el("b", {}, soldi(somma("pagato_contanti")))),
+      el("div", { class: "row" }, el("span", {}, "Elettronico"), el("b", {}, soldi(somma("pagato_elettronico"))))));
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna chiusura dal 2026.")); return; }
+    righe.forEach((x) => box.append(el("div", { class: "row" },
+      el("span", {}, x.data + " · n. " + (x.progressivo ?? "–") + (x.dispositivo ? " · " + x.dispositivo : "")),
+      el("b", {}, soldi(x.venduto)))));
+  }
+  let raTutte = [];
+  async function caricaRigheAcquisti() {
+    const box = $("ra-box"); box.textContent = "Carico…";
+    const r = await db.from("fatture_righe").select("fattura_id,numero_linea,descrizione,quantita,unita_misura,prezzo_unitario,prezzo_totale,aliquota_iva").order("id", { ascending: false }).limit(500);
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    raTutte = r.data || [];
+    if (!$("ra-cerca").dataset.legato) { $("ra-cerca").dataset.legato = "1"; $("ra-cerca").oninput = disegnaRigheAcquisti; }
+    disegnaRigheAcquisti();
+  }
+  function disegnaRigheAcquisti() {
+    const box = $("ra-box"); box.textContent = "";
+    const q = $("ra-cerca").value.trim().toLowerCase();
+    const sel = raTutte.filter((x) => !q || String(x.descrizione || "").toLowerCase().includes(q));
+    if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga.")); return; }
+    sel.forEach((x) => box.append(el("div", { class: "row" },
+      el("span", {}, x.descrizione + " · " + (x.quantita ?? "") + " " + (x.unita_misura || "") + " · IVA " + (x.aliquota_iva ?? "–") + "%"),
+      el("b", {}, soldi(x.prezzo_totale)))));
   }
 
   function versoFatture(v) {
