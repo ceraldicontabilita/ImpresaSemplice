@@ -1,5 +1,5 @@
 // Lettore di Drive del nuovo gestionale (sola lettura su Drive).
-// azioni: verifica | inventario | leggi
+// azioni: verifica | inventario | nuovi | leggi
 // Autenticazione propria: header x-chiave uguale a impostazioni.chiave_giro.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -132,6 +132,37 @@ async function inventario(inizio: number) {
   return { ok: true, pagine, visti, finito };
 }
 
+// Nuovi XML: la lista completa si fa una volta sola (inventario); poi ogni giro guarda i file creati dopo l'ultimo controllo
+// (con due ore di sovrapposizione per i ritardi di indicizzazione) e li mette in coda «da_leggere». I già noti non si toccano.
+async function nuovi(inizio: number) {
+  const token = await tokenGoogle();
+  const avvio = new Date();
+  const dal = (await impostazione("drive_nuovi_dal")) ?? "2026-11-10T00:00:00Z";
+  let pageToken: string | null = null, visti = 0, inseriti = 0;
+  do {
+    const p = new URLSearchParams({
+      q: `${Q_XML} and createdTime > '${dal}'`, pageSize: "1000", fields: "nextPageToken,files(id,name,mimeType,md5Checksum,size,parents)",
+      supportsAllDrives: "true", includeItemsFromAllDrives: "true", orderBy: "createdTime",
+    });
+    if (pageToken) p.set("pageToken", pageToken);
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files?${p}`, { headers: { Authorization: `Bearer ${token}` } });
+    const j = await r.json();
+    if (!r.ok) throw new Error(`Drive elenco ${r.status}: ${JSON.stringify(j.error?.message ?? j).slice(0, 200)}`);
+    const righe = (j.files ?? []).map((f: Record<string, any>) => ({
+      drive_id: f.id, nome: f.name, mime: f.mimeType ?? null, md5: f.md5Checksum ?? null,
+      dimensione: f.size ? Number(f.size) : null, parent_id: f.parents?.[0] ?? null,
+    }));
+    if (righe.length) {
+      const nuovi = await db("drive_file?on_conflict=drive_id&select=drive_id", { method: "POST", body: JSON.stringify(righe) },
+        "resolution=ignore-duplicates,return=representation");
+      inseriti += (nuovi ?? []).length;
+    }
+    visti += righe.length; pageToken = j.nextPageToken ?? null;
+  } while (pageToken && Date.now() - inizio < BUDGET_MS);
+  if (!pageToken) await salvaImpostazione("drive_nuovi_dal", new Date(avvio.getTime() - 2 * 3600_000).toISOString());
+  return { ok: true, dal, visti, messi_in_coda: inseriti, completo: !pageToken };
+}
+
 async function segna(driveId: string, campi: Record<string, unknown>) {
   await db(`drive_file?drive_id=eq.${encodeURIComponent(driveId)}`, {
     method: "PATCH", body: JSON.stringify({ ...campi, aggiornato_il: new Date().toISOString() }),
@@ -193,6 +224,7 @@ Deno.serve(async (req: Request) => {
     const limite = Math.min(Math.max(Number(corpo.limite ?? 20), 1), 60);
     if (azione === "verifica") return risposta(await verifica());
     if (azione === "inventario") return risposta(await inventario(inizio));
+    if (azione === "nuovi") return risposta(await nuovi(inizio));
     if (azione === "leggi") return risposta(await leggi(inizio, limite));
     return risposta({ ok: false, errore: "azione non valida" }, 400);
   } catch (e) {
