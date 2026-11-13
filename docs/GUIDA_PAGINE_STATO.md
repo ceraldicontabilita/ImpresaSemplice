@@ -5,8 +5,8 @@ Fonte: `Guida_completa_pagine_gestionale.pdf` (240 voci, 21 sezioni, 5 aree). Og
 ## Sezione 1 — Amministrazione: Pagine iniziali (in corso)
 | Voce | Stato | Note |
 |---|---|---|
-| Dashboard | da fare | riepilogo da prima nota, fatture, corrispettivi, pagamenti, controlli |
-| Alert | da fare | controlli su documenti, scadenze, pagamenti, importazioni |
+| Dashboard | costruita, da verificare in produzione | prima nota 2026 per registro, stato delle fatture, documenti. Funzione `dashboard_riepilogo` (migrazione 0156), sola lettura |
+| Alert | costruita, da verificare in produzione | scarti della prima nota, fatture da collegare, avvisi aperti, documenti da guardare o scartati. Funzione `alert_riepilogo` (migrazione 0156), sola lettura |
 | Inserisci | costruita, da verificare in produzione | registrazione manuale entrata/uscita dal 2026. Corretta la migrazione 0155 (fattura_id facoltativo). Test nel database con rollback: importo, data e categoria respinti come da regola; in produzione manca la prova con login |
 | Importa | costruita, da verificare in produzione | fatture XML e ZIP (funzione fatture-carica, duplicati riconosciuti). PDF, estratti e F24 arrivano da Drive («00 DA LEGGERE»): non sono caricabili da questa pagina |
 

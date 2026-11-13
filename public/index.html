@@ -461,6 +461,14 @@
       </div>
       <p id="im-esito" class="muted"></p>
     </div>
+    <div id="p-dashboard" hidden>
+      <p class="muted">Riepilogo dell'attività. Ogni numero rimanda alla pagina che lo produce.</p>
+      <div id="db-box"></div>
+    </div>
+    <div id="p-alert" hidden>
+      <p class="muted">Ciò che richiede un controllo o un intervento. I dati vengono dal database, senza cambiare nulla.</p>
+      <div id="al-box"></div>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4135,7 +4143,7 @@
   const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
   const SEZIONI = [
     { id: "oggi", nome: "Oggi", schede: [
-      { id: "dafare", nome: "Da fare", pannello: "oggi" }, ] },
+      { id: "dafare", nome: "Da fare", pannello: "oggi" }, { id: "dashboard", nome: "Dashboard", pannello: "dashboard" }, { id: "alert", nome: "Alert", pannello: "alert" }, ] },
     { id: "documenti", nome: "Documenti", schede: [
       { id: "stato", nome: "Caricamento", pannello: "stato" }, { id: "importa", nome: "Importa", pannello: "importa" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
@@ -4244,7 +4252,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4259,6 +4267,8 @@
     else if (s.pannello === "primanota") caricaPrimaNota();
     else if (s.pannello === "inserisci") caricaInserisci();
     else if (s.pannello === "importa") caricaImporta();
+    else if (s.pannello === "dashboard") caricaDashboard();
+    else if (s.pannello === "alert") caricaAlert();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
@@ -4346,6 +4356,47 @@
       out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") : "");
     } catch (err) { out.textContent = "Non riuscito: " + err.message; }
     btn.disabled = false;
+  }
+
+  // ── Dashboard e Alert (sola lettura: funzioni dashboard_riepilogo e alert_riepilogo) ──
+  const soldi = (n) => "€ " + Number(n || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function vaiAPannello(pannello) {
+    for (const sez of SEZIONI) for (const sc of sez.schede || []) if (sc.pannello === pannello) { location.hash = "#/" + sez.id + "/" + sc.id; return; }
+    avviso("Pagina non trovata nel menu: " + pannello);
+  }
+  async function caricaDashboard() {
+    const box = $("db-box"); box.textContent = "Carico…";
+    const r = await db.rpc("dashboard_riepilogo");
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    const d = r.data || {}; box.textContent = "";
+    const card = (titolo, righe) => { const c = el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, titolo)); righe.forEach((x) => c.append(x)); box.append(c); };
+    const riga = (a, b) => el("div", { class: "row" }, el("span", {}, a), el("b", {}, b));
+    const pn = d.prima_nota_2026 || [];
+    if (!pn.length) card("Prima nota 2026", [el("p", { class: "muted" }, "Nessuna registrazione dal 01/01/2026.")]);
+    else card("Prima nota 2026", pn.map((x) => riga(x.registro + " · " + x.righe + " righe", "entrate " + soldi(x.entrate) + " · uscite " + soldi(x.uscite))));
+    const fs = d.fatture_stati || {};
+    card("Fatture: stato dei pagamenti", Object.keys(fs).length ? Object.entries(fs).sort((a, b) => b[1] - a[1]).map(([k, n]) => riga(k.replace(/_/g, " "), String(n))) : [el("p", { class: "muted" }, "Nessuna fattura.")]);
+    const doc = d.documenti || {};
+    card("Documenti", [riga("Totali", String(doc.totali ?? 0)), riga("Senza categoria", String(doc.senza_categoria ?? 0))]);
+    const b = el("button", { type: "button", class: "btn small" }, "Vedi gli alert (" + (d.alert ?? 0) + ")");
+    b.onclick = () => vaiAPannello("alert");
+    box.append(el("div", { class: "card" }, b));
+  }
+  async function caricaAlert() {
+    const box = $("al-box"); box.textContent = "Carico…";
+    const r = await db.rpc("alert_riepilogo");
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    const righe = r.data || []; box.textContent = "";
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun alert aperto.")); return; }
+    const ordine = { alta: 0, media: 1, bassa: 2 };
+    righe.sort((a, b) => (ordine[a.gravita] ?? 9) - (ordine[b.gravita] ?? 9)).forEach((x) => {
+      const bt = el("button", { type: "button", class: "btn small" }, "Apri");
+      bt.onclick = () => vaiAPannello(x.pannello);
+      box.append(el("div", { class: "card" },
+        el("div", { class: "row" }, el("b", {}, x.titolo), el("span", { class: "tag" }, x.gravita)),
+        el("p", { class: "muted", style: "margin:4px 0" }, x.dettaglio + " · " + x.quantita),
+        bt));
+    });
   }
 
   function versoFatture(v) {
