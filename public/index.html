@@ -492,6 +492,12 @@
       <p class="muted">Comunicazioni, avvisi e atti degli enti (sola lettura).</p>
       <div id="at-box"></div>
     </div>
+    <div id="p-protocollo" hidden>
+      <p class="muted">Il percorso di un singolo documento: da dove arriva, come è stato letto, dove è archiviato e a che cosa è collegato (sola lettura).</p>
+      <label>Cerca il documento per nome<input id="pr-cerca-doc" type="search" placeholder="almeno 3 lettere"></label>
+      <div id="pr-risultati"></div>
+      <div id="pr-scheda"></div>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4171,7 +4177,7 @@
       { id: "stato", nome: "Caricamento", pannello: "stato" }, { id: "importa", nome: "Importa", pannello: "importa" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
     { id: "vendite", nome: "Acquisti e vendite", schede: [
-      { id: "fatture", nome: "Fatture", pannello: "fatture" }, { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" }, { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" }, { id: "atti", nome: "Atti amministrativi", pannello: "atti" }, { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
+      { id: "fatture", nome: "Fatture", pannello: "fatture" }, { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" }, { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" }, { id: "atti", nome: "Atti amministrativi", pannello: "atti" }, { id: "protocollo", nome: "Scheda protocollo", pannello: "protocollo" }, { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
       { id: "estere", nome: "Fatture estere", pannello: "estere" },
       { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
       { id: "cassa", nome: "Cassa", pannello: "cassa" },
@@ -4285,7 +4291,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4306,6 +4312,7 @@
     else if (s.pannello === "righeacquisti") caricaRigheAcquisti();
     else if (s.pannello === "archiviodoc") caricaArchivioDoc();
     else if (s.pannello === "atti") caricaAtti();
+    else if (s.pannello === "protocollo") caricaProtocollo();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
@@ -4501,6 +4508,49 @@
       el("div", { class: "row" }, el("b", {}, (x.tipo || "atto") + (x.per ? " · " + x.per : "")), el("span", { class: "tag" }, x.chiuso_il ? "chiuso" : (x.stato || "aperto"))),
       el("p", { class: "muted", style: "margin:4px 0" }, x.testo || ""),
       el("span", { class: "muted" }, x.scadenza ? "Scadenza " + x.scadenza : "Senza scadenza"))));
+  }
+
+  // ── Scheda protocollo: percorso di un documento (sola lettura) ──
+  async function caricaProtocollo() {
+    if (!$("pr-cerca-doc").dataset.legato) {
+      $("pr-cerca-doc").dataset.legato = "1";
+      $("pr-cerca-doc").oninput = async () => {
+        const q = $("pr-cerca-doc").value.trim(); const box = $("pr-risultati"); box.textContent = "";
+        if (q.length < 3) return;
+        const r = await db.from("documenti").select("id,nome_file,tipo,categoria").ilike("nome_file", "%" + q + "%").limit(20);
+        if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+        if (!(r.data || []).length) { box.append(el("p", { class: "muted" }, "Nessun documento trovato.")); return; }
+        r.data.forEach((d) => { const b = el("button", { type: "button", class: "btn small", style: "margin:3px 0" }, (d.nome_file || "(senza nome)") + " · " + (d.tipo || "")); b.addEventListener("click", () => mostraProtocollo(d.id)); box.append(b); });
+      };
+    }
+    $("pr-scheda").textContent = "";
+  }
+  async function mostraProtocollo(id) {
+    const box = $("pr-scheda"); box.textContent = "Carico…";
+    const [d, pos, rif, txt] = await Promise.all([
+      db.from("documenti").select("nome_file,tipo,mime,dimensione,categoria,esito_lettura,motivo,anno_riferimento,creato_il,letto_il,guardato_il").eq("id", id).maybeSingle(),
+      db.from("documenti_posizioni").select("drive_id,percorso,visto_il").eq("documento_id", id),
+      db.from("documenti_riferimenti").select("tipo,valore").eq("documento_id", id),
+      db.from("documenti_testo").select("testo,pagine").eq("documento_id", id).maybeSingle(),
+    ]);
+    const err = [d, pos, rif, txt].find((x) => x.error);
+    if (err) { box.textContent = "Non riuscito: " + err.error.message; return; }
+    const x = d.data; box.textContent = "";
+    if (!x) { box.append(el("p", { class: "muted" }, "Documento non trovato.")); return; }
+    const riga = (a, b) => el("div", { class: "row" }, el("span", {}, a), el("b", {}, b == null || b === "" ? "–" : String(b)));
+    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, x.nome_file || "(senza nome)"),
+      el("h3", {}, "Provenienza e lettura"),
+      riga("Tipo", x.tipo), riga("Formato", x.mime), riga("Categoria", x.categoria), riga("Esito lettura", x.esito_lettura), riga("Motivo", x.motivo),
+      riga("Anno di riferimento", x.anno_riferimento), riga("Acquisito", x.creato_il), riga("Letto", x.letto_il), riga("Visto dal titolare", x.guardato_il)));
+    box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Archiviazione"),
+      ...(pos.data || []).map((p) => riga(p.percorso || "(senza percorso)", p.visto_il ? "visto " + p.visto_il : "")),
+      !(pos.data || []).length ? el("p", { class: "muted" }, "Nessuna posizione archiviata.") : el("span")));
+    box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Collegamenti"),
+      ...(rif.data || []).map((r) => riga(r.tipo, r.valore)),
+      !(rif.data || []).length ? el("p", { class: "muted" }, "Nessun collegamento.") : el("span")));
+    box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Testo letto"),
+      el("p", { class: "muted", style: "white-space:pre-wrap" }, txt.data ? (txt.data.testo || "").slice(0, 800) + ((txt.data.testo || "").length > 800 ? " …" : "") : "Nessun testo letto."),
+      txt.data ? el("span", { class: "muted" }, "Pagine: " + (txt.data.pagine ?? "–")) : el("span")));
   }
 
   function versoFatture(v) {
