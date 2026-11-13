@@ -4620,10 +4620,11 @@
     const tot = righe.reduce((t, x) => t + Number(x.importo_totale || 0), 0);
     box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totali"),
       el("div", { class: "row" }, el("span", {}, "Fatture emesse"), el("b", {}, String(righe.length))),
-      el("div", { class: "row" }, el("span", {}, "Totale"), el("b", {}, soldi(tot)))));
+      el("div", { class: "row" }, el("span", {}, "Totale"), el("b", {}, soldi(tot))),
+      el("p", { class: "muted" }, "Le fatture prima del 2026 sono storiche: servono per confronti, non per cassa e banca.")));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna fattura emessa.")); return; }
     righe.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, x.numero + " · " + x.data + " · " + (x.cessionario_nome || "") + " (" + (x.tipo_documento || "") + ")"),
+      el("span", {}, x.numero + " · " + x.data + " · " + (x.cessionario_nome || "") + " (" + (x.tipo_documento || "") + ")" + (x.data < "2026-01-01" ? " · storico" : "")),
       el("b", {}, soldi(x.importo_totale)))));
   }
 
