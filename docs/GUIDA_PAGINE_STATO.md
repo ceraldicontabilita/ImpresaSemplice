@@ -1,0 +1,35 @@
+# Stato delle pagine secondo la «Guida completa alle pagine del gestionale» (13/11/2026)
+
+Fonte: `Guida_completa_pagine_gestionale.pdf` (240 voci, 21 sezioni, 5 aree). Ogni voce va costruita, verificata con schermate e collegamenti, e segnata qui. Stati: **da fare** · **in corso** · **fatta** · **verificata**.
+
+## Sezione 1 — Amministrazione: Pagine iniziali (in corso)
+| Voce | Stato | Note |
+|---|---|---|
+| Dashboard | da fare | riepilogo da prima nota, fatture, corrispettivi, pagamenti, controlli |
+| Alert | da fare | controlli su documenti, scadenze, pagamenti, importazioni |
+| Inserisci | da fare | registrazione manuale di entrata o uscita nella prima nota |
+| Importa | da fare | caricamento documenti e avvio riconoscimento (oggi la parte esiste in Documenti › Caricamento) |
+
+## Sezioni da 2 a 21 (da costruire dopo la 1)
+| N. | Sezione | Stato |
+|---|---|---|
+| 2 | Fatture e documenti (Fatture ricevute, estere, emesse, righe acquisti, corrispettivi, fornitori, archivio, atti, posta, visure, scheda protocollo) | da fare |
+| 3 | Cassa, banca e pagamenti (prima nota, verifica, movimenti banca, riconciliazioni, coerenza POS, assegni) | da fare |
+| 4 | Contabilità e prospetti | da leggere nel PDF |
+| 5 | Tributi e cartelle | da leggere nel PDF |
+| 6 | Altre pagine fiscali | da leggere nel PDF |
+| 7 | Vecchie voci fiscali | da leggere nel PDF |
+| 8 | Noleggi e veicoli | da leggere nel PDF |
+| 9 | Controlli, consulente e assistenza | da leggere nel PDF |
+| 10 | Impostazioni e integrazioni | da leggere nel PDF |
+| 11 | Collaboratori e paghe — Persone e organizzazione | da fare |
+| 12 | Collaboratori e paghe — Retribuzioni e pagamenti | da fare |
+| 13 | Portale collaboratori | da fare |
+| 14 | HACCP e Lotti — Produzione, scorte e acquisti | da fare |
+| 15 | HACCP e Lotti — Registri e controlli | da leggere nel PDF |
+| 16 | HACCP e Lotti — Impostazioni | da leggere nel PDF |
+| 17 | Home operativa dei reparti — Tablet | da leggere nel PDF |
+| 18 | Menu digitale — Carta e servizio | da leggere nel PDF |
+| 19 | Colazioni B&B — Area del titolare | da leggere nel PDF |
+| 20 | Colazioni B&B — Area dell'albergatore | da leggere nel PDF |
+| 21 | Colazioni B&B — Pagine pubbliche e dell'ospite | da leggere nel PDF |
