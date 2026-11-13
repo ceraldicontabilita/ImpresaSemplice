@@ -483,6 +483,15 @@
       <label>Cerca nella descrizione<input id="ra-cerca" type="search" placeholder="es. farina"></label>
       <div id="ra-box"></div>
     </div>
+    <div id="p-archiviodoc" hidden>
+      <p class="muted">Tutti i documenti acquisiti (sola lettura). La presenza di un file non dimostra che sia stato pagato.</p>
+      <label>Cerca per nome o categoria<input id="ad-cerca" type="search" placeholder="es. F24"></label>
+      <div id="ad-box"></div>
+    </div>
+    <div id="p-atti" hidden>
+      <p class="muted">Comunicazioni, avvisi e atti degli enti (sola lettura).</p>
+      <div id="at-box"></div>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4162,7 +4171,7 @@
       { id: "stato", nome: "Caricamento", pannello: "stato" }, { id: "importa", nome: "Importa", pannello: "importa" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") } ] },
     { id: "vendite", nome: "Acquisti e vendite", schede: [
-      { id: "fatture", nome: "Fatture", pannello: "fatture" }, { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" }, { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
+      { id: "fatture", nome: "Fatture", pannello: "fatture" }, { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" }, { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" }, { id: "atti", nome: "Atti amministrativi", pannello: "atti" }, { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
       { id: "estere", nome: "Fatture estere", pannello: "estere" },
       { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
       { id: "cassa", nome: "Cassa", pannello: "cassa" },
@@ -4276,7 +4285,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4295,6 +4304,8 @@
     else if (s.pannello === "alert") caricaAlert();
     else if (s.pannello === "corrispettivi") caricaCorrispettivi();
     else if (s.pannello === "righeacquisti") caricaRigheAcquisti();
+    else if (s.pannello === "archiviodoc") caricaArchivioDoc();
+    else if (s.pannello === "atti") caricaAtti();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
@@ -4459,6 +4470,37 @@
     sel.forEach((x) => box.append(el("div", { class: "row" },
       el("span", {}, x.descrizione + " · " + (x.quantita ?? "") + " " + (x.unita_misura || "") + " · IVA " + (x.aliquota_iva ?? "–") + "%"),
       el("b", {}, soldi(x.prezzo_totale)))));
+  }
+
+  // ── Archivio documenti e atti amministrativi (sola lettura) ──
+  let adTutti = [];
+  async function caricaArchivioDoc() {
+    const box = $("ad-box"); box.textContent = "Carico…";
+    const r = await db.from("documenti").select("nome_file,tipo,categoria,esito_lettura,anno_riferimento,creato_il").order("creato_il", { ascending: false }).limit(500);
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    adTutti = r.data || [];
+    if (!$("ad-cerca").dataset.legato) { $("ad-cerca").dataset.legato = "1"; $("ad-cerca").oninput = disegnaArchivioDoc; }
+    disegnaArchivioDoc();
+  }
+  function disegnaArchivioDoc() {
+    const box = $("ad-box"); box.textContent = "";
+    const q = $("ad-cerca").value.trim().toLowerCase();
+    const sel = adTutti.filter((x) => !q || (String(x.nome_file || "") + " " + String(x.categoria || "")).toLowerCase().includes(q));
+    box.append(el("p", { class: "muted" }, "Mostrati " + sel.length + " di " + adTutti.length + " (ultimi 500)."));
+    sel.forEach((x) => box.append(el("div", { class: "row" },
+      el("span", {}, (x.nome_file || "(senza nome)") + " · " + (x.categoria || "senza categoria") + " · " + (x.esito_lettura || "")),
+      el("span", { class: "muted" }, x.anno_riferimento ?? ""))));
+  }
+  async function caricaAtti() {
+    const box = $("at-box"); box.textContent = "Carico…";
+    const r = await db.from("avvisi").select("tipo,per,testo,scadenza,stato,chiuso_il").order("scadenza", { ascending: true, nullsFirst: false }).limit(300);
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    const righe = r.data || []; box.textContent = "";
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun atto.")); return; }
+    righe.forEach((x) => box.append(el("div", { class: "card" },
+      el("div", { class: "row" }, el("b", {}, (x.tipo || "atto") + (x.per ? " · " + x.per : "")), el("span", { class: "tag" }, x.chiuso_il ? "chiuso" : (x.stato || "aperto"))),
+      el("p", { class: "muted", style: "margin:4px 0" }, x.testo || ""),
+      el("span", { class: "muted" }, x.scadenza ? "Scadenza " + x.scadenza : "Senza scadenza"))));
   }
 
   function versoFatture(v) {
