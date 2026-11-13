@@ -315,4 +315,5 @@ Controllato su `main` e sul database (sola lettura). Dove una riga del passaggio
 - Cartella del vecchio gestionale `/home/user/gestionalecloud`: non presente in questa sessione.
 - Chiusura serale: la regola è stata cambiata il 13/11 (anche dai tablet, vedi sopra). Decisione del titolare (13/11): chiusura serale con «invenduto».
 - Chiavi `.env` da rigenerare e PIN del sito vecchio da cambiare: non verificabili da qui, da fare dal titolare.
-- Da confermare dal titolare: prezzo tavolo e allergeni del Menu, PIN dei 15 dipendenti, dichiarazione IRAP nel fascicolo.
+- Prezzo tavolo del Menu: confermato dal titolare il 13/11 (i prezzi attuali vanno bene).
+- Da confermare dal titolare: allergeni del Menu, PIN dei 15 dipendenti, dichiarazione IRAP nel fascicolo.
