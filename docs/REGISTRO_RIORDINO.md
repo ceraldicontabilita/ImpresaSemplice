@@ -33,6 +33,11 @@ Registro di quanto è stato eseguito. Ogni passo ha una migrazione del database 
 - Totali dell'area dopo il secondo passo: 3.433 PDF; quietanze 1.068; elenchi Cassetto fiscale 25.
 - Terzo passo: 12 modelli F23 scaricati dal Cassetto fiscale (data, ABI e CAB nel testo) in `F24/Quietanze/<anno>`: 2007: 3 (cartella `2007` creata, registrata in `cartelle_drive`), 2008: 2, 2009: 2, 2011: 1, 2013: 4. Quietanze nel database: 1.080.
 - Restano in `Documenti/F24` 80 PDF, non spostati: 30 elenchi INPS, 26 modelli F24 con data ABI/CAB nel modello ma senza intestazione di scarico, 24 tra comunicazioni e altro. Vedi `ANTEPRIMA_04_F24_RESIDUI.md` e `HANDOFF_2026-11-13.md`, sezione 13.
+- Quarto passo (sessione successiva, autorizzazione generale per l'area 04), con `drive_pdf.spostato_in` aggiornato:
+  - 30 elenchi INPS («F24_dettaglio_INPS…», «INPS-CPC Lista F24…») in `INPS/Comunicazioni`.
+  - 1 cartella di pagamento (date di notifica nel 2014) in `Riscossione e cartelle/2014`.
+  - 5 comunicazioni dell'Agenzia delle Entrate («CV32…», «CO…») in `Avvisi bonari e AdE`.
+  - Restano in `Documenti/F24` 44 PDF: 26 modelli F24 (anno non determinabile in modo affidabile dal testo) e 18 documenti di altro tipo (diritto annuale camerale, stampe CIVIS, risoluzione, articolo, tracciato, dichiarazione 2005, ticket INPS, Cassetto fiscale IMU). Vedi handoff.
 - Copie identiche byte per byte: verificato sul database (PDF e XML) che nessun gruppo ha più di una copia fuori da «Copie da eliminare». Nulla da spostare.
 - `Dichiarazioni` vecchia (vuota) non cestinata: il proprietario è l'account di servizio del gestionale, il connettore ha solo il ruolo di editor e non può cestinare cartelle altrui.
 
