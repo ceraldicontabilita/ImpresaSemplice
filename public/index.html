@@ -429,6 +429,29 @@
       <p class="muted">Non entrano in prima nota finché la fattura non è letta dal sistema (o il titolare indica il metodo). Si riprovano da sole.</p>
       <div id="lista-pn-scarti"></div>
     </div>
+    <div id="p-inserisci" hidden>
+      <p class="muted">Registra a mano un'entrata o un'uscita. La registrazione va alla data del fatto e vale dal 01/01/2026 in poi.</p>
+      <div class="inv" style="grid-template-columns:1fr 1fr">
+        <select id="ins-registro" aria-label="Registro">
+          <option value="cassa">Prima Nota Cassa</option><option value="banca">Prima Nota Banca</option>
+          <option value="sumup">Mastercard SumUp</option><option value="carta">Carte</option>
+        </select>
+        <div><button type="button" id="ins-entrata" class="btn small primary">Entrata</button> <button type="button" id="ins-uscita" class="btn small">Uscita</button></div>
+      </div>
+      <div class="inv" style="grid-template-columns:1fr 1fr">
+        <label>Data (gg/mm/aaaa)<input id="ins-data" inputmode="numeric" placeholder="gg/mm/aaaa"></label>
+        <label>Importo (€)<input id="ins-importo" inputmode="decimal" placeholder="0,00"></label>
+      </div>
+      <div class="inv" style="grid-template-columns:1fr 1fr">
+        <label>Metodo<select id="ins-metodo"><option value="">Non indicato</option><option value="contanti">Contanti</option><option value="bonifico">Bonifico</option><option value="carta">Carta</option><option value="assegno">Assegno</option><option value="sdd">SDD</option></select></label>
+        <label>Categoria<input id="ins-categoria" placeholder="es. acquisti merce"></label>
+      </div>
+      <label>Descrizione<input id="ins-descrizione" placeholder="che cosa è"></label>
+      <div class="inv" style="grid-template-columns:1fr 1fr">
+        <button type="button" id="ins-indietro" class="btn">Indietro</button>
+        <button type="button" id="ins-salva" class="btn primary">Salva</button>
+      </div>
+    </div>
     <div id="p-bbstrutture" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
@@ -4127,6 +4150,7 @@
       { id: "inps", nome: "INPS", vuota: VUOTA("INPS", "Diffide, dilazioni e contributi versati.", "PDF INPS e F24.", "Da costruire.") } ] },
     { id: "bilancio", nome: "Bilancio", schede: [
       { id: "registrazioni", nome: "Prima nota", pannello: "primanota" },
+      { id: "inserisci", nome: "Inserisci", pannello: "inserisci" },
       { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
       { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
       { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") },
@@ -4211,7 +4235,7 @@
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4224,6 +4248,7 @@
     else if (s.pannello === "collegare") caricaCollegare();
     else if (s.pannello === "assegni") caricaAssegni();
     else if (s.pannello === "primanota") caricaPrimaNota();
+    else if (s.pannello === "inserisci") caricaInserisci();
     else if (s.pannello === "bbstrutture") caricaBbStrutture();
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
@@ -4251,6 +4276,37 @@
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 
+  // ── Inserisci: registrazione manuale in prima nota (RPC prima_nota_inserisci) ──
+  let insVerso = "entrata", insLegato = false;
+  const oggiIt = () => { const d = new Date(); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
+  const dataIso = (s) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s || ""); if (!m) return null; const iso = m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0"); return isNaN(new Date(iso)) ? null : iso; };
+  function insSetVerso(v) { insVerso = v; $("ins-entrata").classList.toggle("primary", v === "entrata"); $("ins-uscita").classList.toggle("primary", v === "uscita"); }
+  function caricaInserisci() {
+    if (!insLegato) {
+      insLegato = true;
+      $("ins-entrata").onclick = () => insSetVerso("entrata");
+      $("ins-uscita").onclick = () => insSetVerso("uscita");
+      $("ins-indietro").onclick = () => { location.hash = "#/bilancio/registrazioni"; };
+      $("ins-salva").onclick = salvaInserimento;
+    }
+    if (!$("ins-data").value) $("ins-data").value = oggiIt();
+    insSetVerso(insVerso);
+  }
+  async function salvaInserimento() {
+    const iso = dataIso($("ins-data").value.trim());
+    if (!iso) return avviso("Data non valida: scrivila come gg/mm/aaaa.");
+    const importo = Number(String($("ins-importo").value).trim().replace(/\./g, "").replace(",", "."));
+    if (!(importo > 0)) return avviso("Importo non valido: deve essere maggiore di zero.");
+    const categoria = $("ins-categoria").value.trim(), descrizione = $("ins-descrizione").value.trim();
+    if (!categoria) return avviso("Scrivi la categoria.");
+    if (!descrizione) return avviso("Scrivi la descrizione.");
+    const btn = $("ins-salva"); btn.disabled = true;
+    const { data: id, error } = await db.rpc("prima_nota_inserisci", { p_registro: $("ins-registro").value, p_data: iso, p_verso: insVerso, p_importo: importo, p_metodo: $("ins-metodo").value || null, p_categoria: categoria, p_descrizione: descrizione });
+    btn.disabled = false;
+    if (error) return avviso("Non registrato: " + error.message);
+    $("ins-importo").value = ""; $("ins-descrizione").value = "";
+    avviso("Registrato in prima nota (numero " + id + ").", true);
+  }
   function versoFatture(v) {
     verso = v; ricorda("fatture_verso", v);
     $("fat-verso").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.verso === v));
