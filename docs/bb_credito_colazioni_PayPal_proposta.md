@@ -130,3 +130,12 @@ Finché non è approvata si lavora solo in **sandbox** (`PAYPAL_SANDBOX_*`); i s
 - Annullo fino a un'ora prima del ritiro; dopo le 12:00 un ordine non ritirato si addebita (giro ogni 15 minuti) con avviso all'albergatore.
 - Il credito libero è saldo − QR ospite validi − impegni asporto. Prove con dati annullati: impegno, stessa chiave, ritiro oltre le 12:00, ritiro nel passato, credito insufficiente,
   annullo, consegna parziale (9 su 10 = 15,30 € addebitati, 1,70 € tornano), seconda consegna senza doppio addebito, scadenza, annullo troppo tardi.
+
+## Prezzi da qualunque pagina e Vetrina Menu (13/11/2026) — migrazione 0109
+- Tasto «Prezzi» sempre visibile dopo l'accesso: elenco di tutti i prodotti con prezzo banco e prezzo tavolo da inserire o cambiare (ricerca, filtri «senza prezzo», «manca il tavolo»,
+  «manca il banco»). Un solo scrittore (`prodotto_prezzi_salva`): vuoto o zero = «non deciso», mai copiato dall'altro prezzo; ogni modifica resta nello storico;
+  dopo il salvataggio il prodotto si rilegge dal database e si mostra ciò che c'è davvero.
+- Dalla Cassa, da Carta e QR (prodotti non pubblicati) e da Offerte B&B si apre la stessa finestra sul prodotto interessato.
+- Lotti › Vetrina Menu: tutti i prodotti con ciò che manca (prezzo, tavolo, descrizione, foto, allergeni da confermare) e i prezzi modificabili.
+- Dai siti vecchi (impresasemplice.online/lotti e /menu/carta) si è potuto leggere solo la carta: filtri allergeni e dieta («Abbattuto, Vegano, Congelato, Halal, Kosher, Vegetariano, Bio, Piccante»),
+  nota «tutti i prodotti possono contenere tracce». Il filtro dieta non è ancora costruito (mancano i dati sul prodotto).

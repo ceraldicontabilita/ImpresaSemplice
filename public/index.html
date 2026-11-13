@@ -10,10 +10,18 @@
     --accent:#0b5d4e; --on-accent:#ffffff; --accent-soft:#dcefe9;
     --warn:#9a3b12; --warn-soft:#fbe6d9; --neg:#9a1c1c;
   }
+  #prezzi-fab{position:fixed;right:12px;bottom:12px;z-index:50;min-height:48px;padding:0 16px;border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  #prezzi-pannello{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:12px}
+  #prezzi-pannello .interno{max-width:840px;margin:0 auto}
+  .riga-prezzi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .riga-prezzi .nome{grid-column:1/-1;font-weight:700}
+  .riga-prezzi input{width:100%;min-height:48px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+  .riga-prezzi label{font-size:.85rem;color:var(--muted)}
+  .riga-prezzi .esito{grid-column:1/-1;font-size:.9rem}
   *{box-sizing:border-box}
   html,body{margin:0}
   body{background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  main{max-width:840px;margin:0 auto;padding:12px 12px 80px}
+  main{max-width:840px;margin:0 auto;padding:12px 12px 130px}
   header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px 10px}
   header b{font-size:1.2rem}
   h1{font-size:1.3rem;margin:.2em 0 .5em}
@@ -80,6 +88,19 @@
 <body>
 <main>
   <header><b>ImpresaSemplice</b><button id="esci" class="sec small" hidden>Esci</button></header>
+  <button id="prezzi-fab" type="button" hidden aria-label="Modifica i prezzi dei prodotti">Prezzi</button>
+  <div id="prezzi-pannello" hidden role="dialog" aria-label="Prezzi dei prodotti">
+    <div class="interno">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 style="margin:0">Prezzi dei prodotti</h1><button id="prezzi-chiudi" class="sec small" type="button">Chiudi</button></div>
+      <p class="muted">Un solo posto per i prezzi: valgono per Menu, Lotti, Cassa, Carta e B&amp;B. Prezzo banco = cassa; prezzo tavolo = servito in sala. Un prezzo lasciato vuoto resta «non deciso»: non si copia mai dall'altro.</p>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:8px">
+        <input id="prezzi-cerca" type="search" placeholder="Cerca un prodotto o un codice" aria-label="Cerca un prodotto">
+        <select id="prezzi-filtro" aria-label="Filtro"><option value="tutti">Tutti</option><option value="senza">Senza prezzo</option><option value="tavolo">Manca il tavolo</option><option value="banco">Manca il banco</option></select>
+      </div>
+      <div id="prezzi-avviso" class="msg" hidden></div>
+      <div id="prezzi-lista"></div>
+    </div>
+  </div>
   <div id="avviso" class="msg" hidden></div>
 
   <!-- ACCESSO -->
@@ -415,6 +436,16 @@
         <div class="inv" style="grid-template-columns:1fr auto"><input id="cs-sala-nuova" type="text" placeholder="Nome della sala" aria-label="Nome della sala"><button id="cs-sala-crea" class="btn small" type="button">Aggiungi</button></div>
       </div>
     </div>
+    <div id="p-vetrina" hidden>
+      <div class="tot">
+        <div><span>Prodotti</span><b id="vt-n">–</b></div>
+        <div><span>Senza prezzo</span><b id="vt-sp">–</b></div>
+        <div><span>Manca il tavolo</span><b id="vt-mt">–</b></div>
+        <div><span>Senza foto</span><b id="vt-sf">–</b></div>
+      </div>
+      <p class="muted">Ciò che i clienti vedranno nel Menu, con quello che manca a ogni prodotto. I prezzi si inseriscono e si cambiano qui sotto: un prezzo lasciato vuoto resta «non deciso».</p>
+      <div id="lista-vt"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -519,6 +550,7 @@
   function mostra(vista) {
     ["v-accesso", "v-elenco", "v-dettaglio", "v-conto", "v-estratto", "v-prodotto", "v-ricetta"].forEach((v) => $(v).hidden = v !== vista);
     $("esci").hidden = vista === "v-accesso";
+    $("prezzi-fab").hidden = vista === "v-accesso";
     window.scrollTo(0, 0);
   }
 
@@ -1350,7 +1382,7 @@
         r.append(sel); d.append(r);
       });
       const senzaPrezzo = prodotti.filter((x) => x.bb && x.prezzo_banco === null).length;
-      if (senzaPrezzo) d.append(el("p", { class: "muted" }, senzaPrezzo + " prodotti per i B&B non compaiono perché senza prezzo banco: un prezzo non deciso non si inventa."));
+      if (senzaPrezzo) { const lp = el("button", { type: "button", class: "btn small" }, "Imposta i prezzi"); lp.addEventListener("click", () => apriPrezzi("")); d.append(el("p", { class: "muted" }, senzaPrezzo + " prodotti per i B&B non compaiono perché senza prezzo banco: un prezzo non deciso non si inventa. "), lp); }
       l.append(d);
     });
   }
@@ -1402,7 +1434,8 @@
     const l = $("lista-cq"); l.replaceChildren();
     fuori.forEach((x) => {
       const motivo = x.prezzo_banco === null && x.prezzo_tavolo === null ? "nessun prezzo deciso" : !x.categoria ? "senza categoria" : x.visibilita === "esaurito" ? "esaurito" : x.visibilita === "nascosto" ? "nascosto" : x.visibilita === "stagione" ? "di stagione: la regola per pubblicarlo non è ancora definita" : x.visibilita === "orario" ? "fuori dal suo orario" : "categoria nascosta o fuori orario";
-      const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "grid-column:1/-1" }, motivo)); l.append(r);
+      const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "grid-column:1/-1" }, motivo));
+      const bp = el("button", { type: "button", class: "btn small", style: "grid-column:1/-1" }, "Imposta i prezzi"); bp.addEventListener("click", () => apriPrezzi(x.nome)); r.append(bp); l.append(r);
     });
     if (!fuori.length) l.append(el("p", { class: "muted" }, (p.data || []).length ? "Tutti i prodotti sono in carta." : "Nessun prodotto nel Menu."));
   }
@@ -1447,7 +1480,7 @@
     vis.forEach((x) => {
       const pr = prezzoCs(x), b = el("button", { type: "button", class: "inv" + (pr === null ? " giallo" : ""), style: "text-align:left" });
       b.append(el("span", { class: "f" }, x.nome), el("span", { class: "a" }, pr === null ? "manca il prezzo " + (salaScelta() ? "tavolo" : "banco") : euro(pr)));
-      b.addEventListener("click", () => { if (pr === null) { avviso("Vendita bloccata: manca il prezzo " + (salaScelta() ? "tavolo" : "banco") + " di " + x.nome + "."); return; } csCarrello.set(x.id, (csCarrello.get(x.id) || 0) + 1); csRichiesta = null; disegnaCarrello(); });
+      b.addEventListener("click", () => { if (pr === null) { avviso("Vendita bloccata: manca il prezzo " + (salaScelta() ? "tavolo" : "banco") + " di " + x.nome + ". Si apre la finestra dei prezzi."); apriPrezzi(x.nome); return; } csCarrello.set(x.id, (csCarrello.get(x.id) || 0) + 1); csRichiesta = null; disegnaCarrello(); });
       l.append(b);
     });
     disegnaCarrello();
@@ -1537,6 +1570,82 @@
     const { error } = await db.rpc("sala_salva", { p_id: null, p_nome: nome, p_abilitata: true, p_coperto_attivo: false, p_coperto_importo: 0 });
     if (error) { avviso("Non creata: " + error.message); return; } $("cs-sala-nuova").value = ""; await caricaCassaSale(); vistaCassaSale("sale");
   });
+
+  // ── Prezzi: un solo scrittore per tutte le pagine (funzione prodotto_prezzi_salva) ──
+  const COLONNE_VETRINA = "id,codice,nome,categoria,origine,prezzo_banco,prezzo_tavolo,senza_prezzo,manca_tavolo,manca_banco,senza_descrizione,senza_foto,allergeni_da_confermare,visibilita";
+  const prezzoTesto = (v) => (v === null || v === undefined ? "" : Number(v).toFixed(2).replace(".", ","));
+  function leggiPrezzo(t) {
+    const x = String(t || "").trim().replace(/\s|€/g, "").replace(",", ".");
+    if (x === "") return { ok: true, v: null };
+    if (!/^\d+(\.\d{1,2})?$/.test(x)) return { ok: false };
+    const n = Number(x); return { ok: true, v: n === 0 ? null : n };
+  }
+  // Riga con i due prezzi e «Salva»: dopo il salvataggio si rilegge il prodotto dal database e si mostra ciò che c'è davvero.
+  function rigaPrezzi(x, dopoSalva) {
+    const r = el("div", { class: "riga-prezzi" });
+    r.append(el("div", { class: "nome" }, x.nome + (x.categoria ? " · " + x.categoria : "")));
+    const b = el("input", { type: "text", inputmode: "decimal", placeholder: "non deciso", value: prezzoTesto(x.prezzo_banco), "aria-label": "Prezzo banco di " + x.nome });
+    const t = el("input", { type: "text", inputmode: "decimal", placeholder: "non deciso", value: prezzoTesto(x.prezzo_tavolo), "aria-label": "Prezzo tavolo di " + x.nome });
+    r.append(el("div", {}, el("label", {}, "Banco (€)"), b), el("div", {}, el("label", {}, "Tavolo (€)"), t));
+    const esito = el("div", { class: "esito muted" }, (x.codice || "") + (x.origine === "ricetta" ? " · da ricetta" : ""));
+    const salva = el("button", { type: "button", class: "btn small" }, "Salva i prezzi");
+    const vai = async () => {
+      const pb = leggiPrezzo(b.value), pt = leggiPrezzo(t.value);
+      if (!pb.ok || !pt.ok) { esito.textContent = "Prezzo non valido: scrivi un importo con al massimo due decimali (per esempio 1,30)."; return; }
+      salva.disabled = true; esito.textContent = "Salvo…";
+      const { error } = await db.rpc("prodotto_prezzi_salva", { p_id: x.id, p_banco: pb.v, p_tavolo: pt.v });
+      if (error) { esito.textContent = "Non salvato: " + error.message + " (i valori scritti restano qui)."; salva.disabled = false; return; }
+      const fresco = await db.from("menu_vetrina").select(COLONNE_VETRINA).eq("id", x.id).maybeSingle();
+      salva.disabled = false;
+      if (fresco.error || !fresco.data) { esito.textContent = "Salvato, ma non riesco a rileggere il prodotto: ricarica la pagina."; return; }
+      b.value = prezzoTesto(fresco.data.prezzo_banco); t.value = prezzoTesto(fresco.data.prezzo_tavolo);
+      esito.textContent = "✔ Salvato: banco " + (fresco.data.prezzo_banco === null ? "non deciso" : euro(fresco.data.prezzo_banco)) + " · tavolo " + (fresco.data.prezzo_tavolo === null ? "non deciso" : euro(fresco.data.prezzo_tavolo));
+      if (dopoSalva) dopoSalva(fresco.data);
+    };
+    salva.addEventListener("click", vai); [b, t].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") vai(); }));
+    r.append(salva, esito); return r;
+  }
+  let prezziDati = [];
+  async function apriPrezzi(cerca) {
+    $("prezzi-pannello").hidden = false; document.body.style.overflow = "hidden";
+    if (typeof cerca === "string") $("prezzi-cerca").value = cerca;
+    $("prezzi-avviso").hidden = true;
+    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).order("nome").limit(3000);
+    if (r.error) { $("prezzi-avviso").hidden = false; $("prezzi-avviso").textContent = "Lettura non riuscita: " + r.error.message; return; }
+    prezziDati = r.data || []; disegnaPrezzi();
+  }
+  function disegnaPrezzi() {
+    const q = $("prezzi-cerca").value.trim().toLowerCase(), f = $("prezzi-filtro").value, l = $("prezzi-lista"); l.replaceChildren();
+    const vis = prezziDati.filter((x) => (!q || x.nome.toLowerCase().includes(q) || (x.codice || "").toLowerCase().includes(q))
+      && (f === "tutti" || (f === "senza" && x.senza_prezzo) || (f === "tavolo" && x.manca_tavolo) || (f === "banco" && x.manca_banco)));
+    if (!prezziDati.length) l.append(el("p", { class: "muted" }, "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti."));
+    else if (!vis.length) l.append(el("p", { class: "muted" }, "Nessun prodotto con questa ricerca."));
+    vis.slice(0, 60).forEach((x) => l.append(rigaPrezzi(x, (n) => { Object.assign(x, n); })));
+    if (vis.length > 60) l.append(el("p", { class: "muted" }, "Altri " + (vis.length - 60) + " prodotti: restringi la ricerca."));
+  }
+  function chiudiPrezzi() { $("prezzi-pannello").hidden = true; document.body.style.overflow = ""; const att = document.querySelector("#schede .on"); if (att) att.click(); }
+  $("prezzi-fab").addEventListener("click", () => apriPrezzi());
+  $("prezzi-chiudi").addEventListener("click", chiudiPrezzi);
+  $("prezzi-cerca").addEventListener("input", disegnaPrezzi); $("prezzi-filtro").addEventListener("change", disegnaPrezzi);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("prezzi-pannello").hidden) chiudiPrezzi(); });
+
+  // ── Lotti · Vetrina Menu ──
+  async function caricaVetrina() {
+    avviso("");
+    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).order("categoria", { nullsFirst: false }).order("nome").limit(3000);
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    const d = r.data || [];
+    $("vt-n").textContent = d.length; $("vt-sp").textContent = d.filter((x) => x.senza_prezzo).length; $("vt-mt").textContent = d.filter((x) => x.manca_tavolo).length; $("vt-sf").textContent = d.filter((x) => x.senza_foto).length;
+    const l = $("lista-vt"); l.replaceChildren();
+    if (!d.length) l.append(el("p", { class: "muted" }, "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti o da una ricetta."));
+    d.forEach((x) => {
+      const riga = rigaPrezzi(x);
+      const problemi = [x.senza_prezzo ? "Nessun prezzo" : null, x.manca_tavolo ? "Prezzo tavolo da definire" : null, x.manca_banco ? "Prezzo banco da definire" : null,
+        x.senza_descrizione ? "Senza descrizione" : null, x.senza_foto ? "Senza foto" : null, x.allergeni_da_confermare ? "Allergeni da confermare" : null].filter(Boolean);
+      if (problemi.length) riga.append(el("div", { class: "esito", style: "color:var(--warn)" }, problemi.join(" · ")));
+      l.append(riga);
+    });
+  }
 
   // ── Banco: lettura del QR ospite ──
   let bancoOccupato = false, bancoVideo = null, bancoCicli = 0;
@@ -2298,6 +2407,7 @@
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", vuota: VUOTA("Magazzino", "Per ogni nome nostro i carichi delle fatture dal 1° settembre 2026, dal più vecchio, con il lotto del fornitore. Carico a mano per la merce senza fattura.", "Fatture e carichi manuali.", "Da costruire.") },
       { id: "ricette", nome: "Ricette", pannello: "ricette" },
+      { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "produzione", nome: "Produzione", vuota: VUOTA("Produzione", "Si sceglie ricetta e dosi, si vede lo scarico dal magazzino e si crea il lotto: si registra cosa si è usato davvero.", "Ricette e magazzino.", "Da costruire.") },
       { id: "etichette", nome: "Etichette", vuota: VUOTA("Etichette e stampanti", "L'etichetta del lotto con il consumo registrato alla produzione; un dato mancante resta vuoto. Le stampanti per reparto (Pasticceria 192.168.1.23).", "Lotti di produzione.", "Da costruire.") },
       { id: "haccp", nome: "HACCP", vuota: VUOTA("HACCP", "Temperature, cottura, olio, sanificazione, disinfestazione, attrezzature e registro.", "Registrazioni dei reparti.", "Da costruire.") } ] },
@@ -2350,7 +2460,7 @@
     ricorda("scheda_" + z.id, s.id);
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "cassasale", "vetrina", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -2369,6 +2479,7 @@
     else if (s.pannello === "bbricariche") caricaBbRicariche();
     else if (s.pannello === "cartaqr") caricaCartaQr();
     else if (s.pannello === "cassasale") caricaCassaSale();
+    else if (s.pannello === "vetrina") caricaVetrina();
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
   }
 
