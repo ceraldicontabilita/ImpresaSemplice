@@ -4636,12 +4636,12 @@
   // ── Posta in arrivo: mittenti attendibili (sola lettura) ──
   async function caricaPosta() {
     const box = $("po-box"); box.textContent = "Carico…";
-    const r = await db.from("mittenti_attendibili").select("email,tipo,descrizione").order("tipo").order("descrizione");
+    const r = await db.from("mittenti_attendibili").select("email,tipo,descrizione,canale,destinazione,attivo").eq("attivo", true).order("tipo");
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     box.append(el("div", { class: "card" }, el("div", { class: "row" }, el("span", {}, "Mittenti attendibili"), el("b", {}, String(righe.length)))));
     righe.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, (x.descrizione || x.email) + " · " + x.email),
+      el("span", {}, (x.descrizione || x.email) + " · " + x.email + " · va in " + (x.destinazione || "–")),
       el("span", { class: "tag" }, x.tipo))));
   }
 
