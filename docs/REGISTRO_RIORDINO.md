@@ -159,3 +159,10 @@ Erano attivi 29 (gli `ordina-*` erano già spenti):
 - **Sincronizzazioni esterne:** `paypal-sync` (19), `sumup-sync` (20).
 
 Conseguenze da tenere presenti finché sono spenti: niente lettura automatica di nuovi file in `00 DA LEGGERE`, niente riconoscimento, niente aggancio automatico di pagamenti/incassi, niente sincronizzazione PayPal/SumUp, niente ricariche e rimborsi del bar. Non sono toccati i processi fuori dal database (Render, Vercel, funzioni Supabase chiamate a mano).
+
+## Fatture estere completate e mappa «dove stanno i documenti» (14/11/2026)
+- **Fatture estere corrette** (anteprima `ANTEPRIMA_FATTURE_ESTERE_DA_COMPLETARE.md`, applicata): fornitore cinese GB319456485 (totale 17,99 €, imponibile 14,99, IVA 3,00), Sklum F17-3946 (4.376,03 €, IVA 0%, letto dal testo del PDF), Facebook FBADS-103-100598362 (6,36 €; data fattura lasciata vuota: il PDF riporta solo il pagamento). SumUp e le due note di credito Amazon restano con la domanda al commercialista.
+- **Tabella `mappa_documenti`** (69 tipi: sezione del gestionale, percorso, stato attiva/storica/da classificare/da eliminare/non usare) e vista **`mappa_documenti_drive`** (aggiunge l'id Drive della cartella e, per 11 tipi divisi per anno, l'id di ogni cartella-anno). Il gestionale legge da qui la cartella di ogni sezione; se una cartella si sposta si aggiorna solo la tabella. Una riga senza id: «F24 quietanza» (cartella madre non registrata; ci sono le sottocartelle anno).
+- **Qualità di lettura** dei PDF nelle cartelle 03, 04, 05, 07: tutti hanno un documento e un testo; 36 hanno testo scarso (21 Presenze, 13 PagoPA, 2 estratti Banco BPM). Nessuna riclassificazione automatica: da guardare prima di fidarsi.
+- **Tabella `promemoria_titolare`**: voci da riproporre lunedì 16/11/2026 (conferme manuali del connettore, fatture estere ancora aperte, 36 PDF con testo scarso, quietanze F24).
+- Regola ribadita dal titolare: associare avvisi bonari, cartelle, F24, quietanze e dichiarazioni solo se il PDF è letto bene.
