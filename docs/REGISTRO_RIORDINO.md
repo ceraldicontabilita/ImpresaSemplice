@@ -141,3 +141,8 @@ Applicato dopo il sì del titolare ai soli «gruppi chiari» (anteprima: `ANTEPR
 
 ## PDF non localizzati: 44 file orfani (14/11/2026)
 Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_PDF_NON_LOCALIZZATI.md`). I 44 PDF che su Drive non avevano nessun genitore (la loro cartella non esiste più) sono stati spostati uno per uno in `90 Da classificare/PDF`: 33 «…_ANIAA.ccf», 7 comunicazioni BNL, 1 F24 IMU non letto, 3 estratti «già presenti da altri file». Nessuna cancellazione. `drive_pdf.spostato_in` aggiornato. Gli altri circa 54 dei 98 sono già nel Vecchio Drive (sottocartelle `APP`, `DA ELABORARE`, `FILE DA ELIMINARE`) e restano lì.
+
+## Chiusi senza interventi (14/11/2026)
+- **Estratti PayPal non doppi** (24 documenti, categoria «PayPal - estratti»): sono già in `03 Banca e pagamenti/POS e pagamenti elettronici` (controllati 3 su 3 su Drive). La nota «destinazione non definita» del registro era superata.
+- **9 estratti conto fornitori** con id non in `drive_pdf`: per indicazione del titolare **non si censiscono**; restano come sono.
+- **F24 di persone fisiche**: sono in `95 File personali/F24 modelli` e `F24 quietanze` (24 PDF).
