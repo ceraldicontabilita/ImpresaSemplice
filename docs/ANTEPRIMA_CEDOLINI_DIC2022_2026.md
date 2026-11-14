@@ -23,6 +23,12 @@ Formati registrati: «Zucchetti» (dicembre 2022, 2 righe) e «Zucchetti 2023» 
 3. **Dicembre 2022**: ci sono 2 righe (una per codice fiscale) su 4 attese. Mancano le due tredicesime, oppure sono nello stesso file ma non lette. Non ho ancora isolato i loro PDF: la ricerca per testo è troppo rumorosa (i testi citano «dicembre 2022» anche nei progressivi).
 4. Nei testi 2023–2026 non compare mai la parola «tredicesima»: o le tredicesime non ci sono, o sono stampate con un'altra dicitura. Da verificare sul mese di dicembre di un anno.
 
+## 3 bis. Aggiornamento (14/11/2026, dopo il sì del titolare)
+- **Fatto:** migrazione `cedolini_tipo`. Colonna `tipo` (mensile, tredicesima, quattordicesima, altro), default `mensile` per le 646 righe esistenti; chiave unica ora codice fiscale + anno + mese + tipo; vista `cedolini_elenco` con la colonna `tipo`. Nessuna riga inserita o modificata.
+- I 19 PDF con due cedolini cadono in mesi qualsiasi (non solo giugno e dicembre): il secondo cedolino non è sempre una tredicesima o una quattordicesima.
+- **Limite trovato:** nel formato «Zucchetti SpA» (2023–2026) il testo estratto dal PDF è disordinato: le etichette («Netto del mese») e gli importi non sono vicini. Il netto non si legge in modo affidabile dal testo; serve una lettura per posizione sulla pagina (coordinate), non per righe di testo. Per questo le righe aggiuntive **non sono ancora proposte**.
+- Formato, derivato dal testo: intestazione «LIBRO UNICO DEL LAVORO» = formato Zucchetti (dicembre 2022); intestazione «Zucchetti SpA» con «Netto del mese» = formato Zucchetti SpA (2023–2026); il terzo formato (357 file precedenti al 2023) non è ancora letto.
+
 ## 4. Proposta, in ordine
 1. Aggiungere a `cedolini` la colonna `tipo` (mensile, tredicesima, quattordicesima, altro) e cambiare la chiave in CF + anno + mese + tipo. **Modifica dello schema di produzione: serve il sì del titolare.**
 2. Rileggere i 19 PDF con due cedolini e proporre le righe in più.
