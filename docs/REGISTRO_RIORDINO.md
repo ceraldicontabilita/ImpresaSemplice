@@ -347,3 +347,11 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Ruoli e cartelle: IVA 2016 cartella 07120200109224131 (87,72 €); IVA 2017 cartella 07120230013994504 (222,22 €); IVA 2018 cartella 07120230039011092 (3.072,78 €, sgravio 2.255,60 €, residuo 817,18 € = 560 € di credito usato in eccesso + 168 € + 89,18 €); IVA 2020 cartella 07120240071998579 (3.206,76 € + 1.980,70 € del 770). Tutte a residuo zero.
 - I versamenti IVA di marzo-giugno 2017 con anno 2014, 2015 e 2016 riguardano periodi precedenti (pregresso: solo memorizzati).
 - Aggiornati 4 esiti `iva_periodica` e un promemoria per il 16/11.
+
+## IVA 2021–2024: liquidazioni e versamenti mese per mese (14/11/2026)
+- Tabella `iva_liquidazioni_versamenti` estesa a 96 mesi (2017–2024); i 37 F24 principali del 2021–2024 sono tutti agganciati.
+- 2021: tutti i mesi pagati (due con ravvedimento); febbraio pagato nell'aprile 2022 con 49,20 € in più.
+- 2022: le LIPE del primo e secondo trimestre sono state rettificate il 06/04/2023; gli aumenti sono pagati con F24 del 06/04 e 14/04/2023. Versato 2022 = 29.539,28 €, uguale ai 29.539 € della dichiarazione. Mancano le LIPE rettificate del terzo e quarto trimestre. LIPE del secondo trimestre inviata il 25/10/2022, in ritardo.
+- 2023: l'IVA di ottobre (1.229,70 €) è stata pagata due volte (16/11 e 18/12/2023); con 232,25 € in più di dicembre fa 1.461,95 €, cioè il credito di 1.462 € della dichiarazione 2023 (illeggibile). Marzo e settembre pagati dopo 63 giorni, ravvedimento da verificare. LIPE del secondo trimestre del 20/09/2023, 2 giorni oltre il termine.
+- 2024: la dichiarazione indica dovuto = versato 6.860 €; con l'F24 di giugno (1.463,15 €, non in archivio) i versamenti trovati arrivano a 6.859,65 €. Luglio pagato il 17/02/2025 con ravvedimento.
+- Aggiornati 3 esiti `iva_periodica`, la catena del credito (origine del 2023) e il promemoria del 16/11.
