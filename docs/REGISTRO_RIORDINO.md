@@ -110,3 +110,11 @@ Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_VECCHIO_DRIVE_E_CODICE
 
 ## 00 DA LEGGERE (14/11/2026)
 Verificata, **nessuno spostamento**: è la cartella di ingresso dei documenti nuovi (id `1txK2Iwzk3M5ViYXKs6IrV8LVPWjaApzb`, salvato in `impostazioni`; il passaggio di consegne dice di non spostarla né rinominarla). Su Drive non ha file. Il database conosce 424 PDF e 399 XML con questa cartella come origine: tutti già spostati nelle aree (campione controllato su Drive), tranne 1 PDF di fattura estera che sta già in `01 Fatture/Estere/2025`. Resta nella radice di ImpresaSemplice, con il suo nome.
+
+## Documenti (residuo) (14/11/2026)
+Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_DOCUMENTI_RESIDUO.md`), con una correzione: `01 Fatture/Estere` esisteva già con le cartelle-anno giuste, quindi **non** ho spostato `Documenti/Fatture estere`; l'ho rinominata «Fatture estere (vuota, duplicata)».
+- 32 PDF di fatture estere spostati uno per uno nelle cartelle anno di `01 Fatture/Estere` (2019: 7, 2022: 1, 2023: 2, 2024: 5, 2025: 8, 2026: 9; uno era già al suo posto). `drive_pdf.spostato_in` e `spostato_il` aggiornati.
+- Le 15 copie di cortesia senza XML (proposta A): cartella spostata in `01 Fatture` con il nome `Copie di cortesia senza XML`.
+- `Documenti` rinominata «Documenti (vecchia, vuota)». Nessuna cancellazione.
+- Database: `cartelle_drive` (`01 Fatture/Estere` ora punta alla cartella giusta), vista `drive_da_spostare` (migrazione `drive_da_spostare_copie_cortesia`).
+- Fatture estere: 3 hanno dati non letti o richiedono il commercialista; la lettura contabile resta da fare.

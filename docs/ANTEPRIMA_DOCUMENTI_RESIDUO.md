@@ -1,6 +1,6 @@
 # Anteprima: cartella `Documenti` (residuo) (14/11/2026)
 
-Stato: **in attesa del sì del titolare**. Nessuna scrittura fatta. Solo conteggi, nessun dato personale.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Documenti (residuo)»; `Fatture estere` non è stata spostata: `01 Fatture/Estere` esisteva già). Solo conteggi, nessun dato personale.
 
 ## 1. Situazione
 `Documenti` (id `1PT6c_Ps2lMQAoWptSgfyxA3JWFrnStMD`, radice di ImpresaSemplice, creata dal gestionale l'11/11) contiene oggi 24 sottocartelle. Il database conosce **un solo gruppo di PDF ancora lì**: 15 copie di cortesia senza XML. Tutti gli altri PDF sono già stati spostati nelle aree 01–08.
