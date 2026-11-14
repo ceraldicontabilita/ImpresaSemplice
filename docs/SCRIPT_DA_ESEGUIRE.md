@@ -85,6 +85,7 @@ ID = [
  "1-DJDMM_5VEtCeqNxZojrk5LMux8fJB2Y","1QvIIpHgyWoQVv3PLwstsduW0esvXGmjh","1wuTihGl7YlXS13q1PdOGd6z3HNFI-3Iv",
  "1h8pf_UhLEiFljE54xcPW8NJxrreuqEvL",
  "1dUVucJsvcGy_oSgW7YSkNtlof8bl6Qq1","1Ryn0r5_wGsFkhOoMETIb_elC6msNz2yn",  # 2 ricevute spostate in 03/Bonifici ma ancora nel cestino
+ "1F4z8U69Lte0kzyhcZq7wzDsNOIAZ20YY",  # VAODES spostato in 07/Atti societari ma ancora nel cestino
 ]
 for parent in ["1L43HwvbYUYsUhn2R6HeauFbCqAtfgvtX", "1Nlg8q17meVR6LpAomOmw5c_Di7TULJR-"]:
     token = None

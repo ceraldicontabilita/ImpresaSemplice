@@ -206,3 +206,12 @@ Dei 1.314 PDF del Vecchio Drive con testo leggibile e senza categoria, raggruppa
 **76 PDF spostati uno per uno**, `drive_pdf.spostato_in` aggiornato, nessuna cancellazione. Un id sbagliato nella prima passata è stato rifatto.
 - **2 ricevute spostate risultano nel cestino** (`trashed`): aggiunte allo script 4.
 - **Restano 1.238 PDF senza categoria**: Camera di Commercio e PEC circa 494, fatture circa 218, polizze e assicurazioni circa 166, Agenzia Entrate e riscossione circa 146, INPS e INAIL circa 117, tirocini 34, verbali di assemblea 8. Le parole chiave si sovrappongono: non le uso per archiviare. Gruppi chiari ma senza cartella (tirocini, assemblea dei soci, bolle di consegna tedesche): da creare in un giro successivo.
+
+## Sesto giro di riconoscimento sui PDF senza categoria (14/11/2026)
+Gruppi più piccoli (da 3 file) tra i 1.238 rimasti. Migrazioni `riconoscimento_sesto_giro` e `riconoscimento_sesto_giro_correzione_tirocini`. **163 PDF spostati uno per uno** (`drive_pdf.spostato_in` aggiornato, nessuna cancellazione).
+- Nuove cartelle create e registrate in `cartelle_drive` e `mappa_documenti`: `04 Tributi e contributi/TARI`, `05 Personale/Tirocini`, `07 Società/Atti societari`, `06 Fornitori/Bolle di consegna`, `06 Fornitori/Ordini e preventivi`.
+- Tirocini 26 (registri presenze, informative, convenzioni, progetti formativi; dati personali dei tirocinanti), TARI 15 intestati all'impresa in `04/TARI` e 5 intestati a persona fisica in `95 File personali`, registri dei corrispettivi 2003–2013 17, preventivi e conferme d'ordine 12, schede tecniche 12, atti societari 7 (verbali di assemblea), utenze 7 (RAI), PagoPA 6, modelli F24 6 dell'impresa e 7 di persone fisiche (+6 quietanze in `95/F24 quietanze`), finanziamenti 5, avvisi AdE 4 (sgravi), INPS 4, auto e noleggio 4, PEC e comunicazioni 4, verbali 4, bolle di consegna 3, ricevute Entratel 3, prospetti paghe 3.
+- **Errore corretto**: la regola «Tirocini» catturava anche 3 copie PDF di fatture italiane dell'ente promotore. Spostate in `99 Copie da eliminare/Fatture di cortesia` e regola corretta (esclude «Cedente/prestatore»).
+- **Un id sbagliato** nelle moves (maiuscola) rifatto subito. Un file dei registri («ALL.4 = REGISTRO CORRISPETTIVI») e tre file «INFORMATIVA GG» sono tra i gruppi: da verificare a campione.
+- 3 file dei gruppi risultavano già nel cestino (`trashed`): aggiunti allo script 4.
+- **Restano circa 1.070 PDF senza categoria.** Il resto è lunga coda: fatture (circa 218, da confrontare con gli XML), polizze, PEC e Camera di Commercio.
