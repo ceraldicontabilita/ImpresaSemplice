@@ -337,3 +337,13 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Credito al 30/06/2026 dalle LIPE: 15.747,17 € (VP14). Il credito del 2025 della dichiarazione (4.676 €) supera di 904,52 € quello della LIPE di dicembre (3.771,48 €).
 - Ricevute Entratel: tabella `f24_ricevute_link`. 177 delle 182 ricevute agganciate a 103 F24 per numero di protocollo; 5 senza F24. Dei 322 F24 con quietanza, 103 hanno la ricevuta; mancano per 215 dal 2020. IVA mensile 6001–6012: 17 con ricevuta, 29 senza.
 - Aggiornati 6 esiti `iva_periodica` e un promemoria per il 16/11.
+
+## IVA 2017–2020: dichiarazioni, liquidazioni e versamenti riletti mese per mese (14/11/2026)
+- Tabella `iva_liquidazioni_versamenti` (48 mesi): per ogni mese la LIPE valida, le versioni superate, l'F24 collegato e l'esito.
+- 2017: le LIPE sono state inviate (19/05, 07/09, 09/11/2017) e rettificate il 04/12/2017; il quarto trimestre è del 19/02/2018. Il 09/11/2017 sono stati pagati 12.117,76 € sui valori superati di aprile-giugno: 9.232,67 € in più, che coprono luglio-dicembre e lasciano il credito 3.363 € della dichiarazione. Mancano gli F24 del primo trimestre (circa 5.652 €) e l'acconto di dicembre.
+- 2018: nove mesi nei termini e importi uguali alle LIPE al centesimo; luglio e agosto pagati con 32 e 29 giorni di ritardo (ravvedimento non trovato); LIPE del quarto trimestre inviata il 21/03/2019, in ritardo.
+- 2019: gennaio-settembre nei termini; ottobre pagato il 19/12/2019 senza ravvedimento; LIPE del quarto trimestre 2019 non in archivio.
+- 2020: dovuti 8.651 € e versati 5.677 € (dichiarazione); non versati 2.974 € = febbraio 2.130,51 + marzo 97,24 + ottobre 745,77. Ottobre pagato nel luglio 2021 con ravvedimento; febbraio e marzo nel ruolo del 2024.
+- Ruoli e cartelle: IVA 2016 cartella 07120200109224131 (87,72 €); IVA 2017 cartella 07120230013994504 (222,22 €); IVA 2018 cartella 07120230039011092 (3.072,78 €, sgravio 2.255,60 €, residuo 817,18 € = 560 € di credito usato in eccesso + 168 € + 89,18 €); IVA 2020 cartella 07120240071998579 (3.206,76 € + 1.980,70 € del 770). Tutte a residuo zero.
+- I versamenti IVA di marzo-giugno 2017 con anno 2014, 2015 e 2016 riguardano periodi precedenti (pregresso: solo memorizzati).
+- Aggiornati 4 esiti `iva_periodica` e un promemoria per il 16/11.
