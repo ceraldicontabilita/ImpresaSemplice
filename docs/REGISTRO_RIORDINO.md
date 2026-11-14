@@ -173,3 +173,6 @@ Letti uno per uno (intestazione e nome file; nessun dato personale):
 - **13 in `03 Banca e pagamenti/PagoPA`**: ricevute telematiche «Attestazione di pagamento»; si legge solo l'intestazione. Classificazione corretta (nome e intestazione), ma **importo ed ente non letti**: serve OCR prima di collegarle a F24, avvisi o cartelle.
 - **2 estratti Banco BPM** (conto 5462 del 31/03/2025, conto 5627 del 30/09/2023): scansioni senza testo, **movimenti non letti**. Servono OCR o lo scarico dalla banca.
 Nessuna riclassificazione e nessuno spostamento. Il promemoria del 16/11 è aggiornato.
+
+## Le 13 ricevute PagoPA lette (14/11/2026)
+Lette per intero con il connettore Drive (`ANTEPRIMA_RICEVUTE_PAGOPA.md`). Sono tutte **multe al Codice della Strada del Comune di Napoli** intestate all'impresa: 12 pagamenti eseguiti per 11 verbali (831,10 €) e 1 tentativo non eseguito. Si collegano ai verbali di `04 Tributi e contributi/Verbali e sanzioni` per numero di verbale, non ad avvisi bonari o cartelle. 6 verbali non hanno il documento in cartella 04. **Nessuna scrittura nel database**: la tabella `pagopa_ricevute` aspetta il sì del titolare (promemoria del 16/11).
