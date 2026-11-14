@@ -276,3 +276,10 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - F24 con crediti sopra 5.000 € (2013: 2; 2022: 7; 2023: 5; 2024: 2; 2026: 2): servono dichiarazione IVA e visto di conformità, da cercare per anno.
 - Credito IVA (6099) 2023–2026 da confrontare con la dichiarazione IVA; significato dei codici 1627, 1631, 1655, 1701–1704 non confermato (nessuna fonte): non interpretato.
 - Scritti 6 esiti in `attese_documentali` (famiglia `crediti_compensazione`) e un promemoria per il 16/11. Nessun file spostato. Le famiglie del catalogo sono ora tutte analizzate tranne ritenute autonomi e registro/atti.
+
+## Correzione 9001/9002: codice atto letto dagli F24 dell'Agenzia (14/11/2026)
+- Il codice atto non era nelle righe già lette: sta nel testo del PDF dell'F24 (11 cifre dopo «codice atto» negli F24 «allo sportello», dopo «identificativo operazione» nelle quietanze).
+- Estratto da 104 dei 112 F24 con 9001/9002: 18 atti distinti (tabelle `f24_codice_atto` e `atti_riscossione`). Dal 2015 sono 14 atti; fino al 2014 solo memorizzati come tributo pagato (regola del titolare). Il 9001 dell'IVA trimestrale è un altro caso e non va agganciato.
+- Prova scritta in archivio per 4 atti: 47871671013 (comunicazione 36-bis su UNICO 2010, scritta nel ruolo della cartella 07120130079039185) e 08139101326, 02679141628, 07346511426 (conti «Avviso bonario IVA» 2012, 2015, 2013 nelle schede del commercialista). Le lettere degli avvisi restano da chiedere per gli altri.
+- Le tre rateazioni IVA (2012, 2013, 2015) hanno 73 F24 tra il 2015 e il 2021: imposta circa 104.912 €, sanzioni e interessi circa 7.034 €.
+- Aggiornati gli esiti `sanzioni_interessi` (ora 9). Tutto da confermare con le lettere degli avvisi.
