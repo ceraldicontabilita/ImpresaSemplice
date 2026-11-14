@@ -132,3 +132,9 @@ Applicato dopo il sì del titolare ai soli «gruppi chiari» (anteprima: `ANTEPR
 - **Non applicati** (servono esempi letti dal titolare): rate e dilazioni, polizze, offerte e listini dei fornitori, RAI/SIAE/Regione, lettere del commercialista (la regola non ha trovato corrispondenze).
 - Restano **1.487 PDF senza categoria**, ancora nel Vecchio Drive.
 - Il mover automatico (`ordina-sposta`, `ordina-nuovi`, `ordina-pulizia`, `ordina-immagini`) è **disattivato**: gli spostamenti si fanno a mano. Restano in coda nella vista i PDF diretti in `99 Copie da eliminare` (scansioni senza testo, copie di cortesia, ecc.).
+
+## Correzione dopo la rinomina in `99 Copie da eliminare` (14/11/2026)
+- Richiesta del titolare: spostare i PDF verso `99 Copie da eliminare`. **Non serviva spostare niente**: i 1.466 PDF in coda (1.252 scansioni senza testo, 157 copie di cortesia, 33 copie identiche, 16 F24 pregressi, 5 estratti POS doppi, 3 PayPal doppi) erano già fisicamente nelle cartelle `99 Copie da eliminare/…` (controllati 9 su 9 su Drive, in tutte le sottocartelle).
+- Causa: dopo la rinomina `Copie da eliminare` → `99 Copie da eliminare` (e `Fatture estere` → `01 Fatture/Estere`), due funzioni del database controllavano ancora i vecchi nomi e, ogni 5 minuti, azzeravano `spostato_in` / `spostato_il` rimettendo i file «da spostare»: `riconosci_cortesia` e `leggi_fatture_estere`. **Errore mio**: non avevo cercato i vecchi nomi nelle funzioni.
+- Corretto: migrazione `percorsi_nuovi_in_funzioni_riordino` (le due funzioni usano ora i nomi nuovi) e contrassegni rimessi a posto per 1.466 + 32 PDF. La vista `drive_da_spostare` è vuota.
+- Da riverificare al prossimo controllo che la vista resti vuota dopo il passaggio dei cron (ogni 5 minuti).
