@@ -65,3 +65,8 @@ Confrontati i 35.869 file «senza descrizione» con quello che il database conos
 Totale 35.869. A questi si aggiungono le 19.868 copie con descrizione «copia identica (stesso MD5)», le 62 estratti «arretrato fermo», i 38 metadati e le 31 altre descrizioni del gestionale (paragrafo 6).
 
 **Quindi si possono già eliminare in sicurezza circa 38.000 file** (copie identiche, gruppo A, tecnici, metadati). **Restano da non toccare circa 17.500** (gruppi C, D, E e le voci del paragrafo 3), più la coda del cestino non ancora letta.
+
+## 8. Aggiornamento del 14/11/2026 (verifica per id)
+- **Punto 1** (estratti «che non quadrano»): la cartella `1QTOssPbXRW57iKC3D07H-LRTd4dUNl10` **non è più nel cestino**: è in `90 Da classificare`. Risolto.
+- **Ancora nel cestino**: pacchetto paghe (3 cartelle e 4 zip), `CERALDI CPB CON ADEGUAMENTO.pdf` (2 copie), `PASSAGGIO_DI_CONSEGNE.md`, le LIPE (cartella madre `1L43Hw…`). Ripristino con lo **script 4** di `SCRIPT_DA_ESEGUIRE.md`; da qui non posso ripristinare (i connettori non hanno quella funzione).
+- Il cestino **non va svuotato** fino al ripristino e alla verifica del gruppo D (circa 11.440 file non riconosciuti).

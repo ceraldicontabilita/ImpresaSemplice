@@ -67,6 +67,44 @@ Nota privacy: il CSV contiene nomi di file e cartelle (anche di dipendenti). Man
 **Perché**: 1.252 «Scansioni senza testo» in `99 Copie da eliminare` e le scansioni nel Vecchio Drive non hanno testo. Prima di cestinare qualcosa va deciso se ci sono documenti utili.
 **Stato**: non scritto. Lo preparo solo se lunedì mi dici di voler leggere quelle scansioni; servirebbe `ocrmypdf` o Tesseract sul PC e l'elenco dei file da scaricare (lo preparo io dal database).
 
+## Script 4: ripristino dal cestino degli elementi da recuperare
+**Perché**: i connettori Drive sanno solo spostare nel cestino, non ripristinare. Gli elementi sotto sono ancora nel cestino (verificato il 14/11/2026) e vanno recuperati **prima** di svuotarlo.
+**Cosa ripristina** (solo questi id; non tocca altro nel cestino):
+- pacchetto paghe: cartelle `Dipendenti_Parte_02/03/04_di_04` e zip `Dipendenti_Parte_01..04_di_04` (7 elementi);
+- `CERALDI CPB CON ADEGUAMENTO.pdf` (2 copie);
+- `PASSAGGIO_DI_CONSEGNE.md`;
+- tutto il cestino con cartella madre `1L43HwvbYUYsUhn2R6HeauFbCqAtfgvtX` (LIPE e `PROVA_irregolarita_lipe.json`; le 41 LIPE del punto 5 dell'analisi stanno in `1Nlg8q17meVR6LpAomOmw5c_Di7TULJR-`, cartella già esistente nel vecchio Drive).
+Scope necessario: `https://www.googleapis.com/auth/drive` (scrittura). Esegue solo `trashed=False` e **non sposta nulla**.
+
+```python
+# riusa la parte di login dello script 1, con SCOPES = ["https://www.googleapis.com/auth/drive"]
+# (cancella token.json se esiste: serve un nuovo consenso)
+ID = [
+ "1CDc1sHW_BNHedmHtc1U0fHvphEuHsc9n","1eUx_s9f9O_d2UPo5K5AKJyZtb47HerN-","1O_yJX89-FDCIPXSfVhK7KPZdCWQrlljX",
+ "1NO9a790JbrIes0BCYI26pHjwuyaV7zGl","1wjtkFPxCIKjHVT13wMH33GGiRgzuBBZF","1vo0hUDt0Gkl9Z4es5rQvexY_5yDQnc-E",
+ "1-DJDMM_5VEtCeqNxZojrk5LMux8fJB2Y","1QvIIpHgyWoQVv3PLwstsduW0esvXGmjh","1wuTihGl7YlXS13q1PdOGd6z3HNFI-3Iv",
+ "1h8pf_UhLEiFljE54xcPW8NJxrreuqEvL",
+]
+for parent in ["1L43HwvbYUYsUhn2R6HeauFbCqAtfgvtX", "1Nlg8q17meVR6LpAomOmw5c_Di7TULJR-"]:
+    token = None
+    while True:
+        r = drive.files().list(q=f"'{parent}' in parents and trashed=true", pageSize=1000,
+                               pageToken=token, fields="nextPageToken, files(id,name)",
+                               supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+        ID += [f["id"] for f in r["files"]]
+        token = r.get("nextPageToken")
+        if not token: break
+ok = 0
+for i in dict.fromkeys(ID):
+    try:
+        drive.files().update(fileId=i, body={"trashed": False}, supportsAllDrives=True).execute()
+        ok += 1
+    except Exception as e:
+        print("non ripristinato", i, e)
+print("ripristinati:", ok)
+```
+Dopo l'esecuzione mi scrivi il numero di «ripristinati» e controllo io che i file siano tornati.
+
 ## Cosa NON serve più
 - Lettura dei 36 PDF con testo scarso: fatta da qui.
 - Confronto md5 dei PDF: fatto da qui (database).

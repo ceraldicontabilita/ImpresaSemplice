@@ -189,3 +189,6 @@ Su richiesta del titolare («i mancanti in ImpresaSemplice vanno trasferiti, i d
 
 ## Script da eseguire (14/11/2026)
 Elenco in `docs/SCRIPT_DA_ESEGUIRE.md`: inventario md5 di Vecchio Drive e ImpresaSemplice (script 1, già scritto), inventario del codice (script 2), OCR (script 3, solo su richiesta). Il titolare li esegue lunedì uno alla volta e manda i risultati; tutto ciò che si può fare dai connettori lo fa Claude. Promemoria del 16/11 aggiornato.
+
+## Cestino: verifica per id (14/11/2026)
+`Estratti che non quadrano` non è più nel cestino. Restano da ripristinare: pacchetto paghe, CPB, PASSAGGIO_DI_CONSEGNE, LIPE; da qui non è possibile (nessuno strumento di ripristino): aggiunto lo **script 4** a `SCRIPT_DA_ESEGUIRE.md`. Il cestino non va svuotato. Nulla cestinato o ripristinato in questo passo.
