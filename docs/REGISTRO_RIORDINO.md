@@ -269,3 +269,10 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Tre sgravi CIVIS letti (IVA 2018, IRAP 2022, 770 anno 2022); 11 pratiche CIVIS con numero ed esito non leggibili nel testo (serve lettura come immagine).
 - Nessuna copia degli avvisi bonari collegati ai versamenti 9001/9002 trovata.
 - Scritti 7 esiti in `attese_documentali` (famiglia `sanzioni_interessi`) e un promemoria per il 16/11. Nessun file spostato. Prossima famiglia proposta: crediti in compensazione.
+
+## Crediti in compensazione (14/11/2026)
+- Analizzate le righe a credito degli F24 (2008–2026): utilizzo massimo nel 2022 (82.825 €) e nel 2023 (69.558 €).
+- F24 a saldo zero senza quietanza né ricevuta: 4 nel 2008, 1 nel 2009, 2 nel 2013, 9 nel 2022. Senza ricevuta Entratel non c'è prova che la compensazione sia stata accettata.
+- F24 con crediti sopra 5.000 € (2013: 2; 2022: 7; 2023: 5; 2024: 2; 2026: 2): servono dichiarazione IVA e visto di conformità, da cercare per anno.
+- Credito IVA (6099) 2023–2026 da confrontare con la dichiarazione IVA; significato dei codici 1627, 1631, 1655, 1701–1704 non confermato (nessuna fonte): non interpretato.
+- Scritti 6 esiti in `attese_documentali` (famiglia `crediti_compensazione`) e un promemoria per il 16/11. Nessun file spostato. Le famiglie del catalogo sono ora tutte analizzate tranne ritenute autonomi e registro/atti.
