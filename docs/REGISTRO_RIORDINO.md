@@ -192,3 +192,17 @@ Elenco in `docs/SCRIPT_DA_ESEGUIRE.md`: inventario md5 di Vecchio Drive e Impres
 
 ## Cestino: verifica per id (14/11/2026)
 `Estratti che non quadrano` non è più nel cestino. Restano da ripristinare: pacchetto paghe, CPB, PASSAGGIO_DI_CONSEGNE, LIPE; da qui non è possibile (nessuno strumento di ripristino): aggiunto lo **script 4** a `SCRIPT_DA_ESEGUIRE.md`. Il cestino non va svuotato. Nulla cestinato o ripristinato in questo passo.
+
+## Quinto giro di riconoscimento sui PDF senza categoria (14/11/2026)
+Dei 1.314 PDF del Vecchio Drive con testo leggibile e senza categoria, raggruppati per intestazione: la coda è lunga e i gruppi grandi sono finiti. Applicate le regole solo ai **gruppi chiari** (migrazione `riconoscimento_quinto_giro`, confronto con la regola già usata per il testo normalizzato):
+- contratti di assunzione a tempo (10) → `05 Personale/Contratti`;
+- credito d'imposta sulle commissioni POS (9) → `03 Banca e pagamenti/POS e pagamenti elettronici`;
+- prospetti organico e calcolo INAIL (6) → `05 Personale/Prospetti paghe`;
+- schede tecniche di prodotto «Product information» (6) → `08 Laboratorio/Schede tecniche Lotti`;
+- quietanze di pagamento di bollettini alla Polizia municipale (4) → `04 Tributi e contributi/Verbali e sanzioni`;
+- ricevute della banca per commissioni su bonifici (7) → `03 Banca e pagamenti/Bonifici e contabili`;
+- modelli F24 e rate (23): 9 con partita IVA dell'impresa → `04 Tributi e contributi/F24/Modelli`, 14 di persone fisiche → `95 File personali/F24 modelli` (la vista li dava in «Varie»: spostati a mano nelle cartelle giuste, senza sottocartella anno);
+- documenti del Comune di Mondragone (11) → `95 File personali/Michele Ceraldi`.
+**76 PDF spostati uno per uno**, `drive_pdf.spostato_in` aggiornato, nessuna cancellazione. Un id sbagliato nella prima passata è stato rifatto.
+- **2 ricevute spostate risultano nel cestino** (`trashed`): aggiunte allo script 4.
+- **Restano 1.238 PDF senza categoria**: Camera di Commercio e PEC circa 494, fatture circa 218, polizze e assicurazioni circa 166, Agenzia Entrate e riscossione circa 146, INPS e INAIL circa 117, tirocini 34, verbali di assemblea 8. Le parole chiave si sovrappongono: non le uso per archiviare. Gruppi chiari ma senza cartella (tirocini, assemblea dei soci, bolle di consegna tedesche): da creare in un giro successivo.
