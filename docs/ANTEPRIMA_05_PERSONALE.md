@@ -21,7 +21,7 @@ Stato: **anteprima, nulla spostato**. Solo conteggi, nessun nome, codice fiscale
 | Personale - TFR | 3 | `05 Personale/TFR` |
 | **Totale** | **1.096** | |
 
-Esistono 8 cartelle duplicate con gli stessi nomi in `Documenti` (certificazioni uniche ×5, prospetti paghe ×3, TFR ×1, dichiarazioni ×0 oltre a quella piena): **sono tutte vuote**, create dal gestionale il 12/11.
+Esistono 8 cartelle duplicate con gli stessi nomi in `Documenti` (certificazioni uniche ×5, prospetti paghe ×2, TFR ×1, in più rispetto a quella piena): **sono tutte vuote**, create dal gestionale il 12/11.
 
 Il conteggio conta solo i PDF inventariati; altri tipi di file nelle stesse cartelle non sono coperti.
 
