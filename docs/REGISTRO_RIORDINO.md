@@ -166,3 +166,10 @@ Conseguenze da tenere presenti finché sono spenti: niente lettura automatica di
 - **Qualità di lettura** dei PDF nelle cartelle 03, 04, 05, 07: tutti hanno un documento e un testo; 36 hanno testo scarso (21 Presenze, 13 PagoPA, 2 estratti Banco BPM). Nessuna riclassificazione automatica: da guardare prima di fidarsi.
 - **Tabella `promemoria_titolare`**: voci da riproporre lunedì 16/11/2026 (conferme manuali del connettore, fatture estere ancora aperte, 36 PDF con testo scarso, quietanze F24).
 - Regola ribadita dal titolare: associare avvisi bonari, cartelle, F24, quietanze e dichiarazioni solo se il PDF è letto bene.
+
+## I 36 PDF con testo scarso: riesame (14/11/2026)
+Letti uno per uno (intestazione e nome file; nessun dato personale):
+- **21 in `05 Personale/Presenze`**: QR code settimanali per la timbratura («QR Code valido dal … al …»). Il testo è corto per natura: classificazione corretta, niente da estrarre.
+- **13 in `03 Banca e pagamenti/PagoPA`**: ricevute telematiche «Attestazione di pagamento»; si legge solo l'intestazione. Classificazione corretta (nome e intestazione), ma **importo ed ente non letti**: serve OCR prima di collegarle a F24, avvisi o cartelle.
+- **2 estratti Banco BPM** (conto 5462 del 31/03/2025, conto 5627 del 30/09/2023): scansioni senza testo, **movimenti non letti**. Servono OCR o lo scarico dalla banca.
+Nessuna riclassificazione e nessuno spostamento. Il promemoria del 16/11 è aggiornato.
