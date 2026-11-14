@@ -296,3 +296,10 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Tre tipi di copia: la stessa quietanza caricata due volte (33, affidabilità alta), copia con protocollo ricostruito «SPORTELLO…» della stessa operazione (108, alta), copia di sportello o modello di un'operazione con quietanza (40, media).
 - Non sono duplicati: tre F24 da 463,00 € del 17/07/2017 con protocolli consecutivi (versamenti distinti). Nessun gruppo con due quietanze di protocollo diverso.
 - Effetto sui versamenti RC01 INPS: 2020 da 32.063 a 24.493 €, 2021 da 15.020 a 9.728 €, 2022 da 22.869 a 18.576 €, 2026 da 36.706 a 20.862 €. I confronti già scritti (INPS, crediti, 9001/9002) vanno riletti con `f24_righe_uniche`.
+
+## INPS riletto sui dati unici (14/11/2026)
+- La deduplica ha trovato altre 5 copie (stessa operazione, mese di una riga letto in modo diverso): ora 186 copie e 704 F24 unici.
+- Dilazioni: confermate le cinque. Rate 2020: 15.741,16 su 15.721; dicembre 2020: 8 rate esatte da 6.050,00 e un solo F24 del 03/02/2022 da 157,53 dopo la revoca; 2023: 3.601,00; 2025: 5.888 su 5.903; 2026: 5.175,00.
+- Saldo annuale DM10 + RC01 contro dovuto: 2024 mancano 3.786 € (giugno e luglio 2024: 3.961 €), 2026 mancano 4.515 € (settembre 2026: 4.588 €), 2025 +326 €.
+- 2019–2023: versato superiore al dovuto, ma il dovuto è provvisorio e incompleto: nessuna conclusione di eccesso; servono Cassetto previdenziale e UniEmens.
+- Il quadro dei mesi mancanti non cambia: 08/2020, 04/2023, 06/2024, 07/2024, 11/2025, 09/2026. Esiti `inps_dm10` aggiornati (10).
