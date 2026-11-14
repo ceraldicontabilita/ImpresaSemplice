@@ -91,3 +91,10 @@ Applicata dopo il sì del titolare (anteprima: `ANTEPRIMA_90_DA_CLASSIFICARE.md`
 - La vecchia cartella è rinominata «Conservati da classificare (vuota, vecchia)». Nessuna cancellazione.
 - `cartelle_drive`, `drive_pdf.spostato_in`, `drive_file.spostato_in` e la vista `drive_da_spostare` ora usano `90 Da classificare/…` (migrazione `drive_da_spostare_area_90`).
 - I 1.538 PDF «da classificare» nel vecchio Drive restano da trattare con l'area «Vecchio Drive».
+
+## Area 95 File personali e 99 Copie da eliminare (14/11/2026)
+Applicata dopo il sì del titolare (anteprima: `ANTEPRIMA_95_FILE_PERSONALI.md`).
+- `File personali` rinominata `95 File personali` (id invariato `13hUtfxMnQvrcP9xwDBH2bDNsOuCMdaEq`; 40 PDF dentro, nessuno spostato).
+- `Copie da eliminare` rinominata `99 Copie da eliminare` (id invariato `1D5JFET24u0d4K71pjFAR0NTTOqBj5LgH`). La cancellazione resta del titolare.
+- Database: `drive_pdf.spostato_in` (16.288 righe), `drive_file.spostato_in` (5.734) e `cartelle_drive` (22 percorsi) aggiornati; vista `drive_da_spostare` aggiornata (migrazione `drive_da_spostare_aree_95_99`).
+- Le migrazioni passate e il passaggio di consegne citano ancora i vecchi nomi: sono storia.

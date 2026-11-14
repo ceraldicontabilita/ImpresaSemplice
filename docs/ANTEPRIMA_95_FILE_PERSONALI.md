@@ -1,6 +1,6 @@
 # Anteprima: area 95 File personali e rinomina 99 (14/11/2026)
 
-Stato: **in attesa del sì del titolare**. Nessuna scrittura fatta. Solo conteggi: nessun nome di persona, codice fiscale o importo.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Area 95 File personali e 99 Copie da eliminare»). Solo conteggi: nessun nome di persona, codice fiscale o importo.
 
 ## 1. Cosa c'è oggi in `File personali`
 Cartella `13hUtfxMnQvrcP9xwDBH2bDNsOuCMdaEq` (radice, creata dal gestionale il 12/11), già al suo posto nella radice, con tre sottocartelle:
