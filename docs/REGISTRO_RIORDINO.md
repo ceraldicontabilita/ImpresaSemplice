@@ -290,3 +290,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - 2014: nessun F24 in archivio; prima del 2015 solo memorizzato (regola del titolare).
 - Registro/bollo 1550 e 1552: solo due versamenti (14/12/2022 e 24/07/2023), già collegati alla famiglia dividendi. Codici 2501–2503 non nel catalogo: da confermare.
 - Scritti 7 esiti in `attese_documentali` (famiglie `ritenute_autonomi` e `registro_atti`) e un promemoria per il 16/11. Nessun file spostato. Con questo tutte le famiglie del catalogo sono state analizzate una prima volta.
+
+## Deduplica delle righe F24 (14/11/2026)
+- Nessuna cancellazione: creata la tabella `f24_copie` (181 copie, ciascuna con l'F24 principale, motivo e affidabilità) e le viste `f24_unici` (709 di 890 F24) e `f24_righe_uniche`. Le viste fiscali esistenti non sono toccate.
+- Tre tipi di copia: la stessa quietanza caricata due volte (33, affidabilità alta), copia con protocollo ricostruito «SPORTELLO…» della stessa operazione (108, alta), copia di sportello o modello di un'operazione con quietanza (40, media).
+- Non sono duplicati: tre F24 da 463,00 € del 17/07/2017 con protocolli consecutivi (versamenti distinti). Nessun gruppo con due quietanze di protocollo diverso.
+- Effetto sui versamenti RC01 INPS: 2020 da 32.063 a 24.493 €, 2021 da 15.020 a 9.728 €, 2022 da 22.869 a 18.576 €, 2026 da 36.706 a 20.862 €. I confronti già scritti (INPS, crediti, 9001/9002) vanno riletti con `f24_righe_uniche`.
