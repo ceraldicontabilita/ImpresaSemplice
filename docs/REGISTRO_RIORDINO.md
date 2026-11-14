@@ -52,6 +52,8 @@ Registro di quanto è stato eseguito. Ogni passo ha una migrazione del database 
 - Cartelle create su richiesta del titolare, registrate in `cartelle_drive`: `05 Personale/Cedolini/Formato 1|2|3/<anno>` con anni 2022–2026 (20 cartelle). I tre formati sono quelli del gestionale di paghe (Zucchetti, Zucchetti SpA, un terzo): i nomi esatti non sono noti, «Formato 1/2/3» sono provvisori e rinominabili. Nessun file spostato.
 - Regola del titolare sul periodo: i cedolini entrano in contabilità da dicembre 2022. Per dicembre 2022 solo due dipendenti indicati dal titolare: due buste paga di dicembre e due tredicesime. Dal 1 gennaio 2023 si contano tutti i cedolini. Tutto il periodo precedente è storico e non entra in contabilità.
 - Le vecchie cartelle `Personale/Cedolini/<anno>` restano dove sono, in attesa di decisione.
+- Tabella `cedolini` (migrazione `cedolini_tipo`): colonna `tipo`, chiave codice fiscale + anno + mese + tipo. Dicembre 2022 applicato con il sì del titolare: 2 righe esistenti da «mensile» a «tredicesima» (il loro netto era quello della tredicesima), 2 righe «mensile» inserite. Lettura per posizione dei PDF: i 19 PDF 2023–2026 a più pagine sono cedolini singoli, già registrati (netto coincidente 19/19).
+- Conteggio dei cedolini in tabella (14/11/2026), tutti con netto: 2022: 2 mensili + 2 tredicesime (2 dipendenti); 2023: 153 (18 dipendenti); 2024: 157 (20); 2025: 197 (22); 2026: 137 (16, gennaio–ottobre). Totale 648; dal 1 gennaio 2023: 644.
 
 ## Da fare, con decisione del titolare
 - «Copie da eliminare» (19.821 PDF + 5.734 XML): non toccata. Dentro ci sono 3.571 cedolini pre-2023 che non vanno cancellati senza verifica.
