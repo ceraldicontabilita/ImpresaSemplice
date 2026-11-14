@@ -179,3 +179,10 @@ Lette per intero con il connettore Drive (`ANTEPRIMA_RICEVUTE_PAGOPA.md`). Sono 
 
 ## I 2 estratti Banco BPM senza testo (14/11/2026)
 Letti per intero con il connettore Drive (conto 5462 al 31/03/2025, 22 pagine; conto 5627 al 30/09/2023, 12 pagine). **Erano già nel database** (`estratti`): saldo iniziale e finale coincidono con quelli dell'estratto (502,47 → 3.295,42 e 63.514,07 → 8.032,20) e i movimenti registrati (646 e 260) coincidono con le «operazioni esenti registrate in conto» dichiarate dalla banca. Mancava solo il testo in `documenti_testo`. Nessuna scrittura e nessuno spostamento. Con questo i 36 PDF a testo scarso sono tutti chiariti: 21 QR code (nessuna azione), 13 PagoPA (anteprima in attesa del sì), 2 estratti (già a posto). Il promemoria sui 36 è chiuso.
+
+## Vecchio gestionale: PDF unici portati in ImpresaSemplice (14/11/2026)
+Su richiesta del titolare («i mancanti in ImpresaSemplice vanno trasferiti, i duplicati restano nel gestionale in "da eliminare"»).
+- **Confronto per md5 dei PDF** (il database ha l'impronta di tutti): i 1.512 PDF ancora nel Vecchio Drive **non hanno nessun doppione** tra i file già in ImpresaSemplice (62 coincidono solo con copie già messe in `99 Copie da eliminare`, di cui sono l'esemplare da tenere). Nessun doppione interno tra loro.
+- **Spostate 5 cartelle intere** (stessi id) in `90 Da classificare/Dal vecchio gestionale` (id `1QpZUysVffYdzYVrqAPaj5_eRV8jAO-fa`): DA ELABORARE, ARRETRATO, ELABORATE, ERRORI, DA VERIFICARE. `cartelle_drive` e `mappa_documenti` aggiornati. Nessun file cancellato.
+- **Restano nel Vecchio Drive**: `FILE DA ELIMINARE` (doppioni dichiarati dal gestionale), `DOPPIONI`, `FILE PERSONALI`, `SALARI DA DICEMBRE 2022`, `10_CEDOLINI…`, `11_RICEVUTE_BONIFICI…` (cartelle con dati personali dei dipendenti, non aperte).
+- **Limite**: per i circa 616 `.p7m`, le circa 95 e-mail, i fogli Excel e gli zip il connettore Drive non dà l'md5 e restituisce 5 file per pagina: i doppioni di questi file non sono verificabili da qui. Serve uno script sul PC con l'API di Drive (promemoria del 16/11). Nel frattempo viaggiano con le loro cartelle e restano segnalati come «da classificare».
