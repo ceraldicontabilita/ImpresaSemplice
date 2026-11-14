@@ -239,3 +239,10 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - **Esito**: 37 mesi a debito senza quietanza (2017: 11, 2018: 11, 2019: 8, 2020: 6, 2024: 1); 12 mesi pagati nei termini al centesimo; 20 mesi pagati (alcuni solo in ritardo di pochi giorni per calendario); 10 mesi con versato maggiore della LIPE.
 - **Da chiedere al commercialista**: giugno 2024 senza quietanza; **IVA 10/2023 pagata due volte** (16/11/2023 e 18/12/2023 con ravvedimento) con sanzione probabilmente non dovuta; **ravvedimenti 03, 04, 06/2022 versati il 06/04/2023 con interessi ma senza la sanzione 8904**: possibile avviso bonario; 5 mesi 2021-2022 con versato maggiore della LIPE; 2017-2019 e 2020 senza quietanza (Cassetto fiscale e dichiarazioni annuali); LIPE di luglio-settembre 2026 non ancora in archivio.
 - Regola applicata: l'assenza di un documento non è un omesso pagamento; i candidati restano da confermare.
+
+## IRES e IRAP (14/11/2026)
+- Lette le anomalie nei codici 2001/2002/2003 (IRES) e 3800/3812/3813 (IRAP). Il «dovuto» deriva solo da modelli F24 provvisori del commercialista, non dalla dichiarazione.
+- Senza quietanza («scaduto da verificare»): acconto 2ª rata IRES 2019, 2020, 2024; IRAP 3813 2019 e 2020.
+- Saldo IRES 2019: pagato 4.019,34 contro 2.009,67 del modello (doppio): da chiarire (eccesso o due modelli).
+- Archivio: bilanci 2003–2022, dichiarazioni Redditi SC/IRAP fino al 2020 circa, verbali di approvazione 2017–2022; mancano ricevute e verbali 2023–2025.
+- Scritti 4 esiti in `attese_documentali` (famiglia `ires_irap`) e un promemoria per il 16/11. Nessuna modifica ai file Drive. Prossima famiglia proposta: tributi locali (TARI/IMU).
