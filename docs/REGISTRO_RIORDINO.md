@@ -316,3 +316,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Correzione: l'atto riguarda l'**IRAP 2022**, non l'IVA. È la parte non pagata del saldo IRAP 2022: il ravvedimento da pagare entro il 06/09/2024 (3800 6.060,00 + 1993 256,51 + 8907 259,71 = 6.576,22 €) non risultava versato. Il primo ravvedimento (6.000,00 + 161,10 + 225,00) è del 26/03/2024.
 - Le sei rate da 1.216,26 € (7.297,56 €) sono state programmate tutte il 15/01/2025 (protocolli consecutivi), con scadenze fino al 30/04/2026: il piano è probabilmente concluso. Le rate di luglio e ottobre 2026 non sarebbero dovute. Da confermare con la lettera dell'avviso (cartacea, consegnata allo studio prima di Natale 2024).
 - Aggiornati esito, promemoria, `atti_riscossione` e aggiunto l'esito IRAP saldo 2022 (famiglia `ires_irap`).
+
+## Atto 02679141628: lettera cercata e correzione (14/11/2026)
+- La lettera dell'avviso non è in archivio. Nella posta del titolare c'è però la mail del commercialista del 07/03/2018 («rateizzo dell'IVA 2015») con i 13 modelli F24 del piano (25 pagine).
+- Correzione: il piano era di **13 rate trimestrali** dal 21/03/2018 al 31/03/2021, non di 20. Imposta totale 29.098,39 € (2.238,43 + 12 × 2.238,33), uguale al centesimo ai versamenti trovati: **piano concluso**, non mancano 7 rate. Le ultime due rate sono state pagate in ritardo (17/02/2021 invece del 31/12/2020, 07/06/2021 invece del 31/03/2021) con interessi di 28,01 € in più.
+- Altre mail del 16/03/2018 annunciano i piani IVA 2012 (30/04/2018–30/04/2020) e IVA 2013 (03/04/2018–31/03/2021): modelli da leggere per il numero di rate.
+- Aggiornati esito, promemoria e tabella degli atti. Nota di cautela: ho riportato il contenuto delle mail solo dove serviva ai confronti e non ho copiato dati personali.
