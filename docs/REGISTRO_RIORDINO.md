@@ -268,4 +268,4 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Definizione agevolata: lettere di 5 adesioni dell'impresa (2017 e 2023); altre 15 sono di persone fisiche, non collegate.
 - Tre sgravi CIVIS letti (IVA 2018, IRAP 2022, 770 anno 2022); 11 pratiche CIVIS con numero ed esito non leggibili nel testo (serve lettura come immagine).
 - Nessuna copia degli avvisi bonari collegati ai versamenti 9001/9002 trovata.
-- Scritti 7 esiti in `attese_documentali` (famiglia `avvisi_cartelle`) e un promemoria per il 16/11. Nessun file spostato. Prossima famiglia proposta: crediti in compensazione.
+- Scritti 7 esiti in `attese_documentali` (famiglia `sanzioni_interessi`) e un promemoria per il 16/11. Nessun file spostato. Prossima famiglia proposta: crediti in compensazione.
