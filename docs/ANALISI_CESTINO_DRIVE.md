@@ -35,3 +35,18 @@ Le sessioni precedenti hanno cestinato cartelle ritenute vuote perché la ricerc
 
 ## 5. Raccomandazione
 Non svuotare il cestino finché i punti 1–6 non sono ripristinati. Dopo il ripristino, il resto (copie identiche, cartelle vuote, metadati) si può eliminare definitivamente. Resta da finire la lettura del cestino (pagine del 21 ottobre) e da verificare i 3 XML su 52 non trovati.
+
+## 6. Censimento (14/11/2026, parziale: 55.868 file letti, la coda non è finita)
+Letti **55.868 file distinti** (circa 15 GB) più alcune migliaia di cartelle vuote. La lettura si è fermata perché il cestino prosegue a ritroso nel tempo con migliaia di file per mese (anche solo novembre–dicembre 2025 e settembre 2026 superano 1.000 file ciascuno): finirla con questo strumento richiederebbe centinaia di pagine.
+
+| Gruppo | File | Verdetto |
+|---|---|---|
+| «Copia identica (stesso MD5)» (descrizione del gestionale) | 19.868 | Eliminabili: duplicati di un file già in coda. |
+| Senza descrizione: originali dell'archivio (XML, PDF, p7m, testi, immagini), per lo più del 14–22 ottobre | 35.869 | Probabilmente già nel sistema (campione: 112/112 cedolini per impronta, 49/52 fatture per data e numero). **Non verificati per intero.** |
+| Estratti «arretrato fermo» | 62 | Da verificare. |
+| Metadati e copie PDF di fatture XML | 38 | Eliminabili. |
+| Altre descrizioni del gestionale | 31 | Da verificare. |
+
+Per tipo: PDF 38.786, XML 8.238, testo 5.071, Word/Excel 1.299, JSON 714, p7m 514, e-mail (.eml) 303, CSV 240, immagini 94, file di codice (Python/JavaScript, parte del vecchio codice) oltre 130.
+
+**Conclusione sul censimento:** il cestino non va svuotato ora. Contiene una parte che non so classificare file per file (circa 36.000 originali senza descrizione) e una coda ancora non letta. Prima servono i ripristini del paragrafo 3 e una verifica per impronta del resto.
