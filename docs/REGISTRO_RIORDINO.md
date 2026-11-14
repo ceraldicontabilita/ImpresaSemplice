@@ -146,3 +146,16 @@ Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_PDF_NON_LOCALIZZATI.md
 - **Estratti PayPal non doppi** (24 documenti, categoria «PayPal - estratti»): sono già in `03 Banca e pagamenti/POS e pagamenti elettronici` (controllati 3 su 3 su Drive). La nota «destinazione non definita» del registro era superata.
 - **9 estratti conto fornitori** con id non in `drive_pdf`: per indicazione del titolare **non si censiscono**; restano come sono.
 - **F24 di persone fisiche**: sono in `95 File personali/F24 modelli` e `F24 quietanze` (24 PDF).
+
+## Cron disattivati (14/11/2026)
+Su indicazione del titolare («per adesso disattiva tutti gli automatismi»): **tutti i 33 cron di `pg_cron` sono ora disattivati** (`active = false`). Nessun cron cancellato né modificato nel testo: si riaccendono uno per uno con `select cron.alter_job(<jobid>, active := true)`.
+
+Erano attivi 29 (gli `ordina-*` erano già spenti):
+- **Posta e Drive:** `drive-fatture-nuovi` (35, ogni 10 min), `inventario-pdf` (6, ogni minuto), `movimenti-online-drive` (29, ogni 15 min).
+- **Riconoscimento:** `riconosci-documenti` (7), `riconosci-cortesia` (11).
+- **Lettura documenti:** `giro-fatture` (1, 30 s), `giro-estratti` (2, 10 s), `leggi-cedolini` (10), `leggi-f24` (8), `leggi-f24-modelli` (9), `leggi-fatture-estere` (17), `leggi-carte` (21), `leggi-carte-bnl` (23), `leggi-pos` (22), `leggi-pos-nexi` (24), `leggi-paypal` (18), `leggi-satispay` (26), `leggi-sumup` (25), `leggi-sumup-versamenti` (27).
+- **Contabilità e incassi:** `contabilita-giro` (40), `incassi-pos` (28), `assegni-esatti` (36).
+- **Bar/Ricariche (bb-):** `bb-asporto-scadenze` (34), `bb-ricariche-bonifici` (30), `bb-ricariche-carta` (31), `bb-ricariche-link` (32), `bb-rimborsi-sumup` (33).
+- **Sincronizzazioni esterne:** `paypal-sync` (19), `sumup-sync` (20).
+
+Conseguenze da tenere presenti finché sono spenti: niente lettura automatica di nuovi file in `00 DA LEGGERE`, niente riconoscimento, niente aggancio automatico di pagamenti/incassi, niente sincronizzazione PayPal/SumUp, niente ricariche e rimborsi del bar. Non sono toccati i processi fuori dal database (Render, Vercel, funzioni Supabase chiamate a mano).
