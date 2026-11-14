@@ -186,3 +186,6 @@ Su richiesta del titolare («i mancanti in ImpresaSemplice vanno trasferiti, i d
 - **Spostate 5 cartelle intere** (stessi id) in `90 Da classificare/Dal vecchio gestionale` (id `1QpZUysVffYdzYVrqAPaj5_eRV8jAO-fa`): DA ELABORARE, ARRETRATO, ELABORATE, ERRORI, DA VERIFICARE. `cartelle_drive` e `mappa_documenti` aggiornati. Nessun file cancellato.
 - **Restano nel Vecchio Drive**: `FILE DA ELIMINARE` (doppioni dichiarati dal gestionale), `DOPPIONI`, `FILE PERSONALI`, `SALARI DA DICEMBRE 2022`, `10_CEDOLINI…`, `11_RICEVUTE_BONIFICI…` (cartelle con dati personali dei dipendenti, non aperte).
 - **Limite**: per i circa 616 `.p7m`, le circa 95 e-mail, i fogli Excel e gli zip il connettore Drive non dà l'md5 e restituisce 5 file per pagina: i doppioni di questi file non sono verificabili da qui. Serve uno script sul PC con l'API di Drive (promemoria del 16/11). Nel frattempo viaggiano con le loro cartelle e restano segnalati come «da classificare».
+
+## Script da eseguire (14/11/2026)
+Elenco in `docs/SCRIPT_DA_ESEGUIRE.md`: inventario md5 di Vecchio Drive e ImpresaSemplice (script 1, già scritto), inventario del codice (script 2), OCR (script 3, solo su richiesta). Il titolare li esegue lunedì uno alla volta e manda i risultati; tutto ciò che si può fare dai connettori lo fa Claude. Promemoria del 16/11 aggiornato.
