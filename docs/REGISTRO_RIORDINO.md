@@ -107,3 +107,6 @@ Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_VECCHIO_DRIVE_E_CODICE
 - `cartelle_drive`: registrate 17 cartelle. `drive_pdf.spostato_in` invariato: i PDF restano da leggere dal gestionale.
 - Nessun riferimento ai vecchi nomi nel codice del repository (verificato).
 - Ancora in radice di ImpresaSemplice, ciascuna da trattare: `00 DA LEGGERE`, `Documenti` (residuo), `Fisco_Contabilita_export_2026-11-13`, `Personale` (vecchia), `F24` (vecchia), `05 Personale (vuota, duplicata)`, `Conservati da classificare (vuota, vecchia)`.
+
+## 00 DA LEGGERE (14/11/2026)
+Verificata, **nessuno spostamento**: è la cartella di ingresso dei documenti nuovi (id `1txK2Iwzk3M5ViYXKs6IrV8LVPWjaApzb`, salvato in `impostazioni`; il passaggio di consegne dice di non spostarla né rinominarla). Su Drive non ha file. Il database conosce 424 PDF e 399 XML con questa cartella come origine: tutti già spostati nelle aree (campione controllato su Drive), tranne 1 PDF di fattura estera che sta già in `01 Fatture/Estere/2025`. Resta nella radice di ImpresaSemplice, con il suo nome.
