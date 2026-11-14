@@ -26,6 +26,19 @@ I file «non nel database» sono quasi tutti di tipo che il gestionale non inven
 - `10_CEDOLINI_PAGA_2018-2026` e `11_RICEVUTE_BONIFICI_DIPENDENTI`: ciascuna con una sottocartella per dipendente. Dati personali: non vanno aperti per nome.
 - `DOPPIONI`, `FILE PERSONALI`, `SALARI DA DICEMBRE 2022`: la ricerca per cartella restituisce zero file. Il difetto della ricerca per cartella genitore è noto, quindi **non vale come «vuote»**.
 
+## 3 bis. Censimento ricorsivo (14/11/2026, seconda passata)
+Lettura delle sottocartelle una per una, solo conteggi, nessun nome.
+
+| Albero | Cartelle | File letti | Note |
+|---|---|---|---|
+| `DATI SOCIETA CERALDI` (vecchio Drive) | 681 | circa 460 nelle sottocartelle, in 13 cartelle | 365 `.p7m`, 83 PDF (tutti già nel database), 4 `.xlsx`, 3 `.xlsm`, 1 `.json` |
+| `GestionaleCloud-main` (codice del vecchio gestionale) | 86 | oltre 1.300 letti, lettura **non finita** | quasi tutti Python (circa 930), poi JavaScript e JSX, SQL, CSS, Markdown; circa 17 MB |
+
+- **Il vecchio Drive è quasi svuotato.** Delle 681 cartelle solo 13 hanno ancora file nelle sottocartelle: le centinaia di cartelle-anno dei bonifici, dei cedolini e dei dipendenti sono vuote o contengono solo file già spostati dal gestionale.
+- **File che il database non conosce:** `.p7m` (365 nelle sottocartelle più 251 nelle cartelle principali), e-mail (circa 95), 7 fogli Excel, 8 PDF nuovi, 2 `.zip`, 1 `.txt`, 1 `.json`.
+- **Codice:** non sono documenti contabili. Va in `Lavoro sul gestionale/Codice vecchio`. Cinque letture sono rimaste a metà (pagine da 200 file): serve una passata con il token di pagina o uno script con l'API di Drive.
+- **Limite dello strumento:** il connettore risponde con errore interno alle richieste grandi e restituisce al massimo poche centinaia di file per volta. Per un inventario completo e ripetibile (impronta dei file compresa) conviene uno script sul computer con l'API di Drive.
+
 ## 4. Cosa resta da fare
 1. Leggere le sottocartelle una per una e confrontare gli id con il database (mancano ancora le sottocartelle e le tre cartelle senza risultati).
 2. Anteprima di spostamento: il vecchio Drive va in `Vecchio Drive - ancora da leggere`; i file nuovi (circa 357 e quelli delle sottocartelle) si indicano per tipo.
