@@ -176,3 +176,6 @@ Nessuna riclassificazione e nessuno spostamento. Il promemoria del 16/11 è aggi
 
 ## Le 13 ricevute PagoPA lette (14/11/2026)
 Lette per intero con il connettore Drive (`ANTEPRIMA_RICEVUTE_PAGOPA.md`). Sono tutte **multe al Codice della Strada del Comune di Napoli** intestate all'impresa: 12 pagamenti eseguiti per 11 verbali (831,10 €) e 1 tentativo non eseguito. Si collegano ai verbali di `04 Tributi e contributi/Verbali e sanzioni` per numero di verbale, non ad avvisi bonari o cartelle. 6 verbali non hanno il documento in cartella 04. **Nessuna scrittura nel database**: la tabella `pagopa_ricevute` aspetta il sì del titolare (promemoria del 16/11).
+
+## I 2 estratti Banco BPM senza testo (14/11/2026)
+Letti per intero con il connettore Drive (conto 5462 al 31/03/2025, 22 pagine; conto 5627 al 30/09/2023, 12 pagine). **Erano già nel database** (`estratti`): saldo iniziale e finale coincidono con quelli dell'estratto (502,47 → 3.295,42 e 63.514,07 → 8.032,20) e i movimenti registrati (646 e 260) coincidono con le «operazioni esenti registrate in conto» dichiarate dalla banca. Mancava solo il testo in `documenti_testo`. Nessuna scrittura e nessuno spostamento. Con questo i 36 PDF a testo scarso sono tutti chiariti: 21 QR code (nessuna azione), 13 PagoPA (anteprima in attesa del sì), 2 estratti (già a posto). Il promemoria sui 36 è chiuso.
