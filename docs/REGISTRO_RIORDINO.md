@@ -253,3 +253,11 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Accertamenti 2015–2017: totale non leggibile nel testo; esito del reclamo 2014 non trovato.
 - Alcuni avvisi sono di una posizione privata (altro codice contribuente): non collegati all'impresa, segnalati.
 - Scritti 8 esiti in `attese_documentali` (famiglia `tributi_locali`) e un promemoria per il 16/11. Nessun file spostato. Prossima famiglia proposta: INPS DM10.
+
+## INPS DM10 (14/11/2026)
+- Letti i 18 documenti di dilazione (domande e lettere di accoglimento) e confrontati con i versamenti F24 con codice RC01 e DM10.
+- Cinque dilazioni accolte (02/2020, 12/2020, 05/2023, 09/2025, 02/2026): quattro risultano pagate per intero secondo le rate; quella del 02/12/2020 è stata revocata il 27/12/2021 per rate non pagate, pur con 8 versamenti (ultimo il 28/12/2021): da chiarire l'avviso di addebito.
+- 17 mesi DM10 2020–2026 marcati «da verificare» sono in realtà versati con codice RC01 (scostamento 0,1–4%, sanzioni civili e interessi): vanno collegati alla quietanza.
+- Senza versamento trovato: 08/2020, 04/2023 (parziale), 06/2024, 07/2024, 11/2025 (20 € in meno), 09/2026 (scaduto il 16/10/2026). DM10 2014–2019 non confrontabili senza Cassetto previdenziale.
+- I versamenti nel database hanno righe doppie (modello e quietanza): totali gonfiati, da deduplicare.
+- Scritti 9 esiti in `attese_documentali` (famiglia `inps_dm10`) e un promemoria per il 16/11. Nessun file spostato. Prossima famiglia proposta: avvisi bonari, cartelle e sanzioni (9001/9002, 89xx, 1991).
