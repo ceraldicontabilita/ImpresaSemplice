@@ -125,3 +125,10 @@ Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_TRE_CARTELLE_RADICE.md
 - `cartelle_drive` aggiornata per le prime due.
 - Da chiarire con il titolare: l'origine di `Fisco_Contabilita_export_2026-11-13`.
 - In radice di ImpresaSemplice restano ora solo cartelle da eliminare a cura del titolare (vuote), la cartella di ingresso `00 DA LEGGERE` e le aree `01`–`08`, `90`, `95`, `99`.
+
+## Quarto giro di riconoscimento (14/11/2026)
+Applicato dopo il sì del titolare ai soli «gruppi chiari» (anteprima: `ANTEPRIMA_PDF_DA_CLASSIFICARE.md`; migrazione `riconoscimento_quarto_giro`: nuove regole in `classifica_testo`, poi `riconosci_documenti`).
+- Riconosciuti e spostati **132 PDF** dal Vecchio Drive, uno per uno: 52 bollette in `07 Società/Utenze`, 36 contenzioso in `04 Tributi e contributi/Verbali e sanzioni`, 16 registri dei corrispettivi in `07 Società/Contabilità/Registri`, 8 contratti di lavoro in `05 Personale/Contratti`, 8 modelli «B…» in `04 Tributi e contributi/Varie`, 6 comunicazioni AdE in `04 Tributi e contributi/Avvisi bonari e AdE`, 6 schede tecniche in `08 Laboratorio/Schede tecniche Lotti`. `drive_pdf.spostato_in` e `spostato_il` aggiornati.
+- **Non applicati** (servono esempi letti dal titolare): rate e dilazioni, polizze, offerte e listini dei fornitori, RAI/SIAE/Regione, lettere del commercialista (la regola non ha trovato corrispondenze).
+- Restano **1.487 PDF senza categoria**, ancora nel Vecchio Drive.
+- Il mover automatico (`ordina-sposta`, `ordina-nuovi`, `ordina-pulizia`, `ordina-immagini`) è **disattivato**: gli spostamenti si fanno a mano. Restano in coda nella vista i PDF diretti in `99 Copie da eliminare` (scansioni senza testo, copie di cortesia, ecc.).

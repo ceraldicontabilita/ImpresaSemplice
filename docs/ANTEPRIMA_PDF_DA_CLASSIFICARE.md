@@ -1,6 +1,6 @@
 # Anteprima: i PDF «da classificare» (14/11/2026)
 
-Stato: **in attesa del sì del titolare**. Nessuna scrittura fatta. Solo conteggi e intestazioni generiche, nessun nome di persona o importo.
+Stato: **applicata il 14/11/2026 ai soli gruppi chiari** (vedi `REGISTRO_RIORDINO.md`, «Quarto giro di riconoscimento»). Solo conteggi e intestazioni generiche, nessun nome di persona o importo.
 
 ## 1. Quanti sono, davvero
 Il database ha 3.010 PDF non ancora spostati. Di questi:
