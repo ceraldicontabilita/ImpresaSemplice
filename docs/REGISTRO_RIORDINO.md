@@ -48,6 +48,11 @@ Registro di quanto è stato eseguito. Ogni passo ha una migrazione del database 
 - `cartelle_drive.percorso`: nessun `Fatture ricevute`, `Fatture emesse`, `Corrispettivi`, `Estratti conto`. Restano voci vecchie per aree non iniziate: `Documenti/…` (21), `Personale/…` (7), `F24` (radice vecchia, 1).
 - Le migrazioni risultano applicate: la dicitura «non applicata» nelle anteprime 01 e 02 era superata.
 
+## Cedolini (14/11/2026)
+- Cartelle create su richiesta del titolare, registrate in `cartelle_drive`: `05 Personale/Cedolini/Formato 1|2|3/<anno>` con anni 2022–2026 (20 cartelle). I tre formati sono quelli del gestionale di paghe (Zucchetti, Zucchetti SpA, un terzo): i nomi esatti non sono noti, «Formato 1/2/3» sono provvisori e rinominabili. Nessun file spostato.
+- Regola del titolare sul periodo: i cedolini entrano in contabilità da dicembre 2022. Per dicembre 2022 solo due dipendenti indicati dal titolare: due buste paga di dicembre e due tredicesime. Dal 1 gennaio 2023 si contano tutti i cedolini. Tutto il periodo precedente è storico e non entra in contabilità.
+- Le vecchie cartelle `Personale/Cedolini/<anno>` restano dove sono, in attesa di decisione.
+
 ## Da fare, con decisione del titolare
 - «Copie da eliminare» (19.821 PDF + 5.734 XML): non toccata. Dentro ci sono 3.571 cedolini pre-2023 che non vanno cancellati senza verifica.
 - Rinomina di `File personali` in `95 File personali` e di `Copie da eliminare` in `99 Copie da eliminare`.
