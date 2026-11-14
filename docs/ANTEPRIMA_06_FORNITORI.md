@@ -1,6 +1,6 @@
 # Anteprima: area 06 Fornitori (14/11/2026)
 
-Stato: **anteprima, nulla spostato**. Solo conteggi.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Area 06 Fornitori"). Solo conteggi.
 
 ## 1. Cosa c'è da spostare (da `Documenti`)
 | Cartella oggi | PDF | Destinazione |
