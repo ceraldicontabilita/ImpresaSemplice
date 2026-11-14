@@ -78,3 +78,9 @@ Registro di quanto è stato eseguito. Ogni passo ha una migrazione del database 
 - Rinomina di `File personali` in `95 File personali` e di `Copie da eliminare` in `99 Copie da eliminare`.
 - Gli 80 PDF residui di `Documenti/F24`.
 - Aree 05–08, 90, Vecchio Drive e Lavoro sul gestionale.
+
+## Area 08 Laboratorio (14/11/2026)
+Applicata dopo il sì del titolare (anteprima: `ANTEPRIMA_08_LABORATORIO.md`).
+- Spostate intere in `08 Laboratorio`: `HACCP temperature` (7 PDF), `Schede tecniche Lotti` (7 PDF), `Ricettario` (cartella `ricette_immagini_per_nome` più 4 file di supporto, non PDF).
+- Le tre sottocartelle vuote già presenti sono rinominate «(vuota, duplicata)». Nessuna cancellazione.
+- Registrate in `cartelle_drive`; `drive_pdf.spostato_in` aggiornato (14 righe); vista `drive_da_spostare` aggiornata (migrazione `drive_da_spostare_area_08`).

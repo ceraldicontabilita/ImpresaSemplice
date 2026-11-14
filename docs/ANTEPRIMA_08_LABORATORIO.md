@@ -1,6 +1,6 @@
 # Anteprima: area 08 Laboratorio (14/11/2026)
 
-Stato: **in attesa del sì del titolare**. Nessuna scrittura fatta. Solo conteggi, nessun dato personale.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Area 08 Laboratorio»). Solo conteggi, nessun dato personale.
 
 ## 1. Cosa c'è da spostare
 | Cartella oggi | PDF | Destinazione |
