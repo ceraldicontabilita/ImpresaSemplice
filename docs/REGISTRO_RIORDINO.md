@@ -303,3 +303,10 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Saldo annuale DM10 + RC01 contro dovuto: 2024 mancano 3.786 € (giugno e luglio 2024: 3.961 €), 2026 mancano 4.515 € (settembre 2026: 4.588 €), 2025 +326 €.
 - 2019–2023: versato superiore al dovuto, ma il dovuto è provvisorio e incompleto: nessuna conclusione di eccesso; servono Cassetto previdenziale e UniEmens.
 - Il quadro dei mesi mancanti non cambia: 08/2020, 04/2023, 06/2024, 07/2024, 11/2025, 09/2026. Esiti `inps_dm10` aggiornati (10).
+
+## Crediti e 9001/9002 riletti sui dati unici (14/11/2026)
+- Crediti in compensazione: i totali erano gonfiati. Credito usato 2022: 39.172 € (non 82.825), 2024: 14.210 € (non 21.707), 2026: 18.966 € (non 35.194); 2023: 66.733 €. F24 a saldo zero senza ricevuta: restano 4 nel 2008, 1 nel 2009, 2 nel 2013 e 1 nel 2022 (667 €), non 9. F24 con credito sopra 5.000 €: 2013: 2; 2022: 3; 2023: 5; 2024: 1; 2026: 1. Credito 6099: 862 € nel 2023, 962 € nel 2024, 4.994 € nel 2025, 3.605 € nel 2026.
+- 9001/9002: i 18 atti restano, i F24 passano da 104 a 79. Le tre rateazioni IVA (2012, 2013, 2015) hanno 53 F24 (imposta 77.412,44 €, sanzioni e interessi 5.586,48 €). Prova di correttezza: l'atto 08139101326 fa esattamente 20 rate da 1.528,23 € e l'atto 07346511426 20 rate da 887,47 €, quindi i due piani risultano completi.
+- Atto 02679141628 (IVA 2015): 13 rate da 2.238,33 €, ultima il 07/06/2021; se il piano era di 20 rate ne mancano 7 (circa 15.668 €).
+- Atto 15518672314 (IVA 2022): 6 rate trimestrali da 1.216,26 € fino al 30/04/2026; non risultano le rate di fine luglio e fine ottobre 2026: segnalato per lunedì.
+- Tabelle `atti_riscossione` e attese aggiornate. Esiti `sanzioni_interessi`: 11.
