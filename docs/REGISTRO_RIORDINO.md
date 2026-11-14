@@ -84,3 +84,10 @@ Applicata dopo il sì del titolare (anteprima: `ANTEPRIMA_08_LABORATORIO.md`).
 - Spostate intere in `08 Laboratorio`: `HACCP temperature` (7 PDF), `Schede tecniche Lotti` (7 PDF), `Ricettario` (cartella `ricette_immagini_per_nome` più 4 file di supporto, non PDF).
 - Le tre sottocartelle vuote già presenti sono rinominate «(vuota, duplicata)». Nessuna cancellazione.
 - Registrate in `cartelle_drive`; `drive_pdf.spostato_in` aggiornato (14 righe); vista `drive_da_spostare` aggiornata (migrazione `drive_da_spostare_area_08`).
+
+## Area 90 Da classificare (14/11/2026)
+Applicata dopo il sì del titolare (anteprima: `ANTEPRIMA_90_DA_CLASSIFICARE.md`).
+- Le 4 sottocartelle di `Conservati da classificare` (`Estratti che non quadrano` 10 PDF, `XML` 131 file, `PDF`, `Corrispettivi non letti`) sono ora in `90 Da classificare`, intere, con lo stesso nome.
+- La vecchia cartella è rinominata «Conservati da classificare (vuota, vecchia)». Nessuna cancellazione.
+- `cartelle_drive`, `drive_pdf.spostato_in`, `drive_file.spostato_in` e la vista `drive_da_spostare` ora usano `90 Da classificare/…` (migrazione `drive_da_spostare_area_90`).
+- I 1.538 PDF «da classificare» nel vecchio Drive restano da trattare con l'area «Vecchio Drive».

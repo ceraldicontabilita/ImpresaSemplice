@@ -1,6 +1,6 @@
 # Anteprima: area 90 Da classificare (14/11/2026)
 
-Stato: **in attesa del sì del titolare**. Nessuna scrittura fatta. Solo conteggi, nessun dato personale.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Area 90 Da classificare»). Solo conteggi, nessun dato personale.
 
 ## 1. Cosa c'è oggi in `Conservati da classificare`
 Cartella `1gYlU1XqxAzxmHlzIB0-AM3OCsupGWXWU` (creata l'11/11, 05:58), con quattro sottocartelle:
