@@ -261,3 +261,11 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Senza versamento trovato: 08/2020, 04/2023 (parziale), 06/2024, 07/2024, 11/2025 (20 € in meno), 09/2026 (scaduto il 16/10/2026). DM10 2014–2019 non confrontabili senza Cassetto previdenziale.
 - I versamenti nel database hanno righe doppie (modello e quietanza): totali gonfiati, da deduplicare.
 - Scritti 9 esiti in `attese_documentali` (famiglia `inps_dm10`) e un promemoria per il 16/11. Nessun file spostato. Prossima famiglia proposta: avvisi bonari, cartelle e sanzioni (9001/9002, 89xx, 1991).
+
+## Avvisi bonari e cartelle (14/11/2026)
+- Lette le 578 pagine di «Riscossione e cartelle» e le 21 di «Avvisi bonari e comunicazioni AdE».
+- 39 cartelle/avvisi dell'impresa con riepilogo del portale AdER al 16/10/2026: carico 211.808,39 = sgravi 80.304,69 + pagato 105.550,69 + stralcio/definizione agevolata 25.953,01; residuo 0,00. I riepiloghi sono trascrizioni, non quietanze originali.
+- Definizione agevolata: lettere di 5 adesioni dell'impresa (2017 e 2023); altre 15 sono di persone fisiche, non collegate.
+- Tre sgravi CIVIS letti (IVA 2018, IRAP 2022, 770 anno 2022); 11 pratiche CIVIS con numero ed esito non leggibili nel testo (serve lettura come immagine).
+- Nessuna copia degli avvisi bonari collegati ai versamenti 9001/9002 trovata.
+- Scritti 7 esiti in `attese_documentali` (famiglia `avvisi_cartelle`) e un promemoria per il 16/11. Nessun file spostato. Prossima famiglia proposta: crediti in compensazione.
