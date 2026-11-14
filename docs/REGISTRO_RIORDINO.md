@@ -310,3 +310,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Atto 02679141628 (IVA 2015): 13 rate da 2.238,33 €, ultima il 07/06/2021; se il piano era di 20 rate ne mancano 7 (circa 15.668 €).
 - Atto 15518672314 (IVA 2022): 6 rate trimestrali da 1.216,26 € fino al 30/04/2026; non risultano le rate di fine luglio e fine ottobre 2026: segnalato per lunedì.
 - Tabelle `atti_riscossione` e attese aggiornate. Esiti `sanzioni_interessi`: 11.
+
+## Atto 15518672314: lettera cercata e correzione (14/11/2026)
+- La lettera dell'avviso non è in archivio (solo le quietanze delle sei rate, in molte copie). La posta del titolare contiene però una mail della commercialista del 03/01/2025 con il suo contenuto.
+- Correzione: l'atto riguarda l'**IRAP 2022**, non l'IVA. È la parte non pagata del saldo IRAP 2022: il ravvedimento da pagare entro il 06/09/2024 (3800 6.060,00 + 1993 256,51 + 8907 259,71 = 6.576,22 €) non risultava versato. Il primo ravvedimento (6.000,00 + 161,10 + 225,00) è del 26/03/2024.
+- Le sei rate da 1.216,26 € (7.297,56 €) sono state programmate tutte il 15/01/2025 (protocolli consecutivi), con scadenze fino al 30/04/2026: il piano è probabilmente concluso. Le rate di luglio e ottobre 2026 non sarebbero dovute. Da confermare con la lettera dell'avviso (cartacea, consegnata allo studio prima di Natale 2024).
+- Aggiornati esito, promemoria, `atti_riscossione` e aggiunto l'esito IRAP saldo 2022 (famiglia `ires_irap`).
