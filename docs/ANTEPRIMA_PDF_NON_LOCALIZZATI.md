@@ -1,6 +1,6 @@
 # Anteprima: i PDF «non localizzati» (14/11/2026)
 
-Stato: **in attesa del sì del titolare**. Nessuna scrittura fatta. Solo conteggi, nessun nome di persona o importo.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «PDF non localizzati: 44 file orfani»). Solo conteggi, nessun nome di persona o importo.
 
 ## 1. Cosa sono
 Dopo il quarto giro restano 1.380 PDF senza categoria. Di questi **98 non stanno nelle cartelle del Vecchio Drive che avevo letto** (erano 112 prima del quarto giro). Controllati uno per uno i genitori registrati nel database e, per un campione, i file su Drive:

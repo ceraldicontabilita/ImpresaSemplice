@@ -138,3 +138,6 @@ Applicato dopo il sì del titolare ai soli «gruppi chiari» (anteprima: `ANTEPR
 - Causa: dopo la rinomina `Copie da eliminare` → `99 Copie da eliminare` (e `Fatture estere` → `01 Fatture/Estere`), due funzioni del database controllavano ancora i vecchi nomi e, ogni 5 minuti, azzeravano `spostato_in` / `spostato_il` rimettendo i file «da spostare»: `riconosci_cortesia` e `leggi_fatture_estere`. **Errore mio**: non avevo cercato i vecchi nomi nelle funzioni.
 - Corretto: migrazione `percorsi_nuovi_in_funzioni_riordino` (le due funzioni usano ora i nomi nuovi) e contrassegni rimessi a posto per 1.466 + 32 PDF. La vista `drive_da_spostare` è vuota.
 - Da riverificare al prossimo controllo che la vista resti vuota dopo il passaggio dei cron (ogni 5 minuti).
+
+## PDF non localizzati: 44 file orfani (14/11/2026)
+Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_PDF_NON_LOCALIZZATI.md`). I 44 PDF che su Drive non avevano nessun genitore (la loro cartella non esiste più) sono stati spostati uno per uno in `90 Da classificare/PDF`: 33 «…_ANIAA.ccf», 7 comunicazioni BNL, 1 F24 IMU non letto, 3 estratti «già presenti da altri file». Nessuna cancellazione. `drive_pdf.spostato_in` aggiornato. Gli altri circa 54 dei 98 sono già nel Vecchio Drive (sottocartelle `APP`, `DA ELABORARE`, `FILE DA ELIMINARE`) e restano lì.
