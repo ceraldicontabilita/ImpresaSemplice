@@ -322,3 +322,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Correzione: il piano era di **13 rate trimestrali** dal 21/03/2018 al 31/03/2021, non di 20. Imposta totale 29.098,39 € (2.238,43 + 12 × 2.238,33), uguale al centesimo ai versamenti trovati: **piano concluso**, non mancano 7 rate. Le ultime due rate sono state pagate in ritardo (17/02/2021 invece del 31/12/2020, 07/06/2021 invece del 31/03/2021) con interessi di 28,01 € in più.
 - Altre mail del 16/03/2018 annunciano i piani IVA 2012 (30/04/2018–30/04/2020) e IVA 2013 (03/04/2018–31/03/2021): modelli da leggere per il numero di rate.
 - Aggiornati esito, promemoria e tabella degli atti. Nota di cautela: ho riportato il contenuto delle mail solo dove serviva ai confronti e non ho copiato dati personali.
+
+## Piani IVA 2012 e 2013: modelli letti (14/11/2026)
+- Letti i modelli F24 allegati alle mail del commercialista del 16/03/2018.
+- IVA 2012 (atto 08139101326): piano originale di 20 rate trimestrali da 1.528,23 €; il 2018 riporta le ultime 9 (30/04/2018–30/04/2020). Tutte pagate nei termini, con gli interessi del piano (147,13–254,25 €). Totale 20 versamenti = 30.564,65 €.
+- IVA 2013 (atto 07346511426): 20 rate da 887,47 €; il 2018 riporta le ultime 13 (03/04/2018–31/03/2021). Pagate nei termini fino al 30/09/2020; la 12ª il 15/01/2021 (scadenza 31/12/2020) e la 13ª il 07/06/2021 (scadenza 31/03/2021), con 5,01 € e 2,46 € di interessi in più. Totale 17.749,40 €.
+- Insieme all'IVA 2015 (13 rate): tutti e tre i piani risultano conclusi. Le ultime rate in ritardo del 2021 vanno confrontate con le proroghe Covid (da verificare). Esito e tabella degli atti aggiornati.
