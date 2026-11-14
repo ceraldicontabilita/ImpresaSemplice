@@ -1,6 +1,6 @@
 # Anteprima: area 05 Personale (14/11/2026)
 
-Stato: **anteprima, nulla spostato**. Solo conteggi, nessun nome, codice fiscale o importo.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Area 05 Personale»), con in più lo spostamento dei 3.571 cedolini precedenti al 2023 in `05 Personale/Cedolini paga storici`, su indicazione del titolare. Solo conteggi, nessun nome, codice fiscale o importo.
 
 ## 1. Cosa è già fatto
 - Cedolini: 648 PDF in `05 Personale/Cedolini/Formato 1|2/<anno>` (vedi `REGISTRO_RIORDINO.md`). Dal 2022 i formati realmente usati sono **due**: libro unico «Zucchetti» (dicembre 2022) e «Zucchetti SpA» (2023–2026). `Formato 3` (con le sue cartelle anno) è vuoto e inutilizzato.
