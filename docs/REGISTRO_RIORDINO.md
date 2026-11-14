@@ -246,3 +246,10 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Saldo IRES 2019: pagato 4.019,34 contro 2.009,67 del modello (doppio): da chiarire (eccesso o due modelli).
 - Archivio: bilanci 2003–2022, dichiarazioni Redditi SC/IRAP fino al 2020 circa, verbali di approvazione 2017–2022; mancano ricevute e verbali 2023–2025.
 - Scritti 4 esiti in `attese_documentali` (famiglia `ires_irap`) e un promemoria per il 16/11. Nessuna modifica ai file Drive. Prossima famiglia proposta: tributi locali (TARI/IMU).
+
+## Tributi locali: TARI e IMU (14/11/2026)
+- Letti 19 avvisi TARI del Comune di Napoli (accertamenti 2014–2017, avvisi di acconto e saldo 2022–2025) e confrontati con le quietanze F24 con codici 3944/3945/3946 (TARI), 3918/3931/3850 (IMU e altri, significato da confermare).
+- Differenze da chiarire: TARI 2022 pagato circa 2.328 € su 5.121 €; 2023–2025 pagamenti in ritardo o inferiori; marzo 2026 due righe uguali da 871,17 € contro saldo 915 €.
+- Accertamenti 2015–2017: totale non leggibile nel testo; esito del reclamo 2014 non trovato.
+- Alcuni avvisi sono di una posizione privata (altro codice contribuente): non collegati all'impresa, segnalati.
+- Scritti 8 esiti in `attese_documentali` (famiglia `tributi_locali`) e un promemoria per il 16/11. Nessun file spostato. Prossima famiglia proposta: INPS DM10.
