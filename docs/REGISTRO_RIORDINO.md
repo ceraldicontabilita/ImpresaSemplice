@@ -53,6 +53,11 @@ Registro di quanto è stato eseguito. Ogni passo ha una migrazione del database 
 - Regola del titolare sul periodo: i cedolini entrano in contabilità da dicembre 2022. Per dicembre 2022 solo due dipendenti indicati dal titolare: due buste paga di dicembre e due tredicesime. Dal 1 gennaio 2023 si contano tutti i cedolini. Tutto il periodo precedente è storico e non entra in contabilità.
 - Le vecchie cartelle `Personale/Cedolini/<anno>` restano dove sono, in attesa di decisione.
 - Tabella `cedolini` (migrazione `cedolini_tipo`): colonna `tipo`, chiave codice fiscale + anno + mese + tipo. Dicembre 2022 applicato con il sì del titolare: 2 righe esistenti da «mensile» a «tredicesima» (il loro netto era quello della tredicesima), 2 righe «mensile» inserite. Lettura per posizione dei PDF: i 19 PDF 2023–2026 a più pagine sono cedolini singoli, già registrati (netto coincidente 19/19).
+- **PDF dei cedolini spostati (14/11/2026), con `drive_pdf.spostato_in` e `cartelle_drive` aggiornati:** `Formato 1` = «Zucchetti» (libro unico, dicembre 2022), `Formato 2` = «Zucchetti 2023» (Zucchetti SpA, 2023–2026), `Formato 3` = riservato al terzo formato, per ora vuoto.
+  - `Formato 1/2022`: 4 PDF (2 buste paga di dicembre, 2 tredicesime). Le 2 buste paga erano in «Copie da eliminare/Stesso documento, file diverso»: ne ho spostata una per dipendente; le altre esportazioni (tre per documento) restano lì.
+  - `Formato 2`: 644 PDF (2023: 153, 2024: 157, 2025: 197, 2026: 137). Spostate le quattro cartelle annuali già esistenti (proprietario: account di servizio del gestionale) con i file dentro, non i file uno a uno.
+  - Le quattro cartelle vuote create prima sotto `Formato 2` sono state rinominate «<anno> (vuota, duplicata)»: nessuna cancellazione, le toglie il titolare.
+  - Restano le vecchie `Personale/Cedolini` e `Personale/Cedolini/2022` (la seconda ora senza i 2 PDF spostati).
 - Conteggio dei cedolini in tabella (14/11/2026), tutti con netto: 2022: 2 mensili + 2 tredicesime (2 dipendenti); 2023: 153 (18 dipendenti); 2024: 157 (20); 2025: 197 (22); 2026: 137 (16, gennaio–ottobre). Totale 648; dal 1 gennaio 2023: 644.
 
 ## Da fare, con decisione del titolare
