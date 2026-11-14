@@ -50,3 +50,18 @@ Letti **55.868 file distinti** (circa 15 GB) più alcune migliaia di cartelle vu
 Per tipo: PDF 38.786, XML 8.238, testo 5.071, Word/Excel 1.299, JSON 714, p7m 514, e-mail (.eml) 303, CSV 240, immagini 94, file di codice (Python/JavaScript, parte del vecchio codice) oltre 130.
 
 **Conclusione sul censimento:** il cestino non va svuotato ora. Contiene una parte che non so classificare file per file (circa 36.000 originali senza descrizione) e una coda ancora non letta. Prima servono i ripristini del paragrafo 3 e una verifica per impronta del resto.
+
+## 7. Confronto con il database (14/11/2026)
+Confrontati i 35.869 file «senza descrizione» con quello che il database conosce (30.414 PDF, 13.957 XML, 30.474 documenti con impronta SHA-256): per impronta nel nome (cedolini), per nome e dimensione e per nome base (copie numerate, «dup», p7m). **Non è un confronto sul contenuto**: il Drive non restituisce l'impronta dei file cestinati.
+
+| Gruppo | File | Cosa fare |
+|---|---|---|
+| **A. Già nel sistema** (impronta nota 2.748; stesso nome e dimensione 13.086; stesso nome base 2.281) | 18.115 | Eliminabili, con il margine del confronto per nome. |
+| **B. File tecnici** (`~$…`, `desktop.ini`, `.pyc`, `.TMP`) | 180 | Eliminabili. |
+| **C. Materiale di lavoro del vecchio sistema**: 5.833 tra `.md`, `.json` e `.txt` (di cui circa 5.000 estratti di testo, es. DM10 e cartelle esattoriali), 263 di codice e pagine | 6.096 | Tenere finché il passaggio di consegne non è chiuso; è l'archivio delle sessioni precedenti. |
+| **D. Non riconosciuti, da guardare**: PDF 5.701 (es. F24 e prospetti con nomi liberi), fatture XML 3.908, fogli e documenti Office 1.157 (es. prima nota, presenze e contributi, audit), CSV 238, e-mail PEC .eml 289, archivi zip/rar 61 (tra cui `ARCHIVIO_UNICO_TRIBUTI` in parti e i `MINIHR_COMPLETO…`), fatture p7m 30, altro 56 | 11.440 | **Non eliminare.** Verificare per contenuto. |
+| **E. Documenti di identità** (patente, carte di identità in foto) | 38 | Dati personali: non eliminare, spostare in «95 File personali». |
+
+Totale 35.869. A questi si aggiungono le 19.868 copie con descrizione «copia identica (stesso MD5)», le 62 estratti «arretrato fermo», i 38 metadati e le 31 altre descrizioni del gestionale (paragrafo 6).
+
+**Quindi si possono già eliminare in sicurezza circa 38.000 file** (copie identiche, gruppo A, tecnici, metadati). **Restano da non toccare circa 17.500** (gruppi C, D, E e le voci del paragrafo 3), più la coda del cestino non ancora letta.
