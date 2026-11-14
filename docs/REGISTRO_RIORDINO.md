@@ -355,3 +355,11 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - 2023: l'IVA di ottobre (1.229,70 €) è stata pagata due volte (16/11 e 18/12/2023); con 232,25 € in più di dicembre fa 1.461,95 €, cioè il credito di 1.462 € della dichiarazione 2023 (illeggibile). Marzo e settembre pagati dopo 63 giorni, ravvedimento da verificare. LIPE del secondo trimestre del 20/09/2023, 2 giorni oltre il termine.
 - 2024: la dichiarazione indica dovuto = versato 6.860 €; con l'F24 di giugno (1.463,15 €, non in archivio) i versamenti trovati arrivano a 6.859,65 €. Luglio pagato il 17/02/2025 con ravvedimento.
 - Aggiornati 3 esiti `iva_periodica`, la catena del credito (origine del 2023) e il promemoria del 16/11.
+
+## IVA 2025 e 2026: chiusura della ricostruzione (14/11/2026)
+- Tabella `iva_liquidazioni_versamenti` completata fino a giugno 2026 (114 mesi, 2017–2026).
+- 2025: versato 11.828,89 € = dichiarazione (11.829 €). Giugno, luglio e agosto pagati insieme il 22/09/2025 con ravvedimento (sanzioni 66,31 €, interessi 13,96 €); gli altri mesi nei termini. LIPE del secondo trimestre inviata il 27/09/2025 (11 giorni oltre il termine). Il credito 2024 (7.784 €) è stato usato: 2.784,00 € nella LIPE di aprile (VP9) + 4.993,95 € in F24 = 7.777,95 €, residuo 6,05 €. Lo scarto di 904,52 € tra credito della dichiarazione 2025 (4.676 €) e LIPE di dicembre (3.771,48 €) dipende dai 900 € tra versato e dovuto indicati nella dichiarazione.
+- 2026: gennaio-giugno sempre a credito (nessun F24 IVA). Credito al 30/06/2026: 15.747,17 €. La LIPE di aprile usa 2.676,00 € del credito annuale 2025. Con l'F24 del 18/05/2026 (395,10 €, atto 02511372423) e uno del 16/06/2026 (1.604,90 €) il credito 2025 è esaurito (4.676 €).
+- Anomalia del 16/06/2026: due F24 diversi (protocolli 26060212304532735 e 26061631545528157) pagano entrambi l'IMU 3918 da 3.574,00 € e usano entrambi 1.604,90 € del credito IVA 2025. Risultato: 3.574 € di IMU in più e 1.604,90 € di credito oltre il disponibile. Messo in promemoria per il 16/11 (compensare l'IMU di dicembre; regolarizzare il credito).
+- LIPE del secondo trimestre 2026 inviata il 26/09/2026, 10 giorni oltre il termine. Mancano LIPE, F24 e dichiarazione dal luglio 2026 (terzo trimestre in scadenza il 30/11/2026).
+- Aggiornati 2 esiti `iva_periodica`, un esito `tributi_locali`, la catena del credito e il promemoria.
