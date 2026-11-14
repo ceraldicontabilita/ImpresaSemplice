@@ -1,6 +1,6 @@
 # Anteprima: `F24`, `Personale`, `Fisco_Contabilita_export_2026-11-13` (14/11/2026)
 
-Stato: **in attesa del sì del titolare**. Nessuna scrittura fatta. Solo conteggi, nessun dato personale.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Tre cartelle in radice»). Solo conteggi, nessun dato personale.
 
 ## 1. Cosa ho trovato (sola lettura)
 | Cartella (radice di ImpresaSemplice) | Id | Creata da / quando | Contenuto |

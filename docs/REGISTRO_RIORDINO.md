@@ -118,3 +118,10 @@ Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_DOCUMENTI_RESIDUO.md`)
 - `Documenti` rinominata «Documenti (vecchia, vuota)». Nessuna cancellazione.
 - Database: `cartelle_drive` (`01 Fatture/Estere` ora punta alla cartella giusta), vista `drive_da_spostare` (migrazione `drive_da_spostare_copie_cortesia`).
 - Fatture estere: 3 hanno dati non letti o richiedono il commercialista; la lettura contabile resta da fare.
+
+## Tre cartelle in radice (14/11/2026)
+Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_TRE_CARTELLE_RADICE.md`). Nessuno spostamento, nessuna cancellazione.
+- `F24` → «F24 (vuota, vecchia)»; `Personale` → «Personale (vuota, vecchia)»; `Fisco_Contabilita_export_2026-11-13` → «… (vuota)». Verificate senza file (per quanto la ricerca per cartella consente).
+- `cartelle_drive` aggiornata per le prime due.
+- Da chiarire con il titolare: l'origine di `Fisco_Contabilita_export_2026-11-13`.
+- In radice di ImpresaSemplice restano ora solo cartelle da eliminare a cura del titolare (vuote), la cartella di ingresso `00 DA LEGGERE` e le aree `01`–`08`, `90`, `95`, `99`.
