@@ -283,3 +283,10 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Prova scritta in archivio per 4 atti: 47871671013 (comunicazione 36-bis su UNICO 2010, scritta nel ruolo della cartella 07120130079039185) e 08139101326, 02679141628, 07346511426 (conti «Avviso bonario IVA» 2012, 2015, 2013 nelle schede del commercialista). Le lettere degli avvisi restano da chiedere per gli altri.
 - Le tre rateazioni IVA (2012, 2013, 2015) hanno 73 F24 tra il 2015 e il 2021: imposta circa 104.912 €, sanzioni e interessi circa 7.034 €.
 - Aggiornati gli esiti `sanzioni_interessi` (ora 9). Tutto da confermare con le lettere degli avvisi.
+
+## Ritenute autonomi e imposta di registro (14/11/2026)
+- Ritenute 1040 2015–2019: leggendo il periodo di riferimento degli F24 (non la data di pagamento) i versamenti coincidono con i 770: 2018 e 2019 al centesimo, 2017 per 21 centesimi. Lo stato «non trovato in archivio» della vista per questi anni è un falso negativo dell'abbinamento per data.
+- Da chiarire: febbraio 2016 (150,06 € versati in più), settembre/ottobre 2015 (60 € con periodo sbagliato, totale uguale), ravvedimenti 2020, codice 1075 del 2026 (34,56 € non versati, significato non confermato).
+- 2014: nessun F24 in archivio; prima del 2015 solo memorizzato (regola del titolare).
+- Registro/bollo 1550 e 1552: solo due versamenti (14/12/2022 e 24/07/2023), già collegati alla famiglia dividendi. Codici 2501–2503 non nel catalogo: da confermare.
+- Scritti 7 esiti in `attese_documentali` (famiglie `ritenute_autonomi` e `registro_atti`) e un promemoria per il 16/11. Nessun file spostato. Con questo tutte le famiglie del catalogo sono state analizzate una prima volta.
