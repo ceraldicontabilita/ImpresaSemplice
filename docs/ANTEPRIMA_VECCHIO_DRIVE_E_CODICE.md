@@ -1,6 +1,6 @@
 # Anteprima: Vecchio Drive e codice del gestionale (14/11/2026)
 
-Stato: **in attesa del sì del titolare**. Nessuna scrittura fatta. Solo conteggi, nessun nome o dato personale.
+Stato: **applicata il 14/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Vecchio Drive e codice del gestionale»). Solo conteggi, nessun nome o dato personale.
 Base: `CENSIMENTO_VECCHIO_DRIVE.md`.
 
 ## 1. Cosa si sposta

@@ -98,3 +98,12 @@ Applicata dopo il sì del titolare (anteprima: `ANTEPRIMA_95_FILE_PERSONALI.md`)
 - `Copie da eliminare` rinominata `99 Copie da eliminare` (id invariato `1D5JFET24u0d4K71pjFAR0NTTOqBj5LgH`). La cancellazione resta del titolare.
 - Database: `drive_pdf.spostato_in` (16.288 righe), `drive_file.spostato_in` (5.734) e `cartelle_drive` (22 percorsi) aggiornati; vista `drive_da_spostare` aggiornata (migrazione `drive_da_spostare_aree_95_99`).
 - Le migrazioni passate e il passaggio di consegne citano ancora i vecchi nomi: sono storia.
+
+## Vecchio Drive e codice del gestionale (14/11/2026)
+Applicato dopo il sì del titolare (anteprima: `ANTEPRIMA_VECCHIO_DRIVE_E_CODICE.md`; censimento: `CENSIMENTO_VECCHIO_DRIVE.md`).
+- Le 11 sottocartelle di `GESTIONALE/DATI SOCIETA CERALDI` sono in `Vecchio Drive - ancora da leggere` (radice del Drive), intere e con lo stesso nome. Alcuni spostamenti sono andati in timeout o in quota e sono stati ripetuti uno alla volta; tutti verificati.
+- `DATI SOCIETA CERALDI` è rinominata «DATI SOCIETA CERALDI (vuota, vecchia)» (nessun figlio). La cartella esterna `GestionaleCloud-main` è «GestionaleCloud-main (vuota, vecchia)».
+- Il codice (`GestionaleCloud-main` interno) è in `Lavoro sul gestionale/Codice vecchio`; `Dipendenti_Parte_01_di_04` è in `Lavoro sul gestionale/Archivi zip`.
+- `cartelle_drive`: registrate 17 cartelle. `drive_pdf.spostato_in` invariato: i PDF restano da leggere dal gestionale.
+- Nessun riferimento ai vecchi nomi nel codice del repository (verificato).
+- Ancora in radice di ImpresaSemplice, ciascuna da trattare: `00 DA LEGGERE`, `Documenti` (residuo), `Fisco_Contabilita_export_2026-11-13`, `Personale` (vecchia), `F24` (vecchia), `05 Personale (vuota, duplicata)`, `Conservati da classificare (vuota, vecchia)`.
