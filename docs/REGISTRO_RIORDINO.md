@@ -456,3 +456,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 
 - 50 PDF letti e categorizzati (cataloghi e ordini, TARI/Municipia, fogli presenze, curriculum, «Fondo nuove competenze» come categoria nuova, atti e relazioni di «Edilizia e lavori», documenti personali di Michele Ceraldi, pratiche legali in «Verbali e sanzioni»). Dubbi in «Da verificare» (un 730 di Valerio Ceraldi, carrelli di climatizzatori, un documento Monals).
 - Restano 829 PDF «da classificare» senza categoria.
+
+## 15/11/2026 — Lotto 5
+
+- 49 PDF categorizzati: resoconti POS, cataloghi di forni e armadi refrigerati (preventivi), pratica edilizia di Mondragone (dichiarazioni, nomina direttore lavori, sospensione lavori, tabella superfici), lettere degli avvocati e dei commercialisti in «Verbali e sanzioni», polizze Zurich in «Assicurazioni», schede tecniche in «Lotti - schede tecniche». Nuova categoria «HACCP - disinfestazione» (schede dei prodotti biocidi).
+- Tre «DetF24Sel» del Cassetto fiscale hanno il testo illeggibile (codifica del font): messi in «F24 - elenchi del Cassetto fiscale» e da rileggere con l'OCR (script 3).
+- Restano 780 PDF «da classificare» senza categoria.
