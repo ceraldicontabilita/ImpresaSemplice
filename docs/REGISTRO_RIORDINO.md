@@ -477,3 +477,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - **Copie di cortesia collegate agli XML**: 9 PDF che avevo messo tra le «copie senza XML» hanno in realtà l'XML già letto (Baldassarre 3168 e 3499, Amodio 358 e 162, Testo 9062711473, Visura 1923028245, Mondocamerette 537 con due PDF, Borsellini 2533/EL): collegati in `fatture_pdf_copie` (ora 94) e riportati in «Copia di cortesia».
 - **Prima nota**: per le fatture sopra senza pagamento registrato ho inserito 8 movimenti finanziari di banca (`prima_nota`, fonte «riordino documenti 15/11/2026», esito «riconciliato») collegati al movimento bancario, con la copia di cortesia come prova nella nuova tabella `prima_nota_prove` (10 collegamenti).
 - Da fare: la stessa verifica per le altre copie «senza XML» (circa 70) e per i pagamenti a fornitori prima del 2020 (conto principale dal 10/2020, altri conti dal 2017).
+
+## 15/11/2026 — Copie di cortesia «senza XML» rimaste
+
+- Delle 63 copie ancora in «Fatture - copie di cortesia senza XML», 37 hanno l'XML già letto: stessa partita IVA del fornitore nel PDF, stesso numero e stesso totale o netto a pagare (nessun caso ambiguo). Collegate in `fatture_pdf_copie` (ora 131) e riportate in «Copia di cortesia».
+- Restano 26 copie senza XML vere: da registrare in prima nota solo se c'è il bonifico corrispondente.
+- Interrotto: il database ha smesso di rispondere («Service Unavailable») mentre cercavo i bonifici di queste fatture per la prima nota. Da riprendere.
