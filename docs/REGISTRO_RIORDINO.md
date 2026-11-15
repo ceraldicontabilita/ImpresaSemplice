@@ -399,3 +399,13 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Prima prova con parole chiave larghe: scartata, perché metteva insieme cose diverse (bilanci, atti notarili, procure, preventivi nella categoria «bonifici»). Applicate solo regole strette, basate sull'inizio del testo o sul nome del file.
 - Categorizzati 39 PDF: 25 «Assicurazioni» (polizze e avvisi di scadenza Generali; alcuni sembrano polizze personali, non dell'impresa: da confermare), 5 «Verbali e sanzioni» (verbale VV 24990108761 del 24/03/2026 e relativa contestazione), 4 «Ordini e preventivi» (Today Service), 3 «Camera di Commercio» (comunicazioni uniche) e 2 «Bollettini e avvisi di pagamento».
 - Restano 1.032 PDF «da classificare» senza categoria: una coda che non si riconosce con regole automatiche sicure.
+
+## 15/11/2026 — Assicurazioni agganciate ai movimenti bancari
+
+- Corrette 2 categorie sbagliate (condizioni generali di vendita LF → «Ordini e preventivi»; condizioni Arval/Mazda → «Auto e noleggio»). Restano 23 documenti in «Assicurazioni».
+- Nuova tabella `assicurazioni_pagamenti(movimento_id, polizza, descrizione, documenti, esito, nota)`: 9 movimenti del conto principale.
+  - **Agganciati (3)**: 08/03/2024 −1.754,13 (premi vita 1.220,00 + 534,13, polizze 83166793 e 83168158); 08/05/2025 −1.173,50 e 13/05/2026 −1.182,50 (polizza danni «Attiva Commercio» 450609117). Importo e data coincidono con le ricevute Generali. Nel bonifico 2026 il beneficiario è «Pulcrano e Ventriglia snc», verosimilmente l'agenzia: da confermare.
+  - **Probabili (4)**: addebiti SDD Generali di febbraio 2025 e 2026 (524,53 e 1.210,45), rinnovi annuali delle due polizze vita; non c'è la ricevuta.
+  - **Da chiedere (2)**: bonifici del 17/10/2025 (1.053,80) e del 23/03/2026 (2.107,60) senza ricevuta.
+- Promemoria per lunedì 16/11/2026: i pagamenti da chiarire e le polizze intestate a persone fisiche (084369036 e 084369086) che non dovrebbero stare nella contabilità dell'impresa.
+- Il conto principale parte da ottobre 2020: i premi precedenti non si possono agganciare.
