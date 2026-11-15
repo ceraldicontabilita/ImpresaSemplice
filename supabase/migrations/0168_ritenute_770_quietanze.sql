@@ -40,3 +40,8 @@ select anno_imposta, identificativo, data_invio, quadro, tributo, mese, anno, co
 from m
 where not exists (select 1 from public.ritenute_770_quietanze)
 group by 1,2,3,4,5,6,7;
+
+-- Correzione dello stesso giorno: ogni anno ha più invii complementari, non sostitutivi.
+-- Il primo calcolo (solo l'ultimo invio) è segnato valido = false; il nuovo usa tutti gli invii dell'anno
+-- (codice e periodo uniti). Poi, a mano, i codici da 730 (anno d'imposta nell'F24) e i crediti 1655: vedi docs/REGISTRO_RIORDINO.md.
+alter table public.ritenute_770_quietanze add column if not exists valido boolean default true;

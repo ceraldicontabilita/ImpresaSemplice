@@ -78,3 +78,10 @@ Preparato il 14/11/2026, aggiornato il 15/11/2026 dalla lettura dei documenti de
 44. **Soci e familiari**: 113.930,60 € a Giuseppina Pane nel 2021-2022 e 38.274,71 € ad Antonietta Ceraldi (2022-2025): rimborsi di finanziamenti soci, compensi o prelievi? Fatture R.P. Costruzioni a Michele Ceraldi (11.000 € nel 2020, 16.500 € nel 2021) per il fabbricato di Mondragone: sono spese personali, confermate che non vanno nella contabilità della società.
 45. **Dipendenti pagati dopo la cessazione**: Cascella (ultimo cedolino aprile 2025), Chakir (bonifico del 21/06/2024 dopo il cedolino di maggio), Iacovelli (bonifico del 27/12/2023 dopo il cedolino di novembre): TFR o competenze finali?
 
+
+## M. Ritenute dei dipendenti: 770 confrontato con le quietanze (aggiunto il 15/11/2026)
+
+Metodo: dal 770 (tutti gli invii di ogni anno, quadri ST e SV) solo codice tributo e periodo; per ognuno l'F24 della società con lo stesso codice e periodo e la sua prova. Gli importi versati scritti nel 770 non sono usati. Dal 2020 al 2023 ogni riga ha la quietanza dell'Agenzia delle Entrate.
+46. **Elenco dei versamenti F24 dal Cassetto fiscale per gli anni 2014-2019**: fino al 2018 in archivio c'è solo la copia della banca (sportello), mai la quietanza dell'Agenzia; nel 2019 la quietanza c'è per 24 righe su 56. Il 2014 è quasi vuoto: 21 righe del 770 senza nessun F24 (1001 da gennaio a ottobre, 1040, 1012, 3802 di agosto).
+47. **Righe del 770 senza F24 in archivio**: 1001 di giugno 2017; 1713 (saldo imposta sostitutiva TFR) di dicembre 2017; 1001 e 1012 di gennaio 2018; 1001 di dicembre 2019; 1701 di giugno e luglio 2024 (trattenute da 730). Pagate in altro modo o mai pagate?
+48. **Periodo diverso**: il 770 2015 indica 1712 di dicembre 2015, l'F24 del 02/02/2016 riporta 1712 «11 2015». Errore di compilazione dell'F24 o del 770?

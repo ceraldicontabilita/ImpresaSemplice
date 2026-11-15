@@ -552,3 +552,26 @@ Segnalazione del titolare: il verbale CdS T23260465978 del 26/01/2023 (file «34
 - Ricevute di bonifico: su 2.218, 1.527 hanno il codice MB della banca; 1.356 trovano il movimento nell'estratto con lo stesso codice. Collegate nei due sensi (`collegamenti`: 1.357 «ricevuta di bonifico», 1.371 «commissione del bonifico» per le righe di spese della stessa operazione).
 - Verbali: 93 collegamenti verbale ↔ ricevuta (stesso numero di verbale). 19 pagamenti di sanzioni che non erano in prima nota inseriti (2.668,90 €, esito riconciliato) con due prove: verbale e ricevuta. Fra questi il verbale T23260465978: pagato il 28/03/2023, 40,40 € al Comune di Napoli (movimento 3991, prima nota 1225).
 - Il file del verbale segnalato è stato spostato a mano in `04 Tributi e contributi/Verbali e sanzioni`.
+
+## 15/11/2026 — Ritenute dei dipendenti: 770 contro quietanze
+
+Indicazione del titolare: dal 770 si leggono solo codici tributo e periodi, non i versamenti; il confronto si fa con la quietanza o con un documento dell'Agenzia.
+- Tabella `ritenute_770_quietanze` (migrazione `0168`), colonna `valido`. Primo calcolo superato: usava solo l'ultimo invio dell'anno, ma ogni anno ha due o più invii complementari (uno grande con ST e SV, uno piccolo con poche righe ST); ora sono usati tutti, con codice e periodo uniti.
+- Regole del periodo: erario mese e anno uguali; addizionali 3802/3848 (saldo) e codici da 730 (1701, 4731, 3803) nell'F24 hanno l'anno d'imposta, cioè l'anno prima; 3847 (acconto) lo stesso anno; i crediti (1655, 1701 a credito) si cercano nella colonna crediti.
+- Prova: quietanza dell'Agenzia (anche come copia della stessa delega), ricevuta Entratel di addebito, altrimenti «solo copia di banca». F24 della società senza doppioni.
+
+| Anno | Righe 770 | Quietanza AdE | Solo banca | Non trovate |
+|---|---|---|---|---|
+| 2014 | 33 | 0 | 12 | 21 |
+| 2015 | 34 | 0 | 33 | 1 |
+| 2016 | 33 | 0 | 33 | 0 |
+| 2017 | 53 | 0 | 51 | 2 |
+| 2018 | 56 | 0 | 54 | 2 |
+| 2019 | 56 | 24 | 31 | 1 |
+| 2020 | 54 | 54 | 0 | 0 |
+| 2021 | 54 | 54 | 0 | 0 |
+| 2022 | 43 | 43 | 0 | 0 |
+| 2023 | 59 | 59 | 0 | 0 |
+| 2024 | 65 | 63 | 0 | 2 |
+
+Richieste aggiunte all'elenco per la commercialista (punti 46-48).
