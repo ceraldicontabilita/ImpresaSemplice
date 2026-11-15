@@ -597,3 +597,8 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Esito: 27 pagati entro 5 giorni, 5 entro 60 giorni con importo corretto, 1 oltre 60 giorni corretto, 3 in ritardo con importo ridotto (differenze 63,15 € in tutto), 30 senza pagamento trovato.
 - Giorni contati dalla data della PEC di notifica; la consegna può differire di poco.
 - Promemoria 27 aperto. Da fare: pagamenti dei 30 verbali senza ricevuta, verbali DW730ZF senza notifica, altri formati (avvisi PagoPA 2025-2026, Leasys, Cellole, ALD).
+
+### Censimento del Drive: copie segnate e rilettura dei PDF in errore (15/11/2026)
+- Migrazione `0170_ruolo_copie_drive.sql`: colonna `ruolo` su `drive_pdf` e `drive_file` (originale, copia identica, stesso documento file diverso, scansione senza testo, copia di cortesia) e vista `censimento_drive`. Le copie restano nel database: si segnano soltanto.
+- Numeri: 30.414 PDF su Drive, 21.279 impronte diverse; 14.093 originali, 9.128 copie identiche, 5.715 stesso documento con file diverso, 1.252 scansioni senza testo, 202 copie di cortesia.
+- Migrazione `0171_avvia_leggi_errori.sql` e funzione `supabase/functions/drive-leggi-errori`: rilegge i PDF in errore togliendo i caratteri nulli (causa dei 136 errori «database 400»). Avvio a mano con `select public.avvia_leggi_errori(20, 'database 400')`.
