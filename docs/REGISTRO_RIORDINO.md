@@ -387,3 +387,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Senza categoria restano 17.943 documenti, ma solo **1.156 PDF «da classificare»** sono davvero da riordinare. Gli altri hanno già un tipo preciso: 6.916 fatture XML e 1.309 corrispettivi (letti), 4.897 cedolini, 3.494 cedolini pregressi, 101 dichiarazioni 770, 67 estratti conto.
 - I 132 file senza tipo di file erano XML (127 fatture già presenti da altro file, 3 metadati SdI, 2 ricevute PEC): categorizzati. Lo zip dei movimenti di conto del 12/11/2026 è in «Banca - liste movimenti».
 - I 1.156 PDF sono una coda eterogenea (fatture di fornitori, preventivi, polizze, bollettini, ricevute, documenti personali): nessun gruppo supera 9 file, quindi serve un giro file per file.
+
+## 15/11/2026 — PDF di fatture dei fornitori
+
+- Tra i 1.156 PDF «da classificare», 169 contengono «fattura», «nota di credito» o «parcella» e il nome o la partita IVA della società. Solo **85** corrispondono a una fattura XML già letta (stesso numero e stesso totale): categoria «Copia di cortesia», collegamento nella nuova tabella `fatture_pdf_copie(pdf_id, fattura_id)`.
+- Gli altri 84 non sono stati categorizzati: a campione sono contratti, PEC, ordini, preventivi, proforma, bilanci o stampe del portale AdE, non fatture. Servono a mano o in un giro successivo per tipo.
+- Restano 1.071 PDF «da classificare» senza categoria.
