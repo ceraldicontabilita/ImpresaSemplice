@@ -428,8 +428,8 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 
 ## 15/11/2026 — Proforma e fatture degli altri professionisti
 
-- Cercati i bonifici a persone con titolo (ragioniere, avvocati, dottori, ingegneri) diversi da quelli già trattati: Ferrantini, Limone, Carini, De Juliis, Amoroso, Di Pietro (26 movimenti). Aggiunti a `preventivi_pagamenti`, ora 58 movimenti in tutto.
+- Cercati i bonifici a persone con titolo (ragioniere, avvocati, dottori, ingegneri) diversi da quelli già trattati: Ferrantini, Limone, Carini, De Juliis, Amoroso, Di Pietro (24 movimenti). Aggiunti a `preventivi_pagamenti`, ora 56 movimenti in tutto.
 - **Agganciati (5)**: Carini FPR 19/25 (1.068,80 contro 1.068,00 pagati), FPR 94/25 (3.000,00) e FPR 14/26 (3.206,40, causale del bonifico con il numero); Ferrantini FPR 68/26 e FPR 105/26 (1.122,24 ciascuna).
-- **Da chiedere (21)**: Ferrantini 10 bonifici (11.338,31 €), Limone 4 (7.920,24 €; il bonifico del 13/02/2026 cita la fattura FPR 6/26, non in archivio), De Juliis 2 (2.918,24 €), Carini 1 (600,08 €), Amoroso 2.672,00 € (relazione formazione 4.0 del 02/05/2022) e Di Pietro 1.068,80 €.
+- **Da chiedere (19)**: Ferrantini 10 bonifici (11.338,31 €), Limone 4 (7.920,24 €; il bonifico del 13/02/2026 cita la fattura FPR 6/26, non in archivio), De Juliis 2 (2.918,24 €), Carini 1 (600,08 €), Amoroso 2.672,00 € (relazione formazione 4.0 del 02/05/2022) e Di Pietro 1.068,80 €.
 - Per Amoroso, De Juliis e Limone non ci sono proforma in archivio. Ferrantini è anche il consulente del lavoro: i suoi compensi non vanno confusi con le buste paga che porta il suo nome.
 - Promemoria di lunedì 16/11/2026 aggiornato con l'elenco.
