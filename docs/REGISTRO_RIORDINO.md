@@ -393,3 +393,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Tra i 1.156 PDF «da classificare», 169 contengono «fattura», «nota di credito» o «parcella» e il nome o la partita IVA della società. Solo **85** corrispondono a una fattura XML già letta (stesso numero e stesso totale): categoria «Copia di cortesia», collegamento nella nuova tabella `fatture_pdf_copie(pdf_id, fattura_id)`.
 - Gli altri 84 non sono stati categorizzati: a campione sono contratti, PEC, ordini, preventivi, proforma, bilanci o stampe del portale AdE, non fatture. Servono a mano o in un giro successivo per tipo.
 - Restano 1.071 PDF «da classificare» senza categoria.
+
+## 15/11/2026 — PDF per gruppi riconoscibili
+
+- Prima prova con parole chiave larghe: scartata, perché metteva insieme cose diverse (bilanci, atti notarili, procure, preventivi nella categoria «bonifici»). Applicate solo regole strette, basate sull'inizio del testo o sul nome del file.
+- Categorizzati 39 PDF: 25 «Assicurazioni» (polizze e avvisi di scadenza Generali; alcuni sembrano polizze personali, non dell'impresa: da confermare), 5 «Verbali e sanzioni» (verbale VV 24990108761 del 24/03/2026 e relativa contestazione), 4 «Ordini e preventivi» (Today Service), 3 «Camera di Commercio» (comunicazioni uniche) e 2 «Bollettini e avvisi di pagamento».
+- Restano 1.032 PDF «da classificare» senza categoria: una coda che non si riconosce con regole automatiche sicure.
