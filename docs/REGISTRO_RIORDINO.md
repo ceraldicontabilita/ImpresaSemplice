@@ -451,3 +451,8 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - **Cascella (5), Chakir (3), Iacovelli (4)**: dipendenti, probabilmente pagati dopo la cessazione del contratto. Ultimi cedolini in archivio: Cascella aprile 2025 (ultimo bonifico 10/04/2025), Chakir maggio 2024 (bonifico del 21/06/2024 dopo l'ultimo cedolino), Iacovelli novembre 2023 (bonifico del 27/12/2023 dopo l'ultimo cedolino). Tipo «dipendente», da confrontare con cedolini e TFR.
 - Il database ha chiesto una conferma (probabilmente per un `delete`) e la richiesta è scaduta senza risposta: nessuna modifica era stata applicata. Rifatte le modifiche senza cancellazioni.
 - **Lotto 3** (50 PDF): categorizzati con categorie esistenti o nuove («Tributi locali - IMU», «Formazione 4.0»); i dubbi sono in «Da verificare». Restano 879 PDF «da classificare» senza categoria.
+
+## 15/11/2026 — Lotto 4
+
+- 50 PDF letti e categorizzati (cataloghi e ordini, TARI/Municipia, fogli presenze, curriculum, «Fondo nuove competenze» come categoria nuova, atti e relazioni di «Edilizia e lavori», documenti personali di Michele Ceraldi, pratiche legali in «Verbali e sanzioni»). Dubbi in «Da verificare» (un 730 di Valerio Ceraldi, carrelli di climatizzatori, un documento Monals).
+- Restano 829 PDF «da classificare» senza categoria.
