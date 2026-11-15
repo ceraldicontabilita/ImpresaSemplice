@@ -547,3 +547,8 @@ Segnalazione del titolare: il verbale CdS T23260465978 del 26/01/2023 (file «34
 - Bollette Eni intestate a Liuzza Marina e Parisi Antonio (persone che compaiono nei cedolini): lasciate in «Utenze». Sono bonus utenze ai dipendenti (fringe benefit 2022) o vanno tra i file personali?
 - Fideiussione 2014 per Carcavale Salvatore: messa in «Da verificare».
 - Le cartelle ADER di Michele e Antonietta Ceraldi: se la società le ha pagate, i pagamenti vanno segnati come anticipi al socio, non come tributi della società.
+
+**Contabilità dei documenti riordinati** (migrazione `0167_ricevute_bonifico_collegate.sql`)
+- Ricevute di bonifico: su 2.218, 1.527 hanno il codice MB della banca; 1.356 trovano il movimento nell'estratto con lo stesso codice. Collegate nei due sensi (`collegamenti`: 1.357 «ricevuta di bonifico», 1.371 «commissione del bonifico» per le righe di spese della stessa operazione).
+- Verbali: 93 collegamenti verbale ↔ ricevuta (stesso numero di verbale). 19 pagamenti di sanzioni che non erano in prima nota inseriti (2.668,90 €, esito riconciliato) con due prove: verbale e ricevuta. Fra questi il verbale T23260465978: pagato il 28/03/2023, 40,40 € al Comune di Napoli (movimento 3991, prima nota 1225).
+- Il file del verbale segnalato è stato spostato a mano in `04 Tributi e contributi/Verbali e sanzioni`.
