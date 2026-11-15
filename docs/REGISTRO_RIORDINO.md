@@ -443,3 +443,11 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - **Ancora senza fattura (da chiedere)**: Panarella 6 bonifici 2021-2022 (3.780,88 €, le sue fatture in archivio partono da luglio 2022); Ferrantini 1.500,00 € (10/05/2023); De Juliis 2.918,24 € (aprile 2025; la fattura FPR 7/25 è di 3.036,80 €, scarto di 118,56 €, e la FPR 6/24 di 962,00 € non ha bonifico); Di Pietro 1.068,80 €; Campanile 2.760,00 €; De Palma 2 × 2.030,72 €; Alabiso 2.472,00 €; Vitelli 2 × 500,00 €; Sessa 3 × 1.473,00 €; Parlunk 1.325,00 €; Ciervo 5.000,00 € (06/05/2026). Da verificare se sono prestazioni occasionali: Cascella 5, Chakir 3, Iacovelli 4.
 - **Doppi pagamenti possibili**: Marotta 1.122,24 € (16/05 e 27/05/2024, stessa fattura FPR 14/24); Ciervo 3.750,00 € (fattura FPR 1/26, pagata il 21/01 e il 23/03/2026).
 - Non toccati: Ceraldi Valerio, Ceraldi Vincenzo, Giuseppina Pane e Ceraldi Antonietta (soci e familiari: 113.930,60 € a Giuseppina Pane nel 2021-2022 e 38.274,71 € ad Antonietta Ceraldi); i dipendenti (stipendi). Sono finanziamenti dei soci o prelievi da chiarire con la commercialista, non fatture.
+
+## 15/11/2026 — Indicazioni del titolare su Sessa, Ciervo e dipendenti; lotto 3
+
+- **Sessa** (3 bonifici da 1.473,00 €, 2021-2023): sono assicurazioni, non fatture. Spostati in `assicurazioni_pagamenti` come «probabile» (manca la polizza o la quietanza); in `preventivi_pagamenti` sono segnati «assicurazione».
+- **Ciervo** 5.000,00 € del 06/05/2026: acconto su fattura (la fattura a saldo non è in archivio).
+- **Cascella (5), Chakir (3), Iacovelli (4)**: dipendenti, probabilmente pagati dopo la cessazione del contratto. Ultimi cedolini in archivio: Cascella aprile 2025 (ultimo bonifico 10/04/2025), Chakir maggio 2024 (bonifico del 21/06/2024 dopo l'ultimo cedolino), Iacovelli novembre 2023 (bonifico del 27/12/2023 dopo l'ultimo cedolino). Tipo «dipendente», da confrontare con cedolini e TFR.
+- Il database ha chiesto una conferma (probabilmente per un `delete`) e la richiesta è scaduta senza risposta: nessuna modifica era stata applicata. Rifatte le modifiche senza cancellazioni.
+- **Lotto 3** (50 PDF): categorizzati con categorie esistenti o nuove («Tributi locali - IMU», «Formazione 4.0»); i dubbi sono in «Da verificare». Restano 879 PDF «da classificare» senza categoria.
