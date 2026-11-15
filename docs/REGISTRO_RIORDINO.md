@@ -536,7 +536,7 @@ Segnalazione del titolare: il verbale CdS T23260465978 del 26/01/2023 (file «34
 - Per l'intestatario: documento senza partita IVA 04523831214 e con il codice fiscale di una persona → file personali.
 
 **Cosa ho cambiato** (migrazione `0166_riordino_categorie_e_cartelle.sql`)
-- Tabella `categorie_correzioni`: 213 documenti, per ognuno categoria di prima, categoria nuova e motivo. Applicate a `documenti.categoria`.
+- Tabella `categorie_correzioni`: 288 documenti (213 nel primo conteggio, più 75 documenti personali trovati con il codice fiscale), per ognuno categoria di prima, categoria nuova e motivo. Applicate a `documenti.categoria`.
   - 97 → File personali - Michele Ceraldi; 78 → File personali (altri intestatari, nella cartella `95 File personali` senza sottocartelle); 29 → Bonifici; 19 → Auto e noleggio; 13 → Contabilità - schede contabili; 9 → metadati SdI; 7 → Ordini e preventivi; 7 → Solleciti; 5 → Registri; 4 → Copie di cortesia; 4 → Assicurazioni; il resto 1-3 per categoria.
   - Verbale ae1516f1 (T23260465978) → «Verbali e sanzioni».
 - Vista `drive_da_spostare`: niente più `Documenti/<categoria>`. Ogni categoria ha la sua cartella; solo 5 cartelle nuove con un nome chiaro: `07 Società/Assicurazioni`, `07 Società/Edilizia e lavori`, `07 Società/Autorizzazioni e contratti`, `08 Laboratorio/HACCP igiene e disinfestazione`, `05 Personale/Formazione` (aggiunte a `mappa_documenti`). Una categoria non prevista finisce in `90 Da classificare/PDF`, mai in una cartella nuova.

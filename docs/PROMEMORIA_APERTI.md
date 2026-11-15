@@ -1,0 +1,85 @@
+# Promemoria aperti per il titolare (copia del 15/11/2026)
+
+Copia della tabella `promemoria_titolare` (stato «aperto», da riproporre il 16/11/2026). La fonte resta la tabella: se una voce viene chiusa, aggiornare lì (`update ... set stato = 'chiuso'`) e poi questo file.
+
+### 1. Connettore Supabase: conferme manuali
+Su aggiornamenti senza `where` e su `drop`/`delete`/`truncate`/`revoke` il connettore chiede una conferma che non arriva sul telefono e va in timeout. Evitarli.
+
+### 2. Fatture estere: data Facebook e SumUp/Amazon
+Facebook FBADS-103-100598362: data fattura non letta (il PDF riporta il pagamento del 01/05/2019). SumUp 1000466343: IVA applicata dal fornitore, chiedere al commercialista. Due note di credito Amazon del 08/02/2024 da -327,42 €: verificare che siano distinte.
+
+### 4. Cartelle F24 quietanze
+La cartella madre 04 Tributi e contributi/F24/Quietanze non ha id nel registro delle cartelle; il gestionale usa le sottocartelle per anno.
+
+### 5. Ricevute PagoPA: sì per la tabella pagopa_ricevute
+Le 13 ricevute sono multe CdS del Comune di Napoli (12 pagamenti per 11 verbali, 831,10 €; 1 tentativo non eseguito). Serve il sì per creare `pagopa_ricevute` (anteprima in `docs/ANTEPRIMA_RICEVUTE_PAGOPA.md`). Domande: 6 verbali mancanti nella cartella 04; le commissioni da 1,50 € sono comprese nell'importo?; con quale carta o conto sono stati pagati (Intesa, Mooney, Nexi)?
+
+### 6. Vecchio gestionale: p7m ed e-mail senza md5
+I 1.512 PDF del Vecchio Drive sono tutti unici. Per circa 616 .p7m, 95 e-mail, fogli Excel e zip il connettore Drive non dà l'md5: serve lo script 1 sul PC (vedi `docs/SCRIPT_DA_ESEGUIRE.md`).
+
+### 7. Script da dare uno alla volta
+`docs/SCRIPT_DA_ESEGUIRE.md`: script 1 inventario md5, script 2 inventario del codice, script 3 OCR (solo se richiesto). Il titolare li esegue e manda i risultati.
+
+### 8. Cestino: script 4 di ripristino
+Ancora nel cestino: pacchetto paghe (3 cartelle + 4 zip), CPB (2 copie), PASSAGGIO_DI_CONSEGNE, LIPE, VAODES del 07/08/2026 e 2 ricevute di bonifico. Il connettore non ripristina: eseguire lo script 4. Non svuotare il cestino prima.
+
+### 9. Dividendi: documenti da chiedere
+Mancano: verbale della delibera di dicembre 2022 (utili fino al 2017), verbale di agosto 2023, certificazioni CUPE (16/03/2023 e 16/03/2024), modello 69 delle due registrazioni. Candidati in `attese_documentali` (famiglia dividendi), vista `attese_mancanti`.
+
+### 10. Ritenute dipendenti
+1) Settembre 2026 scaduto il 16/10 senza quietanza (1001 con due modelli diversi): ravvedimento prima del 16/11/2026 (avviso 9751). 2) ~~Stampa versamenti 2014-2019~~: superato, ora serve solo il 2014 (punto 46 dell'elenco). 3) Modelli F24 diversi per 02/2025, 07/2025, 08/2025: quale vale (punto 49 dell'elenco).
+
+### 12. IRES/IRAP: quietanze e dichiarazioni mancanti
+Acconti 2ª rata 2019, 2020 e 2024 senza quietanza; saldo IRES 2019 pagato il doppio; ricevute di invio Redditi SC/IRAP e verbali di approvazione 2023-2025.
+
+### 13. Tributi locali (TARI/IMU)
+TARI 2022: pagato circa 2.328 € su 5.121 €; 2023-2025 versamenti in ritardo o inferiori; marzo 2026 due versamenti da 871,17 € contro un saldo di 915 €. Esito del reclamo 2014 e accertamenti 2015-2017 non trovati. IMU: mancano avvisi e visure.
+
+### 14. INPS DM10
+Settembre 2026 (4.588 €) scaduto il 16/10/2026 (avviso 9752); ottobre scade il 16/11/2026. Mesi senza versamento: 08/2020, 04/2023 (parziale), 06/2024, 07/2024, 11/2025 (20 € in meno). Dilazione del 02/12/2020 revocata il 27/12/2021 con 8 rate versate: serve l'avviso di addebito.
+
+### 15. Avvisi bonari e cartelle: copie mancanti
+Le 39 cartelle dell'impresa sono a residuo zero al 16/10/2026 (carico 211.808 €: sgravi 80.305, pagato 105.551, definizione agevolata 25.953). Mancano copie degli avvisi bonari 2021-2024, quietanze delle rate della definizione agevolata, contenuto delle 11 pratiche CIVIS.
+
+### 16. Crediti in compensazione
+F24 a saldo zero senza ricevuta Entratel: 4 del 2008, 1 del 2009, 2 del 2013 e 9 del 2022. F24 con crediti sopra 5.000 € (2022: 7, 2023: 5): dichiarazione IVA con visto di conformità. Origine del credito 6099 2023-2026.
+
+### 17. Ritenute autonomi e registro
+Febbraio 2016: 150,06 € versati in più. Settembre/ottobre 2015: 60 € con periodo sbagliato. Codici 1075 (2026) e 2501-2503 da confermare.
+
+### 18. Avviso bonario IRAP 2022 (atto 15518672314)
+Sei rate da 1.216,26 € (7.297,56 €) pagate fino al 30/04/2026: il piano era di 6 rate ed è concluso?
+
+### 19. Credito IVA: 560 € usati in più nel 2018
+Dichiarazione IVA 2017 sostituita a giugno 2018 (credito da 3.923 a 3.363 €, compensati 3.923 €). Servono anche la dichiarazione IVA 2024 leggibile, le dichiarazioni IVA fino al 2015, le ricevute Entratel di 215 F24 dal 2020.
+
+### 20. IVA 2017-2020
+F24 del primo trimestre 2017 e acconto di dicembre 2017 mancanti; LIPE del quarto trimestre 2019 e F24 di novembre-dicembre 2019; ritardi senza ravvedimento (luglio e agosto 2018, ottobre 2019); febbraio e marzo 2020 in cartella (sospensione Covid?).
+
+### 21. IVA 2021-2024
+Ottobre 2023 pagato due volte: credito 1.462 €, 962 € compensati, 500 € non trovati. Mancano F24 di giugno 2024, LIPE rettificate 2022; ravvedimenti di marzo e settembre 2023; LIPE in ritardo del 2022 e 2023.
+
+### 22. IMU pagata due volte e credito IVA 2025 usato due volte (16/06/2026)
+Due F24 con la stessa IMU (3.574 €) e 1.604,90 € di credito IVA ciascuno, oltre il disponibile. Compensare con l'IMU di dicembre (16/12/2026) e regolarizzare il credito.
+
+### 23. Assicurazioni Generali
+Bonifici del 17/10/2025 (1.053,80 €) e del 23/03/2026 (2.107,60 €) senza ricevuta; polizze vita 83166793 e 83168158 con addebiti SDD senza ricevuta; contratti 084369036 e 084369086 intestati a persone fisiche: costi dell'impresa?
+
+### 24. Professionisti: documenti mancanti
+Panarella 6 bonifici 2021-2022 (3.780,88 €); Ferrantini 1.500 € (10/05/2023); De Juliis 2.918,24 € (aprile 2025) e FPR 6/24 senza bonifico; Di Pietro 1.068,80 €; Campanile 2.760 €; De Palma 2 × 2.030,72 €; Alabiso 2.472 €; Vitelli 2 × 500 €; Parlunk 1.325 €. Marotta 1.122,24 € pagato due volte (16/05 e 27/05/2024)? Ciervo: nessun doppio pagamento (FPR 9/26 pagata in due rate); da verificare FPR 8/26 e 10/26.
+
+### 25. Sicurezza: protezione delle tabelle del riordino
+Applicare `supabase/migrations/0164_protezione_tabelle_riordino.sql` (12 tabelle e 7 viste leggibili senza accesso). Contiene `revoke`: incollarla nell'editor SQL di Supabase da computer, oppure approvare la richiesta nell'app Claude.
+
+### 26. Riordino cartelle: 3 domande
+1) Bollette Eni intestate a Liuzza Marina e Parisi Antonio (nei cedolini): bonus utenze 2022 ai dipendenti o file personali? 2) Fideiussione 2014 per Carcavale Salvatore: quale contratto? 3) Cartelle ADER di Michele e Antonietta Ceraldi (in File personali): se le ha pagate la società, vanno segnate come anticipi al socio.
+
+## Scadenze nello scadenzario (tabella `avvisi`)
+
+- 16/11/2026, avviso 9750: ravvedimento addizionali e 1075 di settembre 2026 (415,38 € + sanzione 1,39% e interessi = 421,72 €).
+- 16/11/2026, avviso 9751: ritenute 1001 di settembre 2026, due modelli diversi: stabilire l'importo e versare con ravvedimento.
+- 16/11/2026, avviso 9752: INPS di settembre 2026 (6.689,80 €) con sanzioni civili.
+- 16/11/2026: DM10 e ritenute di ottobre 2026 (scadenza ordinaria).
+- 30/11/2026: LIPE del terzo trimestre 2026.
+- 15/12/2026, avviso 4: integrazione TD17 della fattura estera SumUp MFNRDMC4202610 (568,22 €).
+- 16/12/2026: IMU (da compensare con l'IMU pagata due volte il 16/06/2026).

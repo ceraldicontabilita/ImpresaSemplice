@@ -1,8 +1,14 @@
-# ImpresaSemplice — istruzioni per ogni nuova chat
+# ImpresaSemplice: istruzioni per ogni nuova chat
 
-Prima di qualsiasi azione leggi, in quest'ordine:
-1. `docs/HANDOFF_2026-11-15.md` (o il file `docs/HANDOFF_*.md` più recente): stato del lavoro, regole pratiche, cose da fare.
-2. `docs/AGENT_RULES.md`: regole del progetto.
-3. Le ultime sezioni di `docs/REGISTRO_RIORDINO.md`: cosa è stato fatto e perché.
+**Rispondi sempre in italiano**, con frasi brevi e semplici: il titolare legge dal telefono.
 
-Regole che non si cambiano: rispondere in italiano semplice (il titolare legge dal telefono); niente `drop`/`delete`/`truncate`/`revoke` sul database senza il sì del titolare; ogni modifica al database salvata in `supabase/migrations/`; a fine lavoro aggiornare il registro e, se la chat è lunga, scrivere un nuovo `docs/HANDOFF_<data>.md`.
+Il lavoro non riparte da capo: tutto quello che è stato fatto è salvato nel database, su Drive e nei file `docs/`. Prima di qualsiasi azione:
+1. leggi il file `docs/HANDOFF_*.md` più recente (oggi `docs/HANDOFF_2026-11-15.md`) e segui la sua sezione 1 per gli altri file da leggere;
+2. verifica lo stato con le query indicate nel passaggio di consegne;
+3. riprendi dalle cose da fare indicate lì, senza rifare le analisi già fatte.
+
+Regole che non si cambiano:
+- mai `drop`, `delete`, `truncate`, `revoke` sul database (la conferma non arriva sul telefono e il connettore si blocca);
+- ogni modifica al database va salvata anche in `supabase/migrations/`;
+- le domande per il titolare vanno in `promemoria_titolare` e in `docs/PROMEMORIA_APERTI.md`;
+- a fine lavoro aggiorna `docs/REGISTRO_RIORDINO.md`, fai commit e push su `main` e, se la chat è lunga, scrivi un nuovo `docs/HANDOFF_<data>.md`.
