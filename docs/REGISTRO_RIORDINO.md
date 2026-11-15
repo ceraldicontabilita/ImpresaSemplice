@@ -368,3 +368,10 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 
 - **Dilazione INPS 02/12/2020**: dalla mail del 27/12/2021 il titolare scrive al consulente del lavoro «non trovo la rata di marzo» (nei versamenti manca marzo 2021: dopo il 17/02 il pagamento successivo è del 19/04); il consulente risponde di aver inviato all'INPS la comunicazione allegata. La mail dell'11/01/2022 riguarda una posizione personale (IRPEF e addizionali), non collegata all'impresa. Nota aggiornata in `attese_documentali` (famiglia `inps_dm10`).
 - **Promemoria**: la voce «IVA: richieste al commercialista» è chiusa (stato `chiuso`), perché ripresa in «IVA 2017-2020», «IVA 2021-2024» e «Credito IVA». Restano 20 promemoria aperti.
+
+## 15/11/2026 — PDF mai guardati (7° giro)
+
+- I 1.474 PDF senza categoria e mai guardati risultano quasi tutti già riconosciuti per tipo: 1.264 cedolini (1.254 «pregressi»), 70 dichiarazioni 770, 67 estratti conto e 3 fatture. I cedolini, i 770 e gli estratti conto hanno già il tipo giusto e non hanno bisogno di una categoria; li ho segnati come guardati.
+- Le 3 fatture del fornitore DA.DIF. CONSULTING (una nota di credito e due fatture, 2020 e 2025) non hanno XML in archivio: categoria «Fatture - copie di cortesia senza XML» (ora 59 in tutto).
+- Due estratti conto BPM senza testo (30/09/2023 e 31/03/2025) sono scansioni: servono all'OCR (script 3, su richiesta).
+- Restano senza categoria i PDF già guardati in passato (circa 8.200) e gli XML (9.151, di cui 8.277 mai guardati).
