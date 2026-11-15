@@ -74,6 +74,9 @@ Applicare `supabase/migrations/0164_protezione_tabelle_riordino.sql` (12 tabelle
 ### 26. Riordino cartelle: 3 domande
 1) Bollette Eni intestate a Liuzza Marina e Parisi Antonio (nei cedolini): bonus utenze 2022 ai dipendenti o file personali? 2) Fideiussione 2014 per Carcavale Salvatore: quale contratto? 3) Cartelle ADER di Michele e Antonietta Ceraldi (in File personali): se le ha pagate la società, vanno segnate come anticipi al socio.
 
+### 27. Multe del Comune di Napoli: differenze da pagare e pagamenti non trovati
+66 verbali letti dal testo dei PDF (tabelle `verbali_controllo`, `verbali_pagamenti`, vista `verbali_esito`). Pagati in tempo: 32. Pagati con importo ridotto ma in ritardo (differenza da pagare; verificare se il Comune l'ha chiesta): A24110270032 (7 giorni, mancano 12,60 €), A25111111375 (6 giorni, mancano 24,45 €), B21123222985 (6 giorni, mancano 26,10 €, pagamento trovato solo in banca). Totale 63,15 €. Nessun pagamento trovato per 30 verbali. Per 9 verbali (targa DW730ZF) manca la data di notifica. Verbale T23260465978: notificato il 23/03/2023, pagato il 28/03/2023, quindi in tempo. Domande: chi ha pagato i verbali senza ricevuta? Sono arrivate richieste di integrazione dal Comune?
+
 ## Scadenze nello scadenzario (tabella `avvisi`)
 
 - 16/11/2026, avviso 9750: ravvedimento addizionali e 1075 di settembre 2026 (415,38 € + sanzione 1,39% e interessi = 421,72 €).

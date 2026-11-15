@@ -591,3 +591,9 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 | 2019 | 56 | 55 | 1 |
 | 2020-2023 | 210 | 210 | 0 |
 | 2024 | 65 | 63 | 2 |
+
+### Controllo verbali del Comune di Napoli (15/11/2026)
+- Migrazione `0169_controllo_verbali.sql`: tabelle `verbali_controllo` (66 verbali: data violazione, notifica, importi entro 5 giorni, 60 giorni e ruolo, letti dal testo), `verbali_pagamenti` (ricevute di bonifico, bollettini e PagoPA, più 6 pagamenti trovati solo in banca da confermare) e vista `verbali_esito`.
+- Esito: 27 pagati entro 5 giorni, 5 entro 60 giorni con importo corretto, 1 oltre 60 giorni corretto, 3 in ritardo con importo ridotto (differenze 63,15 € in tutto), 30 senza pagamento trovato.
+- Giorni contati dalla data della PEC di notifica; la consegna può differire di poco.
+- Promemoria 27 aperto. Da fare: pagamenti dei 30 verbali senza ricevuta, verbali DW730ZF senza notifica, altri formati (avvisi PagoPA 2025-2026, Leasys, Cellole, ALD).
