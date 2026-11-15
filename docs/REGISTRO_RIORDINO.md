@@ -415,3 +415,13 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Letti uno per uno 100 PDF (nome del file e inizio del testo) e messi in categoria: 99 con categorie già esistenti o nuove («Tributi locali - COSAP», «Edilizia e lavori», «Contratti di locazione», «Autorizzazioni e permessi», «Sicurezza e igiene - Covid», «Personale - curriculum»); i dubbi sono in «Da verificare» (lettere di avvocati, un modello Unico di persona fisica, volantini, dichiarazioni sostitutive).
 - Documenti personali dei titolari/familiari non toccati: restano nelle categorie «File personali - Michele Ceraldi» o «Da verificare» (comunicazione di pensione, Unico 2008 persona fisica, ICI Mondragone, deleghe).
 - Restano 932 PDF «da classificare» senza categoria (circa 19 lotti).
+
+## 15/11/2026 — Preventivi e proforma dei professionisti agganciati ai bonifici
+
+- Regola del titolare (ora anche in `docs/AGENT_RULES.md`): i bonifici a Today Service, Panarella, Marotta, Puma e agli altri professionisti riportano il numero del preventivo o della proforma, non della fattura. Preventivi e proforma si conservano e servono ad agganciare i movimenti bancari.
+- Nuova tabella `preventivi_pagamenti(fornitore, numero, tipo, importo, movimento_id, documenti, esito, nota)`: 32 movimenti.
+  - **Agganciati (11)**: Today Service #2960, #3004 (266,80 contro 266,88 pagati) e #1881; Panarella proforma 52/22, 59/22 e 71/22 (2.152,56 €); Marotta FPR 8/23, 34/23, 14/24 e 31/26; Puma fattura 188 (1.680,00 €).
+  - **Da chiedere (20)**: Today Service #1334 e #2479 (preventivi non in archivio) e la smart card da 61 €; Panarella 9 bonifici 2021-2022 (5.814,96 €); Marotta 7 bonifici 2023-2026 (10.869,70 €); Puma 1.633,32 € del 23/03/2026.
+  - **Anomalia (1)**: Marotta 1.122,24 € pagati il 16/05/2024 e di nuovo il 27/05/2024.
+- Today Service: il preventivo 3001 del 26/11/2025 (139,80 €) non ha bonifico sul conto principale; il preventivo 1908 del 07/08/2026 (214,40 €) ha una ricevuta di bonifico, ma l'importo non compare sul conto principale (altro conto o carta?).
+- Promemoria per lunedì 16/11/2026: documenti mancanti dei professionisti e doppio pagamento Marotta.
