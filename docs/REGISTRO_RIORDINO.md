@@ -507,3 +507,15 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
   - F24 in banca dopo il 24/04/2017 con crediti 1655, 1631, 3796/3797 e 1627: esclusi dall'obbligo telematico, regolari.
   - Da verificare: F24 in banca del 16/01/2019 con credito 6781 (422,63 €); i due F24 del 16/06/2026 con 1.604,90 € ciascuno di credito IVA 2025 (già nell'elenco per la commercialista).
   - **Credito d'imposta investimenti nel Mezzogiorno (codice 6869)**: circa 19.179 € compensati fra il 05/10/2020 e il 16/01/2023, tutti con quietanza dell'Agenzia. Serve la comunicazione CIM17 con l'autorizzazione e il quadro RU: il file 04523831214_CIM17.pdf, che avevo messo in «Da verificare», è ora in «Dichiarazioni fiscali».
+
+## 15/11/2026 — Collegamenti nei due sensi, fascicoli dei crediti, riepilogo e ravvedimenti
+
+- **Sicurezza**: 12 tabelle del riordino senza protezione e 7 viste che leggevano con i diritti del proprietario. Migrazione `0164_protezione_tabelle_riordino.sql` pronta ma non applicata (il connettore chiede una conferma che non arriva): promemoria per lunedì 16/11/2026. Le tabelle nuove di oggi nascono già protette.
+- **Collegamenti**: tabella `collegamenti` (11.700 righe) e viste `collegamenti_bidirezionali` e `documenti_collegati`. Fonti: copie di cortesia ↔ fatture, prima nota ↔ fatture/movimenti/prove, bonifici ↔ preventivi e fatture, assicurazioni, ricevute e quietanze ↔ F24, copie della stessa delega, F24 ↔ file, fatture ↔ XML, righe a credito ↔ documento fonte, fascicoli dei crediti, avvisi ↔ ravvedimenti. Nella pagina (scheda protocollo) il riquadro «Documenti collegati» apre l'altro documento; funzione `apriDocumento(id)` per aprirlo da qualunque sezione.
+- **F24 doppi**: 2 copie di sportello (20/12/2022 e 16/01/2023) della stessa delega quietanzata aggiunte a `f24_copie`: il credito Mezzogiorno passa da 24.871,16 € a 19.179,00 €.
+- **Credito Mezzogiorno (6869)**: CIM17 dell'08/09/2020, investimenti 20.088 €, credito 9.040 € (2017 2.269; 2018 2.601; 2019 2.638; 2020 1.532), usato esattamente in ottobre 2020. Altri 10.139 € (anni 2021-2022) usati dal 20/12/2022 al 16/01/2023 senza seconda comunicazione.
+- **Credito Formazione 4.0 (6897)**: 61.420,35 € usati (16.146,65 € per il 2021, 45.273,70 € per il 2022). Relazione del revisore solo per il 2021 (spese 28.630,16 €); per il 2022 solo la proforma Certifica 490.
+- Altri crediti: 6817 aree svantaggiate (24.973 € nel 2013), 6918 adeguamento ambienti (2.384 €), 6917 sanificazione (794 €), IRES e IRAP: tabella `crediti_fascicoli`; ogni riga a credito degli F24 in `crediti_f24_fonti` con il documento di origine (dichiarazione IVA e LIPE, 770, cedolini del mese, CIM17, relazione del revisore).
+- **Ravvedimenti**: `ravvedimenti_proposti` per settembre 2026 (addizionali e 1075: 421,72 € con sanzione 1,39%; INPS 6.689,80 € con sanzioni civili) e 3 avvisi `ravvedimento_tributo` con scadenza 16/11/2026, collegati ai calcoli.
+- **Riepilogo**: vista `tributi_riepilogo` e documento `docs/RIEPILOGO_TRIBUTI_E_DOCUMENTI.md`.
+- Migrazione `0165_collegamenti_crediti_ravvedimenti.sql` con lo schema degli oggetti nuovi (già applicati).
