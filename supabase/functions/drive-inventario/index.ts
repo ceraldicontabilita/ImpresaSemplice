@@ -54,8 +54,8 @@ async function passo(inizio: number, quante: number) {
   while (Date.now() - inizio < BUDGET_MS) {
   const lista = await db(`drive_inventario_cartelle?stato=eq.da_vedere&select=drive_id,percorso,radice&limit=${quante}`);
   if (!lista.length) break;
-  for (const c of lista) {
-    if (Date.now() - inizio > BUDGET_MS) break;
+  const una = async (c: { drive_id: string; percorso: string; radice: string }) => {
+    if (Date.now() - inizio > BUDGET_MS) return;
     try {
       let pageToken: string | undefined; const file: unknown[] = []; const sotto: unknown[] = [];
       do {
@@ -80,7 +80,8 @@ async function passo(inizio: number, quante: number) {
       conteggi.errori++;
       await db(`drive_inventario_cartelle?drive_id=eq.${encodeURIComponent(c.drive_id)}`, { method: "PATCH", body: JSON.stringify({ stato: "errore", errore: String((e as Error).message ?? e).slice(0, 300) }) }, "return=minimal");
     }
-  }
+  };
+  for (let i = 0; i < lista.length; i += 10) { if (Date.now() - inizio > BUDGET_MS) break; await Promise.all(lista.slice(i, i + 10).map(una)); }
   }
   return { ok: true, ...conteggi };
 }
@@ -91,7 +92,7 @@ Deno.serve(async (req: Request) => {
     if (!attesa || req.headers.get("x-chiave") !== attesa) return risposta({ ok: false, errore: "non autorizzato" }, 401);
     const c = await req.json().catch(() => ({}));
     if (c.azione === "avvia") return risposta(await avvia(String(c.radice)));
-    if (c.azione === "passo") return risposta(await passo(inizio, Math.min(Math.max(Number(c.cartelle ?? 15), 1), 40)));
+    if (c.azione === "passo") return risposta(await passo(inizio, Math.min(Math.max(Number(c.cartelle ?? 15), 1), 200)));
     return risposta({ ok: false, errore: "azione non valida" }, 400);
   } catch (e) { return risposta({ ok: false, errore: String((e as Error).message ?? e).slice(0, 400) }, 500); }
 });
