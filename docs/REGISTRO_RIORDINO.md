@@ -462,3 +462,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - 49 PDF categorizzati: resoconti POS, cataloghi di forni e armadi refrigerati (preventivi), pratica edilizia di Mondragone (dichiarazioni, nomina direttore lavori, sospensione lavori, tabella superfici), lettere degli avvocati e dei commercialisti in «Verbali e sanzioni», polizze Zurich in «Assicurazioni», schede tecniche in «Lotti - schede tecniche». Nuova categoria «HACCP - disinfestazione» (schede dei prodotti biocidi).
 - Tre «DetF24Sel» del Cassetto fiscale hanno il testo illeggibile (codifica del font): messi in «F24 - elenchi del Cassetto fiscale» e da rileggere con l'OCR (script 3).
 - Restano 780 PDF «da classificare» senza categoria.
+
+## 15/11/2026 — Lotto 6
+
+- 50 PDF categorizzati: pratiche Leasys (noleggio, mandato SEPA, polizza, denuncia, diffida del 23/06/2026) in «Auto e noleggio»; polizze Zurich in «Assicurazioni»; pratica edilizia dell'ing. Puma (CILA, procure, rilievi); ricevute di ordini online; listini di catering; comunicazioni della banca (CM7S Napoli) in una categoria nuova «Banca - comunicazioni»; documenti personali di Michele Ceraldi (procura alle liti e atto di transazione).
+- Dubbi in «Da verificare»: un voucher parcheggio e un «Rendiconto annuale 2024» con testo illeggibile (da rileggere con l'OCR).
+- Restano 730 PDF «da classificare» senza categoria.
