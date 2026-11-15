@@ -483,3 +483,18 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Delle 63 copie ancora in «Fatture - copie di cortesia senza XML», 37 hanno l'XML già letto: stessa partita IVA del fornitore nel PDF, stesso numero e stesso totale o netto a pagare (nessun caso ambiguo). Collegate in `fatture_pdf_copie` (ora 131) e riportate in «Copia di cortesia».
 - Restano 26 copie senza XML vere: da registrare in prima nota solo se c'è il bonifico corrispondente.
 - Interrotto: il database ha smesso di rispondere («Service Unavailable») mentre cercavo i bonifici di queste fatture per la prima nota. Da riprendere.
+
+## 15/11/2026 — Copie rimaste e rilettura critica del lavoro della giornata
+
+**Copie di cortesia rimaste**
+- Delle 63 copie «senza XML», 37 avevano l'XML (collegate) e 26 sono senza XML vere. Fra queste: 2 fatture Kimbo del febbraio 2022 (0070004598 di 1.770,94 € e 0070005551 di 1.324,33 €) mancano fra le 233 fatture Kimbo lette: registrate in prima nota dalla copia PDF con gli assegni del 01/03/2022, esito «da verificare» (beneficiario dell'assegno non scritto; XML da recuperare dal Cassetto fiscale). Le altre sono del 2013 e del 2018 (prima dell'obbligo di fattura elettronica fra imprese, dal 01/01/2019) e non hanno movimenti bancari in archivio, oppure sono bollette ABC del 2023 senza XML e senza fornitore in anagrafica.
+- **Fatture di R.P. Costruzioni a Michele Ceraldi** (9/A del 07/09/2020, 11.000 €; 1/A del 05/01/2021, 16.500 €): sono intestate alla persona fisica per lavori sul fabbricato di Mondragone, non alla società. Spostate in «File personali - Michele Ceraldi»: non vanno nella contabilità dell'impresa.
+- Prima nota: aggiunti 6 pagamenti di fatture con copia di cortesia (fornitore e importo uguali sul bonifico).
+
+**Errori trovati nella rilettura e corretti**
+- Il primo collegamento automatico (85 PDF, solo numero e totale) aveva agganciato 44 documenti sbagliati: per esempio le proforma Panarella 52/22 e 71/22 a scontrini DF Baldassarre da 20-40 €, set informativi Generali a una fattura di Mario Prete, schede contabili, estratti conto, prime note di cassa, contratti e solleciti TIM a fatture che si limitano a citare. Segnati `valido = false` in `fatture_pdf_copie` (restano 87 validi) e i documenti riportati nella categoria giusta. Annullate 2 prove collegate per errore al pagamento Prete (il pagamento resta, con la fattura XML 11).
+- **Ciervo**: non c'è nessun doppio pagamento. La prima nota del titolare assegna il bonifico del 23/03/2026 (3.750 €) alla fattura FPR 9/26 da 8.750 €; con i 5.000 € del 06/05/2026 la fattura è pagata in due rate. Il bonifico da 2.369 € paga la FPR 11/26. Restano da verificare le FPR 8/26 e 10/26, con lo stesso importo e la stessa data della 11/26. Promemoria corretto.
+- Controllo incrociato con la prima nota: nessun altro bonifico assegnato a due fatture diverse; dopo gli inserimenti nessuna fattura risulta pagata più del dovuto (solo Today Service 5224, 0,08 € in più, già noto).
+
+**Contabilità**
+- Inseriti in `prima_nota` 57 pagamenti ai professionisti già collegati alla fattura in `preventivi_pagamenti` (bonifico = netto a pagare o totale). In tutto, oggi: 73 movimenti finanziari con fonte «riordino documenti 15/11/2026», 2 senza XML (Kimbo).
