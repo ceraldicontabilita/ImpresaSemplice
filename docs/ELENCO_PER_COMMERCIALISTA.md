@@ -54,7 +54,6 @@ Preparato il 14/11/2026, aggiornato il 15/11/2026 dalla lettura dei documenti de
 
 ## H. Altri conti da chiarire
 
-29. **Ritenute lavoro dipendente 2014-2019**: stampa «Versamenti effettuati» del Cassetto fiscale; modelli discordanti per 02/2025, 07/2025 e 08/2025.
 30. **Ritenute autonomi**: febbraio 2016 versati 150,06 € in più; settembre/ottobre 2015 60 € con periodo sbagliato.
 31. **F24 a saldo zero senza ricevuta**: 2008 (4), 2009 (1), 2013 (2) e 2022 (1, 667 €). F24 con credito sopra 5.000 € (2013, 2022, 2023, 2024, 2026): dichiarazione e visto di conformità.
 32. **Codici da confermare**: 1075 (2026), 2501-2503, e i codici credito 1627, 1631, 1655, 1701-1704.
