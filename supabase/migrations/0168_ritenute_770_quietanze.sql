@@ -45,3 +45,16 @@ group by 1,2,3,4,5,6,7;
 -- Il primo calcolo (solo l'ultimo invio) è segnato valido = false; il nuovo usa tutti gli invii dell'anno
 -- (codice e periodo uniti). Poi, a mano, i codici da 730 (anno d'imposta nell'F24) e i crediti 1655: vedi docs/REGISTRO_RIORDINO.md.
 alter table public.ritenute_770_quietanze add column if not exists valido boolean default true;
+
+-- F24 scaricati dal Cassetto fiscale ma letti come «copia per chi versa»: sono prove dell'Agenzia.
+create table if not exists public.f24_prova_cassetto as
+select distinct coalesce(c.principale_id, f.id) f24_id, f.documento_id,
+  substring(t.testo from 'Data: (\d\d/\d\d/\d{4}) - Ore') scaricato_il
+from public.f24 f join public.documenti_testo t on t.documento_id = f.documento_id
+left join public.f24_copie c on c.f24_id = f.id
+where t.testo ~ 'Utente:\s*04523831214' and f.fonte like 'F24 allo sportello%';
+alter table public.f24_prova_cassetto enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where tablename = 'f24_prova_cassetto' and policyname = 'lettura_ammessi') then
+    create policy lettura_ammessi on public.f24_prova_cassetto for select to authenticated using ((select public.ammesso())); end if;
+end $$;

@@ -575,3 +575,19 @@ Indicazione del titolare: dal 770 si leggono solo codici tributo e periodi, non 
 | 2024 | 65 | 63 | 0 | 2 |
 
 Richieste aggiunte all'elenco per la commercialista (punti 46-48).
+
+**Ricerca delle quietanze 2014-2019 (stesso giorno)**
+- Gli F24 segnati «F24 allo sportello (copia per chi versa)» (348, dal 2012 al 2022) sono in realtà **copie scaricate dal Cassetto fiscale**: intestazione «Data … Utente: 04523831214 Soggetto: CERALDI GROUP», scaricate il 06/02/2018, il 09/06/2022, il 10/01/2023 e l'11/11/2026. Il lettore le aveva prese per copie di banca per la dicitura stampata sul modello. Sono documenti dell'Agenzia. Tabella `f24_prova_cassetto` (f24, documento, data di scarico).
+- Gli elenchi «Versamenti effettuati» del Cassetto in archivio partono dal 01/01/2020. Le 1.381 quietanze scartate sono copie di quelle già lette (protocolli dal 2020 in poi). I 16 F24 in «Da eliminare - F24 pregressi» sono IVA 2004-2006 e un modulo TARI 2014 vuoto. Su Drive nessun altro file utile (i PDF non conosciuti sono copie con nome numerico del 13/11).
+- Controllo 770 aggiornato:
+
+| Anno | Righe | Confermate da documento AdE | Non trovate |
+|---|---|---|---|
+| 2014 | 33 | 12 | 21 |
+| 2015 | 34 | 33 | 1 |
+| 2016 | 33 | 33 | 0 |
+| 2017 | 53 | 51 | 2 |
+| 2018 | 56 | 54 | 2 |
+| 2019 | 56 | 55 | 1 |
+| 2020-2023 | 210 | 210 | 0 |
+| 2024 | 65 | 63 | 2 |
