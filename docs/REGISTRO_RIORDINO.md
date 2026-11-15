@@ -409,3 +409,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
   - **Da chiedere (2)**: bonifici del 17/10/2025 (1.053,80) e del 23/03/2026 (2.107,60) senza ricevuta.
 - Promemoria per lunedì 16/11/2026: i pagamenti da chiarire e le polizze intestate a persone fisiche (084369036 e 084369086) che non dovrebbero stare nella contabilità dell'impresa.
 - Il conto principale parte da ottobre 2020: i premi precedenti non si possono agganciare.
+
+## 15/11/2026 — Lotti da 50 sui PDF «da classificare» (lotti 1 e 2)
+
+- Letti uno per uno 100 PDF (nome del file e inizio del testo) e messi in categoria: 99 con categorie già esistenti o nuove («Tributi locali - COSAP», «Edilizia e lavori», «Contratti di locazione», «Autorizzazioni e permessi», «Sicurezza e igiene - Covid», «Personale - curriculum»); i dubbi sono in «Da verificare» (lettere di avvocati, un modello Unico di persona fisica, volantini, dichiarazioni sostitutive).
+- Documenti personali dei titolari/familiari non toccati: restano nelle categorie «File personali - Michele Ceraldi» o «Da verificare» (comunicazione di pensione, Unico 2008 persona fisica, ICI Mondragone, deleghe).
+- Restano 932 PDF «da classificare» senza categoria (circa 19 lotti).
