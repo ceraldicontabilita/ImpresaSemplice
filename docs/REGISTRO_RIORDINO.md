@@ -381,3 +381,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Dei 9.151 XML senza categoria, 8.225 (6.916 fatture e 1.309 corrispettivi) sono già letti nelle tabelle `fatture` e dei corrispettivi: hanno il tipo giusto e non servono categorie. Li ho segnati come guardati (3 corrispettivi «senza voci» scartati compresi).
 - I 923 «da classificare» sono ora in categoria, in base al motivo già scritto: 752 metadati SdI («Fatture - metadati SdI», 747 `metadatiFattura` e 5 `FileMetadati`), 104 ricevute PEC («PEC e comunicazioni»), 49 fatture già presenti da altro file («Da eliminare - Fatture XML doppie»: solo proposta, non cancellati), 8 fatture di prova non intestate alla società («Da verificare»), 6 comunicazioni IVA «Fornitura» («Dichiarazioni fiscali»), 2 fogli di stile («Da eliminare - Fogli di stile») e 2 bilanci XBRL («Atti societari»).
 - Nessun file cancellato o spostato.
+
+## 15/11/2026 — Riconteggio dei documenti senza categoria
+
+- Senza categoria restano 17.943 documenti, ma solo **1.156 PDF «da classificare»** sono davvero da riordinare. Gli altri hanno già un tipo preciso: 6.916 fatture XML e 1.309 corrispettivi (letti), 4.897 cedolini, 3.494 cedolini pregressi, 101 dichiarazioni 770, 67 estratti conto.
+- I 132 file senza tipo di file erano XML (127 fatture già presenti da altro file, 3 metadati SdI, 2 ricevute PEC): categorizzati. Lo zip dei movimenti di conto del 12/11/2026 è in «Banca - liste movimenti».
+- I 1.156 PDF sono una coda eterogenea (fatture di fornitori, preventivi, polizze, bollettini, ricevute, documenti personali): nessun gruppo supera 9 file, quindi serve un giro file per file.
