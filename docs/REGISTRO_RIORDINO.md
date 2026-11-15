@@ -519,3 +519,31 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - **Ravvedimenti**: `ravvedimenti_proposti` per settembre 2026 (addizionali e 1075: 421,72 € con sanzione 1,39%; INPS 6.689,80 € con sanzioni civili) e 3 avvisi `ravvedimento_tributo` con scadenza 16/11/2026, collegati ai calcoli.
 - **Riepilogo**: vista `tributi_riepilogo` e documento `docs/RIEPILOGO_TRIBUTI_E_DOCUMENTI.md`.
 - Migrazione `0165_collegamenti_crediti_ravvedimenti.sql` con lo schema degli oggetti nuovi (già applicati).
+
+## 15/11/2026 — Rilettura delle categorie e delle cartelle (dopo il verbale finito tra gli estratti conto)
+
+Segnalazione del titolare: il verbale CdS T23260465978 del 26/01/2023 (file «34 - DEL 26-01-2023.pdf») era in `06 Fornitori/Estratti conto`, e ci sono troppe cartelle con file misti.
+
+**Cause trovate**
+1. La vista `drive_da_spostare`, per ogni categoria non prevista, creava una cartella nuova `Documenti/<categoria>/<anno>`: 20 cartelle in coda (Assicurazioni, Ordini e preventivi, Edilizia e lavori, Da verificare, TARI, Atti societari…). Non erano ancora state create (le automazioni sono tutte spente), ma lo sarebbero state al primo giro.
+2. Le regole a parole chiave dei lotti avevano messo in «Fornitori - estratti conto» documenti di altro tipo: su 126, 87 erano sbagliati (29 ricevute di bonifico, 18 lettere ALD/Ayvens/Starcredit del noleggio auto, 9 metadati SdI, 7 lettere Europa Factor, 7 avvisi di pagamento e proposte Anthirat, 5 registri IVA acquisti, 4 copie PDF di fatture ALD con XML, 3 stampe dello studio, 2 verbali, 2 assicurazioni, 1 scheda di sicurezza).
+3. In «Riscossione e cartelle» c'erano 10 bilanci e partitari dello studio e circa 120 documenti di persone fisiche (Michele Ceraldi, Antonietta Ceraldi, Liuzza Marina) senza la partita IVA della società; altri in «Verbali», «Dichiarazioni», «F24».
+4. In «Camera di Commercio» c'erano 15 documenti di altro tipo (assicurazioni ERGO e GenerAzione, acquisti e fattura lampadadiretta.it, SUAP, regolamento canone, contatore ABC, Consorzio idrico); in «Utenze» 2 bollette Vanity Nails di Ceraldi Antonietta.
+
+**Come ho controllato**
+- Letta l'intestazione del testo di ogni documento (`documenti_testo`), non il nome del file. Funzione `firma_documento()` con 11 «firme» sicure (metadati SdI, ricevuta di bonifico, verbale di accertamento, registro IVA, copia SdI, DURC, CU, ricevuta PEC, cartella ADER, comunicazione di irregolarità, UNILAV) applicata a tutte le categorie: fuori da «Fornitori - estratti conto» non ha trovato altri errori certi (le ricevute Satispay restano in POS, le lettere di dilazione INPS restano in dilazioni).
+- Raggruppate per intestazione le categorie più grandi e lette a mano quelle con gruppi isolati.
+- Per l'intestatario: documento senza partita IVA 04523831214 e con il codice fiscale di una persona → file personali.
+
+**Cosa ho cambiato** (migrazione `0166_riordino_categorie_e_cartelle.sql`)
+- Tabella `categorie_correzioni`: 213 documenti, per ognuno categoria di prima, categoria nuova e motivo. Applicate a `documenti.categoria`.
+  - 97 → File personali - Michele Ceraldi; 78 → File personali (altri intestatari, nella cartella `95 File personali` senza sottocartelle); 29 → Bonifici; 19 → Auto e noleggio; 13 → Contabilità - schede contabili; 9 → metadati SdI; 7 → Ordini e preventivi; 7 → Solleciti; 5 → Registri; 4 → Copie di cortesia; 4 → Assicurazioni; il resto 1-3 per categoria.
+  - Verbale ae1516f1 (T23260465978) → «Verbali e sanzioni».
+- Vista `drive_da_spostare`: niente più `Documenti/<categoria>`. Ogni categoria ha la sua cartella; solo 5 cartelle nuove con un nome chiaro: `07 Società/Assicurazioni`, `07 Società/Edilizia e lavori`, `07 Società/Autorizzazioni e contratti`, `08 Laboratorio/HACCP igiene e disinfestazione`, `05 Personale/Formazione` (aggiunte a `mappa_documenti`). Una categoria non prevista finisce in `90 Da classificare/PDF`, mai in una cartella nuova.
+- Prima di spostare: tabella `drive_posizione_prima_20261115` (746 file: cartella di prima, destinazione, titolo) per poter tornare indietro.
+- Spostamento con la funzione del gestionale `drive-ordina` (azione «sposta»), avviata a mano; nessuna cancellazione.
+
+**Da decidere (lunedì)**
+- Bollette Eni intestate a Liuzza Marina e Parisi Antonio (persone che compaiono nei cedolini): lasciate in «Utenze». Sono bonus utenze ai dipendenti (fringe benefit 2022) o vanno tra i file personali?
+- Fideiussione 2014 per Carcavale Salvatore: messa in «Da verificare».
+- Le cartelle ADER di Michele e Antonietta Ceraldi: se la società le ha pagate, i pagamenti vanno segnati come anticipi al socio, non come tributi della società.
