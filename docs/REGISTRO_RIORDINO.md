@@ -375,3 +375,9 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Le 3 fatture del fornitore DA.DIF. CONSULTING (una nota di credito e due fatture, 2020 e 2025) non hanno XML in archivio: categoria «Fatture - copie di cortesia senza XML» (ora 59 in tutto).
 - Due estratti conto BPM senza testo (30/09/2023 e 31/03/2025) sono scansioni: servono all'OCR (script 3, su richiesta).
 - Restano senza categoria i PDF già guardati in passato (circa 8.200) e gli XML (9.151, di cui 8.277 mai guardati).
+
+## 15/11/2026 — XML senza categoria
+
+- Dei 9.151 XML senza categoria, 8.225 (6.916 fatture e 1.309 corrispettivi) sono già letti nelle tabelle `fatture` e dei corrispettivi: hanno il tipo giusto e non servono categorie. Li ho segnati come guardati (3 corrispettivi «senza voci» scartati compresi).
+- I 923 «da classificare» sono ora in categoria, in base al motivo già scritto: 752 metadati SdI («Fatture - metadati SdI», 747 `metadatiFattura` e 5 `FileMetadati`), 104 ricevute PEC («PEC e comunicazioni»), 49 fatture già presenti da altro file («Da eliminare - Fatture XML doppie»: solo proposta, non cancellati), 8 fatture di prova non intestate alla società («Da verificare»), 6 comunicazioni IVA «Fornitura» («Dichiarazioni fiscali»), 2 fogli di stile («Da eliminare - Fogli di stile») e 2 bilanci XBRL («Atti societari»).
+- Nessun file cancellato o spostato.
