@@ -498,3 +498,12 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 
 **Contabilità**
 - Inseriti in `prima_nota` 57 pagamenti ai professionisti già collegati alla fattura in `preventivi_pagamenti` (bonifico = netto a pagare o totale). In tutto, oggi: 73 movimenti finanziari con fonte «riordino documenti 15/11/2026», 2 senza XML (Kimbo).
+
+## 15/11/2026 — Regole delle compensazioni in F24 e controllo sui dati
+
+- Studiate sul web (fonti in parte secondarie; ogni regola ha la colonna «certezza») le regole dell'Agenzia delle Entrate sulle compensazioni: base (art. 17 D.Lgs. 241/1997), tetto annuo, soglie del credito IVA (10.000/15.000 € dal 2010, 5.000 € dal 24/04/2017, decimo giorno dopo la dichiarazione dal 2020), crediti delle imposte sui redditi e IRAP (dal 2020), canali telematici (dal 24/04/2017 per le partite IVA, saldo zero, crediti INPS/INAIL dal 01/07/2024), esclusioni del sostituto (risoluzione 68/E/2017), ruoli scaduti (1.500 €; 100.000 € dal 01/07/2024; 50.000 € dal 2026), sospensione e scarto degli F24 (art. 37 c. 49-ter DL 223/2006). Tabella `regole_compensazione` (14 regole).
+- Controllo sui dati (`compensazioni_controllo`):
+  - Credito IVA annuale in F24 sempre entro 5.000 € per anno del credito (2024: 4.993,95 €, tenuto appena sotto soglia): nessun visto necessario. 2007: 14.123,31 € compensati nel 2008, prima che esistessero soglie.
+  - F24 in banca dopo il 24/04/2017 con crediti 1655, 1631, 3796/3797 e 1627: esclusi dall'obbligo telematico, regolari.
+  - Da verificare: F24 in banca del 16/01/2019 con credito 6781 (422,63 €); i due F24 del 16/06/2026 con 1.604,90 € ciascuno di credito IVA 2025 (già nell'elenco per la commercialista).
+  - **Credito d'imposta investimenti nel Mezzogiorno (codice 6869)**: circa 19.179 € compensati fra il 05/10/2020 e il 16/01/2023, tutti con quietanza dell'Agenzia. Serve la comunicazione CIM17 con l'autorizzazione e il quadro RU: il file 04523831214_CIM17.pdf, che avevo messo in «Da verificare», è ora in «Dichiarazioni fiscali».
