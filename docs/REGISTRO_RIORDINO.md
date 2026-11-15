@@ -363,3 +363,8 @@ Famiglia `iva_periodica` (6001-6012, 6013, 6099). Solo lettura delle tabelle fis
 - Anomalia del 16/06/2026: due F24 diversi (protocolli 26060212304532735 e 26061631545528157) pagano entrambi l'IMU 3918 da 3.574,00 € e usano entrambi 1.604,90 € del credito IVA 2025. Risultato: 3.574 € di IMU in più e 1.604,90 € di credito oltre il disponibile. Messo in promemoria per il 16/11 (compensare l'IMU di dicembre; regolarizzare il credito).
 - LIPE del secondo trimestre 2026 inviata il 26/09/2026, 10 giorni oltre il termine. Mancano LIPE, F24 e dichiarazione dal luglio 2026 (terzo trimestre in scadenza il 30/11/2026).
 - Aggiornati 2 esiti `iva_periodica`, un esito `tributi_locali`, la catena del credito e il promemoria.
+
+## 15/11/2026 — Chiusura nota INPS e promemoria IVA
+
+- **Dilazione INPS 02/12/2020**: dalla mail del 27/12/2021 il titolare scrive al consulente del lavoro «non trovo la rata di marzo» (nei versamenti manca marzo 2021: dopo il 17/02 il pagamento successivo è del 19/04); il consulente risponde di aver inviato all'INPS la comunicazione allegata. La mail dell'11/01/2022 riguarda una posizione personale (IRPEF e addizionali), non collegata all'impresa. Nota aggiornata in `attese_documentali` (famiglia `inps_dm10`).
+- **Promemoria**: la voce «IVA: richieste al commercialista» è chiusa (stato `chiuso`), perché ripresa in «IVA 2017-2020», «IVA 2021-2024» e «Credito IVA». Restano 20 promemoria aperti.
