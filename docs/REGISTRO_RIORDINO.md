@@ -778,3 +778,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `CLAUDE.md` ora punta al nuovo file e ricorda due regole: da un ramo non si cancella, i titoli dei file non si leggono mai.
 - Sul database dopo le 22:41 sono applicate `0241`, `0242` e `0243` (regole e funzioni del ravvedimento F24); i file sono in `supabase/migrations/` di `main`. Prossimo numero libero: `0244`.
 - Salvate in `supabase/migrations/` di `main` le migrazioni `0241` (regole e funzioni di controllo F24), `0242` (regola per i tributi senza quietanza) e `0243` (fasce di ravvedimento per periodo): erano già applicate al database. Prossimo numero libero: `0244`. La pull request #7 con la skill `f24-controlli` è stata unita a `main`.
+
+## Passaggio di consegne unico (16/11/2026)
+- Scritto `docs/HANDOFF.md`, l'unico passaggio di consegne: unisce `HANDOFF_2026-11-15`, `HANDOFF_2026-11-16` e `HANDOFF_2026-11-16_STIPENDI`, più le regole ancora valide di `HANDOFF_2026-11-13` e `PASSAGGIO_DI_CONSEGNE.md` che non erano in `AGENT_RULES.md` (sezione 8, da portare in `AGENT_RULES.md` quando il titolare dà il via).
+- Cancellati i cinque vecchi file (restano nella cronologia di Git). `CLAUDE.md` e `docs/INDICE.md` puntano al file unico.
+- Da chiarire con il titolare: PIN e chiavi (il 12/11 si diceva di non riproporli, il 13/11 di cambiarli) e lo stato del conto BNL (chiuso da oltre 3 anni o estratti mancanti dal 2024).
