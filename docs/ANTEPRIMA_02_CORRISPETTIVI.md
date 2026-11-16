@@ -1,4 +1,4 @@
-# Anteprima: 02 Corrispettivi (non eseguita)
+# Anteprima: 02 Corrispettivi (applicata il 13/11/2026)
 
 Stato: **applicata il 13/11/2026** (verificata sul database lo stesso giorno, vedi `REGISTRO_RIORDINO.md`). Il testo sotto resta come storico dell'anteprima.
 

@@ -764,6 +764,13 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Script dell'ambiente cloud «ImpresaSemplice»: ora installa anche `qpdf` e `pdftotext` (`poppler-utils`), prima assenti. Si vedrà all'avvio della prossima sessione.
 - Il ramo di prova `claude/charming-lamport-1qvvu3` non si può cancellare da qui (errore 403): va cancellato a mano su GitHub.
 
+## Coerenza dei documenti (16/11/2026)
+- Nuovo `docs/INDICE.md`: elenco di tutti i file `.md` con lo stato (in uso, storico, da costruire) e le regole per tenerli coerenti. `CLAUDE.md` e `README.md` lo richiamano.
+- Anteprime 01 e 02 e `STRUTTURA_DRIVE_PROPOSTA.md` dicevano «non eseguita»: ora dicono «applicata» (come già scritto in questo registro). `VERIFICHE_DRIVE.md`, `HANDOFF_2026-11-13.md` e `PASSAGGIO_DI_CONSEGNE.md` marcati «storico, superato».
+- `HANDOFF_2026-11-15.md`: tolto «prossimo numero 0169» (l'ultima migrazione era la `0240`) e chiarito il lavoro su rami e pull request.
+- `AGENT_RULES.md`: titolo corretto e tolto il rimando a un `AGENTS.md` che non esiste.
+- Non toccati: contenuto di `AGENT_RULES.md`, `PROMEMORIA_APERTI.md` (titolo «copia del 15/11/2026», da aggiornare da chi lo modifica) e le sezioni di questo registro.
+
 ### Passaggio di consegne del 16/11/2026
 - Scritto `docs/HANDOFF_2026-11-16.md` (generale, a partire da quello del 15/11/2026) con le sezioni: dove sta ogni cosa, variabili e segreti, lavoro fatto oggi, da fare, regole, query, frase di avvio. La parte stipendi è passata in `docs/HANDOFF_2026-11-16_STIPENDI.md`.
 - `CLAUDE.md` ora punta al nuovo file e ricorda due regole: da un ramo non si cancella, i titoli dei file non si leggono mai.

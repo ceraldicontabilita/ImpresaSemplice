@@ -1,4 +1,6 @@
-# Verifiche da fare prima del riordino del Drive
+# Verifiche da fare prima del riordino del Drive (storico, 13/11/2026)
+
+**Storico:** il riordino è stato eseguito (vedi `REGISTRO_RIORDINO.md`); questa lista resta per memoria.
 
 Lista per la chat che esegue il riordino. Tutto in sola lettura finché non è chiuso il punto 1 e il punto 2. Nessuno spostamento, rinomina o cancellazione senza il sì del titolare.
 
