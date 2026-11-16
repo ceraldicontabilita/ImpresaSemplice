@@ -612,3 +612,9 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Risultato: la cartella `GESTIONALE` è vuota (nessun file, una sottocartella vuota). In ImpresaSemplice 44.619 file, di cui 43.378 già nel database; 1.243 non letti (527 `.p7m`, 368 immagini del ricettario, 95 `.eml`, 93 `.xlsx`, `.docx`, `.txt` ecc., quasi tutti in `90 Da classificare`). «Vecchio Drive - ancora da leggere»: 94 file, 92 non presenti in ImpresaSemplice.
 - Funzione `drive-porta-dentro` (0176): i 92 file (89 `.p7m` di «FILE DA ELIMINARE», 2 csv e 1 txt dei bonifici dei dipendenti) spostati, non cancellati, in `90 Da classificare/Dal vecchio gestionale`. La cartella «Vecchio Drive - ancora da leggere» è stata condivisa in modifica con l'account di servizio del gestionale.
 - Da fare: leggere i `.p7m` (fatture firmate: estrarre l'XML), `.eml`, `.xlsx`, `.docx`; rivedere tutte le classificazioni per cercare errori.
+
+### File firmati .p7m (16/11/2026)
+- Funzione `drive-p7m` (0177): apre la busta CAdES e legge il contenuto. Si leggono solo i `.p7m` senza un XML con lo stesso nome già nel database: 42 su 616 (gli altri 574 sono duplicati di fatture già lette). Tabelle `p7m_estratti`, vista `p7m_da_estrarre`.
+- Risultato dei 42: 14 fatture (13 diverse), 26 PDF firmati (16 diversi, già nel database con la stessa impronta e ora collegati al `.p7m`), 2 bilanci XBRL (nuovi, in «Camera di Commercio»).
+- Fatture: 9 nuove lette con `carica_fattura_xml` (8 ricevute del 2026 e FPR 7/26 emessa il 20/07/2026), 1 già presente, 1 già letta da un altro file, 2 del 2023 non intestate alla società (conservate). Migrazione `0178_p7m_documenti.sql`.
+- Restano da leggere: `.eml` (95), `.xlsx` (93), `.docx` (69), `.txt`, `.doc`, `.xls`, `.csv`, `.zip`, `.xlsm`, 368 immagini del ricettario. Poi la revisione di tutte le classificazioni.
