@@ -757,3 +757,9 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Confronti: 770/2023 conferma codici e periodi (1001 08/2022 versato 04/11/2022 per 906,52); nessun avviso bonario o cartella trovati; PDF buste agosto 2022 (15 buste): 1001, 1701, 3802, 3848 tornano al centesimo; il credito 1631 di 1.037,12 è il rimborso IRPEF 730 di D'Alma.
 - Libro unico 2022 (zip, 168 buste di 12 dipendenti, formati Teamsystem e smtforms): 159 buste su 168 già uguali al database. Nuovi: dicembre 2022 di Vincenzo e Valerio Ceraldi (mensili 1.926 e 2.420, tredicesime 972 e 972). Ottobre 2022 di Vincenzo: mensile 953 (letta) e seconda busta da 3.582 (a parte, da verificare). Valerio agosto e Dias settembre 2022: casella netto vuota, non registrati.
 - Paghe di Vespa Vincenzo 2017-2025 (zip, 132 PDF: 116 buste e 16 fogli presenze): tutte le 112 buste 2017-2025 con netto sono uguali al database (78 prima del 2023, 34 dal 2023).
+
+## Strumenti cedolini e ambiente cloud (16/11/2026)
+- `strumenti/ced_scan.py` e `strumenti/ced_dividi.py` non usano più il percorso vecchio `/home/claude/ced/`. La cartella dei PDF si passa come primo argomento (`python3 strumenti/ced_scan.py cartella`), oppure con la variabile `CED_DIR`; se manca, si usa `./ced`. I file di lavoro (`ced_pagine.json`, `ced_migliori.json`, `ced_out/`) restano nella cartella da cui si lancia lo script.
+- Provati i tre script di fila su un PDF di prova: funzionano.
+- Script dell'ambiente cloud «ImpresaSemplice»: ora installa anche `qpdf` e `pdftotext` (`poppler-utils`), prima assenti. Si vedrà all'avvio della prossima sessione.
+- Il ramo di prova `claude/charming-lamport-1qvvu3` non si può cancellare da qui (errore 403): va cancellato a mano su GitHub.

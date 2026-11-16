@@ -1,8 +1,10 @@
 import subprocess, re, json, sys, os, glob
+# Cartella dei PDF dei cedolini: primo argomento, oppure variabile CED_DIR, oppure ./ced
+DIR = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('CED_DIR', 'ced')
 MESI = {m:i+1 for i,m in enumerate(['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre','tredicesima','quattordicesima'])}
 CF = re.compile(r'\b([A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z])\b')
 out = []
-for f in sorted(glob.glob('/home/claude/ced/**/*.pdf', recursive=True)):
+for f in sorted(glob.glob(os.path.join(DIR, '**', '*.pdf'), recursive=True)):
     try:
         n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', f], capture_output=True, text=True).stdout).group(1))
     except Exception as e:
@@ -20,6 +22,6 @@ for f in sorted(glob.glob('/home/claude/ced/**/*.pdf', recursive=True)):
         netto = None
         mm = re.search(r'NETTO\s*(?:s|\s)DEL\s*(?:s|\s)MESE[\s\S]{0,200}?([\d.]+,\d\d)', t)
         if mm: netto = mm.group(1)
-        out.append({'file': f.replace('/home/claude/ced/',''), 'pagina': i+1, 'pagine': n, 'cf': cfs, 'periodo': per, 'tipo': kind, 'tred': tred, 'netto': netto, 'inizio': t.strip()[:60]})
-json.dump(out, open('/home/claude/ced_pagine.json','w'))
+        out.append({'file': os.path.relpath(f, DIR), 'pagina': i+1, 'pagine': n, 'cf': cfs, 'periodo': per, 'tipo': kind, 'tred': tred, 'netto': netto, 'inizio': t.strip()[:60]})
+json.dump(out, open('ced_pagine.json','w'))
 print(len(out))
