@@ -655,3 +655,11 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
   - Murolo: nessuna cessazione per il rapporto dal 20/11/2024 (cedolini fermi a ottobre 2025).
   - D'Alma: cedolino di gennaio 2023 con cessazione 31/12/2022.
 - Il conteggio usa i cedolini letti per nominativo; i cedolini con netto 0 (es. Ariante agosto-settembre 2023) risultano presenti.
+
+### UNILAV letti dalla posta (16/11/2026, migrazione `0206`)
+- Tabella `unilav_letti`: 45 righe lette dai PDF (assunzioni, proroghe, trasformazioni, recessi in PEC). Non include gli UNILAV non trovati in posta.
+- Il termine di un contratto a tempo determinato viene dal documento; i recessi per dimissioni arrivano via PEC del Ministero.
+- Date di fine dei cedolini che superano il termine dell'UNILAV (nessuna proroga trovata): Ariante e Carotenuto (30/06/2024), Guarino (24/05/2024 e 30/01/2025), Liuzza (12/06/2025), Solla (30/04/2023 e 10/01/2024), Cascella (28/02/2025 con proroga a 13/11/2025, cedolino a 04/04/2025), Celio (30/06/2025 con cedolino a 30/03/2025), Lubrano (31/01/2023 con cedolino a febbraio 2023), Segreto (24/05/2024 con cedolini a dicembre 2023).
+- Murolo: il primo rapporto (20/11/2024) è un TIROCINIO (C.01.00, 800 €, fine 19/05/2025), non un contratto di lavoro. I cedolini continuano fino a ottobre 2025: da verificare.
+- Valerio e Vincenzo: assunzione 24/12/2015 indeterminato, tempo pieno; trasformazione a part-time 24 h dal 01/05/2022. Il rapporto dal 01/01/2024 come Co.Co.Co. non è in posta: da cercare.
+- Non trovati in posta (da cercare): UNILAV di Antonietta Ceraldi, Di Stasio (assunzione), Iacovelli, Dias e Liuzza del 2021, Parisi, Vespa, Taiano (2020), D'Alma dal 15/07/2023, Capezzuto 2017 e 2023, Murolo dal 26/11/2025 (email senza allegato), Morra (assunzione 08/01/2025), Chakir/Segreto/Guarino per le proroghe.
