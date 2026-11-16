@@ -3,6 +3,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import * as XLSX from "npm:xlsx@0.18.5";
+import { unzipSync } from "npm:fflate@0.8.2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -93,6 +94,19 @@ function leggiEml(bytes: Uint8Array): string {
   return `${intest}\n${allegati.length ? "ALLEGATI: " + allegati.join("; ") + "\n" : ""}\n${testi.join("\n\n").replace(/\n{3,}/g, "\n\n")}`;
 }
 
+// ── documenti Word (.docx) ──
+function leggiDocx(bytes: Uint8Array): string {
+  const z = unzipSync(bytes, { filter: (f) => f.name === "word/document.xml" || /^word\/(header|footer)\d*\.xml$/.test(f.name) });
+  const parti: string[] = [];
+  for (const [nome, dati] of Object.entries(z)) {
+    const x = new TextDecoder().decode(dati);
+    const t = x.replace(/<w:tab\/>/g, "\t").replace(/<\/w:p>/g, "\n").replace(/<w:br\/>/g, "\n").replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+    parti.push(nome === "word/document.xml" ? t : `[${nome.replace("word/", "")}] ${t}`);
+  }
+  return parti.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
 // ── fogli di calcolo ──
 function leggiExcel(bytes: Uint8Array): string {
   // sheetRows limita le righe lette per foglio: i fogli molto grandi superano le risorse della funzione
@@ -120,10 +134,11 @@ async function uno(token: string, f: { drive_id: string; nome: string; tipo: str
     const sha = hex(await crypto.subtle.digest("SHA-256", bytes));
     let testo = "";
     if (f.tipo === "eml") testo = leggiEml(bytes);
-    else if (f.tipo === "csv") testo = dec(bytes);
+    else if (f.tipo === "csv" || f.tipo === "txt") testo = dec(bytes);
+    else if (f.tipo === "docx") testo = leggiDocx(bytes);
     else testo = leggiExcel(bytes);
     testo = pulisci(testo).slice(0, MAX_TESTO);
-    const mime = f.tipo === "eml" ? "message/rfc822" : f.tipo === "csv" ? "text/csv" : "application/vnd.ms-excel";
+    const mime = f.tipo === "eml" ? "message/rfc822" : f.tipo === "csv" ? "text/csv" : f.tipo === "txt" ? "text/plain" : f.tipo === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/vnd.ms-excel";
     const esiste = await db(`documenti?sha256=eq.${sha}&select=id`);
     let id: string;
     if (esiste.length) id = esiste[0].id;
