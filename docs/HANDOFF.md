@@ -39,7 +39,7 @@ Frase da scrivere all'inizio della nuova chat:
 | Oggetto | A cosa serve |
 |---|---|
 | `documenti`, `documenti_testo`, `documenti_posizioni`, `drive_pdf`, `drive_file`, `cartelle_drive` | archivio dei file letti (categoria, testo, posizione su Drive) |
-| `categorie_correzioni`, `drive_da_spostare` (vista), `drive_posizione_prima_20261115` | 288 correzioni di categoria del 15/11; coda degli spostamenti; posizione dei file prima dello spostamento |
+| `categorie_correzioni`, `drive_da_spostare` (vista), `drive_posizione_prima_20261115` | 1.427 correzioni di categoria (1.156 del 15/11 e 324 del 16/11); coda degli spostamenti; posizione dei file prima dello spostamento |
 | `prima_nota`, `prima_nota_prove` | movimenti finanziari e loro prove |
 | `movimenti_banca`, `movimenti_banca_mb`, `ricevute_bonifico_mb` | estratti conto e codici MB per collegare le ricevute di bonifico |
 | `collegamenti` (viste `collegamenti_bidirezionali`, `documenti_collegati`) | collegamenti nei due sensi tra documenti, fatture, F24, movimenti, prima nota |
@@ -101,7 +101,7 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 
 ## 4. Stato attuale (16/11/2026)
 
-- **Riordino del Drive**: eseguito per tutte le aree (vedi `docs/REGISTRO_RIORDINO.md`). Restano 680 PDF da classificare e le categorie grandi da controllare.
+- **Riordino del Drive**: eseguito per tutte le aree (vedi `docs/REGISTRO_RIORDINO.md`). Restano 76 PDF da classificare (verificato nel database il 16/11/2026; il vecchio dato era 680) e le categorie grandi da controllare.
 - **Vecchio Drive**: inventario completo, 92 file portati in `90 Da classificare/Dal vecchio gestionale`; `.p7m` letti (9 fatture nuove); 95 `.eml` e 119 fogli e csv letti e classificati.
 - **Stipendi**: 1.937 righe in `partitario_stipendi`; 989 buste in `cedolini_storici_drive` (2011-2022, lette sui PDF); 51 PDF «senza testo» letti come immagine; libro unico 2022 (168 buste, 12 dipendenti) e paghe di Vespa 2017-2025 controllati; 242 CU lette, 104 spostate in «CERTIFICAZIONE UNICHE» (i file «(1)» non sono doppioni: sono i quadri con gli importi).
 - **F24**: delega di agosto 2022 registrata e pagata in ritardo a pezzi (`0239`); regole e funzioni del ravvedimento (`0241`-`0243`): `f24_controlla_delega`, `f24_ravvedimento_atteso`, `f24_ravvedimento_calcola(importo, scadenza, pagamento, termine)`. Prove: agosto 2022 dà 15,11 € di sanzione e 1,52 € di interessi (uguali al pagato). Numeri: `f24_deleghe` 1, `f24_deleghe_righe` 8, `f24_deleghe_pagamenti` 3, `f24_deleghe_ravvedimenti` 9, `f24_deleghe_confronti` 3, `f24_ravvedimento_fasce` 15. Le percentuali dal 01/09/2024 vengono da siti di settore: controllarle sul testo dell'art. 13 D.Lgs. 472/1997 prima di usarle su un caso reale.
@@ -118,7 +118,7 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 ## 6. Da fare, in ordine
 
 1. Verificare lo stato con le query della sezione 7.
-2. **PDF da classificare** (circa 680): lotti da 50, leggendo il testo; ogni lotto registrato in `categorie_correzioni` e nel registro, poi spostamento con `avvia_ordina`.
+2. **PDF da classificare** (76 al 16/11/2026): lotti da 50, leggendo il testo; ogni lotto registrato in `categorie_correzioni` e nel registro, poi spostamento con `avvia_ordina`.
 3. **Categorie grandi rimaste** («Dichiarazioni fiscali», «PEC e comunicazioni», «Verbali e sanzioni» che contiene anche atti legali, «Riscossione e cartelle» per le schede ADER senza intestatario chiaro): raggruppare per intestazione, leggere i gruppi isolati.
 4. **F24 passati dal titolare**: per ognuno seguire la skill `f24-controlli` (leggere il PDF, registrare tributi, associare la quietanza, controllare il ravvedimento, confrontare con 770, avvisi e buste paga). Quelli senza quietanza: cercare prima tra cartelle esattoriali, avvisi bonari, rateizzazioni e compensazioni; poi spostare il PDF nelle cartelle Drive dedicate. Il PDF della delega di agosto 2022 non è ancora in «Modelli/2022».
 5. **Stipendi**:
@@ -138,9 +138,9 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 ```sql
 -- coda spostamenti su Drive (atteso 0)
 select count(*) from drive_da_spostare;
--- PDF ancora da classificare (atteso circa 680)
+-- PDF ancora da classificare (atteso 76 al 16/11/2026)
 select count(*) from documenti where esito_lettura = 'conservato' and categoria is null and tipo = 'da_classificare';
--- correzioni di categoria del 15/11 (atteso 288)
+-- correzioni di categoria (atteso 1.427 al 16/11/2026: 1.156 del 15/11 e 324 del 16/11)
 select count(distinct documento_id) from categorie_correzioni;
 -- controllo 770 (atteso: 29 non trovate in tutto, 21 del 2014; 2016 e 2020-2023 zero)
 select anno_imposta, count(*) filter (where esito = 'non trovato') from ritenute_770_quietanze where valido group by 1 order by 1;
@@ -157,7 +157,7 @@ select (select count(*) from conciliazioni_sindacali) verbali, (select count(*) 
 select m.id, m.data_contabile, m.importo from movimenti_banca m
 where m.data_contabile >= '2023-01-01' and m.importo < -1 and m.descrizione ilike '%BENEFICIARI VARI%'
   and not exists (select 1 from pagamenti_riferimenti r where r.movimento_id = m.id);
--- pagamenti da confermare con il titolare dal 2023 (atteso: 0; quelli dello storico 2018-2022 sono da confermare per costruzione)
+-- pagamenti da confermare con il titolare dal 2023 (atteso 20 al 16/11/2026, tutti dall'Excel dei bonifici 2023-2024, 13 dipendenti: da confermare con il titolare; quelli dello storico 2018-2022 sono da confermare per costruzione)
 select dipendente, data, importo, riferimento from pagamenti_riferimenti where certezza = 'da confermare' and data >= '2023-01-01';
 ```
 

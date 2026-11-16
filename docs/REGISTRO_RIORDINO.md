@@ -792,3 +792,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Pagina Fisco › Tributi: fonte «non ancora dovuta» con la data del termine e senza pulsanti di richiesta; riga «Ravvedimento sì/no» con avviso rosso se il pagamento è in ritardo o maggiore del dovuto e non ravveduto; importo pagato cliccabile con elenco delle quietanze e link al PDF su Drive; scritto che la quietanza con protocollo dell'Agenzia delle Entrate vale pagamento.
 - Le regole dei vecchi passaggi di consegne sono ora in `docs/AGENT_RULES.md`, sezione 12.
 - Permessi di progetto (`.claude/settings.json`): consentiti sempre `mcp__Supabase__apply_migration` e `mcp__Supabase__execute_sql`, su richiesta del titolare.
+
+### Verifica dello stato e numeri del passaggio di consegne (16/11/2026)
+- Confrontati i quattro vecchi passaggi cancellati con `docs/HANDOFF.md`: nulla di stipendi o F24 mancante.
+- Query di verifica sul database: PDF da classificare 76 (non 680); correzioni di categoria 1.427 (1.156 del 15/11, 324 del 16/11); pagamenti «da confermare» dal 2023: 20 (Excel bonifici 2023-2024, 13 dipendenti). Il resto uguale al previsto.
+- `docs/HANDOFF.md` aggiornato con questi numeri. Non so cosa abbia ridotto i PDF da classificare da 680 a 76: da chiarire. I 20 pagamenti vanno confermati con il titolare.
