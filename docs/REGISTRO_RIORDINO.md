@@ -783,3 +783,12 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Scritto `docs/HANDOFF.md`, l'unico passaggio di consegne: unisce `HANDOFF_2026-11-15`, `HANDOFF_2026-11-16` e `HANDOFF_2026-11-16_STIPENDI`, più le regole ancora valide di `HANDOFF_2026-11-13` e `PASSAGGIO_DI_CONSEGNE.md` che non erano in `AGENT_RULES.md` (sezione 8, da portare in `AGENT_RULES.md` quando il titolare dà il via).
 - Cancellati i cinque vecchi file (restano nella cronologia di Git). `CLAUDE.md` e `docs/INDICE.md` puntano al file unico.
 - Da chiarire con il titolare: PIN e chiavi (il 12/11 si diceva di non riproporli, il 13/11 di cambiarli) e lo stato del conto BNL (chiuso da oltre 3 anni o estratti mancanti dal 2024).
+
+## Tributi 2026: la dichiarazione 770 non può esserci prima del termine (16/11/2026)
+- Richiesta del titolare: per i tributi del 2026 il 770 non esiste ancora; la fonte si chiede solo dopo la chiusura dei termini di presentazione; prima si agganciano gli F24 del commercialista alle quietanze e si controlla ravvedimento e pagamento.
+- Ricerca sul web: 770/2026 (imposta 2025) da inviare entro il 31/10/2026, spostato a lunedì 02/11/2026 (31/10 sabato, 1/11 festa). Il 770/2027 (imposta 2026) non ha ancora una data pubblicata: si usa la stessa regola (31 ottobre, primo giorno utile), da verificare quando uscirà il provvedimento.
+- Migrazione `0244_tributi_fonte_non_ancora_dovuta.sql` applicata al database: funzioni `termine_dichiarazione_770` e `tributo_termine_fonte`, vista `tributi_fascicolo` con le colonne `fonte_termine` e `fonte_non_ancora_dovuta` e il nuovo esito «Corretto e pagato: dichiarazione non ancora dovuta».
+- Prova sul database: 2026 passa da 75 «Manca la fonte originaria» a 18 corretti in attesa, 49 con fonte mancante, 3 senza quietanza, 2 senza estratto, 3 pagamenti maggiori da controllare; 2025 resta 121 con fonte mancante (termine chiuso il 02/11/2026).
+- Pagina Fisco › Tributi: fonte «non ancora dovuta» con la data del termine e senza pulsanti di richiesta; riga «Ravvedimento sì/no» con avviso rosso se il pagamento è in ritardo o maggiore del dovuto e non ravveduto; importo pagato cliccabile con elenco delle quietanze e link al PDF su Drive; scritto che la quietanza con protocollo dell'Agenzia delle Entrate vale pagamento.
+- Le regole dei vecchi passaggi di consegne sono ora in `docs/AGENT_RULES.md`, sezione 12.
+- Permessi di progetto (`.claude/settings.json`): consentiti sempre `mcp__Supabase__apply_migration` e `mcp__Supabase__execute_sql`, su richiesta del titolare.

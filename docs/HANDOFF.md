@@ -1,6 +1,6 @@
 # Passaggio di consegne (unico)
 
-Aggiornato il **16/11/2026**. È l'unico passaggio di consegne del progetto: sostituisce i vecchi file `HANDOFF_2026-11-13`, `HANDOFF_2026-11-15`, `HANDOFF_2026-11-16`, `HANDOFF_2026-11-16_STIPENDI` e `PASSAGGIO_DI_CONSEGNE.md` (restano nella cronologia di Git). Non contiene password né chiavi.
+Aggiornato il **17/11/2026**. È l'unico passaggio di consegne del progetto: sostituisce i vecchi file `HANDOFF_2026-11-13`, `HANDOFF_2026-11-15`, `HANDOFF_2026-11-16`, `HANDOFF_2026-11-16_STIPENDI` e `PASSAGGIO_DI_CONSEGNE.md` (restano nella cronologia di Git). Non contiene password né chiavi.
 
 Serve a continuare il lavoro in una chat nuova **senza ricominciare da capo**: tutto quello che è stato fatto è già nel database, su Drive e in `docs/`.
 
@@ -59,7 +59,7 @@ Frase da scrivere all'inizio della nuova chat:
 | `promemoria_titolare` | domande aperte per il titolare |
 
 ### Migrazioni
-- Ultima nel deposito: `0243` (prossimo numero libero: **`0244`**; si controlla con `ls supabase/migrations`).
+- Ultima nel deposito: `0244` (prossimo numero libero: **`0245`**; si controlla con `ls supabase/migrations`). `0244` (16/11/2026): fascicolo dei tributi, vedi sezione 4.
 - `0164_protezione_tabelle_riordino.sql`: **non applicata** (contiene `revoke`; vedi promemoria 25).
 - `0165`-`0168` collegamenti, categorie e cartelle, ricevute di bonifico, controllo 770: applicate.
 - `0175`-`0181` vecchio Drive, `.p7m`, e-mail e fogli; `0207`-`0240` stipendi, cedolini, CU, F24 di agosto 2022, libro unico 2022; `0241`-`0243` regole F24 e ravvedimento: tutte applicate.
@@ -105,6 +105,8 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 - **Vecchio Drive**: inventario completo, 92 file portati in `90 Da classificare/Dal vecchio gestionale`; `.p7m` letti (9 fatture nuove); 95 `.eml` e 119 fogli e csv letti e classificati.
 - **Stipendi**: 1.937 righe in `partitario_stipendi`; 989 buste in `cedolini_storici_drive` (2011-2022, lette sui PDF); 51 PDF «senza testo» letti come immagine; libro unico 2022 (168 buste, 12 dipendenti) e paghe di Vespa 2017-2025 controllati; 242 CU lette, 104 spostate in «CERTIFICAZIONE UNICHE» (i file «(1)» non sono doppioni: sono i quadri con gli importi).
 - **F24**: delega di agosto 2022 registrata e pagata in ritardo a pezzi (`0239`); regole e funzioni del ravvedimento (`0241`-`0243`): `f24_controlla_delega`, `f24_ravvedimento_atteso`, `f24_ravvedimento_calcola(importo, scadenza, pagamento, termine)`. Prove: agosto 2022 dà 15,11 € di sanzione e 1,52 € di interessi (uguali al pagato). Numeri: `f24_deleghe` 1, `f24_deleghe_righe` 8, `f24_deleghe_pagamenti` 3, `f24_deleghe_ravvedimenti` 9, `f24_deleghe_confronti` 3, `f24_ravvedimento_fasce` 15. Le percentuali dal 01/09/2024 vengono da siti di settore: controllarle sul testo dell'art. 13 D.Lgs. 472/1997 prima di usarle su un caso reale.
+- **Tributi 2026 e dichiarazione 770** (migrazione `0244`, pagina Fisco › Tributi): per un tributo la fonte originaria (770 / certificazione) non può esserci prima del termine di presentazione. Il termine del 770 dell'anno d'imposta X è il 31 ottobre dell'anno X+1, spostato al primo giorno utile (sabato, domenica, 1 novembre): 770/2026 (imposta 2025) = 02/11/2026. Finché il termine non è chiuso la fonte non è «mancante»: il primo controllo è agganciare l'F24 del commercialista alla quietanza (dovuto provvisorio contro pagato, ravvedimento); se è tutto corretto l'esito è «Corretto e pagato: dichiarazione non ancora dovuta» e la fonte si chiede solo dopo la chiusura dei termini. Funzioni `termine_dichiarazione_770(anno)` e `tributo_termine_fonte(sezione, codice, anno)`; la vista `tributi_fascicolo` ha le colonne nuove `fonte_termine` e `fonte_non_ancora_dovuta`. Vale solo per i codici con fonte 770/certificazione; IRAP, IRES e IVA restano come prima. Il 16/11/2026: 2026 = 18 corretti in attesa, 49 con fonte mancante (da guardare: sono periodi 2026 di codici non 770), 3 senza quietanza, 2 senza riga di estratto, 3 pagamenti maggiori da controllare; 2025 = 121 con fonte mancante (termine chiuso il 02/11/2026: da chiedere al cassetto fiscale o alla commercialista).
+- **Pagina Tributi** (regole del titolare, 16/11/2026): il fascicolo mostra se il pagamento è **ravveduto sì/no** con avviso se è in ritardo o maggiore del dovuto e non ravveduto; l'importo «Pagato con quietanza» è cliccabile e apre le quietanze (protocollo, data, importi, PDF su Drive). **Una quietanza con protocollo dell'Agenzia delle Entrate significa pagato.**
 - **Promemoria aperti**: 35.
 - **Pull request**: #1-#8 chiuse o unite. Rami vecchi cancellati dal titolare; resta da cancellare a mano `claude/charming-lamport-1qvvu3` e `claude/google-drive-file-ok8v6k`.
 
@@ -159,62 +161,6 @@ where m.data_contabile >= '2023-01-01' and m.importo < -1 and m.descrizione ilik
 select dipendente, data, importo, riferimento from pagamenti_riferimenti where certezza = 'da confermare' and data >= '2023-01-01';
 ```
 
-## 8. Regole e fatti dai vecchi passaggi, non ancora in `AGENT_RULES.md`
+## 8. Regole dai vecchi passaggi
 
-Ricavati il 16/11/2026 dal confronto dei file `PASSAGGIO_DI_CONSEGNE.md` (12/11) e `HANDOFF_2026-11-13.md` con `AGENT_RULES.md` e con i passaggi più recenti, prima di cancellarli. Sono validi salvo dove scritto. **Da portare in `AGENT_RULES.md`** quando il titolare dà il via. Le voci segnate «da verificare» vanno controllate prima di usarle.
-
-### Metodo e rapporto con il titolare
-- Anteprima prima di scrivere in produzione; un solo filo di lavoro. «Fatto» = pagina aperta in produzione, azione eseguita, dato giusto dopo il refresh. Prima di un lavoro lungo dire quanto costa. Se non si può consegnare una correzione funzionante, dirlo e fermarsi.
-- Verificare sui dati prima di affermare. Non chiedere al titolare ciò che sta nei documenti e non fargli ripetere regole già scritte. Dare un giudizio sincero sulle idee e sui video che porta e implementare quelli utili.
-- Non chiedere di cambiare il PIN né di revocare il token Telegram; la verifica MFA è tolta e non si riprospone; su Render c'è un solo workspace. **Contrasto da chiarire**: il passaggio del 13/11 e un punto del 12/11 dicevano «PIN condiviso in chat da cambiare» e «chiavi .env da rigenerare». Nel dubbio non riproporlo e non scrivere mai il PIN.
-- Le proposte di pagine si mostrano come artefatti visivi (schermate), altrimenti il titolare non le capisce.
-- Interfaccia: importi a mano con tastierino numerico; a una mano (toccare i valori proposti invece di digitare); un solo modello grafico per ERP, Lotti, Menu, HR, B&B; Salva/Indietro sempre in vista; caratteri non piccoli; niente chiaro su chiaro; testate compatte. (`AGENT_RULES.md` dice che nei campi semplici si salva senza bottone: va armonizzato.)
-- Nessun dato di esempio nel database. Copiare struttura e ragionamento del vecchio gestionale, ma sul database pulito: dal vecchio non si copiano dati. Unica deroga del 13/11: le anagrafiche dei dipendenti come dato statico, i successivi da Drive (non vale per i PIN). Vedi `docs/VECCHIO_GESTIONALE_IMPORTAZIONI.md`.
-- Decisioni del 13/11: la chiusura serale del banco si fa anche dai tablet, con la scelta «invenduto»; gli operatori usano anche le pagine di produzione dal tablet con PIN personale.
-
-### Contabilità e banca
-- Doppi pagamenti (fattura, cedolino, F24, verbale pagati due volte): segnalarli e ricordare di chiedere il rimborso; se il rimborso si trova, chiudere la segnalazione e confermare lo storno.
-- Terminologia: «dilazione» = rateizzazione debiti INPS; «rateizzazione» = rate delle cartelle dell'Agenzia delle Entrate-Riscossione; si dice «cedolino», non «busta paga»; «prestito» = anticipo della società a un dipendente, non finanziamento soci.
-- Corrispettivi: stesso numero progressivo di chiusura = duplicato; numero diverso = si inseriscono tutti, anche nello stesso giorno.
-- Tutte le fatture e tutti i corrispettivi devono entrare, anche del 2024 e prima, come dati storici (statistiche e confronti, non cassa, banca o pagato/non pagato). Le italiane arrivano da PEC/XML, dalla posta solo le estere.
-- F24 e verbali dal 2015; dal Cassetto fiscale servono le quietanze dal 2015, un documento per mese/anno/codice tributo; 770 dal 2015; F24 con chiave unica = protocollo telematico. **Da verificare**: i 770 già letti partono dal 2014.
-- Assegni: aggancio automatico solo con importo uguale al centesimo, un solo candidato, massimo 150 giorni prima; anche fatture 2025; sempre «da confermare»; veto se il rapporto del titolare indica un'altra fattura (migrazioni `0113`-`0115`). Il giro `assegni-esatti` è spento dal 14/11.
-- Le fatture dichiarate nel rapporto «Fatture ricevute 2026» del titolare contano come pagate (`pagata_dichiarata`) (migrazioni `0083`-`0090`).
-- BNL: il passaggio del 12/11 la dava chiusa da oltre 3 anni (non attendere conti, carte o estratti). Da chiarire con il titolare: carte Nexi 7620 (dopo il 31/01/2026) e 9998 (dopo il 30/09/2026), estratto SumUp Business gennaio-luglio 2026.
-
-### Documenti e Drive
-- Le illustrazioni del ricettario sono escluse dal giro «Copie da eliminare» (`impostazioni.drive_immagini_escludi`, migrazione `0135`): non rompere questa esclusione.
-- Prima che il titolare svuoti «Copie da eliminare», tenere una copia per ogni gruppo identico (3.213 gruppi di PDF e 93 di XML hanno tutte le copie lì). Non risolto.
-- Copie identiche byte per byte → «Copie da eliminare» senza chiedere. F24 senza protocollo ma con intestazione di scarico, data, ABI e CAB = quietanza, in `F24/Quietanze/<anno>` senza chiedere.
-- `drive_pdf.parent_id` e `documenti_posizioni.percorso` non seguono gli spostamenti: fa fede `drive_pdf.spostato_in`. La ricerca Drive per cartella può mostrare per qualche minuto file già spostati. La vecchia cartella «Dichiarazioni» (vuota) non è cestinabile dal connettore: non ritentare.
-- `.claude/settings.json` consente Drive update/create; se le conferme compaiono ancora, il titolare imposta la modalità Auto. Non insistere file per file.
-- **Da riverificare se ancora aperte** (dal 13/11, non risultano in `PROMEMORIA_APERTI.md`): fatture emesse (68 nel database, 43 non trovate su Drive, 2 solo come `.p7m`, 4 forse doppie in «Anno 2023»); pacchetto paghe `Dipendenti_Parte_01_di_04` (ci sono altre parti?); Menu: tenere o togliere «Da collegare».
-
-### Lotti, magazzino, ricette, menu, ordini
-- Ricette: impasto base e altre ricette base (crema, bagna/punch); modificando una base si ritrova ovunque; le varianti mostrano gli ingredienti della base e contengono solo gli extra per singolo pezzo; i pezzi si calcolano (peso impasto ÷ peso pezzo); la bagna è un lotto del mattino con rateo assorbito e punch rimasto; ingredienti da fattura XML o carico manuale (anche senza fattura, con scontrino).
-- Tracciabilità: sull'etichetta solo il consumo registrato allo scarico della produzione. Il FIFO di oggi non prova cosa si è usato in una produzione passata: mai ricostruire storici col FIFO. Proposta di dizionario scritta «(catalogo, da verificare)». Dato mancante = vuoto.
-- Magazzino: bottiglie e merce del bar scendono con la Lavagna; merce del laboratorio dalla produzione; inventario generale 2026 con giacenza contata, durata, scorta minima, collegato al carrello (`0133`).
-- Tre azioni distinte per ogni articolo: Preleva (scarico), Ordina (carrello, giacenza invariata), Butta (smaltimento con motivo e valore perso, annullo con storno). Vendite al banco: scarto = mandati − venduti.
-- Tablet magazzino: PIN personale in hash, mostrato una sola volta, sessione di 3 minuti, blocco dopo 10 errori in 15 minuti; funzione `magazzino-tablet`, pagina `public/magazzino.html`.
-- Produzione: registrazione idempotente, lotto `P+AAMMGG-NNN`, storno per annullare; scadenza = durata più breve (massimo 90 giorni) o «da definire» (`0116`-`0119`).
-- Righe di fattura senza unità: decimali = KG; intero con misura nella descrizione («ML500», «G800», «5L») = confezioni di quella misura; intero senza misura resta senza unità. Acqua senza nome nostro = rubinetto (non si scarica); con un nome nostro si scarica come ogni prodotto (`0120`-`0121`).
-- Anagrafica fornitori unica `fornitori_anagrafica`: fonte per Fatture, Banca/Pagamenti e Lotti; una fattura nuova crea o aggancia la scheda (`fornitore_assicura`); stato merce da `escluso_magazzino` (vero = non merce, falso = merce, vuoto = da decidere); salvataggio con `fornitore_salva`; la vecchia `anagrafica_fornitori` non si legge più (`0124`-`0125`).
-- Ricettario importato: solo aggiunte; il nome normalizzato è una proposta (`nome_proposto`), non un collegamento; le ricette «elimina» sono nascoste, non cancellate; le associazioni fornitore → nome nostro del Ricettario non sono state applicate (alcune errate); backup in `ricettario_backup` (`0126`-`0127`).
-- Ordini: catalogo e prezzi dalle fatture, carrello per fornitore, invio WhatsApp/email/telefono, comparatore per kg/litro/pezzo. L'app Ordini del titolare non ha backup, quindi non c'è nulla da importare. Email automatica via SMTP con segreti nel Vault; l'ordine si registra solo se l'email parte. Vedi `docs/ORDINI_DA_COSTRUIRE.md`.
-- Menu importato dal vecchio sito: prodotti senza prezzo restano nascosti; la carta pubblica mostra solo prodotti con prezzo e visibilità «sempre»; i prezzi tavolo attuali sono confermati (13/11). Da confermare ancora: allergeni, PIN dei dipendenti, dichiarazione IRAP nel fascicolo.
-- Etichetta: testo fisso «Prodotto da: Ceraldi Group SRL» con indirizzo e telefono, nome azienda scritto «Ceraldi». Non c'è l'indirizzo IP della stampante: da un browser serve un ponte locale (decisione aperta).
-- B&B (**da verificare**): la regola in vigore dal 12/11 non è nel repository. Aperto: fattura o scontrino della ricarica, in attesa del commercialista (buono multiuso o monouso?). Da fare: QR asporto, pagina del buono, notifiche, riga di Prima Nota Cassa per i contanti.
-
-### Segreti, funzioni e sito
-- Segreti: nel Vault di Supabase `ANTHROPIC_API_KEY`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS`, letti con `segreto(nome)` (`0138`); le chiavi PayPal, SumUp e Drive stanno negli Edge Function Secrets, messe dal titolare. Se il sistema nega la creazione di un segreto, non aggirarlo.
-- Chiamata manuale delle funzioni: `public.avvia_funzione(nome, corpo)` e `avvia_ordina(azione, limite)` con la chiave `chiave_giro` di `impostazioni`. Id Drive di «00 DA LEGGERE»: `1txK2Iwzk3M5ViYXKs6IrV8LVPWjaApzb` (anche in `impostazioni`). Servizio Render `srv-dbptip15efls73913umg`.
-- Trucchi SQL: provare un lettore nuovo «a secco» con funzioni in `pg_temp` dentro `execute_sql` sui documenti veri, poi la migrazione; per un test con rollback usare `do $t$ … raise exception 'RISULTATO …'`; viste pesanti con CTE `materialized`; in PL/pgSQL usare `array_append(…, 'testo'::text)`, non `||`; cron allo stesso minuto vanno in stallo (sfalsarli); un controllo non deve chiamare funzioni che scrivono; prima di una migrazione controllare che non ricrei policy o viste esistenti. Il vecchio suggerimento «drop view + create view» è superato dal divieto di `drop`.
-- Sito `public/index.html` (pagina unica, funzioni in un solo ambito: controllare i nomi doppi). Per una scheda nuova serve la voce in `SEZIONI` con `pannello`, un `<div id="p-…">`, il nome nell'elenco di `scheda()` e il caricatore in `caricatori`. Le pagine leggono viste e non scrivono dati fiscali. Prova con Playwright e finto `window.supabase` a 390 e 840 px.
-- Caricamento fatture XML/ZIP: riquadro «Carica fatture XML» in Acquisti e vendite › Fatture (funzione `fatture-carica`). Su Drive non ci sono XML dopo l'08/10/2026.
-
-### Superato (non portare avanti)
-- L'elenco dei giri `pg_cron`: tutti i 33 sono spenti dal 14/11.
-- «Niente pull request, solo `main`»: superato (ramo assegnato → pull request, `main` protetto).
-- «Cedolini prima del 2023 in Copie da eliminare»: superato dalla lettura dei cedolini storici 2011-2022.
-- Il «sì per ogni spostamento su Drive» del 13/11: superato dagli spostamenti in massa del 15/11.
-- Conteggi del 12 e 13 novembre, elenco delle migrazioni `0028`-`0153` e «da fare» di quei giorni: cronaca, non portare.
+Le regole ancora valide dei vecchi `PASSAGGIO_DI_CONSEGNE.md` e `HANDOFF_2026-11-13.md` sono state portate il 16/11/2026 in `docs/AGENT_RULES.md`, sezione 12 «Regole dai vecchi passaggi di consegne». Restano da chiarire con il titolare: PIN e chiavi (il 12/11 si diceva di non riproporli, il 13/11 di cambiarli) e lo stato del conto BNL (chiuso da oltre 3 anni o estratti mancanti dal 2024).

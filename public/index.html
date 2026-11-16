@@ -3314,7 +3314,9 @@
   const STATI_DA_GUARDARE = ["Scaduto da verificare", "Non trovato in archivio", "Da pagare"];
   const daGuardare = (x) => Boolean(x.anomalia) || STATI_DA_GUARDARE.includes(x.stato);
   const ESITO_OK = "Corretto, controllato e pagato";
-  const fascicoloAperto = (x) => x.fasc && x.fasc.natura === "tributo" && ![ESITO_OK, "Credito in compensazione"].includes(x.fasc.esito);
+  const ESITO_OK_ATTESA = "Corretto e pagato: dichiarazione non ancora dovuta";
+  const esitoBuono = (e) => e === ESITO_OK || e === ESITO_OK_ATTESA;
+  const fascicoloAperto = (x) => x.fasc && x.fasc.natura === "tributo" && ![ESITO_OK, ESITO_OK_ATTESA, "Credito in compensazione"].includes(x.fasc.esito);
   const periodoTributo = (x) => (x.mese ? String(x.mese).padStart(2, "0") + "/" : "") + (x.anno || "senza anno");
   async function caricaTributi() {
     const [rt, rf] = await Promise.all([db.from("tributi_dovuto_versato").select("*").limit(5000), db.from("tributi_fascicolo").select("*").limit(5000)]);
@@ -3333,10 +3335,42 @@
     if ([...st.options].some((o) => o.value === primaSt)) st.value = primaSt;
     disegnaTributi();
   }
-  function rigaCalcolo(t, etichetta, importo, fonte) {
+  function rigaCalcolo(t, etichetta, importo, fonte, apri) {
     const tr = el("tr"), voce = el("td", { style: "overflow-wrap:anywhere" }, etichetta);
     if (fonte) voce.append(el("div", { class: "muted", style: "font-size:.82rem" }, fonte));
-    tr.append(voce, el("td", { class: "n", style: "vertical-align:top" }, importo)); t.append(tr);
+    const cella = el("td", { class: "n", style: "vertical-align:top" });
+    if (apri) {
+      const b = el("button", { type: "button", class: "small sec", title: "Tocca per vedere la quietanza" }, importo + " ›");
+      cella.append(b);
+      const dove = el("td", { colspan: "2", hidden: "" }), tr2 = el("tr"); tr2.append(dove);
+      b.addEventListener("click", (e) => { e.stopPropagation(); apri(dove); });
+      tr.append(voce, cella); t.append(tr, tr2); return;
+    }
+    cella.append(importo);
+    tr.append(voce, cella); t.append(tr);
+  }
+  // Tocco sull'importo pagato: elenco delle quietanze (protocollo, data, importo) con il PDF su Drive
+  async function mostraQuietanze(x, dove) {
+    if (!dove.hidden) { dove.hidden = true; return; }
+    dove.hidden = false; dove.replaceChildren(el("p", { class: "muted" }, "Cerco le quietanze…"));
+    const prot = x.protocolli || [];
+    const { data: f24, error } = prot.length ? await db.from("f24_unici").select("documento_id,protocollo,data_versamento,totale_debito,totale_credito,saldo").in("protocollo", prot) : { data: [], error: null };
+    if (error) { dove.replaceChildren(el("p", { class: "msg" }, "Lettura non riuscita: " + error.message)); return; }
+    const ids = (f24 || []).map((r) => r.documento_id).filter(Boolean);
+    const { data: pos } = ids.length ? await db.from("documenti_posizioni").select("documento_id,drive_id").in("documento_id", ids) : { data: [] };
+    const drive = new Map((pos || []).map((r) => [r.documento_id, r.drive_id]));
+    dove.replaceChildren();
+    if (!(f24 || []).length) { dove.append(el("p", { class: "muted" }, "Nessuna quietanza trovata per i protocolli di questo tributo.")); return; }
+    f24.forEach((r) => {
+      const box = el("div", { class: "card", style: "margin:.3rem 0" });
+      box.append(el("div", {}, "Quietanza " + r.protocollo + " · versata il " + data(r.data_versamento)),
+        el("div", { class: "muted" }, "Debito " + euro(r.totale_debito) + " · credito " + euro(r.totale_credito) + " · saldo " + euro(r.saldo)),
+        el("div", { class: "muted" }, "Con il protocollo dell'Agenzia delle Entrate il pagamento è eseguito."));
+      const id = drive.get(r.documento_id);
+      if (id) box.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza su Drive ›"));
+      else box.append(el("div", { class: "muted" }, "Il file della quietanza non è collegato a Drive."));
+      dove.append(box);
+    });
   }
   function bloccoFascicolo(x, box) {
     const f = x.fasc; if (!f || f.natura !== "tributo") return;
@@ -3344,17 +3378,27 @@
     const c = el("div", { class: "card", style: "margin:.5rem 0" });
     c.append(el("h4", { style: "margin:0 0 .3rem" }, "Fascicolo del tributo"), el("ul", { style: "margin:0;padding:0" },
       spunta(f.f24_presente, "F24 con quietanza " + (f.f24_presente ? "presente" : "mancante")),
-      spunta(f.dichiarazione_presente, "Fonte originaria (" + f.fonte_attesa + ") " + (f.dichiarazione_presente ? "presente" : "mancante" + (f.fonte_dovuto ? ": il dovuto oggi viene da «" + f.fonte_dovuto + "», che dichiara ma non è la fonte" : ""))),
+      f.fonte_non_ancora_dovuta
+        ? el("li", { style: "list-style:none" }, "⏳ Fonte originaria (" + f.fonte_attesa + "): non ancora dovuta. Si presenta entro il " + data(f.fonte_termine) + "; solo dopo si chiede. Per ora si controlla l'F24 del commercialista contro la quietanza.")
+        : spunta(f.dichiarazione_presente, "Fonte originaria (" + f.fonte_attesa + ") " + (f.dichiarazione_presente ? "presente" : "mancante" + (f.fonte_termine ? " (termine chiuso il " + data(f.fonte_termine) + ")" : "") + (f.fonte_dovuto ? ": il dovuto oggi viene da «" + f.fonte_dovuto + "», che dichiara ma non è la fonte" : ""))),
       spunta(f.estratto_presente, "Riga di estratto conto " + (f.estratto_presente ? "trovata (stesso importo e data di incasso)" : "non trovata"))));
-    c.append(el("p", { class: f.esito === ESITO_OK ? "msg ok" : "msg" }, "Esito: " + f.esito + "."));
+    // Ravvedimento: sì/no e avviso se il pagamento è in ritardo o maggiore del dovuto senza ravvedimento
+    const ravv = Boolean(f.ravvedimento_registrato || f.ravvedimento_rilevato);
+    const inRitardo = /ritardo|ravvedimento/i.test(x.stato || "") || (x.pagato !== null && x.dovuto !== null && Number(x.pagato) > Number(x.dovuto) + 0.005);
+    if (x.pagato !== null) c.append(ravv
+      ? el("p", { class: "msg ok" }, "✅ Ravvedimento: SÌ" + (f.ravv_sanzione !== null && f.ravv_sanzione !== undefined ? " (sanzione " + euro(f.ravv_sanzione || 0) + ", interessi " + euro(f.ravv_interessi || 0) + ")" : "") + ". Resta in archivio per i controlli sulle cartelle esattoriali.")
+      : inRitardo
+        ? el("p", { class: "msg" }, "⚠️ Ravvedimento: NO. Il pagamento è in ritardo o maggiore del dovuto e non risulta ravveduto: possibile sanzione, da controllare con la commercialista.")
+        : el("p", { class: "muted" }, "Ravvedimento: non serve (pagato entro la scadenza, quietanza con protocollo dell'Agenzia delle Entrate)."));
+    c.append(el("p", { class: esitoBuono(f.esito) ? "msg ok" : "msg" }, "Esito: " + f.esito + "."));
     const salva = async (campi) => {
       const { error } = await db.rpc("tributo_fascicolo_salva", { p_sezione: x.sezione, p_codice: x.codice, p_anno: x.anno, p_mese: x.mese,
         p_via: campi.via ?? f.via ?? null, p_stato: campi.stato ?? f.fonte_stato, p_documento: campi.documento ?? f.documento ?? null, p_nota: campi.nota ?? f.nota_fascicolo ?? null,
         p_ravvedimento: campi.ravvedimento ?? f.ravvedimento_registrato, p_sanzione: campi.sanzione ?? f.ravv_sanzione ?? null, p_interessi: campi.interessi ?? f.ravv_interessi ?? null, p_ravv_nota: campi.ravv_nota ?? f.ravvedimento_nota ?? null });
       if (error) { avviso(error.message); return false; } avviso("Fascicolo salvato.", true); await caricaTributi(); return true;
     };
-    if (!f.dichiarazione_presente) {
-      c.append(el("p", {}, "Manca la fonte originaria. Come la procuriamo?"));
+    if (!f.dichiarazione_presente && !f.fonte_non_ancora_dovuta) {
+      c.append(el("p", {}, "Termine di presentazione chiuso e fonte originaria mancante. Come la procuriamo?"));
       const vie = [["scaricare_dal_sito", "La scarico dal sito (cassetto fiscale)"], ["chiedere_commercialista", "La chiedo alla commercialista"], ["in_possesso", "Ce l'ho io: la carico"]];
       const r = el("div", { class: "row" });
       vie.forEach(([v, t]) => { const b = el("button", { type: "button", class: "small " + (f.via === v ? "" : "sec") }, (f.via === v ? "✓ " : "") + t); b.addEventListener("click", () => salva({ via: v, stato: "richiesta" })); r.append(b); });
@@ -3380,7 +3424,8 @@
     const h = el("tr"); h.append(el("th", {}, "Voce e fonte"), el("th", { class: "n" }, "Importo")); t.append(h);
     rigaCalcolo(t, "Dovuto", x.dovuto === null ? "manca" : euro(x.dovuto), x.dovuto === null ? (x.dovuto_mancante || "le sanzioni e gli interessi non hanno un dovuto proprio") : x.fonte_dovuto + " · " + x.righi_770 + (x.righi_770 === 1 ? " rigo" : " righi"));
     rigaCalcolo(t, "Pagato con quietanza", x.pagato === null ? "nessuna quietanza" : euro(x.pagato),
-      x.pagato === null ? "nessuna quietanza in archivio per questo codice e periodo" : x.quietanze + (x.quietanze === 1 ? " quietanza " : " quietanze ") + (x.protocolli || []).join(", ") + " · versato il " + data(x.ultimo_versamento) + (x.primo_versamento !== x.ultimo_versamento ? " (dal " + data(x.primo_versamento) + ")" : ""));
+      x.pagato === null ? "nessuna quietanza in archivio per questo codice e periodo" : x.quietanze + (x.quietanze === 1 ? " quietanza " : " quietanze ") + (x.protocolli || []).join(", ") + " · versato il " + data(x.ultimo_versamento) + (x.primo_versamento !== x.ultimo_versamento ? " (dal " + data(x.primo_versamento) + ")" : "") + " · quietanza con protocollo dell'Agenzia delle Entrate: pagato",
+      x.pagato === null ? null : (dove) => mostraQuietanze(x, dove));
     if (x.modelli) rigaCalcolo(t, x.modelli === 1 ? "Modello F24 del commercialista" : x.modelli + " modelli F24 del commercialista", x.dovuto_modello === null ? "discordanti" : euro(x.dovuto_modello),
       (x.modelli > 1 ? "importi dei modelli: " + (x.modello_importi || []).map(euro).join(" · ") + ". " : "") + "Il modello dichiara, non prova il pagamento." + (x.modello_diverso_dal_770 ? " Diverso dal 770: vale il 770." : ""));
     if (x.residuo !== null) rigaCalcolo(t, x.stato === "Non trovato in archivio" ? "Senza quietanza in archivio" : "Residuo", euro(x.residuo), "dovuto meno pagato con quietanza, mai sotto zero");
@@ -3420,7 +3465,7 @@
       const t = el("span", { class: "f" }, (x.codice ? "Codice " + x.codice : x.sezione) + " · " + periodoTributo(x));
       t.append(el("span", { class: "tag " + (COLORE_STATO[x.stato] || "") }, x.stato));
       if (x.natura !== "tributo") t.append(el("span", { class: "tag info" }, x.natura));
-      if (x.fasc && x.fasc.natura === "tributo") t.append(el("span", { class: "tag " + (x.fasc.esito === ESITO_OK ? "info" : /inferiore|Manca la fonte|Manca la quietanza/.test(x.fasc.esito) ? "rosso" : "giallo") }, x.fasc.esito));
+      if (x.fasc && x.fasc.natura === "tributo") t.append(el("span", { class: "tag " + (esitoBuono(x.fasc.esito) ? "info" : /inferiore|Manca la fonte|Manca la quietanza/.test(x.fasc.esito) ? "rosso" : "giallo") }, x.fasc.esito));
       if (x.dovuto_provvisorio) t.append(el("span", { class: "tag giallo" }, "dovuto provvisorio"));
       if (x.modello_diverso_dal_770) t.append(el("span", { class: "tag giallo" }, "modello diverso dal 770"));
       if (x.anomalia) t.append(el("span", { class: "tag rosso" }, x.anomalia));
@@ -3431,6 +3476,7 @@
       b.append(el("span", { class: "m" }, riepilogo),
         el("span", { class: "m", style: "text-align:right" }, x.pagato !== null ? "pagato" : x.dovuto !== null ? "dovuto" : "credito"));
       const det = el("div", { style: "grid-column:1/-1", hidden: "" });
+      det.addEventListener("click", (e) => e.stopPropagation());
       b.append(det);
       b.addEventListener("click", () => { if (!det.hidden) { det.hidden = true; return; } dettaglioTributo(x, det); det.hidden = false; });
       l.append(b);
