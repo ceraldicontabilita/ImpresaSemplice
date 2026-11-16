@@ -763,3 +763,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Provati i tre script di fila su un PDF di prova: funzionano.
 - Script dell'ambiente cloud «ImpresaSemplice»: ora installa anche `qpdf` e `pdftotext` (`poppler-utils`), prima assenti. Si vedrà all'avvio della prossima sessione.
 - Il ramo di prova `claude/charming-lamport-1qvvu3` non si può cancellare da qui (errore 403): va cancellato a mano su GitHub.
+
+### Passaggio di consegne del 16/11/2026
+- Scritto `docs/HANDOFF_2026-11-16.md` (generale, a partire da quello del 15/11/2026) con le sezioni: dove sta ogni cosa, variabili e segreti, lavoro fatto oggi, da fare, regole, query, frase di avvio. La parte stipendi è passata in `docs/HANDOFF_2026-11-16_STIPENDI.md`.
+- `CLAUDE.md` ora punta al nuovo file e ricorda due regole: da un ramo non si cancella, i titoli dei file non si leggono mai.
+- Sul database dopo le 22:41 sono applicate `0241`, `0242` e `0243` (regole e funzioni del ravvedimento F24); i file sono nella pull request #7, ancora aperta. Prossimo numero libero: `0244`.
