@@ -128,3 +128,7 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
 - Leggere i LUL e i cedolini 2025-2026.
 - Registrare nel database le proroghe e le trasformazioni che emergono dai cedolini.
+
+### Domande per il titolare (16/11/2026, schede della commercialista)
+- Valerio: il bonifico di 10.000 € del 27/12/2022 è un prestito (come lo registra la commercialista) o copre somme di novembre (come avevi confermato)? I prestiti 2022 della commercialista sommano 35.000 €.
+- 8/8/2023: la commercialista scrive «Taiano 1.350» e «Parisi 1.450»; tu hai assegnato quei bonifici a Dias e Moscato. Confermi la tua versione?
