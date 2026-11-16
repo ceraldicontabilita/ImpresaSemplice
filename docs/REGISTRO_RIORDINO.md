@@ -618,3 +618,9 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Risultato dei 42: 14 fatture (13 diverse), 26 PDF firmati (16 diversi, già nel database con la stessa impronta e ora collegati al `.p7m`), 2 bilanci XBRL (nuovi, in «Camera di Commercio»).
 - Fatture: 9 nuove lette con `carica_fattura_xml` (8 ricevute del 2026 e FPR 7/26 emessa il 20/07/2026), 1 già presente, 1 già letta da un altro file, 2 del 2023 non intestate alla società (conservate). Migrazione `0178_p7m_documenti.sql`.
 - Restano da leggere: `.eml` (95), `.xlsx` (93), `.docx` (69), `.txt`, `.doc`, `.xls`, `.csv`, `.zip`, `.xlsm`, 368 immagini del ricettario. Poi la revisione di tutte le classificazioni.
+
+### E-mail e fogli di calcolo del vecchio gestionale (16/11/2026)
+- Funzione `drive-leggi-altri` (0179, 0180): legge `.eml`, `.xlsx`, `.xls`, `.xlsm`, `.csv` non presenti nel database e li salva come documenti (testo, posizione). I fogli sono limitati alle prime 1.500 righe per foglio.
+- Letti 95 `.eml`, 108 fogli, 11 csv. Restano 5 fogli troppo pesanti (promemoria 30).
+- Classificazione (0181): 94 ricevute PEC → «PEC e comunicazioni», 1 comunicazione INPS; fogli: 33 prospetti paghe/presenze, 5 liste movimenti, 9 pagamenti elettronici, 69 «Da verificare».
+- Da fare: `.docx` (69), `.doc`, `.txt`, `.zip`, 368 immagini del ricettario; revisione di tutte le classificazioni.

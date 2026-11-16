@@ -83,6 +83,9 @@ Classificati dal testo (`categorie_correzioni`, motivo «classificazione dal tes
 ### 29. Scansioni senza testo: 1.255 PDF da leggere con OCR (lunedì)
 PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento del testo, ma un file alla volta. Piano: provare prima un campione di 50, poi decidere se leggerli tutti con assistenti in parallelo. Nel frattempo restano in `99 Copie da eliminare/Scansioni senza testo`: non eliminarli prima della lettura, perché alcuni sono documenti veri (DURC, ricevute di versamento, documenti di cantiere). Poi rivedere tutte le classificazioni già fatte per cercare errori.
 
+### 30. Fogli di calcolo troppo pesanti e dati personali nei fogli letti
+5 fogli (1,6-3,3 MB) sono troppo pesanti per la lettura automatica e vanno letti con uno script sul computer: prima nota 2023, salari 2018-2023, Prima Nota Salari (2 copie), Gestore Attività PRO. Gli altri 119 fogli e csv sono nel database (prime 1.500 righe per foglio) e contengono dati personali dei dipendenti: riservati. 69 sono in «Da verificare» (report di fatture, corrispettivi, finanziamenti dei soci, budget, conteggi): da rivedere.
+
 ## Scadenze nello scadenzario (tabella `avvisi`)
 
 - 16/11/2026, avviso 9750: ravvedimento addizionali e 1075 di settembre 2026 (415,38 € + sanzione 1,39% e interessi = 421,72 €).
