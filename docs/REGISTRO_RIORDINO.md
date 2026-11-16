@@ -692,10 +692,14 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Stesso giorno e stesso importo per più dipendenti: l'avviso dà nome e importo; la riga di estratto conto si abbina seguendo l'ordine.
 - Il connettore Supabase si blocca anche se le parole vietate compaiono nei commenti: non scriverle mai nei file SQL.
 
+### Risposte del titolare (migrazione `0219`)
+- Distinte dell'8 agosto 2023: 1.350,00 assegnata a Dias, 1.450,00 a Moscato (nessun nome in banca, ricevute e Gmail: assegnazione del titolare). Il 9 agosto ci sono altri due bonifici degli stessi importi agli stessi dipendenti, già nel partitario: sono pagamenti distinti in banca.
+- Bonifico BNL dell'8 agosto 2023 (1.400,00, causale «per Moscato ac…»): è di Vespa, confermato.
+- Distinta del 5 giugno 2025 (2.469,00): Parisi 1.215,00 + Moscato 1.254,00, confermato.
+- Nessun pagamento «da confermare» e nessuna distinta «beneficiari vari» senza nome.
+
 ### Ancora aperto
-- 08/08/2023: due distinte da 1.350,00 e 1.450,00 senza nome e senza avviso in Gmail (non assegnate).
-- 08/08/2023: bonifico BNL di 1.400,00 a Vespa con causale «per Moscato ac…» (registrato su Vespa, da confermare).
-- 05/06/2025: distinta di 2 bonifici da 2.469,00 registrata su Parisi 1.215,00 + Moscato 1.254,00 per somma esatta (da confermare).
 - Conciliazioni: saldi di Valerio (8.000,00) e Vespa (6.000,00) non trovati con quella causale; verbali firmati non trovati.
 - Paghe di dicembre 2022 degli altri dipendenti non nel conteggio (lo sono solo per Valerio e Vincenzo).
+- Differenze grandi da spiegare: Antonietta (nessun bonifico da luglio 2025), Liuzza (nessun bonifico dopo febbraio 2025), Iazzetta (nessun bonifico), Vincenzo (molto più del dovuto).
 - Ottobre 2026: solo stampa di controllo.

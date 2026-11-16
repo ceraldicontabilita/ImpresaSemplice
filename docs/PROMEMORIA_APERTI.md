@@ -112,14 +112,15 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - Cessazioni senza dimissioni in posta: Capezzuto (giu 2023), Iacovelli, Segreto. Erano dimissioni, licenziamenti o scadenze? (Trovati il 16/11/2026 i moduli di dimissioni di Capezzuto 13/11/2023, Solla 18/11/2023 e 06/06/2024, Liuzza 08/06/2023, D'Alma 13/06/2024, Moscato 01/07/2026, Pocci 31/08/2026.)
 - Settembre 2024: non trovato. Hai il LUL?
 
-## Domande per il titolare (16/11/2026, bonifici degli stipendi) — promemoria 31-36
-- 8 agosto 2023: due bonifici «beneficiari vari» da 1.350 € e 1.450 € senza nome. A chi sono andati? (Il giorno dopo ci sono Dias 1.350 € e Moscato 1.450 €, già contati.)
-- 8 agosto 2023: bonifico BNL di 1.400 € a Vespa con causale «per Moscato ac…». Era per Vespa o per Moscato?
-- 5 giugno 2025: distinta di 2 bonifici, 2.469 €. Messa su Parisi 1.215 € + Moscato 1.254 €. Confermi?
+## Domande per il titolare (16/11/2026, bonifici degli stipendi) — promemoria 31-36 (31, 32, 33 chiusi)
+- ~~8 agosto 2023: due bonifici «beneficiari vari»~~ Risolto il 16/11/2026: 1.350 € a Dias, 1.450 € a Moscato.
+- ~~8 agosto 2023: bonifico BNL di 1.400 € a Vespa~~ Risolto il 16/11/2026: è di Vespa.
+- ~~5 giugno 2025: distinta di 2.469 €~~ Confermato il 16/11/2026: Parisi 1.215 € + Moscato 1.254 €.
 - Conciliazioni del 06/12/2023: i saldi di Valerio (8.000 €) e Vespa (6.000 €) sono stati pagati? Come? Servono i verbali firmati (ho solo le bozze del consulente).
 - Paghe di dicembre 2022: le aggiungo anche per gli altri dipendenti? I bonifici di gennaio-febbraio 2023 le pagano.
 - Ottobre 2026: quando arrivano i cedolini definitivi vanno riletti.
 - De Simone, settembre 2025: «Trattenute varie» 858 €. È il recupero di un acconto?
+- Differenze grandi: Antonietta (nessun bonifico da luglio 2025), Liuzza (nessun bonifico dopo febbraio 2025), Iazzetta (nessun bonifico dal 2026), Vincenzo (pagato molto più del dovuto). Mancano bonifici, ci sono contanti o altri conti?
 - Valerio, 04/10/2023: bonifico di 2.000 € con causale «stipendio 2023» ma segnato come prestito nel prospetto dei prestiti. Quale vale?
 
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
