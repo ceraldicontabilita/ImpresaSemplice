@@ -663,3 +663,39 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Murolo: il primo rapporto (20/11/2024) è un TIROCINIO (C.01.00, 800 €, fine 19/05/2025), non un contratto di lavoro. I cedolini continuano fino a ottobre 2025: da verificare.
 - Valerio e Vincenzo: assunzione 24/12/2015 indeterminato, tempo pieno; trasformazione a part-time 24 h dal 01/05/2022. Il rapporto dal 01/01/2024 come Co.Co.Co. non è in posta: da cercare.
 - Non trovati in posta (da cercare): UNILAV di Antonietta Ceraldi, Di Stasio (assunzione), Iacovelli, Dias e Liuzza del 2021, Parisi, Vespa, Taiano (2020), D'Alma dal 15/07/2023, Capezzuto 2017 e 2023, Murolo dal 26/11/2025 (email senza allegato), Morra (assunzione 08/01/2025), Chakir/Segreto/Guarino per le proroghe.
+
+## 16/11/2026 — Partitario stipendi: bonifici associati uno per uno, conciliazioni, netti riletti (migrazione `0217`)
+
+Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova cartella.zip` 67 PDF, `originals.zip` 119 PDF: ricevute di bonifico, distinte stipendi, moduli di dimissioni, un «riscontro documentale» di 34 avvisi della banca); gli avvisi «Info Bonifico YouBusiness Web» in Gmail (155 messaggi su 12 intervalli di date); l'elenco «Bonifici Dipendenti» incollato dal titolare (464 righe dal 2021 al 2025, dichiarate certe e corrette); le indicazioni del titolare sulla distinta del 28/04/2025; i cedolini sui PDF.
+
+### Cosa mancava e perché
+- 98 movimenti «FAVORE BENEFICIARI VARI DISTINTA» (95.192,19 € dal 08/08/2023 al 03/08/2026) non erano assegnati a nessuno: l'estratto conto e la ricevuta per ordinante non riportano il nome. Il nome è nell'avviso della banca in Gmail (una riga per bonifico) o nella ricevuta per beneficiario.
+- 22 movimenti hanno la descrizione troncata («FAVORE» senza nome): 9 sono stipendi, letti sulla ricevuta con lo stesso codice.
+- Il conto BNL ha «Disposizione di pagamento emolumenti» senza nome intero.
+- Il secondo conto BPM (03406-000000005627) non ha estratti 2024 nel database: gli stipendi di gennaio 2024 pagati il 07/02/2024 (Dias, Moscato, Parisi, Vespa) risultano solo dalle distinte e dall'elenco del titolare.
+- I bonifici per De Simone sono andati sul conto della moglie (Frattini Francesca): lo dice la causale.
+
+### Cosa è stato fatto
+- **92 pagamenti aggiunti** al partitario (81.552,75 €), ognuno su un solo dipendente. Per le distinte con più bonifici (28/04/2025: 9 bonifici, 8.400,94 €; 05/06/2025: 2 bonifici, 2.469,00 €) una riga per dipendente; il movimento di banca è agganciato alla prima riga e ripetuto nel riferimento delle altre (il vincolo di unicità sul movimento resta).
+- **23 righe del «vecchio partitario»** (Valerio e Vincenzo, 2024-2025) collegate al movimento di banca.
+- **Tabella `pagamenti_riferimenti`**: un riferimento per ogni pagamento (codice della banca MB…, ricevuta nel database, causale, avviso della banca, riga dell'elenco del titolare, grado di certezza).
+- **Conciliazioni sindacali del 06/12/2023** (`conciliazioni_sindacali`, `conciliazioni_pagamenti`): 7 verbali (Ariante, Carotenuto, Capezzuto, Solla; Valerio, Vincenzo, Vespa in corso di rapporto). I bonifici con causale «transazione/conciliazione» sono tolti dagli stipendi e collegati al verbale; la differenza resta tra gli acconti (Ariante 285,00; Vincenzo 3.000,00 del 27/12/2023).
+- **Netti dei cedolini**: 8 netti erano zero perché nei mesi di cessazione il netto è sulla seconda pagina (Ariante 01/2025, Carotenuto 03/2025, Celio 03/2025, D'Alma 06/2024, Guarino 11/2024, Liuzza 12/2025, Morra 03/2025, Solla 06/2024: +6.880,41 €). Due netti venivano dalla stampa di controllo e non dal definitivo (Antonietta 12/2025: 1.540,00 e non 1.441,00; Valerio 05/2025: 1.865,00 e non 2.127,00). I netti negativi di Dias (set-nov 2024) sono riporti al mese dopo (voce ZP9970): contano zero.
+- **Errore corretto**: la migrazione `0214` aveva messo a zero il netto di Guarino di novembre 2024. Il PDF dice 2.344,86 (una busta su due pagine). Ripristinato anche in `voci_mese_certificate`.
+- Bonifico BNL ad Antonietta Ceraldi del 04/08/2023 (12.950,00): escluso, è prima dell'assunzione.
+
+### Regole imparate
+- Il netto del cedolino si legge accanto a «NETTO DEL MESE» con il simbolo €; nei mesi di cessazione la busta ha due pagine e il netto è sulla seconda.
+- Se esistono stampa di controllo e cedolino definitivo con netti diversi, vale il definitivo (data di stampa più recente, senza la dicitura «di controllo»).
+- Un netto negativo riportato al mese dopo (ZP9970) non si somma: si conta solo il saldo finale.
+- Gli avvisi della banca in Gmail sono raggruppati in conversazioni: la ricerca mostra solo i primi 5 messaggi, bisogna aprire la conversazione.
+- Stesso giorno e stesso importo per più dipendenti: l'avviso dà nome e importo; la riga di estratto conto si abbina seguendo l'ordine.
+- Il connettore Supabase si blocca anche se le parole vietate compaiono nei commenti: non scriverle mai nei file SQL.
+
+### Ancora aperto
+- 08/08/2023: due distinte da 1.350,00 e 1.450,00 senza nome e senza avviso in Gmail (non assegnate).
+- 08/08/2023: bonifico BNL di 1.400,00 a Vespa con causale «per Moscato ac…» (registrato su Vespa, da confermare).
+- 05/06/2025: distinta di 2 bonifici da 2.469,00 registrata su Parisi 1.215,00 + Moscato 1.254,00 per somma esatta (da confermare).
+- Conciliazioni: saldi di Valerio (8.000,00) e Vespa (6.000,00) non trovati con quella causale; verbali firmati non trovati.
+- Paghe di dicembre 2022 degli altri dipendenti non nel conteggio (lo sono solo per Valerio e Vincenzo).
+- Ottobre 2026: solo stampa di controllo.

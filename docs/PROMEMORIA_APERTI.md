@@ -104,13 +104,23 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 ## Domande per il titolare (16/11/2026, riepilogo dipendenti)
 - Valerio e Vincenzo: rapporto co.co.co. dal 01/01/2024. Hai il contratto o l'UNILAV?
 - Murolo: il primo rapporto (nov 2024) è un tirocinio da 800 €. I cedolini arrivano fino a ottobre 2025. Cosa era davvero?
-- Dias: netti negativi a ottobre e novembre 2024. È un recupero o un errore?
-- Guarino, novembre 2024: netto 2.344,86 €. È giusto?
-- Solla, giugno 2024: LUL 984,97 €, cedolino 0,00 €. Quale è vero?
+- ~~Dias: netti negativi a ottobre e novembre 2024~~ Risolto il 16/11/2026 leggendo i cedolini: è il netto negativo riportato al mese dopo (voce ZP9970). Conta zero.
+- ~~Guarino, novembre 2024: netto 2.344,86 €~~ Risolto il 16/11/2026: letto sul PDF, 2.344,86 € è giusto (busta di cessazione su due pagine).
+- ~~Solla, giugno 2024~~ Risolto il 16/11/2026: letto sul PDF, il netto è 984,97 € (era sulla seconda pagina).
 - Chakir, maggio 2024: netto 2.275,18 €. È giusto?
 - Capezzuto, gennaio 2023: anticipo TFR 3.100 € e recupero acconto 2.500 €. Come si contabilizza?
-- Cessazioni senza dimissioni in posta: Capezzuto (giu e nov 2023), Iacovelli, Segreto, Solla (nov 2023), Liuzza (giu 2023). Erano dimissioni, licenziamenti o scadenze?
+- Cessazioni senza dimissioni in posta: Capezzuto (giu 2023), Iacovelli, Segreto. Erano dimissioni, licenziamenti o scadenze? (Trovati il 16/11/2026 i moduli di dimissioni di Capezzuto 13/11/2023, Solla 18/11/2023 e 06/06/2024, Liuzza 08/06/2023, D'Alma 13/06/2024, Moscato 01/07/2026, Pocci 31/08/2026.)
 - Settembre 2024: non trovato. Hai il LUL?
+
+## Domande per il titolare (16/11/2026, bonifici degli stipendi) — promemoria 31-36
+- 8 agosto 2023: due bonifici «beneficiari vari» da 1.350 € e 1.450 € senza nome. A chi sono andati? (Il giorno dopo ci sono Dias 1.350 € e Moscato 1.450 €, già contati.)
+- 8 agosto 2023: bonifico BNL di 1.400 € a Vespa con causale «per Moscato ac…». Era per Vespa o per Moscato?
+- 5 giugno 2025: distinta di 2 bonifici, 2.469 €. Messa su Parisi 1.215 € + Moscato 1.254 €. Confermi?
+- Conciliazioni del 06/12/2023: i saldi di Valerio (8.000 €) e Vespa (6.000 €) sono stati pagati? Come? Servono i verbali firmati (ho solo le bozze del consulente).
+- Paghe di dicembre 2022: le aggiungo anche per gli altri dipendenti? I bonifici di gennaio-febbraio 2023 le pagano.
+- Ottobre 2026: quando arrivano i cedolini definitivi vanno riletti.
+- De Simone, settembre 2025: «Trattenute varie» 858 €. È il recupero di un acconto?
+- Valerio, 04/10/2023: bonifico di 2.000 € con causale «stipendio 2023» ma segnato come prestito nel prospetto dei prestiti. Quale vale?
 
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
