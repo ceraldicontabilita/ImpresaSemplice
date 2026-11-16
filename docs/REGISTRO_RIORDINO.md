@@ -650,7 +650,7 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Mesi senza cedolino dentro un periodo (dal gennaio 2023): Valerio e Vincenzo gennaio-aprile 2026 (8 mesi); Moscato luglio 2026. Tutti gli altri mesi mancanti cadono fuori dai periodi (non dovuti).
 - Ariante aprile 2023: nel database esiste il cedolino (netto 346 €). La nota precedente di busta mancante non si conferma: da verificare sul PDF.
 - Da verificare (stato `da verificare` in `periodi_lavoro`):
-  - Valerio e Vincenzo: cessazione 04/01/2024 e 05/01/2024 letta sul cedolino di gennaio 2024, con un nuovo rapporto dal 01/01/2024. È un rinnovo o un errore di lettura?
+  - Valerio e Vincenzo: risolto (migrazione 0204). Il cedolino di gennaio 2024 chiude il rapporto da dipendente (04/01 e 05/01). Da febbraio 2024 il cedolino riporta Co.Co.Co. dal 01/01/2024: stesso dipendente, altro tipo di rapporto.
   - Moscato: cessazione 01/07/2026 letta sul cedolino di agosto 2026, luglio 2026 senza cedolino.
   - Murolo: nessuna cessazione per il rapporto dal 20/11/2024 (cedolini fermi a ottobre 2025).
   - D'Alma: cedolino di gennaio 2023 con cessazione 31/12/2022.
