@@ -624,3 +624,10 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Letti 95 `.eml`, 108 fogli, 11 csv. Restano 5 fogli troppo pesanti (promemoria 30).
 - Classificazione (0181): 94 ricevute PEC → «PEC e comunicazioni», 1 comunicazione INPS; fogli: 33 prospetti paghe/presenze, 5 liste movimenti, 9 pagamenti elettronici, 69 «Da verificare».
 - Da fare: `.docx` (69), `.doc`, `.txt`, `.zip`, 368 immagini del ricettario; revisione di tutte le classificazioni.
+
+### Revisione delle classificazioni (16/11/2026)
+- Controllo sulla «firma» del testo (`firma_documento`): 135 documenti con categoria diversa, nessuno sbagliato davvero (cartelle e verbali intestati a persone, giustamente tra i file personali).
+- Revisione a campione (migrazione `0182`, tabella `revisione_classificazioni`): 489 documenti, 8 per ogni categoria, letti dal testo da 6 revisori. 415 giusti (85%), 34 sbagliati (7%), 40 dubbi (8%). Errori sparsi, 1-3 per categoria.
+- Applicate le 34 correzioni (`0183`), registrate in `categorie_correzioni`. Le 40 dubbie non si toccano.
+- Difetto sistematico trovato dal campione: 74 buste paga (intestazione «Autorizzazione numerazione unitaria») erano in «Da verificare»: spostate in «Personale - prospetti paghe».
+- Non è una revisione di tutti i documenti: copre 489 su circa 14.000 classificati dal testo. Restano da rivedere i 40 dubbi e le categorie con più errori.
