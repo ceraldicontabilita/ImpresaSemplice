@@ -1,0 +1,3 @@
+-- 0242: regola del titolare per gli F24 senza quietanza.
+insert into public.f24_regole_codici (ambito, codice_tributo, regola, codice_sanzione, codice_interessi, verificato, nota) values
+ ('NON PAGATO', null, 'Un tributo senza quietanza può essere: in cartella esattoriale, in avviso bonario, rateizzato, compensato con crediti di altri codici tributo, o versato con un F24 diverso. Cercare in questi posti prima di scrivere «non pagato»; se resta senza quietanza: stato «non trovato», domanda per il titolare e PDF spostato nella cartella Drive dedicata.', null, null, true, 'indicazione del titolare del 16/11/2026');
