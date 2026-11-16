@@ -1,5 +1,6 @@
 -- 0235: i 22 dipendenti nuovi trovati nella cartella Drive «Cedolini paga storici» (2011-2022) e i loro pagamenti.
 -- Dovuto = netto dei cedolini letti (tabella cedolini_storici_drive, migrazione 0234), una riga al mese come l'Excel (13ª e 14ª sommate al mese). Pagamenti = bonifici trovati negli estratti.
+-- Mauro dicembre 2018: 6.056 = mensile 1.337 + tredicesima 1.215 + liquidazione TFR 3.504 (letti sui PDF).
 -- ATTENZIONE: prima di ottobre 2017 e nei periodi senza estratti (vedi registro) i pagamenti non sono noti: il saldo di questi dipendenti per quegli anni mostra solo il dovuto.
 insert into public.prima_nota_excel_mensile (dipendente, nome_excel, anno, mese, busta, pagamento, fonte) select v.d, v.n, v.a, v.m, v.b, v.p,
   'Cedolini letti sui PDF della cartella Drive «Cedolini paga storici» (16/11/2026); pagamenti dagli estratti di banca'
@@ -45,7 +46,7 @@ from (values
 ('MAURO MARIANO','MAURO MARIANO',2016,12,567.00,0.00),
 ('MAURO MARIANO','MAURO MARIANO',2018,1,1715.00,0.00),
 ('MAURO MARIANO','MAURO MARIANO',2018,2,1581.00,0.00),
-('MAURO MARIANO','MAURO MARIANO',2018,12,1215.00,0.00),
+('MAURO MARIANO','MAURO MARIANO',2018,12,6056.00,0.00),
 ('PARENTE GENNARO','PARENTE GENNARO',2014,12,116.00,0.00),
 ('PELLEGRINO SALVATORE','PELLEGRINO SALVATORE',2012,8,464.00,0.00),
 ('PELLEGRINO SALVATORE','PELLEGRINO SALVATORE',2012,11,244.00,0.00),
