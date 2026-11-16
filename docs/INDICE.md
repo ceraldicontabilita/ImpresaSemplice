@@ -6,7 +6,7 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 | File | Stato | A cosa serve |
 |---|---|---|
 | `CLAUDE.md` (radice) | in uso | Regole di avvio di ogni chat e regole sul database. |
-| `docs/HANDOFF_*.md`, il più recente | in uso | Passaggio di consegne. Oggi: `HANDOFF_2026-11-16.md` (stipendi) e `HANDOFF_2026-11-15.md` (documenti, tributi, regole generali). |
+| `docs/HANDOFF_*.md`, il più recente | in uso | Passaggio di consegne. Oggi: `HANDOFF_2026-11-16.md` (generale), `HANDOFF_2026-11-16_STIPENDI.md` (stipendi) e `HANDOFF_2026-11-15.md` (documenti, tributi, regole generali). |
 | `docs/AGENT_RULES.md` | in uso | Regole stabili del progetto, scritte dal titolare. Prevale su ogni altro file. |
 | `docs/PROMEMORIA_APERTI.md` | in uso | Domande aperte per il titolare (copia della tabella `promemoria_titolare`, che resta la fonte). |
 | `docs/REGISTRO_RIORDINO.md` | in uso | Cosa è stato fatto, con numeri e motivi. Si aggiunge in fondo a fine lavoro. |
@@ -38,13 +38,14 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 ## 5. Passaggi di consegne
 | File | Stato |
 |---|---|
-| `HANDOFF_2026-11-16.md` | in uso (stipendi) |
+| `HANDOFF_2026-11-16.md` | in uso (generale, parte dal 15/11) |
+| `HANDOFF_2026-11-16_STIPENDI.md` | in uso (partitario stipendi dal 2023) |
 | `HANDOFF_2026-11-15.md` | in uso (documenti, tributi, regole generali) |
 | `HANDOFF_2026-11-13.md` | storico, superato |
 | `PASSAGGIO_DI_CONSEGNE.md` (radice) | storico, superato (12/11) |
 
 ## 6. Dove sta il resto
-- Database: `supabase/migrations/` (l'ultima si legge con `ls`; il 16/11/2026 era la `0240`) e funzioni in `supabase/functions/`.
+- Database: `supabase/migrations/` (l'ultima si legge con `ls`; il 16/11/2026 nel deposito era la `0240`; le `0241`-`0243` risultavano applicate sul database ma non ancora salvate qui) e funzioni in `supabase/functions/`.
 - Sito: `public/` (pagina unica `index.html`, su Render).
 - Strumenti per i cedolini: `strumenti/` (cartella dei PDF come argomento o variabile `CED_DIR`).
 - Prova sui cedolini: `tests/paghe/controlla.mjs`.
