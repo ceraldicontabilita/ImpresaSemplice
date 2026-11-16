@@ -703,3 +703,9 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Paghe di dicembre 2022 degli altri dipendenti non nel conteggio (lo sono solo per Valerio e Vincenzo).
 - Differenze grandi da spiegare: Antonietta (nessun bonifico da luglio 2025), Liuzza (nessun bonifico dopo febbraio 2025), Iazzetta (nessun bonifico), Vincenzo (molto più del dovuto).
 - Ottobre 2026: solo stampa di controllo.
+
+### Conto SumUp e artefatti per riassociare i bonifici (16/11/2026, migrazione `0220`)
+- Il titolare ha caricato il «Resoconto transazioni MFNRDMC4» del conto SumUp (quarto conto dell'azienda): 196 movimenti dal 03/08/2026 al 16/11/2026, salvati in `movimenti_sumup` (saldo finale 5.191,99 €).
+- Da SumUp sono pagati gli stipendi da settembre 2026. Aggiunti al partitario 38 pagamenti a dipendenti e soci (47.016,76 €), con riferimento `SumUp <codice>` in `pagamenti_riferimenti`. Spiegano Iazzetta (nessun bonifico prima) e il saldo di Pocci (4.062,76 €). I netti provvisori di ottobre 2026 coincidono con i bonifici del 05-14/11/2026.
+- Antonietta e Liuzza: nessun bonifico dopo giugno 2025 e febbraio 2025 in nessun conto, in Gmail né su SumUp. Gli estratti SumUp di luglio 2025 – luglio 2026 non ci sono: da chiedere al titolare.
+- Creati 4 artefatti HTML privati (con database interno) per scrivere «a chi riassociare» accanto a ogni bonifico: beneficiari vari (123 righe), 2023 (180), 2024 (74), 2025-2026 (328). Le scelte sono nel database di ciascun artefatto (collezione `scelte`, chiave = id del partitario). Quando il titolare le compila, applicarle al partitario con una nuova migrazione.
