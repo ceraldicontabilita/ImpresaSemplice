@@ -631,3 +631,10 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Applicate le 34 correzioni (`0183`), registrate in `categorie_correzioni`. Le 40 dubbie non si toccano.
 - Difetto sistematico trovato dal campione: 74 buste paga (intestazione «Autorizzazione numerazione unitaria») erano in «Da verificare»: spostate in «Personale - prospetti paghe».
 - Non è una revisione di tutti i documenti: copre 489 su circa 14.000 classificati dal testo. Restano da rivedere i 40 dubbi e le categorie con più errori.
+
+### Credenziali in chiaro e secondo giro di revisione (16/11/2026)
+- Trovati 6 file con credenziali in chiaro (token GitHub, chiave API, variabili d'ambiente Vercel, accessi MongoDB, PIN/PUK di una smart card, accesso area personale). Messi nel cestino di Drive (recuperabili per 30 giorni). Il testo nel database è stato rimosso; i valori non vanno riportati da nessuna parte.
+- Da fare subito (decisione del titolare): cambiare le credenziali esposte, cioè token GitHub, chiave API, accesso MongoDB, variabili Vercel, PIN/PUK della smart card e password dell'area personale.
+- Anche il documento «Ceraldi_ERP_Guida_Funzionale_v21.docx» contiene un token GitHub in chiaro: non è stato toccato, da decidere.
+- Spostamento dei file in coda: avviato a giri da 150 (`avvia_ordina`), 765 file in coda all'inizio.
+- Secondo giro di revisione (migrazione `0185`): 501 documenti, 25 per categoria nelle categorie con più errori, esclusi quelli già rivisti. Esiti nella tabella `revisione_classificazioni`, colonna `ronda = 2`.
