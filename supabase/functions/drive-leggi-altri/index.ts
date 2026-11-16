@@ -95,7 +95,8 @@ function leggiEml(bytes: Uint8Array): string {
 
 // ── fogli di calcolo ──
 function leggiExcel(bytes: Uint8Array): string {
-  const wb = XLSX.read(bytes, { type: "array", cellDates: true });
+  // sheetRows limita le righe lette per foglio: i fogli molto grandi superano le risorse della funzione
+  const wb = XLSX.read(bytes, { type: "array", cellDates: true, sheetRows: 1500, cellStyles: false, cellFormula: false, cellHTML: false, bookVBA: false });
   const out: string[] = [];
   for (const nome of wb.SheetNames) {
     const ws = wb.Sheets[nome]; const ref = ws["!ref"] ?? "";
