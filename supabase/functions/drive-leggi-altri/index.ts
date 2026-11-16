@@ -1,5 +1,5 @@
 // Legge e-mail (.eml) e fogli di calcolo (.xlsx, .xls, .xlsm, .csv) elencati in altri_da_leggere e li salva come documenti
-// (testo + posizione). Sola lettura su Drive. Autenticazione: header x-chiave uguale a impostazioni.chiave_giro. Corpo: { limite }.
+// (testo + posizione). Sola lettura su Drive. Autenticazione: header x-chiave uguale a impostazioni.chiave_giro. Corpo: { limite, salta }.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import * as XLSX from "npm:xlsx@0.18.5";
@@ -144,11 +144,12 @@ Deno.serve(async (req: Request) => {
     const attesa = await impostazione("chiave_giro");
     if (!attesa || req.headers.get("x-chiave") !== attesa) return risposta({ ok: false, errore: "non autorizzato" }, 401);
     const c = await req.json().catch(() => ({}));
-    const lista = await db(`altri_da_leggere?select=drive_id,nome,tipo&order=dimensione.asc&limit=${Math.min(Math.max(Number(c.limite ?? 15), 1), 40)}`);
+    const salta = Math.max(Number(c.salta ?? 0), 0);
+    const lista = await db(`altri_da_leggere?select=drive_id,nome,tipo&order=dimensione.asc,drive_id.asc&limit=${Math.min(Math.max(Number(c.limite ?? 15), 1), 40)}&offset=${salta}`);
     const token = await tokenGoogle(); const conteggi: Record<string, number> = {};
-    for (let i = 0; i < lista.length; i += 3) {
+    for (const f of lista as Array<{ drive_id: string; nome: string; tipo: string }>) {
       if (Date.now() - inizio > BUDGET_MS) break;
-      for (const e of await Promise.all(lista.slice(i, i + 3).map((f: { drive_id: string; nome: string; tipo: string }) => uno(token, f)))) conteggi[e] = (conteggi[e] ?? 0) + 1;
+      const e = await uno(token, f); conteggi[e] = (conteggi[e] ?? 0) + 1;
     }
     return risposta({ ok: true, in_lista: lista.length, conteggi });
   } catch (e) { return risposta({ ok: false, errore: String((e as Error).message ?? e).slice(0, 400) }, 500); }
