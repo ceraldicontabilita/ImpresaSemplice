@@ -10,8 +10,9 @@ Nuovo gestionale, indipendente da GestionaleCloud.
 - **Pagine**: `public/index.html`, sito statico su Render. Accesso con email e password (Supabase Auth);
   legge solo chi è in `public.utenti_ammessi`. Nessuna chiave segreta nelle pagine.
 
-Il codice del database sta in `supabase/migrations/` e il lettore di Drive in
-`supabase/functions/drive-fatture/`. Fa fede quello che è applicato nel progetto Supabase:
+Il codice del database sta in `supabase/migrations/`; le funzioni (lettori di Drive, posta, pagamenti, banco e albergatore) in
+`supabase/functions/`, per esempio `drive-fatture`, `drive-p7m`, `drive-leggi-altri`. Gli strumenti per i cedolini sono in `strumenti/`.
+L'elenco di tutti i documenti è in `docs/INDICE.md`. Fa fede quello che è applicato nel progetto Supabase:
 ogni modifica va applicata lì e salvata qui nello stesso passo.
 
 Regole di lavoro: dati solo dagli originali; il dato mancante resta vuoto, mai zero;

@@ -1,6 +1,6 @@
 # Ricette, costi e prezzi: cosa fa il vecchio Lotti e cosa va costruito qui
 
-Fonte: pacchetto «GestionaleCloud – Lotti, ricette e prezzi» del 13/11/2026 (commit 2e3329db, 11/11/2026): guida `GUIDA_FUNZIONAMENTO.md`, sorgenti `app/lotti`, `app/menu`, `frontend_lotti`, regole `AGENT_RULES.md`. È codice e guida, non un backup dei dati. Legenda: [x] fatto in ImpresaSemplice · [ ] da costruire.
+Fonte: pacchetto «GestionaleCloud – Lotti, ricette e prezzi» del 13/11/2026 (commit 2e3329db, 11/11/2026): guida `GUIDA_FUNZIONAMENTO.md` (del pacchetto originale, non è in questo repository), sorgenti `app/lotti`, `app/menu`, `frontend_lotti`, regole `AGENT_RULES.md`. È codice e guida, non un backup dei dati. Legenda: [x] fatto in ImpresaSemplice · [ ] da costruire.
 
 ## Ricette
 - [x] Ricette, ingredienti, varianti e sub-ricette importati dal Ricettario (244 ricette, 1.846 ingredienti)

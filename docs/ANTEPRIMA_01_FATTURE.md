@@ -1,6 +1,6 @@
-# Anteprima: area 01 Fatture (non eseguita)
+# Anteprima: area 01 Fatture (applicata il 13/11/2026)
 
-Stato: **solo anteprima**. Nulla è stato creato, spostato, rinominato o cancellato su Drive. Si esegue solo con il sì del titolare, un passo alla volta.
+Stato: **applicata il 13/11/2026** (vedi `REGISTRO_RIORDINO.md`, «Area 01 Fatture»). Il testo sotto resta come storico dell'anteprima.
 Data della lettura: 13/11/2026. Conteggi approssimati di ±1, da ricontrollare prima di eseguire.
 
 ## 1. Cosa esiste oggi

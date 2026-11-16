@@ -1,8 +1,8 @@
-# AGENT_RULES — GestionaleCloud
+# AGENT_RULES — ImpresaSemplice (regole ereditate da GestionaleCloud)
 
 Questo file è l'unica fonte normativa del repository. `README.md` contiene
-soltanto istruzioni tecniche rapide. `AGENTS.md` e `CLAUDE.md` rinviano qui e
-non definiscono regole proprie.
+soltanto istruzioni tecniche rapide. `CLAUDE.md` rinvia qui; contiene solo le regole di avvio
+di ogni chat e quelle sul database.
 
 Qui stanno solo regole stabili. Vale la decisione più recente del titolare.
 La cronaca, i collaudi e le fotografie datate stanno in Git, non qui.
