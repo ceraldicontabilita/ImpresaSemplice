@@ -13,7 +13,7 @@ Altri dati delle CU (reddito, ritenute IRPEF, TFR): 2020 reddito 1.125,62, TFR 8
 ## Cosa è emerso
 - 2020 e 2021: nessun cedolino mancante. I netti dell'Excel (colonna «Busta») coincidono con i netti dei LUL mese per mese.
 - 2022: marzo-ottobre sono nel formato vecchio. Mancava la **quattordicesima 2022** (netto 723 €, imponibile 1.036 €): non era tra i netti letti (`lul_vecchi_netti`), ma è nell'Excel (giugno 2022: 1.780 € = 1.057 + 723). Con la quattordicesima i totali tornano alla CU.
-- Per marzo-agosto 2022 esiste anche una seconda elaborazione di ogni busta (una sola copia nel PDF, importi diversi, con assenze). La CU torna con la prima elaborazione (3 copie). La seconda non è stata contata. Da confermare con il consulente.
+- Marzo-agosto 2022: nei PDF c'erano altre buste con il codice fiscale di D'Alma nel testo, ma sono di **Vespa Vincenzo** (stesso PDF con più dipendenti: nome «VESPA VINCENZO» sulla busta e netti uguali ai bonifici di Vespa). D'Alma ha una sola busta al mese. Errore mio, corretto il 16/11/2026.
 - Gennaio 2022: due fogli (netti 133 € e 662 €). La CU torna con quello da 133 €. Anche il foglio da 662 € (anticipazioni CIG) non è nella CU.
 - Dicembre 2022: la busta ha 1.300 € di acconto trattenuto, per questo l'Excel dà 3.098 € (852 + 946 + 1.300).
-- Vespa Vincenzo: nel PDF della quattordicesima 2022 c'è un foglio (netto 764 €) che nel testo riporta il codice fiscale di D'Alma ma è di Vespa.
+- Attenzione per le prossime verifiche: molti PDF contengono le buste di più dipendenti. Contare solo le buste con il nome e il codice fiscale del dipendente nella stessa pagina.
