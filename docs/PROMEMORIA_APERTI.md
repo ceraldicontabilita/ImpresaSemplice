@@ -74,6 +74,15 @@ Applicare `supabase/migrations/0164_protezione_tabelle_riordino.sql` (12 tabelle
 ### 26. Riordino cartelle: 3 domande
 1) Bollette Eni intestate a Liuzza Marina e Parisi Antonio (nei cedolini): bonus utenze 2022 ai dipendenti o file personali? 2) Fideiussione 2014 per Carcavale Salvatore: quale contratto? 3) Cartelle ADER di Michele e Antonietta Ceraldi (in File personali): se le ha pagate la società, vanno segnate come anticipi al socio.
 
+### 27. Multe del Comune di Napoli: differenze da pagare e pagamenti non trovati
+66 verbali letti dal testo dei PDF (tabelle `verbali_controllo`, `verbali_pagamenti`, vista `verbali_esito`). Pagati in tempo: 32. Pagati con importo ridotto ma in ritardo (differenza da pagare; verificare se il Comune l'ha chiesta): A24110270032 (7 giorni, mancano 12,60 €), A25111111375 (6 giorni, mancano 24,45 €), B21123222985 (6 giorni, mancano 26,10 €, pagamento trovato solo in banca). Totale 63,15 €. Nessun pagamento trovato per 30 verbali. Per 9 verbali (targa DW730ZF) manca la data di notifica. Verbale T23260465978: notificato il 23/03/2023, pagato il 28/03/2023, quindi in tempo. Domande: chi ha pagato i verbali senza ricevuta? Sono arrivate richieste di integrazione dal Comune?
+
+### 28. Classificazione degli ultimi 816 PDF: decisioni e controlli
+Classificati dal testo (`categorie_correzioni`, motivo «classificazione dal testo 15/11/2026»). 158 in «Da verificare» (atti legali, testi illeggibili, brochure, listini). Domande: 1) modelli INAIL intestati ad Antonietta Ceraldi senza partita IVA: file personali o INAIL? 2) fatture e ricevute Anthropic, OpenAI e Replit doppie: tenere solo la fattura? 3) servono categorie nuove per DVR e privacy, Mod. 69, note di debito dei fornitori? 4) un PDF con credenziali di accesso a un portale è in Da verificare: va protetto. 5) «codici pennetta.pdf» ha password e non è stato aperto. Decisioni del titolare 15/11/2026: i modelli INAIL con il codice fiscale di Antonietta Ceraldi restano file personali; le 45 ricevute doppie di fatture estere vanno tra le copie da eliminare (non cancellate); i PDF con credenziali restano in Da classificare. Aperte: domande 3 e 5. I file non sono stati spostati su Drive: 765 in coda in `drive_da_spostare`, serve il via del titolare.
+
+### 29. Scansioni senza testo: 1.255 PDF da leggere con OCR (lunedì)
+PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento del testo, ma un file alla volta. Piano: provare prima un campione di 50, poi decidere se leggerli tutti con assistenti in parallelo. Nel frattempo restano in `99 Copie da eliminare/Scansioni senza testo`: non eliminarli prima della lettura, perché alcuni sono documenti veri (DURC, ricevute di versamento, documenti di cantiere). Poi rivedere tutte le classificazioni già fatte per cercare errori.
+
 ## Scadenze nello scadenzario (tabella `avvisi`)
 
 - 16/11/2026, avviso 9750: ravvedimento addizionali e 1075 di settembre 2026 (415,38 € + sanzione 1,39% e interessi = 421,72 €).

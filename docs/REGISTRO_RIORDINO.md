@@ -591,3 +591,30 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 | 2019 | 56 | 55 | 1 |
 | 2020-2023 | 210 | 210 | 0 |
 | 2024 | 65 | 63 | 2 |
+
+### Controllo verbali del Comune di Napoli (15/11/2026)
+- Migrazione `0169_controllo_verbali.sql`: tabelle `verbali_controllo` (66 verbali: data violazione, notifica, importi entro 5 giorni, 60 giorni e ruolo, letti dal testo), `verbali_pagamenti` (ricevute di bonifico, bollettini e PagoPA, più 6 pagamenti trovati solo in banca da confermare) e vista `verbali_esito`.
+- Esito: 27 pagati entro 5 giorni, 5 entro 60 giorni con importo corretto, 1 oltre 60 giorni corretto, 3 in ritardo con importo ridotto (differenze 63,15 € in tutto), 30 senza pagamento trovato.
+- Giorni contati dalla data della PEC di notifica; la consegna può differire di poco.
+- Promemoria 27 aperto. Da fare: pagamenti dei 30 verbali senza ricevuta, verbali DW730ZF senza notifica, altri formati (avvisi PagoPA 2025-2026, Leasys, Cellole, ALD).
+
+### Censimento del Drive: copie segnate e rilettura dei PDF in errore (15/11/2026)
+- Migrazione `0170_ruolo_copie_drive.sql`: colonna `ruolo` su `drive_pdf` e `drive_file` (originale, copia identica, stesso documento file diverso, scansione senza testo, copia di cortesia) e vista `censimento_drive`. Le copie restano nel database: si segnano soltanto.
+- Numeri: 30.414 PDF su Drive, 21.279 impronte diverse; 14.093 originali, 9.128 copie identiche, 5.715 stesso documento con file diverso, 1.252 scansioni senza testo, 202 copie di cortesia.
+- Migrazione `0171_avvia_leggi_errori.sql` e funzione `supabase/functions/drive-leggi-errori`: rilegge i PDF in errore togliendo i caratteri nulli (causa dei 136 errori «database 400»). Avvio a mano con `select public.avvia_leggi_errori(20, 'database 400')`.
+- Rilettura dei PDF in errore: 136 su 176 riletti e salvati (documento, testo senza caratteri nulli, posizione). Restano 40: 11 con errore di accesso 403 (la funzione non ha il permesso; si leggono dal connettore Drive), 21 con struttura PDF non valida (quasi tutti «QUIETANZA - DA VERIFICARE»), 7 troppo pesanti per la funzione (tra cui il libro giornale 2022 da 76 MB), 1 con password.
+- Classificazione degli ultimi 816 PDF (15/11/2026): letti dal testo da 6 assistenti in parallelo, proposte in `categorie_proposte` (0172), controllate e applicate con `0173_applica_categorie_proposte.sql`. «Tributi vari» diventa «Da verificare». Da classificare: 0. Nessuno spostamento su Drive (765 in coda). Promemoria 28.
+- Scansioni senza testo (1.255 PDF): da fare con OCR. Il connettore Drive le legge, ma un file alla volta; da decidere il metodo.
+- Decisioni del titolare sulle fatture estere (migrazione `0174_ricevute_doppie_estere.sql`): 45 ricevute (Anthropic, OpenAI, Replit) con la fattura dello stesso numero passano a «Copia di cortesia» (99 Copie da eliminare), non cancellate; 60 fatture in «Fatture estere». I 4 modelli INAIL con il codice fiscale di Antonietta Ceraldi restano in File personali. I PDF con credenziali restano in Da classificare.
+
+### Inventario del vecchio Drive e file portati dentro (15/11/2026)
+- Funzione `drive-inventario` (0175): elenco completo, in sola lettura, di cartelle e file con percorso, impronta e dimensione (`drive_inventario`, `drive_inventario_cartelle`).
+- Risultato: la cartella `GESTIONALE` è vuota (nessun file, una sottocartella vuota). In ImpresaSemplice 44.619 file, di cui 43.378 già nel database; 1.243 non letti (527 `.p7m`, 368 immagini del ricettario, 95 `.eml`, 93 `.xlsx`, `.docx`, `.txt` ecc., quasi tutti in `90 Da classificare`). «Vecchio Drive - ancora da leggere»: 94 file, 92 non presenti in ImpresaSemplice.
+- Funzione `drive-porta-dentro` (0176): i 92 file (89 `.p7m` di «FILE DA ELIMINARE», 2 csv e 1 txt dei bonifici dei dipendenti) spostati, non cancellati, in `90 Da classificare/Dal vecchio gestionale`. La cartella «Vecchio Drive - ancora da leggere» è stata condivisa in modifica con l'account di servizio del gestionale.
+- Da fare: leggere i `.p7m` (fatture firmate: estrarre l'XML), `.eml`, `.xlsx`, `.docx`; rivedere tutte le classificazioni per cercare errori.
+
+### File firmati .p7m (16/11/2026)
+- Funzione `drive-p7m` (0177): apre la busta CAdES e legge il contenuto. Si leggono solo i `.p7m` senza un XML con lo stesso nome già nel database: 42 su 616 (gli altri 574 sono duplicati di fatture già lette). Tabelle `p7m_estratti`, vista `p7m_da_estrarre`.
+- Risultato dei 42: 14 fatture (13 diverse), 26 PDF firmati (16 diversi, già nel database con la stessa impronta e ora collegati al `.p7m`), 2 bilanci XBRL (nuovi, in «Camera di Commercio»).
+- Fatture: 9 nuove lette con `carica_fattura_xml` (8 ricevute del 2026 e FPR 7/26 emessa il 20/07/2026), 1 già presente, 1 già letta da un altro file, 2 del 2023 non intestate alla società (conservate). Migrazione `0178_p7m_documenti.sql`.
+- Restano da leggere: `.eml` (95), `.xlsx` (93), `.docx` (69), `.txt`, `.doc`, `.xls`, `.csv`, `.zip`, `.xlsm`, 368 immagini del ricettario. Poi la revisione di tutte le classificazioni.
