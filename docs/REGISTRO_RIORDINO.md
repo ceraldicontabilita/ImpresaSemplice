@@ -638,3 +638,8 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Anche il documento «Ceraldi_ERP_Guida_Funzionale_v21.docx» contiene un token GitHub in chiaro: non è stato toccato, da decidere.
 - Spostamento dei file in coda: avviato a giri da 150 (`avvia_ordina`), 765 file in coda all'inizio.
 - Secondo giro di revisione (migrazione `0185`): 501 documenti, 25 per categoria nelle categorie con più errori, esclusi quelli già rivisti. Esiti nella tabella `revisione_classificazioni`, colonna `ronda = 2`.
+
+### Buste paga con sigla «Aut. 35685» (16/11/2026, opzione A)
+- 251 buste paga senza P.IVA nel testo spostate da «Personale - presenze» a «Personale - prospetti paghe». Categorie precedenti salvate in `categoria_prima_20261116`.
+- Su Drive: 513 file (copie comprese) spostati; le copie vanno in «Copie da eliminare» come da regola. Coda a zero.
+- Cartella «Dipendenti_Parte_01_di_04»: non ancora verificata. L'account di servizio non può leggerla e non ho i permessi per condividerla. I file sono nominati con hash SHA-256: il confronto con il database si fa solo con l'inventario, quindi serve la condivisione in lettura dal titolare.
