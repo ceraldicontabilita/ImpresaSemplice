@@ -643,3 +643,15 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - 251 buste paga senza P.IVA nel testo spostate da «Personale - presenze» a «Personale - prospetti paghe». Categorie precedenti salvate in `categoria_prima_20261116`.
 - Su Drive: 513 file (copie comprese) spostati; le copie vanno in «Copie da eliminare» come da regola. Coda a zero.
 - Cartella «Dipendenti_Parte_01_di_04»: non ancora verificata. L'account di servizio non può leggerla e non ho i permessi per condividerla. I file sono nominati con hash SHA-256: il confronto con il database si fa solo con l'inventario, quindi serve la condivisione in lettura dal titolare.
+
+### Periodi di lavoro dai cedolini (16/11/2026, migrazione `0203`)
+- Letti i cedolini dal più vecchio al più recente: un dipendente può avere più rapporti. Creata la tabella `periodi_lavoro` (un riga per rapporto). `rapporti_lavoro` (0202) ha un solo rapporto per persona e resta come era: è superata.
+- Periodi caricati: 52 righe per 40 persone. Nessun dato cancellato.
+- Mesi senza cedolino dentro un periodo (dal gennaio 2023): Valerio e Vincenzo gennaio-aprile 2026 (8 mesi); Moscato luglio 2026. Tutti gli altri mesi mancanti cadono fuori dai periodi (non dovuti).
+- Ariante aprile 2023: nel database esiste il cedolino (netto 346 €). La nota precedente di busta mancante non si conferma: da verificare sul PDF.
+- Da verificare (stato `da verificare` in `periodi_lavoro`):
+  - Valerio e Vincenzo: cessazione 04/01/2024 e 05/01/2024 letta sul cedolino di gennaio 2024, con un nuovo rapporto dal 01/01/2024. È un rinnovo o un errore di lettura?
+  - Moscato: cessazione 01/07/2026 letta sul cedolino di agosto 2026, luglio 2026 senza cedolino.
+  - Murolo: nessuna cessazione per il rapporto dal 20/11/2024 (cedolini fermi a ottobre 2025).
+  - D'Alma: cedolino di gennaio 2023 con cessazione 31/12/2022.
+- Il conteggio usa i cedolini letti per nominativo; i cedolini con netto 0 (es. Ariante agosto-settembre 2023) risultano presenti.

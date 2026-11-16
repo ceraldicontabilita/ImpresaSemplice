@@ -95,3 +95,9 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - 30/11/2026: LIPE del terzo trimestre 2026.
 - 15/12/2026, avviso 4: integrazione TD17 della fattura estera SumUp MFNRDMC4202610 (568,22 €).
 - 16/12/2026: IMU (da compensare con l'IMU pagata due volte il 16/06/2026).
+
+## Domande per il titolare (16/11/2026, periodi di lavoro)
+- Valerio e Vincenzo: il rapporto si chiude il 04/01/2024 (05/01/2024) e ne inizia uno nuovo il 01/01/2024. È un rinnovo?
+- Moscato Emanuele: è cessato il 01/07/2026? Serve la busta di luglio 2026?
+- Murolo Mario: quando è finito il rapporto iniziato il 20/11/2024?
+- Valerio e Vincenzo: buste paga di gennaio-aprile 2026 da cercare. Le hai?
