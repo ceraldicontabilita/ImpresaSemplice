@@ -619,6 +619,145 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Fatture: 9 nuove lette con `carica_fattura_xml` (8 ricevute del 2026 e FPR 7/26 emessa il 20/07/2026), 1 già presente, 1 già letta da un altro file, 2 del 2023 non intestate alla società (conservate). Migrazione `0178_p7m_documenti.sql`.
 - Restano da leggere: `.eml` (95), `.xlsx` (93), `.docx` (69), `.txt`, `.doc`, `.xls`, `.csv`, `.zip`, `.xlsm`, 368 immagini del ricettario. Poi la revisione di tutte le classificazioni.
 
+### E-mail e fogli di calcolo del vecchio gestionale (16/11/2026)
+- Funzione `drive-leggi-altri` (0179, 0180): legge `.eml`, `.xlsx`, `.xls`, `.xlsm`, `.csv` non presenti nel database e li salva come documenti (testo, posizione). I fogli sono limitati alle prime 1.500 righe per foglio.
+- Letti 95 `.eml`, 108 fogli, 11 csv. Restano 5 fogli troppo pesanti (promemoria 30).
+- Classificazione (0181): 94 ricevute PEC → «PEC e comunicazioni», 1 comunicazione INPS; fogli: 33 prospetti paghe/presenze, 5 liste movimenti, 9 pagamenti elettronici, 69 «Da verificare».
+- Da fare: `.docx` (69), `.doc`, `.txt`, `.zip`, 368 immagini del ricettario; revisione di tutte le classificazioni.
+
+### Revisione delle classificazioni (16/11/2026)
+- Controllo sulla «firma» del testo (`firma_documento`): 135 documenti con categoria diversa, nessuno sbagliato davvero (cartelle e verbali intestati a persone, giustamente tra i file personali).
+- Revisione a campione (migrazione `0182`, tabella `revisione_classificazioni`): 489 documenti, 8 per ogni categoria, letti dal testo da 6 revisori. 415 giusti (85%), 34 sbagliati (7%), 40 dubbi (8%). Errori sparsi, 1-3 per categoria.
+- Applicate le 34 correzioni (`0183`), registrate in `categorie_correzioni`. Le 40 dubbie non si toccano.
+- Difetto sistematico trovato dal campione: 74 buste paga (intestazione «Autorizzazione numerazione unitaria») erano in «Da verificare»: spostate in «Personale - prospetti paghe».
+- Non è una revisione di tutti i documenti: copre 489 su circa 14.000 classificati dal testo. Restano da rivedere i 40 dubbi e le categorie con più errori.
+
+### Credenziali in chiaro e secondo giro di revisione (16/11/2026)
+- Trovati 6 file con credenziali in chiaro (token GitHub, chiave API, variabili d'ambiente Vercel, accessi MongoDB, PIN/PUK di una smart card, accesso area personale). Messi nel cestino di Drive (recuperabili per 30 giorni). Il testo nel database è stato rimosso; i valori non vanno riportati da nessuna parte.
+- Da fare subito (decisione del titolare): cambiare le credenziali esposte, cioè token GitHub, chiave API, accesso MongoDB, variabili Vercel, PIN/PUK della smart card e password dell'area personale.
+- Anche il documento «Ceraldi_ERP_Guida_Funzionale_v21.docx» contiene un token GitHub in chiaro: non è stato toccato, da decidere.
+- Spostamento dei file in coda: avviato a giri da 150 (`avvia_ordina`), 765 file in coda all'inizio.
+- Secondo giro di revisione (migrazione `0185`): 501 documenti, 25 per categoria nelle categorie con più errori, esclusi quelli già rivisti. Esiti nella tabella `revisione_classificazioni`, colonna `ronda = 2`.
+
+### Buste paga con sigla «Aut. 35685» (16/11/2026, opzione A)
+- 251 buste paga senza P.IVA nel testo spostate da «Personale - presenze» a «Personale - prospetti paghe». Categorie precedenti salvate in `categoria_prima_20261116`.
+- Su Drive: 513 file (copie comprese) spostati; le copie vanno in «Copie da eliminare» come da regola. Coda a zero.
+- Cartella «Dipendenti_Parte_01_di_04»: non ancora verificata. L'account di servizio non può leggerla e non ho i permessi per condividerla. I file sono nominati con hash SHA-256: il confronto con il database si fa solo con l'inventario, quindi serve la condivisione in lettura dal titolare.
+
+### Periodi di lavoro dai cedolini (16/11/2026, migrazione `0203`)
+- Letti i cedolini dal più vecchio al più recente: un dipendente può avere più rapporti. Creata la tabella `periodi_lavoro` (un riga per rapporto). `rapporti_lavoro` (0202) ha un solo rapporto per persona e resta come era: è superata.
+- Periodi caricati: 52 righe per 40 persone. Nessun dato cancellato.
+- Mesi senza cedolino dentro un periodo (dal gennaio 2023): Valerio e Vincenzo gennaio-aprile 2026 (8 mesi); Moscato luglio 2026. Tutti gli altri mesi mancanti cadono fuori dai periodi (non dovuti).
+- Ariante aprile 2023: nel database esiste il cedolino (netto 346 €). La nota precedente di busta mancante non si conferma: da verificare sul PDF.
+- Da verificare (stato `da verificare` in `periodi_lavoro`):
+  - Valerio e Vincenzo: risolto (migrazione 0204). Il cedolino di gennaio 2024 chiude il rapporto da dipendente (04/01 e 05/01). Da febbraio 2024 il cedolino riporta Co.Co.Co. dal 01/01/2024: stesso dipendente, altro tipo di rapporto.
+  - Moscato: cessazione 01/07/2026 letta sul cedolino di agosto 2026, luglio 2026 senza cedolino.
+  - Murolo: nessuna cessazione per il rapporto dal 20/11/2024 (cedolini fermi a ottobre 2025).
+  - D'Alma: cedolino di gennaio 2023 con cessazione 31/12/2022.
+- Il conteggio usa i cedolini letti per nominativo; i cedolini con netto 0 (es. Ariante agosto-settembre 2023) risultano presenti.
+
+### UNILAV letti dalla posta (16/11/2026, migrazione `0206`)
+- Tabella `unilav_letti`: 45 righe lette dai PDF (assunzioni, proroghe, trasformazioni, recessi in PEC). Non include gli UNILAV non trovati in posta.
+- Il termine di un contratto a tempo determinato viene dal documento; i recessi per dimissioni arrivano via PEC del Ministero.
+- Date di fine dei cedolini che superano il termine dell'UNILAV (nessuna proroga trovata): Ariante e Carotenuto (30/06/2024), Guarino (24/05/2024 e 30/01/2025), Liuzza (12/06/2025), Solla (30/04/2023 e 10/01/2024), Cascella (28/02/2025 con proroga a 13/11/2025, cedolino a 04/04/2025), Celio (30/06/2025 con cedolino a 30/03/2025), Lubrano (31/01/2023 con cedolino a febbraio 2023), Segreto (24/05/2024 con cedolini a dicembre 2023).
+- Murolo: il primo rapporto (20/11/2024) è un TIROCINIO (C.01.00, 800 €, fine 19/05/2025), non un contratto di lavoro. I cedolini continuano fino a ottobre 2025: da verificare.
+- Valerio e Vincenzo: assunzione 24/12/2015 indeterminato, tempo pieno; trasformazione a part-time 24 h dal 01/05/2022. Il rapporto dal 01/01/2024 come Co.Co.Co. non è in posta: da cercare.
+- Non trovati in posta (da cercare): UNILAV di Antonietta Ceraldi, Di Stasio (assunzione), Iacovelli, Dias e Liuzza del 2021, Parisi, Vespa, Taiano (2020), D'Alma dal 15/07/2023, Capezzuto 2017 e 2023, Murolo dal 26/11/2025 (email senza allegato), Morra (assunzione 08/01/2025), Chakir/Segreto/Guarino per le proroghe.
+
+## 16/11/2026 — Partitario stipendi: bonifici associati uno per uno, conciliazioni, netti riletti (migrazione `0217`)
+
+Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova cartella.zip` 67 PDF, `originals.zip` 119 PDF: ricevute di bonifico, distinte stipendi, moduli di dimissioni, un «riscontro documentale» di 34 avvisi della banca); gli avvisi «Info Bonifico YouBusiness Web» in Gmail (155 messaggi su 12 intervalli di date); l'elenco «Bonifici Dipendenti» incollato dal titolare (464 righe dal 2021 al 2025, dichiarate certe e corrette); le indicazioni del titolare sulla distinta del 28/04/2025; i cedolini sui PDF.
+
+### Cosa mancava e perché
+- 98 movimenti «FAVORE BENEFICIARI VARI DISTINTA» (95.192,19 € dal 08/08/2023 al 03/08/2026) non erano assegnati a nessuno: l'estratto conto e la ricevuta per ordinante non riportano il nome. Il nome è nell'avviso della banca in Gmail (una riga per bonifico) o nella ricevuta per beneficiario.
+- 22 movimenti hanno la descrizione troncata («FAVORE» senza nome): 9 sono stipendi, letti sulla ricevuta con lo stesso codice.
+- Il conto BNL ha «Disposizione di pagamento emolumenti» senza nome intero.
+- Il secondo conto BPM (03406-000000005627) non ha estratti 2024 nel database: gli stipendi di gennaio 2024 pagati il 07/02/2024 (Dias, Moscato, Parisi, Vespa) risultano solo dalle distinte e dall'elenco del titolare.
+- I bonifici per De Simone sono andati sul conto della moglie (Frattini Francesca): lo dice la causale.
+
+### Cosa è stato fatto
+- **92 pagamenti aggiunti** al partitario (81.552,75 €), ognuno su un solo dipendente. Per le distinte con più bonifici (28/04/2025: 9 bonifici, 8.400,94 €; 05/06/2025: 2 bonifici, 2.469,00 €) una riga per dipendente; il movimento di banca è agganciato alla prima riga e ripetuto nel riferimento delle altre (il vincolo di unicità sul movimento resta).
+- **23 righe del «vecchio partitario»** (Valerio e Vincenzo, 2024-2025) collegate al movimento di banca.
+- **Tabella `pagamenti_riferimenti`**: un riferimento per ogni pagamento (codice della banca MB…, ricevuta nel database, causale, avviso della banca, riga dell'elenco del titolare, grado di certezza).
+- **Conciliazioni sindacali del 06/12/2023** (`conciliazioni_sindacali`, `conciliazioni_pagamenti`): 7 verbali (Ariante, Carotenuto, Capezzuto, Solla; Valerio, Vincenzo, Vespa in corso di rapporto). I bonifici con causale «transazione/conciliazione» sono tolti dagli stipendi e collegati al verbale; la differenza resta tra gli acconti (Ariante 285,00; Vincenzo 3.000,00 del 27/12/2023).
+- **Netti dei cedolini**: 8 netti erano zero perché nei mesi di cessazione il netto è sulla seconda pagina (Ariante 01/2025, Carotenuto 03/2025, Celio 03/2025, D'Alma 06/2024, Guarino 11/2024, Liuzza 12/2025, Morra 03/2025, Solla 06/2024: +6.880,41 €). Due netti venivano dalla stampa di controllo e non dal definitivo (Antonietta 12/2025: 1.540,00 e non 1.441,00; Valerio 05/2025: 1.865,00 e non 2.127,00). I netti negativi di Dias (set-nov 2024) sono riporti al mese dopo (voce ZP9970): contano zero.
+- **Errore corretto**: la migrazione `0214` aveva messo a zero il netto di Guarino di novembre 2024. Il PDF dice 2.344,86 (una busta su due pagine). Ripristinato anche in `voci_mese_certificate`.
+- Bonifico BNL ad Antonietta Ceraldi del 04/08/2023 (12.950,00): escluso, è prima dell'assunzione.
+
+### Regole imparate
+- Il netto del cedolino si legge accanto a «NETTO DEL MESE» con il simbolo €; nei mesi di cessazione la busta ha due pagine e il netto è sulla seconda.
+- Se esistono stampa di controllo e cedolino definitivo con netti diversi, vale il definitivo (data di stampa più recente, senza la dicitura «di controllo»).
+- Un netto negativo riportato al mese dopo (ZP9970) non si somma: si conta solo il saldo finale.
+- Gli avvisi della banca in Gmail sono raggruppati in conversazioni: la ricerca mostra solo i primi 5 messaggi, bisogna aprire la conversazione.
+- Stesso giorno e stesso importo per più dipendenti: l'avviso dà nome e importo; la riga di estratto conto si abbina seguendo l'ordine.
+- Il connettore Supabase si blocca anche se le parole vietate compaiono nei commenti: non scriverle mai nei file SQL.
+
+### Risposte del titolare (migrazione `0219`)
+- Distinte dell'8 agosto 2023: 1.350,00 assegnata a Dias, 1.450,00 a Moscato (nessun nome in banca, ricevute e Gmail: assegnazione del titolare). Il 9 agosto ci sono altri due bonifici degli stessi importi agli stessi dipendenti, già nel partitario: sono pagamenti distinti in banca.
+- Bonifico BNL dell'8 agosto 2023 (1.400,00, causale «per Moscato ac…»): è di Vespa, confermato.
+- Distinta del 5 giugno 2025 (2.469,00): Parisi 1.215,00 + Moscato 1.254,00, confermato.
+- Nessun pagamento «da confermare» e nessuna distinta «beneficiari vari» senza nome.
+
+### Ancora aperto
+- Conciliazioni: saldi di Valerio (8.000,00) e Vespa (6.000,00) non trovati con quella causale; verbali firmati non trovati.
+- Paghe di dicembre 2022 degli altri dipendenti non nel conteggio (lo sono solo per Valerio e Vincenzo).
+- Differenze grandi da spiegare: Antonietta (nessun bonifico da luglio 2025), Liuzza (nessun bonifico dopo febbraio 2025), Iazzetta (nessun bonifico), Vincenzo (molto più del dovuto).
+- Ottobre 2026: solo stampa di controllo.
+
+### Conto SumUp e artefatti per riassociare i bonifici (16/11/2026, migrazione `0220`)
+- Il titolare ha caricato il «Resoconto transazioni MFNRDMC4» del conto SumUp (quarto conto dell'azienda): 196 movimenti dal 03/08/2026 al 16/11/2026, salvati in `movimenti_sumup` (saldo finale 5.191,99 €).
+- Da SumUp sono pagati gli stipendi da settembre 2026. Aggiunti al partitario 38 pagamenti a dipendenti e soci (47.016,76 €), con riferimento `SumUp <codice>` in `pagamenti_riferimenti`. Spiegano Iazzetta (nessun bonifico prima) e il saldo di Pocci (4.062,76 €). I netti provvisori di ottobre 2026 coincidono con i bonifici del 05-14/11/2026.
+- Antonietta e Liuzza: nessun bonifico dopo giugno 2025 e febbraio 2025 in nessun conto, in Gmail né su SumUp. Gli estratti SumUp di luglio 2025 – luglio 2026 non ci sono: da chiedere al titolare.
+- Creati 4 artefatti HTML privati (con database interno) per scrivere «a chi riassociare» accanto a ogni bonifico: beneficiari vari (123 righe), 2023 (180), 2024 (74), 2025-2026 (328). Le scelte sono nel database di ciascun artefatto (collezione `scelte`, chiave = id del partitario). Quando il titolare le compila, applicarle al partitario con una nuova migrazione.
+
+### Prima Nota Salari (Excel) e tabella incollata: confronto e saldi a una data (16/11/2026, migrazioni `0222`-`0224`)
+- Caricati: `prima_nota_excel_mensile` (806 mesi, 2021-2026), `prima_nota_excel_pagamenti` (1.004 righe dal 2018, senza date), `recuperi_acconto_cedolino` (47), `prima_nota_incollata_buste` (533), `prima_nota_incollata_pagamenti` (518 con data). Somme controllate.
+- «Busta» nei due Excel = netto + acconto trattenuto (dovuto). 44 delle 51 buste diverse dal partitario dal 2023 sono solo l'acconto trattenuto; 7 da controllare (Carotenuto 10/2023, Cascella 03/2025, Dias 09-11/2024 netti negativi, Murolo 11/2025, Sankapala 07/2025).
+- Pagamenti 2023+ della tabella incollata: 401 su 472 uguali; 15 con data o centesimi diversi (le date 27/10/2023 e 07/12/2023 sono approssimate); 16 non nel partitario (probabile secondo conto BPM/BNL 2024, estratti mancanti).
+- Elenco certificato 2021-2022: 229 su 229 bonifici trovati negli estratti conto.
+- Funzione `saldo_dipendente_al(dipendente, data)`: Excel fino al 2022, partitario dal 2023. Non applicato l'«Aggiustamento saldo 2021» del foglio Resoconto (riduce i pagamenti 2021 di 4 dipendenti per arrivare a −30.000 €): importati solo i valori originali.
+- Da fare: leggere i «Libro unico del lavoro» 2020-2022 su Drive (formato vecchio, «NETTO BUSTA») per riconciliare le buste prima del 2023; cercare i 16 pagamenti mancanti; completare gli estratti 2024 (secondo conto BPM, BNL) e SumUp luglio 2025 - luglio 2026.
+
+### Lista bonifici «data / importo / ordinante / beneficiario / causale / cro_trn» (incollata il 16/11/2026) e confronti
+- 586 righe dal 2021 al 2025 (697.573 €). Confronto: 2021-2022, tutte le 233 righe sono negli estratti conto (data ±4 giorni, importo, codice MB). Dal 2023: 349 su 353 già nel partitario; le 4 restanti sono distinte già spezzate per dipendente (28/04/2025 ×2, 05/06/2025) e un bonifico di Valerio del 04/07/2024 già presente.
+- 21 righe 2021 non sono nell'elenco certificato: 19 distinte «beneficiari diversi» di luglio-ottobre 2021 senza nome e un bonifico a Giattini Ilenia (46 €). Candidati per l'abbinamento dagli importi del primo Excel e della tabella incollata (04/08/2021: Valerio 508, Parisi 1.017, Moscato 1.056, Capezzuto 1.221, D'Alma 1.250, Taiano 1.269; 09/08/2021: Vespa 1.296). Da confermare con il titolare prima di registrarli.
+- Il conto SumUp nasce a luglio 2026: non esistono estratti SumUp precedenti (correzione alla richiesta fatta in precedenza).
+- 16 pagamenti della tabella incollata non nel partitario: 4 doppioni o date sbagliate, 2 sono parti di spettanze delle conciliazioni (Carotenuto 660, Solla 1.346), 1 è un errore di anno (Moscato 09/10/2024), restano 9 senza movimento nei conti disponibili (quasi tutti 2024, estratti secondo conto BPM e BNL mancanti).
+- LUL 2022 formato vecchio (marzo-ottobre): tabella `lul_vecchi_netti` (111 mesi/dipendente); 62 uguali al primo Excel, 33 diversi (acconti trattenuti e quattordicesime), 7 non nell'Excel (Hewage Iriwara, Thalwattage), 9 senza netto (Solla: layout diverso). LUL 2019-2021 e altri mesi 2022 su Drive in formato «smtforms»: lettura in corso.
+
+### Storico pagamenti 2018-2022, estratti Drive e verifica con le CU (16/11/2026, migrazioni `0227`-`0229`)
+- Foglio «bonifici» dell'Excel (2018-2022, senza date): 523 pagamenti inseriti nel partitario come `storico` (colonna nuova `partitario_stipendi.storico`; la vista `partitario_stipendi_saldo` e la funzione `saldo_dipendente_al` li ignorano, perché prima del 2023 vale l'Excel). Tabella di controllo `bonifici_excel_abbinamenti`.
+  - Esito: 161 nome+importo certi in banca, 31 pagati mesi dopo la competenza, 77 solo per importo (assegni/distinte senza nome, da confermare), 27 con data dall'elenco certificato ma senza movimento, 227 senza movimento (data = fine mese di competenza).
+- `0228`: 7 pagamenti agganciati a movimenti con data diversa; 24 movimenti di banca con il nome del dipendente non presenti nell'Excel (3 bonifici 2019 di Valerio dal conto BNL 4500/52380 inclusi). 7 sono grandi (ott-dic 2022) e sono esclusi.
+- Dal 2023 restano 80 pagamenti del foglio Excel non trovati nel partitario certificato: NON inseriti (domanda al titolare, promemoria `0229`).
+- Estratti Drive riletti (BNL 2380, BNL 3192, BPM 5627, BPM 5462): 143 mesi su 143 uguali al database (numero e somma). Mapping: BNL 3192 = `cc9f`, BNL 2380 = `3f6e`, BPM 5462 = `5321`, BPM 5627 = `acbd`. Periodi che mancano davvero: BNL 3192 04/2018-09/2019, 04/2020-06/2021 e dal 2024; BNL 2380 tutto tranne 04-09/2019; BPM 5627 dopo 12/2023.
+- Verifica con le CU di D'Alma: 2020 e 2021 tornano al centesimo; 2022 differenza +8 € di imponibile e -5,47 € di contributi (manca nei netti letti la quattordicesima 2022; le «due versioni» delle buste mar-ago 2022 erano buste di Vespa nello stesso PDF: errore di lettura corretto). Dettagli in `docs/VERIFICA_CU_DALMA.md`. Metodo riusabile per gli altri dipendenti.
+- Schede contabili della commercialista (conto «Personale c/retribuzioni» 2022 e 2023, e conto «Prestiti a dipendenti» 2024): in lettura. Dalla scheda 2022 i bonifici a Valerio di 2.000, 5.000, 10.000, 8.000 e 10.000 € (ott-dic 2022) sono PRESTITI (giroconto «prestito a Valerio anno 2022» 35.000 € del 02/01/2023).
+- `0230`: 20 pagamenti del foglio Excel 2023-2025 non presenti nel partitario (22 senza corrispondenza; esclusi Parisi 1.450 e Taiano 1.350 di agosto 2023, dubbi): inseriti `da confermare`, il titolare ha detto che sono bonifici fatti. Gli altri 58 del foglio erano già nel partitario con la data vera di banca (l'Excel usa il mese di competenza).
+- `0231`: confronto con le schede della commercialista (350 pagamenti 2022-2023): 333 hanno già bonifico e data uguali, 16 senza corrispondenza (Hewage, Thalwattage, alcuni «??CERALDI», Dias 725 del 10/06/2022, Taiano 110, Taiano 1.350 e Parisi 1.450 dell'8/8/2023). Corretta la data di Taiano 110 (13/04/2023). Segnati prestiti a Valerio 2.000, 5.000, 10.000 (18/11), 8.000 (totale 35.000 € come il giroconto della commercialista); il bonifico del 27/12/2022 resta com'era (domanda al titolare).
+- `0232`: risposte del titolare: il bonifico di 10.000 € a Valerio del 27/12/2022 è un prestito (ora tutti e cinque i prestiti 2022 = 35.000 €, come la commercialista); i bonifici dell'8/8/2023 da 1.350 e 1.450 sono di Taiano e Parisi (non Dias e Moscato). Promemoria 42-44 chiusi.
+- `0233`: 5 bonifici 2022 a Iriwara Hewage (727, 1.170, 1.179, 500) e a Thalwattage (599), trovati negli estratti BPM e nella scheda della commercialista; inseriti come storico con riferimento certo. Le altre righe «senza corrispondenza» della scheda erano nomi scritti male: «??CERALDI 360» = Vincenzo, «Dias 725 del 10/06/2022» = Lubrano (già nel partitario).
+- Cartella Drive «Cedolini paga storici» (id `11Bce8FHYMPVQCJKbtFWTWBpIOAsVBssU`, file «DA VERIFICARE - Nome - Mese anno.pdf»): lettura affidata a un agente, risultati in `scratchpad/drive_storici/`.
+
+### Cartella Drive «Cedolini paga storici» (16/11/2026, migrazioni `0234`-`0235`)
+- Letti 2.878 PDF su 2.896 (18 senza testo): 970 mesi distinti (dipendente/anno/mese/tipo), 2011-2022, circa 40 persone. Tabella `cedolini_storici_drive` (`0234`) con netto, file Drive, copie e esito del confronto. Fonte: `scratchpad/drive_storici/` (netti_letti.csv, confronto.csv, dipendenti_nuovi.csv).
+- Confronto: 2021 le somme annue dei netti coincidono al euro con la Prima Nota; 2022 gen-ott uguali (nov-dic 2022 non sono nella cartella). 591 mesi 2011-2020 erano già nel file lul_smtforms.csv (uguali), 24 con netto diverso (copie «Variante»), 16 mesi mai visti.
+- 22 dipendenti nuovi (Appuhamy, Aurigemma, Bettipilippuge, Cicco, Coppola, Del Deo, Dell'Aquila, Gallo, Giattini, Greco, Liquori, Lubrano Antonio, Mauro, Parente, Pellegrino, Pelliccia, Rabukkkana, Sapio, Savarese, Tramontano, Vitiello, Zimbaldi): dovuto caricato in `prima_nota_excel_mensile` (78 mesi, `0235`) e 5 pagamenti trovati negli estratti BPM/BNL (Tramontano 51 e 355, Pellegrino 167 e 602, Giattini 46). Per gli altri non esistono estratti: i saldi mostrano solo il dovuto.
+- Non risolto: PDF di Solla (tirocinio, 22 buste senza riga del netto), 6 mensili e 5 quattordicesime 2022 senza netto leggibile (non_letti.csv); nov-dic 2022 mancanti in cartella.
+- Certificazioni Uniche: spostamento fermato dal titolare per leggerle prima (stesse CU in più copie). Cartella «CERTIFICAZIONE UNICHE» creata (id `1qmDj6-jQPzbs8y5AlD-M-VZ0wVoq8c7h`, dentro «dipendenti»), alcuni file già spostati (mappa in `scratchpad/cu_spostamento/mappa.csv`). Lettura e raggruppamento delle copie in corso.
+- `0236`-`0237`: letti sull'immagine 51 PDF «senza testo» della cartella Drive «Cedolini paga storici» (3 lotti di lettura; il titolo del file non si usa mai). Registrati i netti mancanti (Solla tirocinio 970 € al mese da marzo a settembre 2022 e 610 € a ottobre; Moscato 14ª 2022 722; Lubrano dic 2022 303; Ceraldi Vincenzo ott 2022 3.582; Mauro TFR 3.504; Parisi 14ª luglio 2021 339). Valerio agosto 2022 e Dias settembre 2022: casella NETTO BUSTA vuota, netto NON registrato (nota). Capezzuto maggio 2022 (PDF 1.215, tabella 1.500) e Moscato luglio 2022 (PDF 1.100, tabella 900): differenze da verificare. Iriwara agosto 2022 (netto 434, acconto 500 trattenuto): il bonifico di 500 c'è, 05/09/2022. File rimessi nella cartella originale; la cartella «DA LEGGERE A MANO» (id `1AO0zFLsUq_tL2EW0I2OmAR6JdVho50v4`) resta, vuota.
+- Certificazioni Uniche: lette 242 CU. I file «… (1)» NON sono doppioni dei file «…» senza (1): per l'anno d'imposta 2023 il primo è solo il frontespizio e il secondo i quadri con gli importi. Spostate nella cartella «CERTIFICAZIONE UNICHE» (id `1qmDj6-jQPzbs8y5AlD-M-VZ0wVoq8c7h`) 104 CU (una copia per pezzo); mappe per annullare in `scratchpad/cu_spostamento/` (mappa.csv e mappa2.csv). Restano fuori 99 file nella cartella «Certificazioni uniche» di «05 Personale».
+- `0235` applicata (dopo `0234`): 22 dipendenti nuovi della cartella Drive «Cedolini paga storici»: 78 mesi in `prima_nota_excel_mensile` (dovuto 36.221,00 €, pagamenti 1.221,00 €) e 5 bonifici nel partitario (storico). Mauro dicembre 2018 = mensile 1.337 + 13ª 1.215 + TFR 3.504.
+- `0238`: dicembre 2018 letto sui due libri unici caricati dal titolare (15 e 16/01/2019): Mauro ha lavorato a dicembre (mensile 1.337), Vincenzo e Valerio Ceraldi hanno 2 fogli ciascuno (netti sommati), 8 tredicesime mancanti aggiunte.
+- Libro unico agosto 2023 (26 pagine, 13 persone) caricato dal titolare: 13 netti su 13 uguali a cedolini, partitario e Prima Nota. Nota: Ariante 0,00 (assenza ingiustificata di 52 ore), Vincenzo e Valerio Ceraldi con «Prestito aziendale» (229,17 e 237,22) e fringe benefit.
+
+### F24 passati dal titolare e libro unico 2022 (16/11/2026, migrazioni `0239`-`0240`)
+- Regola del titolare per gli F24: per ogni delega registrare tributi, data di pagamento, se ravveduta (data, codice tributo aggiunto, importo aggiunto, sanzione e suo codice, totale delega), associare la quietanza, spostare nelle cartelle Drive gli F24 senza quietanza, confrontare con 770, avvisi bonari e cartelle. Tabelle nuove (RLS, lettura ammessi): `f24_deleghe`, `f24_deleghe_righe`, `f24_deleghe_pagamenti`, `f24_deleghe_ravvedimenti`, `f24_deleghe_confronti`.
+- **F24 agosto 2022** (scadenza 16/09/2022, saldo 4.412,72 €; debiti 5.551,76, crediti 1.139,04): pagato in ritardo a pezzi. Erario + Regione + tributi locali il 04/11/2022 (49 giorni, quietanza `22110434363718687`, 12,66 € in banca, movimento 7117): sanzioni 8906 = 15,11 + 3,61 + 0,16 (1,67%), interessi inclusi nei tributi (+1,52 su 1001, +0,27 su 3802, +0,09 e +0,02 su 3848). INPS DM10 08/2022 il 15/11/2022 (60 giorni) versato 4.180 invece di 4.167 (+13). INAIL 902022 P il 15/11/2022 versato 257,00 invece di 253,84 (+3,16).
+- Confronti: 770/2023 conferma codici e periodi (1001 08/2022 versato 04/11/2022 per 906,52); nessun avviso bonario o cartella trovati; PDF buste agosto 2022 (15 buste): 1001, 1701, 3802, 3848 tornano al centesimo; il credito 1631 di 1.037,12 è il rimborso IRPEF 730 di D'Alma.
+- Libro unico 2022 (zip, 168 buste di 12 dipendenti, formati Teamsystem e smtforms): 159 buste su 168 già uguali al database. Nuovi: dicembre 2022 di Vincenzo e Valerio Ceraldi (mensili 1.926 e 2.420, tredicesime 972 e 972). Ottobre 2022 di Vincenzo: mensile 953 (letta) e seconda busta da 3.582 (a parte, da verificare). Valerio agosto e Dias settembre 2022: casella netto vuota, non registrati.
+- Paghe di Vespa Vincenzo 2017-2025 (zip, 132 PDF: 116 buste e 16 fogli presenze): tutte le 112 buste 2017-2025 con netto sono uguali al database (78 prima del 2023, 34 dal 2023).
+
 ## Strumenti cedolini e ambiente cloud (16/11/2026)
 - `strumenti/ced_scan.py` e `strumenti/ced_dividi.py` non usano più il percorso vecchio `/home/claude/ced/`. La cartella dei PDF si passa come primo argomento (`python3 strumenti/ced_scan.py cartella`), oppure con la variabile `CED_DIR`; se manca, si usa `./ced`. I file di lavoro (`ced_pagine.json`, `ced_migliori.json`, `ced_out/`) restano nella cartella da cui si lancia lo script.
 - Provati i tre script di fila su un PDF di prova: funzionano.

@@ -3,7 +3,7 @@
 **Rispondi sempre in italiano**, con frasi brevi e semplici: il titolare legge dal telefono.
 
 Il lavoro non riparte da capo: tutto quello che è stato fatto è salvato nel database, su Drive e nei file `docs/`. Prima di qualsiasi azione:
-1. leggi il file `docs/HANDOFF_*.md` più recente (oggi `docs/HANDOFF_2026-11-15.md`) e segui la sua sezione 1 per gli altri file da leggere;
+1. leggi il file `docs/HANDOFF_*.md` più recente (oggi `docs/HANDOFF_2026-11-16.md` per gli stipendi; `docs/HANDOFF_2026-11-15.md` resta valido per documenti, tributi e regole generali) e segui la sua sezione 1 per gli altri file da leggere;
 2. verifica lo stato con le query indicate nel passaggio di consegne;
 3. riprendi dalle cose da fare indicate lì, senza rifare le analisi già fatte.
 

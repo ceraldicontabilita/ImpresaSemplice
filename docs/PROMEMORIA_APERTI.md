@@ -83,6 +83,9 @@ Classificati dal testo (`categorie_correzioni`, motivo «classificazione dal tes
 ### 29. Scansioni senza testo: 1.255 PDF da leggere con OCR (lunedì)
 PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento del testo, ma un file alla volta. Piano: provare prima un campione di 50, poi decidere se leggerli tutti con assistenti in parallelo. Nel frattempo restano in `99 Copie da eliminare/Scansioni senza testo`: non eliminarli prima della lettura, perché alcuni sono documenti veri (DURC, ricevute di versamento, documenti di cantiere). Poi rivedere tutte le classificazioni già fatte per cercare errori.
 
+### 30. Fogli di calcolo troppo pesanti e dati personali nei fogli letti
+5 fogli (1,6-3,3 MB) sono troppo pesanti per la lettura automatica e vanno letti con uno script sul computer: prima nota 2023, salari 2018-2023, Prima Nota Salari (2 copie), Gestore Attività PRO. Gli altri 119 fogli e csv sono nel database (prime 1.500 righe per foglio) e contengono dati personali dei dipendenti: riservati. 69 sono in «Da verificare» (report di fatture, corrispettivi, finanziamenti dei soci, budget, conteggi): da rivedere.
+
 ## Scadenze nello scadenzario (tabella `avvisi`)
 
 - 16/11/2026, avviso 9750: ravvedimento addizionali e 1075 di settembre 2026 (415,38 € + sanzione 1,39% e interessi = 421,72 €).
@@ -92,3 +95,40 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - 30/11/2026: LIPE del terzo trimestre 2026.
 - 15/12/2026, avviso 4: integrazione TD17 della fattura estera SumUp MFNRDMC4202610 (568,22 €).
 - 16/12/2026: IMU (da compensare con l'IMU pagata due volte il 16/06/2026).
+
+## Domande per il titolare (16/11/2026, periodi di lavoro)
+- Moscato Emanuele: è cessato il 01/07/2026? Serve la busta di luglio 2026?
+- Murolo Mario: quando è finito il rapporto iniziato il 20/11/2024?
+- Valerio e Vincenzo: buste paga di gennaio-aprile 2026 da cercare. Le hai?
+
+## Domande per il titolare (16/11/2026, riepilogo dipendenti)
+- Valerio e Vincenzo: rapporto co.co.co. dal 01/01/2024. Hai il contratto o l'UNILAV?
+- Murolo: il primo rapporto (nov 2024) è un tirocinio da 800 €. I cedolini arrivano fino a ottobre 2025. Cosa era davvero?
+- ~~Dias: netti negativi a ottobre e novembre 2024~~ Risolto il 16/11/2026 leggendo i cedolini: è il netto negativo riportato al mese dopo (voce ZP9970). Conta zero.
+- ~~Guarino, novembre 2024: netto 2.344,86 €~~ Risolto il 16/11/2026: letto sul PDF, 2.344,86 € è giusto (busta di cessazione su due pagine).
+- ~~Solla, giugno 2024~~ Risolto il 16/11/2026: letto sul PDF, il netto è 984,97 € (era sulla seconda pagina).
+- Chakir, maggio 2024: netto 2.275,18 €. È giusto?
+- Capezzuto, gennaio 2023: anticipo TFR 3.100 € e recupero acconto 2.500 €. Come si contabilizza?
+- Cessazioni senza dimissioni in posta: Capezzuto (giu 2023), Iacovelli, Segreto. Erano dimissioni, licenziamenti o scadenze? (Trovati il 16/11/2026 i moduli di dimissioni di Capezzuto 13/11/2023, Solla 18/11/2023 e 06/06/2024, Liuzza 08/06/2023, D'Alma 13/06/2024, Moscato 01/07/2026, Pocci 31/08/2026.)
+- Settembre 2024: non trovato. Hai il LUL?
+
+## Domande per il titolare (16/11/2026, bonifici degli stipendi) — promemoria 31-36 (31, 32, 33 chiusi)
+- ~~8 agosto 2023: due bonifici «beneficiari vari»~~ Risolto il 16/11/2026: 1.350 € a Dias, 1.450 € a Moscato.
+- ~~8 agosto 2023: bonifico BNL di 1.400 € a Vespa~~ Risolto il 16/11/2026: è di Vespa.
+- ~~5 giugno 2025: distinta di 2.469 €~~ Confermato il 16/11/2026: Parisi 1.215 € + Moscato 1.254 €.
+- Conciliazioni del 06/12/2023: i saldi di Valerio (8.000 €) e Vespa (6.000 €) sono stati pagati? Come? Servono i verbali firmati (ho solo le bozze del consulente).
+- Paghe di dicembre 2022: le aggiungo anche per gli altri dipendenti? I bonifici di gennaio-febbraio 2023 le pagano.
+- Ottobre 2026: quando arrivano i cedolini definitivi vanno riletti.
+- De Simone, settembre 2025: «Trattenute varie» 858 €. È il recupero di un acconto?
+- Differenze grandi: Antonietta (nessun bonifico da luglio 2025), Liuzza (nessun bonifico dopo febbraio 2025), Iazzetta (nessun bonifico dal 2026), Vincenzo (pagato molto più del dovuto). Mancano bonifici, ci sono contanti o altri conti?
+- Valerio, 04/10/2023: bonifico di 2.000 € con causale «stipendio 2023» ma segnato come prestito nel prospetto dei prestiti. Quale vale?
+
+## Caricamenti da fare dopo la tua autorizzazione dal PC
+- Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
+- Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
+- Leggere i LUL e i cedolini 2025-2026.
+- Registrare nel database le proroghe e le trasformazioni che emergono dai cedolini.
+
+### Domande per il titolare (16/11/2026, schede della commercialista)
+- Valerio: il bonifico di 10.000 € del 27/12/2022 è un prestito (come lo registra la commercialista) o copre somme di novembre (come avevi confermato)? I prestiti 2022 della commercialista sommano 35.000 €.
+- 8/8/2023: la commercialista scrive «Taiano 1.350» e «Parisi 1.450»; tu hai assegnato quei bonifici a Dias e Moscato. Confermi la tua versione?
