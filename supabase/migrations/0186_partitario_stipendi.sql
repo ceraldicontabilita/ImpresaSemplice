@@ -63,7 +63,12 @@ select
   'bonifico ' || to_char(m.data_contabile, 'DD/MM/YYYY'),
   -m.importo,
   m.id,
-  case when -m.importo > 3000 then 'importo alto: verificare se e stipendio' end
+  case
+    when m.descrizione ilike '%STIPENDIO%' then 'causale stipendio'
+    when m.descrizione ilike '%NOTPROVIDE%' then 'causale non fornita: verificare'
+    when -m.importo > 3000 then 'importo alto senza causale: verificare se e stipendio'
+    else 'bonifico senza causale: probabile acconto'
+  end
 from public.movimenti_banca m
 where m.importo < 0
   and m.data_contabile >= date '2022-12-01'
@@ -71,6 +76,7 @@ where m.importo < 0
   and (m.descrizione ilike '%VALERIO%' or m.descrizione ilike '%VINCENZO%')
   and not (m.descrizione ilike '%VALERIO%' and m.descrizione ilike '%VINCENZO%')
   and m.descrizione not ilike '%ADD.SPE%'
+  and m.descrizione not ilike '%DISTRIBUZI%'
 on conflict (movimento_id) do nothing;
 
 -- Vista con saldo progressivo: a ogni riga il residuo da pagare fino a quella data.
