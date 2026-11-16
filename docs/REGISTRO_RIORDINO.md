@@ -618,3 +618,9 @@ Richieste aggiunte all'elenco per la commercialista (punti 46-48).
 - Risultato dei 42: 14 fatture (13 diverse), 26 PDF firmati (16 diversi, già nel database con la stessa impronta e ora collegati al `.p7m`), 2 bilanci XBRL (nuovi, in «Camera di Commercio»).
 - Fatture: 9 nuove lette con `carica_fattura_xml` (8 ricevute del 2026 e FPR 7/26 emessa il 20/07/2026), 1 già presente, 1 già letta da un altro file, 2 del 2023 non intestate alla società (conservate). Migrazione `0178_p7m_documenti.sql`.
 - Restano da leggere: `.eml` (95), `.xlsx` (93), `.docx` (69), `.txt`, `.doc`, `.xls`, `.csv`, `.zip`, `.xlsm`, 368 immagini del ricettario. Poi la revisione di tutte le classificazioni.
+
+## Strumenti cedolini e ambiente cloud (16/11/2026)
+- `strumenti/ced_scan.py` e `strumenti/ced_dividi.py` non usano più il percorso vecchio `/home/claude/ced/`. La cartella dei PDF si passa come primo argomento (`python3 strumenti/ced_scan.py cartella`), oppure con la variabile `CED_DIR`; se manca, si usa `./ced`. I file di lavoro (`ced_pagine.json`, `ced_migliori.json`, `ced_out/`) restano nella cartella da cui si lancia lo script.
+- Provati i tre script di fila su un PDF di prova: funzionano.
+- Script dell'ambiente cloud «ImpresaSemplice»: ora installa anche `qpdf` e `pdftotext` (`poppler-utils`), prima assenti. Si vedrà all'avvio della prossima sessione.
+- Il ramo di prova `claude/charming-lamport-1qvvu3` non si può cancellare da qui (errore 403): va cancellato a mano su GitHub.
