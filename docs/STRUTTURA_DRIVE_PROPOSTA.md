@@ -1,6 +1,6 @@
-# Struttura Drive: come deve venire (proposta, non eseguita)
+# Struttura Drive: come deve venire (proposta, poi eseguita)
 
-Stato: **proposta**. Nulla è stato spostato, rinominato o cancellato. Ogni area si esegue solo con il sì del titolare, con anteprima (vedi `ANTEPRIMA_01_FATTURE.md`).
+Stato: **proposta del 13/11/2026, poi eseguita** area per area con il sì del titolare (cartelle 01-08, 90, 95, 99: vedi `REGISTRO_RIORDINO.md`). Resta come descrizione della struttura voluta; per lo stato reale fa fede il registro.
 
 ```mermaid
 flowchart TD

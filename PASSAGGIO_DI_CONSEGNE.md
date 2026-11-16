@@ -1,5 +1,7 @@
 # ImpresaSemplice: passaggio di consegne
 
+> **Storico, superato (12/11/2026).** I passaggi di consegne in uso sono in `docs/HANDOFF_*.md`; l'elenco aggiornato è in `docs/INDICE.md`. Le regole del titolare qui sotto vanno lette insieme a `docs/AGENT_RULES.md`, che prevale se c'è differenza. In questo file il commit diretto su `main` «senza pull request» vale solo per chi lavora senza un ramo assegnato.
+
 Documento per una nuova chat. Aggiornato il **12/11/2026**: i numeri della sezione 4 sono stati letti dal database quel giorno.
 Lingua: sempre italiano. Titolare: Vincenzo Ceraldi (bar «Ceraldi Caffè», Napoli), lavora dallo smartphone.
 

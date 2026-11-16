@@ -766,7 +766,15 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Il ramo di prova `claude/charming-lamport-1qvvu3` non si può cancellare da qui (errore 403): va cancellato a mano su GitHub.
 - `0243`: **ravvedimento per periodo della violazione**. Nuova tabella `f24_ravvedimento_fasce` con i due regimi (scadenza fino al 31/08/2024: 0,1%/1,5%/1,67%/3,75%/4,29%/5%; scadenza dal 01/09/2024, D.Lgs. 87/2024: 0,0833% al giorno/1,25%/1,39%/3,13%/3,57%) e fasce dopo PVC non automatiche. Funzione `f24_ravvedimento_calcola(importo, scadenza, pagamento, termine_dichiarazione)`; `f24_ravvedimento_atteso` la usa. Aggiunto il tasso legale 2026 (1,6%). Prove: agosto 2022 ancora 15,11 + 1,52; esempi nuovo regime 12,50 (18 giorni), 31,30 (165 giorni), 35,70 (oltre dichiarazione). Fonti: fiscomania.com e informaimpresa.it; la tabella nuova non è su un testo ufficiale: controllare sul testo dell'art. 13 D.Lgs. 472/1997 prima di usarla su un caso reale.
 
+## Coerenza dei documenti (16/11/2026)
+- Nuovo `docs/INDICE.md`: elenco di tutti i file `.md` con lo stato (in uso, storico, da costruire) e le regole per tenerli coerenti. `CLAUDE.md` e `README.md` lo richiamano.
+- Anteprime 01 e 02 e `STRUTTURA_DRIVE_PROPOSTA.md` dicevano «non eseguita»: ora dicono «applicata» (come già scritto in questo registro). `VERIFICHE_DRIVE.md`, `HANDOFF_2026-11-13.md` e `PASSAGGIO_DI_CONSEGNE.md` marcati «storico, superato».
+- `HANDOFF_2026-11-15.md`: tolto «prossimo numero 0169» (l'ultima migrazione era la `0240`) e chiarito il lavoro su rami e pull request.
+- `AGENT_RULES.md`: titolo corretto e tolto il rimando a un `AGENTS.md` che non esiste.
+- Non toccati: contenuto di `AGENT_RULES.md`, `PROMEMORIA_APERTI.md` (titolo «copia del 15/11/2026», da aggiornare da chi lo modifica) e le sezioni di questo registro.
+
 ### Passaggio di consegne del 16/11/2026
 - Scritto `docs/HANDOFF_2026-11-16.md` (generale, a partire da quello del 15/11/2026) con le sezioni: dove sta ogni cosa, variabili e segreti, lavoro fatto oggi, da fare, regole, query, frase di avvio. La parte stipendi è passata in `docs/HANDOFF_2026-11-16_STIPENDI.md`.
 - `CLAUDE.md` ora punta al nuovo file e ricorda due regole: da un ramo non si cancella, i titoli dei file non si leggono mai.
 - Sul database dopo le 22:41 sono applicate `0241`, `0242` e `0243` (regole e funzioni del ravvedimento F24); i file sono nella pull request #7, ancora aperta. Prossimo numero libero: `0244`.
+- Salvate in `supabase/migrations/` di `main` le migrazioni `0241` (regole e funzioni di controllo F24), `0242` (regola per i tributi senza quietanza) e `0243` (fasce di ravvedimento per periodo): erano già applicate al database. Prossimo numero libero: `0244`. Nella pull request #7 resta la skill `f24-controlli`.
