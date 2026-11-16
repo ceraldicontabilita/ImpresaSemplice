@@ -100,3 +100,20 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - Moscato Emanuele: è cessato il 01/07/2026? Serve la busta di luglio 2026?
 - Murolo Mario: quando è finito il rapporto iniziato il 20/11/2024?
 - Valerio e Vincenzo: buste paga di gennaio-aprile 2026 da cercare. Le hai?
+
+## Domande per il titolare (16/11/2026, riepilogo dipendenti)
+- Valerio e Vincenzo: rapporto co.co.co. dal 01/01/2024. Hai il contratto o l'UNILAV?
+- Murolo: il primo rapporto (nov 2024) è un tirocinio da 800 €. I cedolini arrivano fino a ottobre 2025. Cosa era davvero?
+- Dias: netti negativi a ottobre e novembre 2024. È un recupero o un errore?
+- Guarino, novembre 2024: netto 2.344,86 €. È giusto?
+- Solla, giugno 2024: LUL 984,97 €, cedolino 0,00 €. Quale è vero?
+- Chakir, maggio 2024: netto 2.275,18 €. È giusto?
+- Capezzuto, gennaio 2023: anticipo TFR 3.100 € e recupero acconto 2.500 €. Come si contabilizza?
+- Cessazioni senza dimissioni in posta: Capezzuto (giu e nov 2023), Iacovelli, Segreto, Solla (nov 2023), Liuzza (giu 2023). Erano dimissioni, licenziamenti o scadenze?
+- Settembre 2024: non trovato. Hai il LUL?
+
+## Caricamenti da fare dopo la tua autorizzazione dal PC
+- Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
+- Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
+- Leggere i LUL e i cedolini 2025-2026.
+- Registrare nel database le proroghe e le trasformazioni che emergono dai cedolini.
