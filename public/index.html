@@ -3895,7 +3895,9 @@
     vis.forEach((x) => {
       const r = el("div", { class: "inv" });
       r.append(el("span", { class: "f" }, x.denominazione), el("span", { class: "m", style: "text-align:right" }, x.ultima_fattura ? "ultima " + data(x.ultima_fattura) : ""));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, num(x.prodotti) + " prodotti · " + (x.esempi || []).join(" · ")));
+      // I fornitori «Non è merce» non si mostrano con i loro prodotti: niente conteggi, niente esempi, niente «da associare».
+      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.stato === "non_merce" ? "Non è merce: i suoi prodotti non entrano nella coda da associare."
+        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + (x.esempi || []).join(" · ")));
       const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
       [["merce", "Merce"], ["non_merce", "Non è merce"], ["da_decidere", "Da decidere"]].filter(([s]) => s !== x.stato).forEach(([s, n]) => {
         const b = el("button", { type: "button", class: "small" + (s === "merce" ? "" : " sec") }, n);

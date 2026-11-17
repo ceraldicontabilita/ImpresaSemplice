@@ -862,3 +862,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Nota per chi legge i testi dei cedolini: in alcune stampe Zucchetti gli spazi sono scritti come «s» («NETTOsDELsMESE»): una ricerca di «NETTO DEL MESE» non li trova.
 - Valerio e Vincenzo, gennaio-aprile 2026: nelle quattro email dello studio paghe (Libro unico, CU, riepilogo, F24) e nei dati già letti (cedolini e voci dei libri unici) ci sono 12-13 persone e loro due non compaiono; ricompaiono da maggio 2026. Nei 4 mesi hanno bonifici (acconti). Non è un cedolino da cercare: è una domanda per il titolare (`0266`).
 - Restano aperti: netti vuoti di Valerio agosto 2022 e Dias settembre 2022, differenze Capezzuto maggio 2022 e Moscato luglio 2022 (da guardare sui PDF 2022), le stampe di controllo, le conciliazioni, gli estratti mancanti.
+
+## Fornitori esclusi senza prodotti da associare (17/11/2026)
+- Migrazione `0267`: la vista `lotti_fornitori_elenco` non mostra prodotti da associare né esempi per i fornitori «Non è merce»; `lotti_associa` rifiuta i prodotti di un fornitore non di merce. La pagina Associa › Fornitori scrive solo «Non è merce: i suoi prodotti non entrano nella coda».
+- Correzione di un mio numero: i prodotti da associare sono 5.621 (104 fornitori di merce), non 10.679: gli altri 4.830 sono di 386 fornitori esclusi.
