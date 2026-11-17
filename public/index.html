@@ -400,19 +400,243 @@
   .porta .aspetta li.calmo b{color:var(--muted)}
   .porta .vai{display:flex;flex-wrap:wrap;gap:8px}
   .porta .vai button{min-height:44px;flex:1 1 auto}
+
+  /* =====================================================================================================
+     Grafica GestionaleCloud (pacchetto «Scheletro HTML/CSS» del 17/11/2026), applicata pari pari al sito.
+     Colori, barra in alto con le 5 aree, menu laterale, briciole di pane, scheda del titolo, cifre, tabelle,
+     etichette, avvisi, bottoni e finestre sono quelli del pacchetto. Le pagine e le funzioni restano quelle del sito.
+     Due scelte per il telefono (regole del titolare): su schermo stretto i caratteri restano a 16 px e i bottoni a 44 px.
+     ===================================================================================================== */
+  :root{
+    --primary:#3f5a4e;--primary-light:#5b7a6b;--primary-dark:#2c4238;--primary-soft:#e8efe9;--accent-gold:#b07d1a;--accent-gold-soft:#f7eeda;
+    --success:#2f7a4f;--success-soft:#e3f1e8;--warning:#7a4f0d;--warning-soft:#f7eeda;--danger:#b3261e;--danger-soft:#fbe9e7;
+    --bg:#faf7f0;--bg-alt:#f3eee4;--card:#fffefb;--border:#e6e0d4;--border-strong:#d6cfc0;--text:#2a3329;--muted:#5f6a5d;--subtle:#8a9387;
+    --mono:Consolas,monospace;
+    --shadow:0 2px 8px rgb(42 51 41 / 8%);--shadow-modal:0 20px 50px rgb(42 51 41 / 28%);
+    /* i nomi già usati dal sito, ora presi dal nuovo stile */
+    --ink:var(--text);--line:var(--border);--line-soft:var(--border);--line-strong:var(--border-strong);--field:var(--border-strong);
+    --accent:var(--primary);--accent-2:var(--primary-light);--accent-dark:var(--primary-dark);--accent-soft:var(--primary-soft);--accent-grad:var(--primary);
+    --warn:var(--warning);--warn-soft:var(--warning-soft);--neg:var(--danger);--neg-soft:var(--danger-soft);--ok:var(--success);--ok-soft:var(--success-soft);
+    --r:6px;--r-lg:8px;--r-xl:14px;
+    --sh-list:none;--sh-card:0 1px 2px rgb(42 51 41 / 3%);--sh-md:var(--shadow);--sh-lg:var(--shadow-modal);--sh-btn:none;
+    --barra:68px;
+  }
+  @media(min-width:901px){html{font-size:13px}body{font-size:13px}}
+  body{background:var(--bg);color:var(--text)}
+  a{color:var(--primary)}
+  h1{font-size:24px;letter-spacing:-.6px;line-height:1.2;font-weight:700;margin:.2em 0 8px}
+  h2{font-size:18px;letter-spacing:-.3px;font-weight:700;margin:1.2em 0 .6em}
+  h3{font-size:15px;font-weight:700}
+  @media(max-width:600px){h1{font-size:22px}}
+  :focus-visible{outline:3px solid var(--primary-light);outline-offset:2px;border-radius:4px}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .visually-hidden:focus{position:fixed;left:8px;top:8px;width:auto;height:auto;clip:auto;background:var(--card);padding:8px 12px;border-radius:6px;z-index:400}
+
+  /* ---- bottoni: principale pieno, secondario chiaro, tenue, trasparente, rosso (come nel pacchetto) ---- */
+  button,a.btn,.btn{min-height:38px;border:1px solid var(--primary);border-radius:6px;padding:8px 13px;background:var(--primary);color:#fff;box-shadow:none;font-weight:650;letter-spacing:0;text-decoration:none;gap:7px}
+  button:hover:not(:disabled),a.btn:hover{background:var(--primary-dark);text-decoration:none}
+  button:active:not(:disabled),a.btn:active{transform:none}
+  button.sec{background:var(--card);color:var(--text);border:1px solid var(--border-strong);box-shadow:none}
+  button.sec:hover:not(:disabled){background:var(--bg-alt)}
+  button.sec:active:not(:disabled){background:var(--bg-alt)}
+  button.soft{background:var(--primary-soft);color:var(--primary-dark);border:1px solid var(--border-strong)}
+  button.soft:hover:not(:disabled){background:var(--primary-soft);filter:brightness(.97)}
+  button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+  button.ghost:hover:not(:disabled){background:var(--bg-alt)}
+  button.ok{background:var(--success);border-color:var(--success);box-shadow:none}
+  button.neg{background:var(--danger);border-color:var(--danger);box-shadow:none}
+  button.small{min-height:34px;padding:6px 11px;border-radius:6px}
+  button:disabled{opacity:.5;box-shadow:none}
+  @media(max-width:900px){button,a.btn,.btn,input,select{min-height:44px}button.small{min-height:44px}}
+
+  /* ---- campi ---- */
+  input,select,textarea{min-height:40px;border:1px solid var(--border-strong);border-radius:6px;padding:9px 11px;background:#fff;color:var(--text);box-shadow:none;transition:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--border-strong);box-shadow:none;outline:3px solid var(--primary-light);outline-offset:2px}
+  input[type=checkbox]{accent-color:var(--primary)}
+  label{font-size:.92rem;font-weight:600;color:var(--text);margin:12px 0 5px}
+  label small{font-weight:400}
+  @media(max-width:900px){input,select,textarea{font-size:16px}}
+
+  /* ---- scatole (card) e panelli ---- */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px;box-shadow:0 1px 2px rgb(42 51 41 / 3%)}
+  @media(max-width:600px){.card{padding:16px}}
+  #v-elenco > div[id^="p-"]{border-radius:8px;border-color:var(--border);padding:16px;box-shadow:0 1px 2px rgb(42 51 41 / 3%)}
+  .gc-tw{border-radius:8px;border-color:var(--border);box-shadow:none}
+
+  /* ---- struttura: barra in alto, menu laterale, contenuto ---- */
+  header#barra.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:68px;margin:0;padding:12px 24px;background:#fffefb;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none}
+  header#barra.topbar button{min-height:38px;padding:8px 13px;font-size:inherit;border-radius:6px}
+  .brand{display:flex;gap:10px;align-items:center;white-space:nowrap;color:var(--text)}
+  .brand:hover{text-decoration:none}
+  .brand b{display:block;font-size:16px;letter-spacing:-.4px;font-weight:700}
+  .brand small{display:block;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+  .brandmark{width:36px;height:36px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
+  .toplinks{display:flex;gap:4px;margin:auto}
+  .toplinks a{padding:8px 13px;border-radius:6px;color:var(--muted);font-weight:650}
+  .toplinks a:hover{background:var(--bg-alt);text-decoration:none}
+  .toplinks a.active{background:var(--primary-soft);color:var(--primary)}
+  .topactions{display:flex;gap:8px;align-items:center}
+  .avatar{width:32px;height:32px;background:var(--bg-alt);border:1px solid var(--border);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:11px;color:var(--text)}
+  .mobile-menu{display:none}
+  .topbar svg,.sidebar svg,.mobile-bottom svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  body:not(.dentro) #toplinks,body:not(.dentro) #menu-lat,body:not(.dentro) #basso,body:not(.dentro) .avatar{display:none}
+  .layout{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:calc(100vh - 68px)}
+  body:not(.dentro) .layout{display:block}
+  #menu-lat.sidebar{position:sticky;top:68px;z-index:auto;width:auto;height:calc(100vh - 68px);overflow:auto;scrollbar-width:thin;padding:22px 16px;background:#f8f5ee;border-right:1px solid var(--border);box-shadow:none}
+  #menu-lat .menu-tit{display:none}
+  .navgroup{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:15px 10px 7px;font-weight:750}
+  .navgroup:first-of-type{padding-top:0}
+  .sidebar a{display:flex;gap:8px;align-items:center;color:var(--muted);padding:9px 10px;border-radius:6px;font-size:12px;line-height:1.35;margin:2px 0}
+  .sidebar a.active{background:var(--primary-soft);color:var(--primary-dark);font-weight:750}
+  .sidebar a:hover{background:var(--bg-alt);text-decoration:none}
+  .sidebar .tiny-dot{width:5px;height:5px;background:var(--subtle);border-radius:50%;flex-shrink:0}
+  .sidefoot{border-top:1px solid var(--border);margin-top:18px;padding:15px 10px;color:var(--muted);font-size:11px}
+  .layout main,body.larga .layout main{max-width:none;margin:0;padding:26px 30px 50px;min-width:0}
+  @media(min-width:1600px){.layout main,body.larga .layout main{padding:30px 42px 50px}}
+  .mobile-bottom{display:none}
+  #menu-velo{background:rgb(42 51 41 / 52%)}
+  @media(min-width:901px){#v-elenco > nav#schede{display:none}}
+  @media(max-width:1200px){.layout{grid-template-columns:225px minmax(0,1fr)}.layout main,body.larga .layout main{padding:22px}}
+  @media(max-width:900px){
+    .layout{display:block}
+    header#barra.topbar{padding:10px 16px;gap:9px;flex-wrap:wrap}
+    header#barra.topbar button{min-height:44px}
+    body.dentro .mobile-menu{display:inline-flex}
+    .toplinks{order:3;width:100%;justify-content:center;border-top:1px solid var(--border);padding-top:8px;margin:0}
+    .topactions{margin-left:auto}
+    .avatar{display:none}
+    #menu-lat.sidebar{position:fixed;top:0;bottom:0;left:0;z-index:71;width:min(86vw,340px);height:auto;max-height:none;background:var(--card);box-shadow:var(--shadow-modal);transform:translateX(-105%);transition:transform .2s}
+    #menu-lat.sidebar.aperto{transform:none}
+    #menu-lat .menu-tit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+    #menu-lat .menu-tit b{font-size:1.05rem}
+    .sidebar a{font-size:.95rem;padding:11px 10px;min-height:44px}
+    .navgroup{font-size:.72rem}
+    body.dentro .mobile-bottom{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);justify-content:space-around;z-index:35;padding-bottom:env(safe-area-inset-bottom)}
+    .mobile-bottom a{font-size:.78rem;text-align:center;padding:10px 6px;display:grid;gap:4px;justify-items:center;color:var(--muted);min-width:64px}
+    .mobile-bottom a:hover{text-decoration:none}
+    .layout main,body.larga .layout main{padding:18px 14px 110px}
+    #prezzi-fab{display:none}
+  }
+  @media(max-width:600px){.brand b{font-size:14px}.brand small{font-size:9px}header#barra.topbar .mobile-menu svg{width:20px}.toplinks a{padding:7px 13px;font-size:12px}}
+
+  /* ---- briciole di pane e scheda del titolo ---- */
+  #v-elenco > #percorso{display:flex}
+  .percorso{font-size:.92rem;color:var(--muted);gap:7px;margin:0 0 16px;align-items:center;flex-wrap:wrap}
+  .percorso .crumb{min-height:0;padding:0;border:0;background:none;box-shadow:none;color:var(--primary);font-size:inherit;font-weight:400;text-decoration:none;display:inline}
+  .percorso .crumb:hover{text-decoration:underline;background:none}
+  .percorso .crumb-ora{font-weight:400;color:var(--muted);padding:0}
+  .percorso .sep{padding:0}
+  @media(max-width:900px){.percorso .crumb{min-height:32px;display:inline-flex;align-items:center}}
+  .gc-testata{background:transparent;border:0;box-shadow:none;padding:0;margin:0 0 22px}
+  .gc-testata .area{display:block;font-size:.78rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--primary);margin-bottom:9px}
+  .gc-testata .area::before{content:none}
+  .gc-testata h1{margin:0 0 8px;font-size:24px}
+  .gc-testata p{max-width:720px;margin:0;color:var(--muted);font-size:inherit}
+  @media(max-width:600px){.gc-testata h1{font-size:22px}}
+
+  /* ---- schede e filtri a pillola ---- */
+  .tabs{background:transparent;padding:0;border-radius:0;box-shadow:none;gap:6px}
+  .tabs button{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--muted);font-weight:650;font-size:.92rem;box-shadow:none}
+  .tabs button:hover{background:var(--bg-alt)}
+  .tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:none}
+  #v-elenco > nav.tabs{background:transparent;border:0;padding:0;box-shadow:none;margin:0 0 16px}
+  #v-elenco > nav#schede{padding:2px 0 6px;margin:0 0 14px}
+  #v-elenco > nav#schede button{border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-weight:650;font-size:.92rem;padding:8px 14px}
+  #v-elenco > nav#schede button.on,#v-elenco > nav#schede button[aria-current="page"]{background:var(--primary);border-color:var(--primary);color:#fff}
+  .chips button{background:var(--card);color:var(--muted);border:1px solid var(--border);border-radius:6px;box-shadow:none;font-weight:650;min-height:38px}
+  .chips button:hover{background:var(--bg-alt)}
+  .chips button.on,.chips button.on.prop{background:var(--primary);border-color:var(--primary);color:#fff}
+  .chips button.prop{border-color:var(--border);color:var(--muted);border-style:solid}
+
+  /* ---- cifre riassuntive ---- */
+  .tot,.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:16px 0}
+  .tot div,.kpis div{border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:8px;padding:14px 16px;background:var(--card);box-shadow:none}
+  .tot span,.kpis span{font-size:.85rem;font-weight:650;color:var(--muted);text-transform:none;letter-spacing:0}
+  .tot b,.kpis b{display:block;font-size:27px;letter-spacing:-1px;font-weight:750;margin:6px 0 2px;line-height:1.15}
+  .tot div.hero,.kpis div.hero{background:var(--primary);border-color:var(--primary);color:#fff}
+  .tot div.hero span,.kpis div.hero span{color:rgb(255 255 255 / 85%)}
+  @media(max-width:600px){.tot,.kpis{gap:9px}.tot div,.kpis div{padding:12px 14px}.tot b,.kpis b{font-size:23px}}
+
+  /* ---- righe di elenco, etichette e avvisi ---- */
+  .inv{background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:none;padding:13px 16px;min-height:0;transition:none}
+  .inv:hover{background:var(--bg-alt)}
+  .inv:active{transform:none}
+  .inv.giallo{border-left:3px solid var(--warning)}
+  .inv.rosso{border-left:3px solid var(--danger)}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;padding:4px 8px;border-radius:5px;line-height:1.3;font-weight:700;background:var(--bg-alt);color:var(--muted);text-transform:none;letter-spacing:0;white-space:nowrap}
+  .tag.info{background:var(--primary-soft);color:var(--primary)}
+  .tag.giallo{background:var(--warning-soft);color:var(--warning)}
+  .tag.rosso{background:var(--danger-soft);color:var(--danger)}
+  .tag.fatto{background:var(--success-soft);color:var(--success)}
+  .tag.neutro{background:var(--bg-alt);color:var(--muted)}
+  .msg{border:1px solid var(--border);border-left:3px solid var(--warning);padding:11px 14px;border-radius:6px;background:var(--warning-soft);color:var(--warning);font-size:.92rem;font-weight:400}
+  .msg.ok{border-left-color:var(--success);background:var(--success-soft);color:var(--success)}
+  .msg.neg{border-left-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
+  .msg.info{border-left-color:var(--primary);background:var(--primary-soft);color:var(--primary-dark)}
+
+  /* ---- tabelle ---- */
+  table:not(.ced):not(.al):not(.gc){font-size:.92rem}
+  table:not(.ced):not(.al):not(.gc) th{background:var(--bg-alt);color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.5px;font-weight:750;padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+  table:not(.ced):not(.al):not(.gc) td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+  table:not(.ced):not(.al):not(.gc) tbody tr:hover{background:#f8f7f0}
+  table.gc thead th{background:var(--bg-alt);color:var(--muted);font-size:.78rem;font-weight:750;letter-spacing:.5px;padding:11px 16px;border-bottom:1px solid var(--border)}
+  table.gc>tbody>tr>td{padding:13px 16px;border-bottom:1px solid var(--border)}
+  table.gc>tbody>tr:hover>td{background:#f8f7f0}
+  table.gc>tbody>tr.aperta>td{background:var(--primary-soft)}
+  table.gc>tbody>tr>td.n{font-family:var(--font);font-variant-numeric:tabular-nums}
+  table.gc>tbody>tr.rosso>td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
+  table.gc>tbody>tr.giallo>td:first-child{box-shadow:inset 3px 0 0 var(--warning)}
+  table.gc>tbody>tr.verde>td:first-child{box-shadow:inset 3px 0 0 var(--success)}
+  table.ced th,table.ced tr.ced-tot td{background:var(--bg-alt)}
+  table.ced th,table.ced td{border-bottom-color:var(--border)}
+  table.ced tbody tr:nth-child(even) td,table.ced tbody tr:nth-child(even) td:first-child{background:#f8f5ee}
+  .ced-chip{border-radius:5px}
+
+  /* ---- finestre e fogli dal basso ---- */
+  .tast{background:rgb(42 51 41 / 52%)}
+  .tast > div{border-radius:20px 20px 0 0;box-shadow:var(--shadow-modal);background:var(--card)}
+  .tast .g button{border-radius:12px;background:var(--bg-alt);color:var(--text);border:1px solid var(--border-strong)}
+  .tast .g button.ok{background:var(--primary);border-color:var(--primary);color:#fff}
+  #prezzi-pannello{background:var(--bg)}
+  #prezzi-fab{border-radius:6px;background:var(--primary);box-shadow:var(--shadow-modal)}
+  .riga-prezzi{border-radius:8px;border-color:var(--border)}
+
+  /* ---- accesso e «Le stanze» ---- */
+  #v-accesso .card{max-width:380px;margin:25px auto;padding:28px;border-radius:24px;box-shadow:var(--shadow-modal)}
+  .porta{background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:none;transition:transform .15s,border-color .15s}
+  .porta:hover{transform:translateY(-2px);border-color:var(--primary)}
+  .porta h2{margin:0;font-size:18px}
+  .porta .aspetta b{color:var(--primary)}
+
+  /* rifiniture dopo la prova in Chromium */
+  a{text-decoration:none}
+  a:hover{text-decoration:underline}
+  a.btn,.toplinks a,.sidebar a,.brand,.mobile-bottom a,.percorso .crumb{text-decoration:none}
+  header#barra.topbar .brand b{display:block}
+  @media(max-width:600px){
+    header#barra.topbar{gap:6px;padding:8px 12px}
+    header#barra.topbar #b-menu,header#barra.topbar #b-indietro{font-size:0;gap:0;padding:0;min-width:44px;justify-content:center}
+    header#barra.topbar #b-menu svg,header#barra.topbar #b-indietro svg{width:20px;height:20px}
+    .brand small{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  @media print{.topbar,.sidebar,.mobile-bottom,#menu-velo,#prezzi-fab{display:none!important}.layout{display:block}.layout main{padding:0;max-width:none}body{background:#fff}}
+
 </style>
 </head>
 <body>
-<main>
-  <header id="barra">
-    <button id="b-menu" class="sec small" type="button" aria-haspopup="dialog" aria-controls="menu-lat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Menu</button>
-    <button id="b-indietro" class="sec small" type="button" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Indietro</button>
-    <span class="logo" aria-hidden="true">IS</span><b>ImpresaSemplice</b>
-    <span class="spazio"></span>
-    <button id="esci" class="sec small" hidden>Esci</button>
-  </header>
-  <div id="menu-velo" hidden></div>
-  <aside id="menu-lat" hidden role="dialog" aria-label="Sezioni del gestionale"></aside>
+<a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
+<header id="barra" class="topbar">
+  <button id="b-menu" class="mobile-menu soft" type="button" aria-label="Apri il menu" aria-haspopup="dialog" aria-controls="menu-lat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Menu</button>
+  <button id="b-indietro" class="ghost small" type="button" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Indietro</button>
+  <a class="brand" href="#/s1/stanze" id="brand-casa"><span class="brandmark" aria-hidden="true">IS</span><span><b>ImpresaSemplice</b><small>Ceraldi Group</small></span></a>
+  <nav class="toplinks" id="toplinks" aria-label="Aree del gestionale"></nav>
+  <div class="topactions"><button id="esci" class="soft small" hidden>Esci</button><span class="avatar" aria-hidden="true">CG</span></div>
+</header>
+<div id="menu-velo" hidden></div>
+<div class="layout">
+<aside id="menu-lat" class="sidebar" aria-label="Navigazione delle pagine"></aside>
+<main id="main-content" tabindex="-1">
   <button id="prezzi-fab" type="button" hidden aria-label="Modifica i prezzi dei prodotti">Prezzi</button>
   <div id="prezzi-pannello" hidden role="dialog" aria-label="Prezzi dei prodotti">
     <div class="interno">
@@ -1231,6 +1455,13 @@
     <div class="g" id="tast-g"></div>
   </div></div>
 </main>
+</div>
+<nav class="mobile-bottom" id="basso" aria-label="Navigazione rapida">
+  <a href="#/s1/stanze" id="bb-casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Casa</a>
+  <a href="#" id="bb-area"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6v20h12V6z M14 2v5h5 M9 12h6 M9 16h6"/></svg><span id="bb-area-nome">ERP</span></a>
+  <a href="#" id="bb-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg>Menu</a>
+  <a href="#" id="bb-prezzi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10"/></svg>Prezzi</a>
+</nav>
 <div id="et-stampa" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -5079,26 +5310,56 @@
     if (intro && intro.textContent.trim()) { t.append(el("p", {}, intro.textContent.trim())); intro.classList.add("gc-assorbito"); }
     t.hidden = false;
   }
-  // ── Menu a scomparsa con le sezioni (al posto dell'elenco a tendina) ──
-  function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").hidden = true; }
-  function apriMenu() {
+  // ── Navigazione GestionaleCloud: barra in alto con le 5 aree, menu laterale con le schede, barra in basso su telefono ──
+  const AREE = [
+    { id: "erp", nome: "ERP", sezioni: ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"] },
+    { id: "hr", nome: "HR", sezioni: ["s11", "s12", "s13"] },
+    { id: "lotti", nome: "Lotti", sezioni: ["s14", "s15", "s16", "s17"] },
+    { id: "menu", nome: "Menu", sezioni: ["s18"] },
+    { id: "bb", nome: "B&B", sezioni: ["s19", "s20", "s21"] } ];
+  const areaDi = (zid) => AREE.find((x) => x.sezioni.includes(zid)) || AREE[0];
+  const inizioArea = (x) => (x.id === "erp" ? "s1/stanze" : x.sezioni[0]);
+  // le schede costruite; se una sezione non ne ha ancora, quelle segnaposto
+  const schedeVisibili = (z) => { const c = z.schede.filter((x) => x.pannello); return c.length ? c : z.schede; };
+  function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").classList.remove("aperto"); }
+  function apriMenu() { $("menu-velo").hidden = false; $("menu-lat").classList.add("aperto"); }
+  function vaiNav(h) { chiudiMenu(); if ($("v-elenco").hidden) mostra("v-elenco"); vaiA(h); }
+  function disegnaNavigazione(z, s) {
+    const area = areaDi(z.id);
+    const tl = $("toplinks"); tl.replaceChildren();
+    AREE.forEach((x) => {
+      const l = el("a", { href: "#/" + inizioArea(x) }, x.nome);
+      if (x === area) { l.className = "active"; l.setAttribute("aria-current", "page"); }
+      l.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(inizioArea(x)); });
+      tl.append(l);
+    });
     const m = $("menu-lat"); m.replaceChildren();
     const chiudi = el("button", { type: "button", class: "sec small" }, "Chiudi");
     chiudi.addEventListener("click", chiudiMenu);
-    m.append(el("div", { class: "menu-tit" }, el("b", {}, "Sezioni"), chiudi));
-    { const casa = el("button", { type: "button", class: "voce" }, el("span", { class: "num" }, "⌂"), "Casa: le stanze");
-      casa.addEventListener("click", () => { chiudiMenu(); vaiA("s1/stanze"); }); m.append(casa); }
-    SEZIONI.forEach((z, i) => {
-      const b = el("button", { type: "button", class: "voce" }, el("span", { class: "num" }, String(i + 1)), z.nome);
-      if (z.id === sezioneAperta) b.setAttribute("aria-current", "page");
-      b.addEventListener("click", () => { chiudiMenu(); sezione(z.id); });
-      m.append(b);
+    m.append(el("div", { class: "menu-tit" }, el("b", {}, area.nome), chiudi));
+    area.sezioni.forEach((zid) => {
+      const zz = SEZIONI.find((x) => x.id === zid); if (!zz) return;
+      m.append(el("div", { class: "navgroup" }, zz.nome));
+      schedeVisibili(zz).forEach((ss) => {
+        const a = el("a", { href: "#/" + zz.id + "/" + ss.id }, el("i", { class: "tiny-dot" }), ss.nome);
+        if (zz.id === z.id && ss.id === s.id) { a.className = "active"; a.setAttribute("aria-current", "page"); }
+        a.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(zz.id + "/" + ss.id); });
+        m.append(a);
+      });
     });
-    $("menu-velo").hidden = false; m.hidden = false;
+    m.append(el("div", { class: "sidefoot" }, "ImpresaSemplice", el("br"), "Ceraldi Group srl"));
+    const att = m.querySelector("a.active");
+    if (att) m.scrollTop = Math.max(0, att.offsetTop - 140);
+    $("bb-area-nome").textContent = area.nome;
   }
   $("b-menu").addEventListener("click", apriMenu);
   $("menu-velo").addEventListener("click", chiudiMenu);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu-lat").hidden) chiudiMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("menu-lat").classList.contains("aperto")) chiudiMenu(); });
+  $("brand-casa").addEventListener("click", (ev) => { ev.preventDefault(); vaiNav("s1/stanze"); });
+  $("bb-casa").addEventListener("click", (ev) => { ev.preventDefault(); vaiNav("s1/stanze"); });
+  $("bb-area").addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(inizioArea(areaDi(sezioneAperta || "s1"))); });
+  $("bb-menu").addEventListener("click", (ev) => { ev.preventDefault(); apriMenu(); });
+  $("bb-prezzi").addEventListener("click", (ev) => { ev.preventDefault(); $("prezzi-fab").click(); });
   $("b-indietro").addEventListener("click", () => {
     if ($("v-elenco").hidden) { mostra("v-elenco"); return; }
     const prec = pila.length > 1 ? pila[pila.length - 2] : null;
@@ -5150,6 +5411,7 @@
     ricorda("scheda_" + z.id, s.id);
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
+    disegnaNavigazione(z, s);
     { const k = z.id + "/" + s.id; if (pila[pila.length - 1] !== k) pila.push(k); }
     const pc = $("percorso");
     if (pc) {
