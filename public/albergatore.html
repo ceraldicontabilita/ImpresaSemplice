@@ -28,7 +28,7 @@
   input, select { width:100%; font:inherit; padding:12px; border-radius:10px; border:1px solid var(--linea); background:var(--carta); color:var(--testo); min-height:48px; }
   button { font:inherit; font-weight:600; min-height:48px; padding:0 16px; border-radius:10px; border:1px solid var(--acc); background:var(--acc); color:var(--acc-testo); cursor:pointer; }
   button.secondario { background:transparent; color:var(--testo); border-color:var(--linea); }
-  button.piccolo { min-height:40px; padding:0 12px; font-size:.95rem; }
+  button.piccolo { min-height:44px; padding:0 12px; font-size:.95rem; }
   button:disabled { opacity:.5; }
   .griglia { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
   .griglia3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
@@ -100,7 +100,8 @@
     <h2>Colazioni per camera</h2>
     <div class="carta">
       <label for="camera">Camera</label>
-      <input id="camera" type="text" autocomplete="off" aria-label="Camera">
+      <input id="camera" type="text" autocomplete="off" list="camere-elenco" aria-label="Camera">
+      <datalist id="camere-elenco"></datalist>
       <div class="griglia">
         <div><label for="ospiti">Ospiti</label><input id="ospiti" type="number" inputmode="numeric" min="1" value="2" aria-label="Ospiti"></div>
         <div><label for="giorni">Giorni</label><input id="giorni" type="number" inputmode="numeric" min="1" value="1" aria-label="Giorni"></div>
@@ -214,6 +215,16 @@
       const c = document.createElement("div"); c.className = "tenue"; c.textContent = (x.scelta ? x.scelta + " · " : "") + data(x.creato_il) + " · " + x.codice;
       info.append(t, c); riga.append(box, info);
       if (x.stato === "valido") { const b = document.createElement("button"); b.className = "secondario piccolo"; b.type = "button"; b.textContent = "Annulla"; b.addEventListener("click", async () => { if (!confirm("Annullare questo QR? Il credito non cambia.")) return; try { await chiama("annulla", { codice: x.codice }); await carica(); } catch (err) { messaggio("msg", err.message, "err"); } }); riga.append(b); }
+      if (x.stato === "valido") {
+        // Link pubblico del buono (ospite.html): l'ospite lo apre dal telefono e mostra il QR al banco, senza account.
+        const l = document.createElement("button"); l.className = "secondario piccolo"; l.type = "button"; l.textContent = "Link ospite";
+        l.addEventListener("click", async () => {
+          const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "ospite.html?c=" + encodeURIComponent(x.codice);
+          try { if (navigator.share) { await navigator.share({ title: "La tua colazione", url }); return; } } catch { /* annullato */ }
+          try { await navigator.clipboard.writeText(url); l.textContent = "Copiato"; } catch { window.prompt("Copia il link per l'ospite", url); }
+        });
+        riga.append(l);
+      }
       q.append(riga);
     });
     if (!s.qr.length) q.append(Object.assign(document.createElement("p"), { className: "tenue", textContent: "Nessun QR ancora." }));
@@ -312,9 +323,20 @@
   ["ospiti", "giorni", "camera"].forEach((id) => $(id).addEventListener("input", aggiornaRiepilogo));
   ["offerta", "principale", "bevanda"].forEach((id) => $(id).addEventListener("change", () => { aggiornaScelta(); aggiornaRiepilogo(); }));
 
+  // Elenco delle camere tenuto dal titolare: serve solo da suggerimento, la camera si può sempre scrivere a mano.
+  async function caricaCamere() {
+    try {
+      const r = await fetch("https://qswbzkfyphpzivjogthe.supabase.co/rest/v1/rpc/bb_alb_camere", { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: "sb_publishable_8HozqKCYGdsUh2ai1Euk8g_QvlqG2ir", Authorization: "Bearer sb_publishable_8HozqKCYGdsUh2ai1Euk8g_QvlqG2ir" }, body: JSON.stringify({ p_token: memo.get("bb_token") }) });
+      if (!r.ok) return;
+      const l = $("camere-elenco"); l.replaceChildren();
+      (await r.json()).forEach((c) => { const o = document.createElement("option"); o.value = c.nome; l.append(o); });
+    } catch { /* facoltativo */ }
+  }
   async function carica(aggiorna) {
     stato = await chiama(aggiorna ? "aggiorna" : "borsellino", {});
     disegna();
+    caricaCamere();
   }
 
   $("entra").addEventListener("click", async () => {
