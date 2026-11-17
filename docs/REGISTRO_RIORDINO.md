@@ -901,3 +901,5 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - **B&B** (chat dedicata, `0280`-`0285`): schede 19, 20, 21 costruite, pagina pubblica `public/ospite.html`, confronto con il vecchio in `docs/CONFRONTO_BB_VECCHIO_NUOVO.md`, promemoria 52-56. Il codice del vecchio B&B (`frontend_colazioni`) non era nel pacchetto: struttura ricavata dall'SQL e dalle note.
 - **Numeri delle migrazioni**: due chat lavorano in parallelo e i numeri 0262, 0267 e 0279 compaiono due volte con nomi diversi (nessun conflitto di nome file): controllare sempre `ls supabase/migrations` e prendere il prossimo libero (ultimo usato: `0290`; i passi con numeri vecchi nel registro delle migrazioni del database, per esempio `0268a`, `0275a-f`, `0287a-b`, sono gli stessi file `0286`-`0289`).
 
+
+- `0284`: 10 grossisti misti di bevande segnati «Non è merce» (restano nel magazzino). Big Food, Metro Italia, Langellotti, AP Commerciale non toccati.
