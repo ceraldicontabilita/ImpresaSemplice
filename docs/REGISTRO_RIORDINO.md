@@ -804,3 +804,10 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Scartati falsi riscontri: il bonifico di 1.263,00 € del 06/03/2024 e i due di 1.300,00 € di ottobre-novembre 2023 sono già di altri dipendenti (certi).
 - Copertura: BPM 5462 ha tutti i trimestri 2023 e 2024; BPM 5627 arriva al 31/12/2023; per la BNL non ci sono estratti 2023-2025 leggibili. Dei 19 non trovati, 12 sono dopo il 31/12/2023.
 - Promemoria 45 (19 pagamenti, servono gli estratti mancanti) e 46 (assegno) in `promemoria_titolare` e in `docs/PROMEMORIA_APERTI.md`. Promemoria aperti: 37.
+
+### Pagamenti dell'Excel cercati anche negli avvisi della banca in Gmail (17/11/2026, migrazione `0246`)
+- Cercati i 19 pagamenti senza estratto negli avvisi «Info Bonifico YouBusiness Web» (mittente `no.reply.info.bonifico@tecmarketservizi.it`), importo per importo, su tutto il 2023-2025.
+- Trovati 7: tutti nella conversazione del 05/02/2024 («Autorizzata distinta di 1 bonifico… su Banca 05034 a favore di…»), stesso nome e stesso importo (Guarino, Moscato, Parisi, Solla, Vespa, Valerio e Chakir, pagato in due bonifici da 1.138,00 + 200,00 = 1.338,00). Segnati «certo» con l'id dell'avviso in `avviso_gmail_id`; per Chakir, Vespa e Valerio la data è ora quella vera del bonifico (05/02/2024) e non la fine del mese.
+- L'avviso non scrive il numero del conto. Le righe non sono nel conto BPM 5462 (estratti 2024 completi), quindi l'ipotesi è l'altro conto BPM 5627, di cui mancano gli estratti 2024: è un'ipotesi, non un fatto.
+- Non trovati: 12 pagamenti (nessun avviso con quell'importo). Per Solla da 1.300,00 (10/2023) gli avvisi di ottobre 2023 dicono 1.000,00; per Ariante 1,00 è un importo simbolico. Promemoria 45 ridotto a questi 12.
+- Dopo la migrazione: pagamenti «da confermare» dal 2023 = 13 (12 senza riscontro + l'assegno da 984,97 €).
