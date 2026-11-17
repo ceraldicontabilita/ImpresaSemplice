@@ -127,6 +127,9 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - 45: 12 pagamenti dell'Excel dei bonifici (2023-2025) non si trovano né negli estratti su Drive né negli avvisi della banca in Gmail (altri 7 sono stati trovati il 17/11/2026 negli avvisi del 05/02/2024 e segnati certi). Servono gli estratti 2024-2025 del conto BPM 5627 e della BNL (per la BNL anche 2023), oppure dimmi da quale conto sono stati pagati. L'elenco è nel promemoria 45 del database.
 - 46: assegno di 984,97 € del 28/06/2024 sul conto BPM 5462, uguale al pagamento di giugno 2024 di Solla. Confermi? Se hai la copia dell'assegno, caricala in Drive.
 
+## Sicurezza (17/11/2026) — promemoria 47
+- 47: in due file del vecchio gestionale su Drive ci sono chiavi scritte in chiaro: un token GitHub (dentro una guida; il testo dice anche di revocarlo subito) e i dati di accesso di un'app PayPal (ID cliente e chiave segreta). Dal database le ho tolte, ma i file su Drive sono come prima. Da fare tu: revocare il token su GitHub e generare di nuovo la chiave dell'app PayPal. Poi, se vuoi, si possono spostare o togliere i due file da Drive.
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.

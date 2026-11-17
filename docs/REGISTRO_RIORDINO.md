@@ -812,6 +812,12 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Non trovati: 12 pagamenti (nessun avviso con quell'importo). Per Solla da 1.300,00 (10/2023) gli avvisi di ottobre 2023 dicono 1.000,00; per Ariante 1,00 è un importo simbolico. Promemoria 45 ridotto a questi 12.
 - Dopo la migrazione: pagamenti «da confermare» dal 2023 = 13 (12 senza riscontro + l'assegno da 984,97 €).
 
+### Ultimi 76 file senza categoria classificati (17/11/2026, migrazione `0247`)
+- Erano i «da classificare» del passaggio di consegne (dato di 680, poi 76 al controllo del 16/11). Non sono PDF: 51 Word, 23 di testo, 2 XML del vecchio gestionale. Sono solo nel database, non su Drive: nessuno spostamento da fare (coda a 0).
+- Letti dal testo e classificati: 28 «Personale - contratti» (contratti di lavoro, proroghe, lettere di richiamo e di revoca, modelli), 20 «Documentazione del gestionale (ERP)» (categoria nuova: specifiche, guide e piani del vecchio ERP, nessun dato contabile), 13 «Da verificare» (note, prompt, elenchi, file con credenziali già rimosse, 2 fatture XML incomplete), 7 «Atti societari» (regolamento interno aziendale), 7 «Personale - dichiarazioni dei dipendenti» (saldo spettanze lavorative e richiesta ferie), 1 «PEC e comunicazioni» (lettera di richiesta quietanza). Registrati in `categorie_correzioni` (76 righe nuove, totale 1.503).
+- Nel «Da verificare» c'è una nota di domande della commercialista sul 2023 (pagamenti senza fattura, le due somme dell'8/8/2023 già risolte): da rileggere se serve.
+- Sicurezza: in due testi del database c'erano chiavi in chiaro (un token GitHub in una guida e i dati di un'app PayPal). Tolte dal testo nel database; i file su Drive non sono stati toccati. Promemoria 47: cambiare le chiavi. Promemoria aperti: 38.
+
 ## Pacchetto «Lotti, ricette e prezzi»: costi, nutrizione, listini e grafica (17/11/2026)
 - Aperto il pacchetto del vecchio gestionale (codice, guida, dati): niente copiato dal vecchio database. Preso: la logica dei costi e dei margini (riscritta), i valori nutrizionali USDA, i listini dei fornitori (come indicativi) e la grafica.
 - Migrazioni `0250` (costi e margini), `0251`-`0252` (valori nutrizionali), `0253`-`0256` (listini). Costi: nessuna ricetta completa, per mancanza dei nomi nostri (1.198 ingredienti su 1.821). Listini: controllati con conteggio e checksum per riga contro il file originale; un errore di trascrizione trovato e corretto (ct_strato della ricotta zuccherata).
