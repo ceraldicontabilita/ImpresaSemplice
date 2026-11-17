@@ -386,6 +386,20 @@
   body.larga .card>input:not([type=checkbox]):not([type=radio]),body.larga .card>select,body.larga .card>textarea{max-width:640px}
   .gc-tw button,.gc-tw .btn{min-height:44px}
   .gc-tw input,.gc-tw select{min-height:44px;font-size:1rem}
+  /* Le stanze: pagina di partenza con cinque porte */
+  #p-stanze{padding-bottom:76px}
+  .porte{display:grid;grid-template-columns:1fr;gap:12px;margin:8px 0}
+  @media(min-width:760px){.porte{grid-template-columns:1fr 1fr}}
+  @media(min-width:1100px){.porte{grid-template-columns:1fr 1fr 1fr}}
+  .porta{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:14px 16px;min-width:0}
+  .porta h2{margin:0;font-size:1.25rem;letter-spacing:-.01em}
+  .porta .cosa{margin:2px 0 10px;color:var(--muted);font-size:.92rem}
+  .porta .aspetta{list-style:none;margin:0 0 12px;padding:0;border-top:1px solid var(--line-soft)}
+  .porta .aspetta li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:.95rem}
+  .porta .aspetta b{min-width:2.2em;font-size:1.15rem;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .porta .aspetta li.calmo b{color:var(--muted)}
+  .porta .vai{display:flex;flex-wrap:wrap;gap:8px}
+  .porta .vai button{min-height:44px;flex:1 1 auto}
 </style>
 </head>
 <body>
@@ -1116,6 +1130,10 @@
         <div class="row"><div><label for="bv-q">Quantità</label><input id="bv-q" type="text" inputmode="decimal" placeholder="Es. 10"></div><div><label for="bv-u">Unità</label><select id="bv-u"><option value="pz">pezzi</option><option value="kg">kg</option></select></div></div>
         <div class="row" style="margin-top:8px"><button type="button" id="bv-manda">Manda al banco</button></div>
       </details>
+    </div>
+    <div id="p-stanze" hidden>
+      <p class="muted">Cinque stanze. In ognuna vedi cosa aspetta oggi e i bottoni per andarci.</p>
+      <div id="st-porte" class="porte"></div>
     </div>
     <div id="p-oggi" hidden>
       <h2 style="margin:.2rem 0">Cosa devo fare oggi</h2>
@@ -2681,6 +2699,47 @@
       { t: "Da fare", forte: true, v: ([t]) => t },
       { t: "Azione", az: true, v: ([, , h]) => pulsanteGC("Apri ›", () => vaiA(h), "btn small") },
     ], aperte, { classe: ([, , , c]) => c === "rosso" || c === "giallo" ? c : "", clic: ([, , h]) => vaiA(h) }));
+  }
+  // ── Le stanze: pagina di partenza. Solo letture da viste già usate nelle altre pagine. ──
+  async function caricaStanze() {
+    avviso("");
+    const [fp, pr, fc, di, ca, lv] = await Promise.all([
+      db.from("fatture_da_pagare").select("importo").limit(3000),
+      db.from("banca_proposte_collegamento").select("fattura_id").limit(2000),
+      db.from("fatture_pagamento_controllo").select("id").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo"]).limit(2000),
+      db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500),
+      db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
+      db.from("lavagna_magazzino").select("id").eq("stato", "da_prendere")]);
+    // dato non letto = vuoto, mai zero
+    const n = (r, f) => r.error ? null : (f ? (r.data || []).filter(f) : (r.data || [])).length;
+    const tot = fp.error ? null : (fp.data || []).reduce((a, x) => a + Number(x.importo || 0), 0);
+    const stanze = [
+      { nome: "Contabilità", cosa: "Fatture, banca, cassa e pagamenti.",
+        aspetta: [[n(fp), "fatture del 2026 senza pagamento" + (tot === null ? "" : " (" + euro(tot) + ")"), "s3/pagare"], [n(pr), "proposte di collegamento tra banca e fatture", "s3/collegare"], [n(fc), "fatture con il pagamento da decidere", "s3/collegare"]],
+        vai: [["Fatture", "s2/fatture"], ["Da pagare", "s3/pagare"], ["Da collegare", "s3/collegare"], ["Conti", "s3/conti"], ["Prima nota", "s3/registrazioni"], ["Assegni", "s3/assegni"]] },
+      { nome: "Personale", cosa: "Collaboratori e paghe.",
+        aspetta: [[n(di, (x) => x.attivo), "collaboratori attivi", "s11/dipendenti"], [n(di, (x) => x.attivo && !x.pin_impostato), "collaboratori attivi senza PIN per il tablet", "s11/dipendenti"]],
+        vai: [["Paghe", "s12/cedolini"], ["Collaboratori e PIN", "s11/dipendenti"]] },
+      { nome: "Laboratorio", cosa: "Magazzino, ricette, produzione e HACCP.",
+        aspetta: [[n(ca), "righe nel carrello da confermare", "s14/ordini"], [n(lv), "prodotti sulla lavagna da prendere", "s14/lavagna"]],
+        vai: [["Magazzino", "s14/magazzino"], ["Ricette", "s14/ricette"], ["Produzione", "s14/produzione"], ["Ordini", "s14/ordini"], ["HACCP", "s15/haccp"]] },
+      { nome: "Menu", cosa: "La carta, i prodotti e il QR.", aspetta: [],
+        vai: [["Vetrina", "s18/vetrina"], ["Prodotti", "s18/prodotti"], ["Carta e QR", "s18/carta"]] },
+      { nome: "B&B", cosa: "Colazioni per le strutture.", aspetta: [],
+        vai: [["Ordini del giorno", "s19/ordini-del-giorno"], ["Strutture", "s19/strutture"], ["Camere", "s19/camere"], ["Incassi", "s19/incassi"]] },
+    ];
+    const l = $("st-porte"); l.replaceChildren();
+    stanze.forEach((z) => {
+      const p = el("section", { class: "porta" }, el("h2", {}, z.nome), el("p", { class: "cosa" }, z.cosa));
+      if (z.aspetta.length) {
+        const ul = el("ul", { class: "aspetta" });
+        z.aspetta.forEach(([k, t]) => ul.append(el("li", { class: k ? "" : "calmo" }, el("b", {}, k === null ? "" : String(k)), el("span", {}, k === null ? t + ": non letto" : t))));
+        p.append(ul);
+      }
+      const riga = el("div", { class: "vai" });
+      z.vai.forEach(([t, h]) => { const b = el("button", { type: "button", class: "sec" }, t); b.addEventListener("click", () => vaiA(h)); riga.append(b); });
+      p.append(riga); l.append(p);
+    });
   }
   // ── Da pagare ──
   let daPagare = [];
@@ -4891,6 +4950,7 @@
   const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
   const SEZIONI = [
     { id: "s1", nome: "Pagine iniziali", schede: [
+      { id: "stanze", nome: "Le stanze", pannello: "stanze" },
       { id: "dafare", nome: "Da fare", pannello: "oggi" },
       { id: "dashboard", nome: "Dashboard", pannello: "dashboard" },
       { id: "alert", nome: "Alert", pannello: "alert" },
@@ -5019,6 +5079,8 @@
     const chiudi = el("button", { type: "button", class: "sec small" }, "Chiudi");
     chiudi.addEventListener("click", chiudiMenu);
     m.append(el("div", { class: "menu-tit" }, el("b", {}, "Sezioni"), chiudi));
+    { const casa = el("button", { type: "button", class: "voce" }, el("span", { class: "num" }, "⌂"), "Casa: le stanze");
+      casa.addEventListener("click", () => { chiudiMenu(); vaiA("s1/stanze"); }); m.append(casa); }
     SEZIONI.forEach((z, i) => {
       const b = el("button", { type: "button", class: "voce" }, el("span", { class: "num" }, String(i + 1)), z.nome);
       if (z.id === sezioneAperta) b.setAttribute("aria-current", "page");
@@ -5085,7 +5147,7 @@
     const pc = $("percorso");
     if (pc) {
       pc.replaceChildren();
-      const parti = [["Gestionale", () => sezione(SEZIONI[0].id)], [z.nome, () => sezione(z.id)], [s.nome, null]];
+      const parti = [["Gestionale", () => vaiA("s1/stanze")], [z.nome, () => sezione(z.id)], [s.nome, null]];
       parti.forEach(([t, f], i) => {
         if (i) pc.append(el("span", { class: "sep", "aria-hidden": "true" }, "›"));
         if (f) { const b = el("button", { type: "button", class: "crumb" }, t); b.addEventListener("click", f); pc.append(b); }
@@ -5093,7 +5155,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
@@ -5144,6 +5206,7 @@
     else if (s.pannello === "haccp") caricaHaccp();
     else if (s.pannello === "ordini") caricaOrdini(s.tab);
     else if (s.pannello === "oggi") caricaOggi();
+    else if (s.pannello === "stanze") caricaStanze();
     else if (s.pannello === "dapagare") caricaDaPagare();
     else if (s.pannello === "bancov") caricaBancoV();
     else if (s.pannello === "smaltimenti") caricaSmaltimenti();
@@ -5686,7 +5749,7 @@
   });
 
   db.auth.onAuthStateChange((_evento, sessione) => {
-    if (sessione) { mostra("v-elenco"); setTimeout(() => { apriDaIndirizzo() || sezione(ricorda("sezione") || "s2"); }, 0); }
+    if (sessione) { mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "stanze"); sezione("s1"); } }, 0); }
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });
