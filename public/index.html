@@ -2188,15 +2188,15 @@
     // Due scelte indipendenti (come nel vecchio gestionale): «Escludi da Lotti» e «Escludi dal magazzino». Nulla viene cancellato: si può sempre tornare indietro.
     const sl = el("select", { "aria-label": "Escludi da Lotti" });
     [["merce", "No: è merce, alimenta Lotti"], ["non_merce", "Sì: non è merce, fuori da Lotti"], ["da_decidere", "Da decidere"]].forEach(([v, n]) => sl.append(el("option", { value: v }, n))); sl.value = x.lotti_stato || "da_decidere";
-    f.append(el("label", { style: "margin:10px 0 2px" }, "Escludi da Lotti (ricette, nomi nostri, coda «da associare»)"), sl);
+    f.append(el("label", { style: "margin:10px 0 2px" }, "Escludi da Lotti (non entra nelle ricette, nei nomi nostri e nella coda «da associare»; resta ordinabile)"), sl);
     const cm = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px" }); cm.checked = !!x.escluso_magazzino;
-    const lm = el("label", { style: "display:flex;align-items:center;margin:8px 0 2px" }, cm, "Escludi dal magazzino (niente carichi FIFO da queste fatture)");
+    const lm = el("label", { style: "display:flex;align-items:center;margin:8px 0 2px" }, cm, "Escludi dal magazzino (non compare in lavagna e carrello; esclude anche da Lotti)");
     f.append(lm);
     const sMot = el("select", { "aria-label": "Motivo dell'esclusione" }); sMot.append(el("option", { value: "" }, "— motivo (facoltativo) —"));
     [["servizi_utenze", "Servizi / utenze"], ["non_alimentare", "Non alimentare"], ["consumo_diretto", "Consumo diretto (non va a scorta)"], ["occasionale", "Acquisto occasionale"], ["bevande", "Bevande / liquori"], ["pulizia", "Pulizia / detersivi"], ["attrezzature", "Attrezzature / minuteria"], ["altro", "Altro"]].forEach(([v, n]) => sMot.append(el("option", { value: v }, n)));
     sMot.value = x.motivo_esclusione || x.motivo_magazzino || "";
     const aggiornaEsclusioni = () => {
-      if (sl.value === "non_merce") { cm.checked = true; cm.disabled = true; } else { cm.disabled = false; }
+      if (cm.checked) { sl.value = "non_merce"; sl.disabled = true; } else { sl.disabled = false; }
       sMot.style.display = (sl.value === "non_merce" || cm.checked) ? "" : "none";
     };
     sl.addEventListener("change", aggiornaEsclusioni); cm.addEventListener("change", aggiornaEsclusioni); aggiornaEsclusioni();
@@ -2213,7 +2213,7 @@
       corpo.metodo = sm.value || null; corpo.cessato = ce.checked;
       corpo.non_applicabile = Object.keys(nac).filter((k) => nac[k].checked);
       let { error } = await db.rpc("fornitore_salva", { p_soggetto: x.soggetto_id, p_campi: corpo });
-      if (!error) ({ error } = await db.rpc("fornitore_esclusioni_salva", { p_soggetto: x.soggetto_id, p_lotti_stato: sl.value, p_escludi_magazzino: sl.value === "non_merce" ? true : cm.checked, p_motivo: sMot.value || null }));
+      if (!error) ({ error } = await db.rpc("fornitore_esclusioni_salva", { p_soggetto: x.soggetto_id, p_lotti_stato: sl.value, p_escludi_magazzino: cm.checked, p_motivo: sMot.value || null }));
       sv.disabled = false;
       if (error) { esito.textContent = "Non salvata: " + error.message; return; }
       fornApri = x.soggetto_id; await caricaFornitori();
@@ -2367,7 +2367,7 @@
   async function caricaOrdini(tab) {
     avviso(""); if (tab) orTab = tab;
     const [fo, ca, rq, iv] = await Promise.all([
-      db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,cessato,ultima_fattura,email,email_ordini,agente_email,telefono,agente_telefono,agente_nome").order("denominazione").limit(3000),
+      db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,escluso_magazzino,cessato,ultima_fattura,email,email_ordini,agente_email,telefono,agente_telefono,agente_nome").order("denominazione").limit(3000),
       db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"),
       db.from("ordini_richieste").select("*").order("id", { ascending: false }).limit(300),
       db.from("ordini").select("*,righe:ordini_righe(descrizione,quantita,unita,prezzo_unitario)").order("id", { ascending: false }).limit(100),
@@ -2375,7 +2375,7 @@
     const errore = fo.error || ca.error || rq.error || iv.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     orFornTutti = new Map((fo.data || []).map((x) => [x.soggetto_id, x]));
-    orForn = (fo.data || []).filter((x) => x.lotti_stato === "merce" && !x.cessato);
+    orForn = (fo.data || []).filter((x) => !x.escluso_magazzino && !x.cessato);
     orCarrello = ca.data || []; orRichieste = rq.data || []; orInviati = iv.data || [];
     const sel = $("or-forn"); const prima = sel.value || ricorda("or_forn") || ""; sel.replaceChildren(el("option", { value: "" }, "Scegli il fornitore…"));
     orForn.forEach((x) => sel.append(el("option", { value: x.soggetto_id }, x.denominazione))); if (prima && orForn.some((x) => x.soggetto_id === prima)) sel.value = prima;
@@ -2447,7 +2447,7 @@
   }
   function disegnaArticoliOrdini() {
     const l = $("or-articoli"); l.replaceChildren(); const q = norm2(ricercaPulita($("or-cerca")));
-    if (!$("or-forn").value) { l.append(el("p", { class: "muted" }, orForn.length ? "Scegli un fornitore." : "Nessun fornitore «merce»: decidilo in Fornitori (Per Lotti › Merce).")); return; }
+    if (!$("or-forn").value) { l.append(el("p", { class: "muted" }, orForn.length ? "Scegli un fornitore." : "Nessun fornitore ordinabile: in Fornitori togli «Escludi dal magazzino».")); return; }
     const limite = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10), tutti = $("or-vecchi").checked;
     const vis = orArt.filter((x) => (tutti || x.data_fattura >= limite) && (!q || norm2(x.descrizione).includes(q)));
     // stesso prodotto in più formati (250 g / 500 g, collo / pezzi): una scheda sola con la scelta del formato
@@ -2847,9 +2847,9 @@
   let scFornitori = [], scArticoli = [];
   async function caricaScorte() {
     avviso("");
-    const [sc, nn, fo] = await Promise.all([db.from("scorte_minime").select("*").limit(1000), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000), db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,cessato").order("denominazione").limit(3000)]);
+    const [sc, nn, fo] = await Promise.all([db.from("scorte_minime").select("*").limit(1000), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000), db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,escluso_magazzino,cessato").order("denominazione").limit(3000)]);
     const errore = sc.error || nn.error || fo.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
-    nomiNostri = nn.data || []; scFornitori = (fo.data || []).filter((x) => x.lotti_stato === "merce" && !x.cessato);
+    nomiNostri = nn.data || []; scFornitori = (fo.data || []).filter((x) => !x.escluso_magazzino && !x.cessato);
     const sn = $("sc-nome"); sn.replaceChildren(el("option", { value: "" }, "Scegli il prodotto…")); nomiNostri.forEach((n) => sn.append(el("option", { value: n.id }, n.nome)));
     const sf = $("sc-forn"); sf.replaceChildren(el("option", { value: "" }, "Scegli il fornitore…")); scFornitori.forEach((x) => sf.append(el("option", { value: x.soggetto_id }, x.denominazione)));
     aggiornaUnitaScorta(); $("sc-art").replaceChildren();

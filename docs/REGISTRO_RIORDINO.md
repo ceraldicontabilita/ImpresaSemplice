@@ -884,4 +884,4 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0274`: scheda Fornitore con «Escludi da Lotti» e «Escludi dal magazzino» separati, motivo, data e storico (`fornitori_esclusioni_storico`); `magazzino_lotti` salta i fornitori esclusi dal magazzino. Modello: il vecchio `esclude_magazzino` per partita IVA (solo logica, nessun codice incollato).
 - `0275`, `0276`, `0278`: funzione `lotti_non_prodotto`; 3.045 articoli (spese, sconti, detersivi, attrezzature, minuteria, bibite e liquori) esclusi dalla coda; i nuovi nascono già esclusi. Coda da associare: 5.621 → 3.403. Reversibile, nessuna cancellazione.
 - `0277`: 28 prodotti «AQV …» di Vandemoortele associati a 28 nomi nostri leggibili del catalogo 2026.
-
+- `0279`: regola corretta su indicazione del titolare: escludere dal magazzino esclude anche da Lotti; escludere da Lotti non tocca il magazzino (serve per lavagna e carrello). 17 fornitori con merce da ordinare rimessi nel magazzino; lavagna, carrello e scorte filtrano per `escluso_magazzino`.
