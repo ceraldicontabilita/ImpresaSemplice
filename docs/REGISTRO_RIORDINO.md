@@ -906,3 +906,4 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0285`: Big Food e Metro Italia segnati «Non è merce» su richiesta del titolare (restano nel magazzino).
 - `0286`: Langellotti Group segnato «Non è merce» (resta nel magazzino).
 - 17/11/2026, estratti BNL 2023: i 4 estratti caricati dal titolare (conto …3192, 1-4/2023) erano già nel database con saldi e totali uguali. Conto BNL …3192 chiuso a marzo 2024 (dichiarazione del titolare): manca solo gen-mar 2024. Il bonifico di 400 € del 02/08/2023 «emolumenti … per VESPA Paga» (BNL) è nel database (movimento 4976, partitario_stipendi 1670, acconto di Vespa Vincenzo).
+- `0287`: tabella `prodotti_nome_nostro` e vista `prodotti_acquistati_margini`: 7 prodotti del banco (croissant e cornetti rivenduti) collegati ai nomi nostri Acquaviva con costo e margine. Nessuna ricetta usa questi nomi; i prodotti «che non produciamo» non possono avere ricetta (vincolo del database).
