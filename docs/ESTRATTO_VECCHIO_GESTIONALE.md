@@ -33,3 +33,7 @@ Il pacchetto contiene molto altro (paghe, banca e riconciliazione, POS e PayPal,
 - Il codice vecchio **non si esegue** e non si copia in blocco: si legge la regola e la si riscrive nel nostro modo (SQL, funzioni edge, pagina).
 - Le regole nuove del titolare prevalgono sul vecchio (per esempio per Lotti: si stampa solo il consumo registrato allo scarico, dato mancante = vuoto). Il vecchio codice non è stato verificato contro di esse.
 - Ogni cosa presa va provata sui nostri documenti prima di salvarla (come fatto per la data del versamento e per i codici), e va registrata in `REGISTRO_RIORDINO.md`.
+
+## Secondo pacchetto: grafica (17/11/2026)
+Il titolare ha caricato `ESTRATTO_UTILE_GestionaleCloud_2.zip` con la cartella `15_GRAFICA_E_IMPAGINAZIONE` (`GRAFICA.md`, fogli di stile, componenti React, pagine della sezione fatture, confronto vecchio/nuovo). Anche questo **non è nel repository**. Valori e regole di impaginazione sono già nel nostro `public/index.html`; lo stato dei lavori è nel `docs/HANDOFF.md` (punto 8a) e in `docs/REGISTRO_RIORDINO.md` (17/11/2026, «Grafica del vecchio sito»).
+

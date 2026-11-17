@@ -244,7 +244,7 @@
 
   /* cifre riassuntive (.tot, .kpis): etichetta piccola in maiuscolo, valore grande */
   .tot div,.kpis div{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:12px 14px}
-  .tot span,.kpis span{font-size:.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .tot span,.kpis span{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .tot b,.kpis b{display:block;margin-top:4px;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
   .tot div.hero,.kpis div.hero{background:var(--accent-grad);border-color:transparent;color:#fff}
   .tot div.hero span,.kpis div.hero span{color:rgba(255,255,255,.85)}
@@ -286,11 +286,105 @@
   .barra-basso{position:fixed;left:0;right:0;bottom:0;z-index:55;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--line-strong)}
   .barra-basso button{flex-direction:column;gap:4px;min-height:64px;padding:4px 2px;border-radius:14px;border:2px solid var(--line-strong);background:var(--bg);color:#1f2a23;box-shadow:none;font-size:.8rem;font-weight:800;line-height:1.1}
   .barra-basso button[aria-current="page"]{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
+
+  /* ===== Impaginazione del vecchio sito (17/11/2026): barra fissa, menu, schede a pillola, scheda del titolo, tabelle =====
+     Regole del titolare: bottoni sempre in vista, caratteri non piccoli, 44 px minimi, uso a una mano da telefono (390 px) e tablet (840 px). */
+  :root{--mono:'SF Mono',Menlo,Monaco,Consolas,'Courier New',monospace;--barra:54px}
+
+  /* barra in alto fissa (54 px): Menu, Indietro, marchio e nome, Esci */
+  main{padding-top:0}
+  header#barra{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:var(--barra);margin:0 -12px 10px;padding:6px 12px;background:var(--card);border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:var(--sh-list)}
+  header#barra button{min-height:44px;padding:6px 12px;font-size:.92rem;box-shadow:none;border-radius:var(--r)}
+  header#barra .logo{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-size:.78rem;font-weight:800;letter-spacing:.02em;flex-shrink:0}
+  header#barra b{font-size:1.02rem;white-space:nowrap}
+  header#barra .spazio{flex:1}
+  @media (max-width:480px){header#barra b{display:none}header#barra button{padding:6px 10px}}
+  header#barra .nome-pc{display:none}
+  @media (min-width:700px){header#barra .nome-pc{display:inline}}
+  body:not(.dentro) #b-menu,body:not(.dentro) #b-indietro{display:none}
+  .i{width:18px;height:18px}
+
+  /* menu a scomparsa con le sezioni (al posto dell'elenco a tendina) */
+  #menu-velo{position:fixed;inset:0;z-index:70;background:rgba(28,33,27,.45)}
+  #menu-lat{position:fixed;top:0;bottom:0;left:0;z-index:71;width:min(86vw,340px);overflow-y:auto;background:var(--card);box-shadow:var(--sh-lg);padding:12px 12px 24px}
+  #menu-lat .menu-tit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+  #menu-lat .menu-tit b{font-size:1.05rem}
+  #menu-lat button.voce{display:flex;justify-content:flex-start;text-align:left;width:100%;min-height:48px;margin:2px 0;padding:8px 12px;border-radius:var(--r);border:0;background:transparent;color:var(--ink);box-shadow:none;font-weight:600;gap:10px}
+  #menu-lat button.voce .num{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:.78rem;font-weight:800}
+  #menu-lat button.voce[aria-current="page"]{background:var(--accent-soft);color:var(--accent-dark);font-weight:800}
+  #menu-lat button.voce[aria-current="page"] .num{background:var(--accent);color:var(--on-accent)}
+  #sezioni{display:none}
+  #v-elenco > #percorso{display:none}
+
+  /* schede a pillola: una riga che scorre, quella attiva verde piena */
+  #v-elenco > nav#schede{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-x:auto;background:transparent;border:0;box-shadow:none;padding:2px 2px 6px;margin:0 0 6px;scrollbar-width:thin}
+  #v-elenco > nav#schede button{flex:0 0 auto;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:.92rem;box-shadow:none;white-space:nowrap}
+  #v-elenco > nav#schede button.on,#v-elenco > nav#schede button[aria-current="page"]{background:var(--accent-dark);border-color:var(--accent-dark);color:var(--on-accent)}
+
+  /* scheda del titolo: area in piccolo, titolo, regola della pagina */
+  .gc-testata{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:14px 16px;margin:6px 0 10px}
+  .gc-testata .area{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;color:var(--muted)}
+  .gc-testata .area::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex-shrink:0}
+  .gc-testata h1{margin:4px 0 4px;font-size:1.35rem}
+  .gc-testata p{margin:0;color:var(--muted);font-size:.95rem;max-width:70ch}
+  .gc-assorbito{display:none!important}
+  /* i pannelli di una sezione già dentro la propria card: la scheda del titolo vale da intestazione */
+  body.larga main{max-width:1180px}
+
+  /* tabelle a colonne: intestazioni in maiuscolo piccolo, importi a destra in carattere a larghezza fissa; su telefono ogni riga diventa una scheda */
+  .gc-tw{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow-x:auto;margin:8px 0}
+  table.gc{width:100%;border-collapse:collapse;font-size:.95rem}
+  table.gc thead th{padding:12px 14px;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:var(--card);border-bottom:2px solid var(--line);text-align:left;white-space:nowrap}
+  table.gc>tbody>tr>td{padding:12px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle;overflow-wrap:anywhere}
+  table.gc>tbody>tr:last-child>td{border-bottom:0}
+  table.gc>tbody>tr:hover>td{background:var(--accent-soft)}
+  table.gc th.n,table.gc>tbody>tr>td.n{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  table.gc>tbody>tr>td.n b{font-weight:700}
+  table.gc>tbody>tr>td .tag{margin:0}
+  table.gc>tbody>tr.clic{cursor:pointer}
+  table.gc>tbody>tr>td.forte{font-weight:700}
+  table.gc>tbody>tr.rosso>td:first-child{box-shadow:inset 6px 0 0 var(--neg)}
+  table.gc>tbody>tr.giallo>td:first-child{box-shadow:inset 6px 0 0 var(--warn-accent)}
+  table.gc>tbody>tr.verde>td:first-child{box-shadow:inset 6px 0 0 var(--ok)}
+  table.gc>tbody>tr.aperta>td{background:var(--accent-soft)}
+  table.gc>tbody>tr.gc-det>td{padding:12px 14px;background:var(--bg-alt,#f3eee4);border-bottom:1px solid var(--line-soft);display:table-cell;text-align:left}
+  table.gc>tbody>tr>td.az{white-space:nowrap}
+  table.gc>tbody>tr>td.az button,.gc-tw button{min-height:44px}
+  .num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  @media (max-width:719px){
+    table.gc thead{display:none}
+    table.gc,table.gc>tbody{display:block}
+    table.gc>tbody>tr{display:block;padding:10px 12px;border-bottom:1px solid var(--line-soft)}
+    table.gc>tbody>tr:last-child{border-bottom:0}
+    table.gc>tbody>tr>td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;border:0;text-align:right}
+    table.gc>tbody>tr>td::before{content:attr(data-l);flex:0 0 auto;font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left}
+    table.gc>tbody>tr>td.n{white-space:normal}
+    table.gc>tbody>tr:hover>td{background:transparent}
+    table.gc>tbody>tr.gc-det{display:block;padding:0}
+    table.gc>tbody>tr.gc-det>td{display:block}
+    table.gc>tbody>tr.gc-det>td::before{content:none}
+    table.gc>tbody>tr.rosso>td:first-child,table.gc>tbody>tr.giallo>td:first-child,table.gc>tbody>tr.verde>td:first-child{box-shadow:none}
+    table.gc>tbody>tr.rosso{box-shadow:inset 6px 0 0 var(--neg);padding-left:16px}
+    table.gc>tbody>tr.giallo{box-shadow:inset 6px 0 0 var(--warn-accent);padding-left:16px}
+    table.gc>tbody>tr.verde{box-shadow:inset 6px 0 0 var(--ok);padding-left:16px}
+    table.gc>tbody>tr>td>span{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+    table.gc>tbody>tr>td.az{justify-content:flex-end;flex-wrap:wrap}
+    table.gc>tbody>tr>td.az::before{margin-right:auto}
+  }
+  table.gc>tbody>tr[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-  <header><b>ImpresaSemplice</b><button id="esci" class="sec small" hidden>Esci</button></header>
+  <header id="barra">
+    <button id="b-menu" class="sec small" type="button" aria-haspopup="dialog" aria-controls="menu-lat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Menu</button>
+    <button id="b-indietro" class="sec small" type="button" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Indietro</button>
+    <span class="logo" aria-hidden="true">IS</span><b>ImpresaSemplice</b>
+    <span class="spazio"></span>
+    <button id="esci" class="sec small" hidden>Esci</button>
+  </header>
+  <div id="menu-velo" hidden></div>
+  <aside id="menu-lat" hidden role="dialog" aria-label="Sezioni del gestionale"></aside>
   <button id="prezzi-fab" type="button" hidden aria-label="Modifica i prezzi dei prodotti">Prezzi</button>
   <div id="prezzi-pannello" hidden role="dialog" aria-label="Prezzi dei prodotti">
     <div class="interno">
@@ -329,6 +423,7 @@
     <nav id="percorso" aria-label="Percorso" class="percorso"></nav>
     <nav class="tabs sez" id="sezioni" aria-label="Sezioni"></nav>
     <nav class="tabs" id="schede" aria-label="Schede"></nav>
+    <div id="testata" class="gc-testata" hidden></div>
     <div id="p-vuota" hidden></div>
     <div id="p-f24" hidden>
       <select id="f24-anno" aria-label="Anno"></select>
@@ -678,7 +773,7 @@
         <input id="bs-referente" type="text" placeholder="Referente" aria-label="Referente">
         <input id="bs-telefono" type="tel" placeholder="Telefono (WhatsApp)" aria-label="Telefono">
         <input id="bs-email" type="email" placeholder="Email" aria-label="Email">
-        <input id="bs-piva" type="text" placeholder="Partita IVA" aria-label="Partita IVA">
+        <input id="bs-piva" type="text" inputmode="numeric" placeholder="Partita IVA" aria-label="Partita IVA">
         <input id="bs-indirizzo" type="text" placeholder="Indirizzo" aria-label="Indirizzo" style="grid-column:1/-1">
         <button id="bs-aggiungi" class="btn small" type="button" style="grid-column:1/-1">Crea e prepara l'invito</button>
       </div>
@@ -1066,6 +1161,7 @@
   function mostra(vista) {
     ["v-accesso", "v-elenco", "v-dettaglio", "v-conto", "v-estratto", "v-prodotto", "v-ricetta"].forEach((v) => $(v).hidden = v !== vista);
     $("esci").hidden = vista === "v-accesso";
+    document.body.classList.toggle("dentro", vista !== "v-accesso");
     $("prezzi-fab").hidden = vista === "v-accesso";
     window.scrollTo(0, 0);
   }
@@ -1170,17 +1266,18 @@
     const lista = $("lista"); lista.replaceChildren();
     const visibili = righeMese.filter((f) => !q || (f.denominazione || "").toLowerCase().includes(q) || (f.numero || "").toLowerCase().includes(q) || (f.partita_iva || "").includes(q));
     if (!visibili.length) { lista.append(el("p", { class: "muted" }, righeMese.length ? "Nessuna fattura con questa ricerca." : "")); return; }
-    visibili.forEach((f) => {
-      const b = el("button", { class: "inv", type: "button" });
-      const nome = el("span", { class: "f" }, f.denominazione);
-      if (f.nota_credito) nome.append(el("span", { class: "tag" }, "nota di credito"));
-      const imp = el("span", { class: "a" + (Number(f.importo) < 0 ? " neg" : "") }, euro(f.importo));
-      const meta = el("span", { class: "m" }, "n. " + f.numero + " · " + data(f.data));
-      const tipo = el("span", { class: "m", style: "text-align:right" }, f.totale_scritto ? "" : (f.importo === null ? "" : "da riepilogo IVA"));
-      b.append(nome, imp, meta, tipo);
-      b.addEventListener("click", () => apri(f));
-      lista.append(b);
-    });
+    // tabella a colonne come nel vecchio sito: numero, data, fornitore o cliente, stato, totale
+    lista.append(tabellaGC([
+      { t: "Numero", v: (f) => f.numero, forte: true },
+      { t: "Data", v: (f) => data(f.data) },
+      { t: verso === "emessa" ? "Cliente" : "Fornitore", v: (f) => f.denominazione },
+      { t: "Stato", v: (f) => {
+        const s = el("span", {});
+        if (f.nota_credito) s.append(el("span", { class: "tag giallo" }, "nota di credito"));
+        if (!f.totale_scritto && f.importo !== null) s.append(el("span", { class: "tag neutro" }, "da riepilogo IVA"));
+        return s.childNodes.length ? s : ""; } },
+      { t: "Totale", n: true, v: (f) => el("b", { class: Number(f.importo) < 0 ? "neg" : "" }, euro(f.importo)) },
+    ], visibili, { clic: apri }));
   }
 
   function tabella(t, intest, righe) {
@@ -1188,6 +1285,47 @@
     if (!righe.length) { t.append(el("caption", { class: "muted", style: "text-align:left" }, "Niente nel documento.")); return; }
     const tr = el("tr"); intest.forEach(([txt, n]) => tr.append(el("th", n ? { class: "n" } : {}, txt))); t.append(tr);
     righe.forEach((r) => { const x = el("tr"); r.forEach((c, i) => x.append(el("td", intest[i][1] ? { class: "n" } : {}, c))); t.append(x); });
+  }
+
+  // Tabella a colonne nello stile del vecchio sito (intestazioni in maiuscolo piccolo, importi a destra in carattere a larghezza fissa).
+  // colonne: [{ t: "Numero", v: (riga) => testo o elemento, n: true se numerica (allineata a destra), forte: true per il grassetto }]
+  // Su telefono ogni riga diventa una scheda con l'etichetta davanti a ogni valore. opz.clic(riga): tocco sulla riga.
+  function tabellaGC(colonne, righe, opz = {}) {
+    const tw = el("div", { class: "gc-tw" }), t = el("table", { class: "gc" });
+    const intest = el("tr"); colonne.forEach((c) => intest.append(el("th", c.n ? { class: "n" } : {}, c.t))); t.append(el("thead", {}, intest));
+    const tb = el("tbody");
+    const dentro = (e) => e.target.closest && e.target.closest("button, a, input, select, textarea, label");
+    righe.forEach((x) => {
+      const cl = ["gc-r"]; if (opz.clic || opz.dettaglio) cl.push("clic"); const st = opz.classe ? opz.classe(x) : ""; if (st) cl.push(st);
+      const tr = el("tr", { class: cl.join(" ") });
+      let apriDett = () => {};
+      colonne.forEach((c) => {
+        const v = c.v(x, () => apriDett()), td = el("td", { "data-l": c.t, class: (c.n ? "n " : "") + (c.forte ? "forte" : "") + (c.az ? "az" : "") });
+        if (v instanceof Node) td.append(v); else if (v !== null && v !== undefined && v !== "") td.append(String(v));
+        tr.append(td);
+      });
+      tb.append(tr);
+      if (opz.dettaglio) {
+        const dtr = el("tr", { class: "gc-det", hidden: "" }), dtd = el("td", { colspan: String(colonne.length) }); dtr.append(dtd); tb.append(dtr);
+        dtd.addEventListener("click", (e) => e.stopPropagation());
+        apriDett = () => { if (!dtr.hidden) { dtr.hidden = true; tr.classList.remove("aperta"); return; } opz.dettaglio(x, dtd); dtr.hidden = false; tr.classList.add("aperta"); };
+        tr.addEventListener("click", (e) => { if (!dentro(e)) apriDett(); });
+        if (opz.aperta && opz.aperta(x)) { opz.dettaglio(x, dtd); dtr.hidden = false; tr.classList.add("aperta"); }
+      } else if (opz.clic) tr.addEventListener("click", (e) => { if (!dentro(e)) opz.clic(x); });
+    });
+    t.append(tb); tw.append(t); return tw;
+  }
+  // Pulsante grande dentro una riga di tabella (min 44 px come da regola del titolare): tabellaGC({... az: true, v: (x) => pulsanteGC("Apri", () => ...) })
+  function pulsanteGC(testo, fn, classe = "small") {
+    const b = el("button", { type: "button", class: classe }, testo); b.addEventListener("click", (e) => { e.stopPropagation(); fn(b, e); }); return b;
+  }
+  // Etichetta colorata: tipo = info | giallo | rosso | fatto | neutro
+  const etichettaGC = (testo, tipo = "neutro") => el("span", { class: "tag " + tipo }, testo);
+  // Cifre riassuntive in alto: [["Etichetta", "valore"], ...]
+  function cifreGC(voci) {
+    const box = el("div", { class: "tot" });
+    voci.forEach(([e, v], i) => box.append(el("div", i === 0 ? { class: "hero" } : {}, el("span", {}, e), el("b", {}, v))));
+    return box;
   }
 
   // Vista ASSO Software: la funzione restituisce l'XML originale da Drive, il browser applica il foglio di stile.
@@ -1290,16 +1428,14 @@
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const l = $("lista-conti"); l.replaceChildren();
     if (!d || !d.length) { l.append(el("p", { class: "muted" }, "Nessun estratto ancora entrato. La lettura da Drive è in corso: guardate la scheda Caricamento.")); return; }
-    d.forEach((c) => {
-      const b = el("button", { class: "inv", type: "button" });
-      const nome = el("span", { class: "f" }, c.banca);
-      if (c.salti_di_saldo > 0) nome.append(el("span", { class: "tag" }, c.salti_di_saldo + " salti di saldo"));
-      b.append(nome, el("span", { class: "a" + (Number(c.ultimo_saldo) < 0 ? " neg" : "") }, euro(c.ultimo_saldo)));
-      b.append(el("span", { class: "m" }, c.iban), el("span", { class: "m", style: "text-align:right" }, "al " + data(c.al)));
-      b.append(el("span", { class: "m" }, c.estratti + " estratti dal " + data(c.dal) + " · " + num(c.movimenti) + " movimenti"), el("span"));
-      b.addEventListener("click", () => apriConto(c));
-      l.append(b);
-    });
+    l.append(tabellaGC([
+      { t: "Banca", forte: true, v: (c) => { const n = el("span", {}, c.banca); if (c.salti_di_saldo > 0) n.append(etichettaGC(c.salti_di_saldo + " salti di saldo", "giallo")); return n; } },
+      { t: "IBAN", v: (c) => c.iban },
+      { t: "Estratti", n: true, v: (c) => c.estratti + " dal " + data(c.dal) },
+      { t: "Movimenti", n: true, v: (c) => num(c.movimenti) },
+      { t: "Al", v: (c) => data(c.al) },
+      { t: "Ultimo saldo", n: true, v: (c) => el("b", { class: Number(c.ultimo_saldo) < 0 ? "neg" : "" }, euro(c.ultimo_saldo)) },
+    ], d, { classe: (c) => c.salti_di_saldo > 0 ? "giallo" : "", clic: apriConto }));
   }
 
   async function apriConto(c) {
@@ -1313,17 +1449,14 @@
     const { data: d, error } = await db.from("estratti_elenco").select("*").eq("conto_id", c.id).order("data_fine", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const l = $("c-estratti"); l.replaceChildren();
-    (d || []).forEach((x) => {
-      const b = el("button", { class: "inv", type: "button" });
-      const titolo = el("span", { class: "f" }, data(x.data_inizio) + " – " + data(x.data_fine));
-      const salto = x.saldo_finale_precedente !== null && Number(x.saldo_finale_precedente) !== Number(x.saldo_iniziale);
-      if (salto) titolo.append(el("span", { class: "tag" }, "salto di saldo"));
-      b.append(titolo, el("span", { class: "a" + (Number(x.saldo_finale) < 0 ? " neg" : "") }, euro(x.saldo_finale)));
-      b.append(el("span", { class: "m" }, "da " + euro(x.saldo_iniziale) + " · " + x.movimenti + " movimenti"), el("span", { class: "m", style: "text-align:right" }, "quadra"));
-      if (salto) b.append(el("span", { class: "m", style: "grid-column:1/-1;color:var(--warn)" }, "L'estratto precedente (al " + data(x.fine_precedente) + ") chiude a " + euro(x.saldo_finale_precedente) + ", questo parte da " + euro(x.saldo_iniziale) + "."));
-      b.addEventListener("click", () => apriEstratto(x));
-      l.append(b);
-    });
+    const salto = (x) => x.saldo_finale_precedente !== null && Number(x.saldo_finale_precedente) !== Number(x.saldo_iniziale);
+    if ((d || []).length) l.append(tabellaGC([
+      { t: "Periodo", forte: true, v: (x) => { const t = el("span", {}, data(x.data_inizio) + " – " + data(x.data_fine)); if (salto(x)) t.append(etichettaGC("salto di saldo", "giallo")); return t; } },
+      { t: "Movimenti", n: true, v: (x) => x.movimenti },
+      { t: "Saldo iniziale", n: true, v: (x) => euro(x.saldo_iniziale) },
+      { t: "Saldo finale", n: true, v: (x) => el("b", { class: Number(x.saldo_finale) < 0 ? "neg" : "" }, euro(x.saldo_finale)) },
+      { t: "Controllo", v: (x) => salto(x) ? el("span", { class: "msg" }, "L'estratto precedente (al " + data(x.fine_precedente) + ") chiude a " + euro(x.saldo_finale_precedente) + ", questo parte da " + euro(x.saldo_iniziale)) : etichettaGC("quadra", "fatto") },
+    ], d, { classe: (x) => salto(x) ? "giallo" : "", clic: apriEstratto }));
   }
 
   async function apriEstratto(x) {
@@ -1346,13 +1479,14 @@
   function disegnaMovimenti() {
     const q = $("e-cerca").value.trim().toLowerCase();
     const l = $("e-movimenti"); l.replaceChildren();
-    movimentiEstratto.filter((m) => !q || m.descrizione.toLowerCase().includes(q) || String(m.importo).includes(q.replace(",", "."))).forEach((m) => {
-      const r = el("div", { class: "inv" });
-      r.append(el("span", { class: "m" }, data(m.data_contabile) + (m.data_valuta && m.data_valuta !== m.data_contabile ? " · valuta " + data(m.data_valuta) : "")),
-        el("span", { class: "a" + (Number(m.importo) < 0 ? " neg" : "") }, euro(m.importo)),
-        el("span", { style: "grid-column:1/-1;overflow-wrap:anywhere" }, m.descrizione));
-      l.append(r);
-    });
+    const vis = movimentiEstratto.filter((m) => !q || m.descrizione.toLowerCase().includes(q) || String(m.importo).includes(q.replace(",", ".")));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessun movimento con questa ricerca.")); return; }
+    l.append(tabellaGC([
+      { t: "Data", v: (m) => data(m.data_contabile) },
+      { t: "Valuta", v: (m) => m.data_valuta && m.data_valuta !== m.data_contabile ? data(m.data_valuta) : "" },
+      { t: "Descrizione", forte: true, v: (m) => m.descrizione },
+      { t: "Importo", n: true, v: (m) => el("b", { class: Number(m.importo) < 0 ? "neg" : "" }, euro(m.importo)) },
+    ], vis));
   }
 
   let mesiCassa = [];
@@ -1378,23 +1512,20 @@
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     const d = copia.data.filter((x) => x.data && x.data >= m + "-01" && x.data <= fine);
     const l = $("lista-chiusure"); l.replaceChildren();
-    d.forEach((c) => {
-      const colore = c.controllo === "venduto oltre i pagamenti" ? "giallo" : c.controllo === "pagamenti oltre il venduto" ? "rosso" : "";
-      const r = el("div", { class: "inv" + (colore ? " " + colore : "") });
-      const t = el("span", { class: "f" }, data(c.data) + " · chiusura n. " + c.progressivo);
-      if (colore) t.append(el("span", { class: "tag " + colore }, c.controllo + " " + euro(Math.abs(Number(c.differenza)))));
-      else if (c.controllo === "torna con annulli e resi") t.append(el("span", { class: "tag info" }, "annulli/resi " + euro(Number(c.annulli_lordi || 0) + Number(c.resi_lordi || 0))));
-      r.append(t, el("span", { class: "a" }, euro(c.venduto)));
-      r.append(el("span", { class: "m" }, "contanti " + euro(c.pagato_contanti) + " · POS " + euro(c.pagato_elettronico) + (c.pagato_ticket ? " · ticket " + euro(c.pagato_ticket) : "") + (c.non_riscosso ? " · non riscosso " + euro(c.non_riscosso) : "")),
-        el("span", { class: "m", style: "text-align:right" }, (c.documenti_commerciali ?? "") + " scontrini"));
-      if (c.drive_id) {
-        const vista = el("div", { style: "grid-column:1/-1" });
-        const b2 = el("button", { class: "btn small", type: "button" }, "Vedi XML");
-        b2.addEventListener("click", () => mostraXml(c.drive_id, vista, false));
-        r.append(b2, vista);
-      }
-      l.append(r);
-    });
+    if (!d.length) { l.append(el("p", { class: "muted" }, "Nessuna chiusura in questo mese.")); return; }
+    const coloreCh = (c) => c.controllo === "venduto oltre i pagamenti" ? "giallo" : c.controllo === "pagamenti oltre il venduto" ? "rosso" : "";
+    l.append(tabellaGC([
+      { t: "Data", forte: true, v: (c) => data(c.data) },
+      { t: "Chiusura", n: true, v: (c) => c.progressivo },
+      { t: "Controllo", v: (c) => coloreCh(c) ? etichettaGC(c.controllo + " " + euro(Math.abs(Number(c.differenza))), coloreCh(c))
+        : c.controllo === "torna con annulli e resi" ? etichettaGC("annulli/resi " + euro(Number(c.annulli_lordi || 0) + Number(c.resi_lordi || 0)), "info") : "" },
+      { t: "Venduto", n: true, v: (c) => el("b", {}, euro(c.venduto)) },
+      { t: "Contanti", n: true, v: (c) => euro(c.pagato_contanti) },
+      { t: "POS", n: true, v: (c) => euro(c.pagato_elettronico) },
+      { t: "Ticket / non riscosso", n: true, v: (c) => [c.pagato_ticket ? "ticket " + euro(c.pagato_ticket) : "", c.non_riscosso ? "non riscosso " + euro(c.non_riscosso) : ""].filter(Boolean).join(" · ") },
+      { t: "Scontrini", n: true, v: (c) => c.documenti_commerciali ?? "" },
+      { t: "XML", az: true, v: (c, apri) => c.drive_id ? pulsanteGC("Vedi XML", apri) : "" },
+    ], d, { classe: coloreCh, dettaglio: (c, det) => { det.replaceChildren(); if (c.drive_id) mostraXml(c.drive_id, det, false); } }));
   }
 
   // ── Coerenza POS: XML elettronico contro POS del giorno (vista coerenza_pos_giornaliera) ──
@@ -1410,27 +1541,26 @@
     $("co-titolo-controllare").textContent = "Da controllare · " + aperti.length + (chiusi.length ? " aperti, " + chiusi.length + " controllati" : "");
     if (!giorni.length) { l.append(el("p", { class: "muted" }, "Nessun giorno da controllare.")); return; }
     if (aperti.length) l.append(el("p", { class: "muted" }, "Differenza complessiva dei giorni aperti: " + euro(diff) + " (elettronico che manca nell'XML)."));
-    [...aperti, ...chiusi].forEach((g) => {
-      const k = String(g.data), c = coerenzaControlli.get(k), ok = fatto(g);
-      const r = el("div", { class: "inv" + (ok ? "" : " rosso") });
-      const t = el("span", { class: "f" }, data(g.data));
-      if (ok) t.append(el("span", { class: "tag info" }, "controllato"));
-      r.append(t, el("span", { class: "a" }, euro(g.differenza)));
-      r.append(el("span", { class: "m" }, "XML " + euro(g.xml_elettronico) + " · POS " + euro(g.pos_totale) + " (NUMIA " + euro(g.numia) + " · SumUp " + euro(g.sumup) + ")"),
-        el("span", { class: "m", style: "text-align:right" }, g.motivo || ""));
-      const nota = el("input", { type: "text", placeholder: "Nota (es. scontrino cartaceo guardato)", value: c?.nota || "", "aria-label": "Nota del " + k, style: "grid-column:1/-1;min-height:40px" });
-      const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, ok ? "Riapri" : "Segna controllato");
-      b.addEventListener("click", async () => {
-        b.disabled = true;
-        const riga = { data: k, controllato: !ok, nota: nota.value.trim() || null, controllato_il: new Date().toISOString() };
-        const { error } = await db.from("coerenza_pos_controlli").upsert(riga, { onConflict: "data" });
-        b.disabled = false;
-        if (error) { avviso("Non salvato: " + error.message); return; }
-        coerenzaControlli.set(k, riga); disegnaDaControllare(); if ($("mese-coerenza").value) disegnaCoerenza();
-      });
-      r.append(nota, b);
-      l.append(r);
-    });
+    const note = new Map();
+    l.append(tabellaGC([
+      { t: "Giorno", forte: true, v: (g) => { const t = el("span", {}, data(g.data)); if (fatto(g)) t.append(etichettaGC("controllato", "info")); return t; } },
+      { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
+      { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
+      { t: "NUMIA / SumUp", n: true, v: (g) => euro(g.numia) + " / " + euro(g.sumup) },
+      { t: "Differenza", n: true, v: (g) => el("b", {}, euro(g.differenza)) },
+      { t: "Motivo", v: (g) => g.motivo || "" },
+      { t: "Nota", v: (g) => { const k = String(g.data), c = coerenzaControlli.get(k);
+        const nota = el("input", { type: "text", placeholder: "Nota (es. scontrino cartaceo guardato)", value: c?.nota || "", "aria-label": "Nota del " + k }); note.set(k, nota); return nota; } },
+      { t: "Controllo", az: true, v: (g) => { const k = String(g.data), ok = fatto(g);
+        const b = pulsanteGC(ok ? "Riapri" : "Segna controllato", async () => {
+          b.disabled = true;
+          const riga = { data: k, controllato: !ok, nota: (note.get(k).value || "").trim() || null, controllato_il: new Date().toISOString() };
+          const { error } = await db.from("coerenza_pos_controlli").upsert(riga, { onConflict: "data" });
+          b.disabled = false;
+          if (error) { avviso("Non salvato: " + error.message); return; }
+          coerenzaControlli.set(k, riga); disegnaDaControllare(); if ($("mese-coerenza").value) disegnaCoerenza();
+        }, "btn small"); return b; } },
+    ], [...aperti, ...chiusi], { classe: (g) => fatto(g) ? "" : "rosso" }));
   }
   const ESITO_COERENZA = {
     quadra: ["Quadra", ""],
@@ -1469,15 +1599,18 @@
       ? "Dopo l'ultimo estratto bancario letto i giorni non hanno ancora un dato POS: non sono zero."
       : "";
     const l = $("lista-coerenza"); l.replaceChildren();
-    giorni.forEach((g) => {
-      const [testo, colore] = ESITO_COERENZA[g.esito] || [g.esito, ""];
-      const r = el("div", { class: "inv" + (colore === "rosso" ? " rosso" : "") });
-      const verificato = g.esito === "da_verificare" && coerenzaControlli.get(String(g.data))?.controllato;
-      r.append(el("span", { class: "f" }, data(g.data) + " · " + testo + (verificato ? " · controllato" : "")), el("span", { class: "a" }, euro(g.xml_elettronico)));
-      r.append(el("span", { class: "m" }, "POS " + euro(g.pos_totale) + " (NUMIA " + euro(g.numia) + " · SumUp " + euro(g.sumup) + ")" + (g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? " · differenza " + euro(g.differenza) : "")),
-        el("span", { class: "m", style: "text-align:right" }, g.motivo || ""));
-      l.append(r);
-    });
+    if (!giorni.length) return;
+    l.append(tabellaGC([
+      { t: "Giorno", forte: true, v: (g) => data(g.data) },
+      { t: "Esito", v: (g) => { const [testo, colore] = ESITO_COERENZA[g.esito] || [g.esito, ""];
+        const verificato = g.esito === "da_verificare" && coerenzaControlli.get(String(g.data))?.controllato;
+        return etichettaGC(testo + (verificato ? " · controllato" : ""), verificato ? "info" : colore || "fatto"); } },
+      { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
+      { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
+      { t: "NUMIA / SumUp", n: true, v: (g) => euro(g.numia) + " / " + euro(g.sumup) },
+      { t: "Differenza", n: true, v: (g) => g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? euro(g.differenza) : "" },
+      { t: "Motivo", v: (g) => g.motivo || "" },
+    ], giorni, { classe: (g) => (ESITO_COERENZA[g.esito] || [])[1] === "rosso" ? "rosso" : "" }));
   }
 
   // ── Da collegare: fatture ↔ movimenti bancari (viste banca_proposte_collegamento e fatture_pagamento_controllo) ──
@@ -1501,20 +1634,18 @@
     propCollegare = pr.data || []; fattureCollegare = fa.data || [];
     disegnaCollegare();
   }
-  function rigaProposta(p, testo) {
-    const r = el("div", { class: "inv" });
-    r.append(el("span", { class: "f" }, p.denominazione + " · fatt. " + p.numero_fattura + " del " + data(p.data_fattura)), el("span", { class: "a" }, euro(p.dovuto)));
-    r.append(el("span", { class: "m", style: "grid-column:1/-1;overflow-wrap:anywhere" },
-      "Movimento " + data(p.data_movimento) + " · " + p.descrizione + (p.fatture_movimento > 1 ? " · compatibile anche con altre " + (p.fatture_movimento - 1) + " fatture" : "")));
-    const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, testo);
-    b.addEventListener("click", async () => {
-      b.disabled = true;
-      const err = await collegaMovimento(p.movimento_id, p.fattura_id, MOTIVO_TITOLARE);
-      if (err) { b.disabled = false; avviso("Non collegato: " + err.message); return; }
-      await caricaCollegare();
-    });
-    r.append(b);
-    return r;
+  function tabellaProposte(lista, testo) {
+    return tabellaGC([
+      { t: "Fornitore e fattura", forte: true, v: (p) => p.denominazione + " · fatt. " + p.numero_fattura + " del " + data(p.data_fattura) },
+      { t: "Movimento", v: (p) => data(p.data_movimento) + " · " + p.descrizione + (p.fatture_movimento > 1 ? " · compatibile anche con altre " + (p.fatture_movimento - 1) + " fatture" : "") },
+      { t: "Importo", n: true, v: (p) => el("b", {}, euro(p.dovuto)) },
+      { t: "Azione", az: true, v: (p) => { const b = pulsanteGC(testo, async () => {
+        b.disabled = true;
+        const err = await collegaMovimento(p.movimento_id, p.fattura_id, MOTIVO_TITOLARE);
+        if (err) { b.disabled = false; avviso("Non collegato: " + err.message); return; }
+        await caricaCollegare();
+      }, "btn small"); return b; } },
+    ], lista);
   }
   function disegnaCollegare() {
     const uniche = propCollegare.filter((p) => p.forza === "unico");
@@ -1528,8 +1659,8 @@
     $("cl-senza").textContent = new Set(senza.map((x) => x.soggetto_id)).size + " fornitori";
     $("cl-nota").textContent = (fattureCollegare.length - conProposta.size) + " fatture non hanno nessun movimento bancario con lo stesso importo: pagate a rate, con carta o PayPal, da un altro conto, oppure non ancora pagate.";
     const lu = $("lista-cl-uniche"); lu.replaceChildren();
-    uniche.forEach((p) => lu.append(rigaProposta(p, "Conferma collegamento")));
-    if (!uniche.length) lu.append(el("p", { class: "muted" }, "Nessuna proposta con un solo candidato."));
+    if (uniche.length) lu.append(tabellaProposte(uniche, "Conferma collegamento"));
+    else lu.append(el("p", { class: "muted" }, "Nessuna proposta con un solo candidato."));
     $("cl-conferma-tutte").hidden = !uniche.length;
     $("cl-conferma-tutte").onclick = async () => {
       const lista = propCollegare.filter((p) => p.forza === "unico");
@@ -1547,7 +1678,7 @@
       const cand = ambigue.filter((p) => p.fattura_id === id);
       const gruppo = el("div", { class: "card", style: "margin:.4rem 0" });
       gruppo.append(el("p", { class: "muted" }, cand[0].denominazione + " · fatt. " + cand[0].numero_fattura + " del " + data(cand[0].data_fattura) + " · " + euro(cand[0].dovuto) + " · " + cand.length + " candidati"));
-      cand.forEach((p) => gruppo.append(rigaProposta(p, "Collega questo movimento")));
+      gruppo.append(tabellaProposte(cand, "Collega questo movimento"));
       la.append(gruppo);
     });
     if (!fattureAmbigue.length) la.append(el("p", { class: "muted" }, "Nessuna fattura con più candidati."));
@@ -1557,24 +1688,21 @@
       const v = fornitori.get(x.soggetto_id) || { nome: x.denominazione, piva: x.partita_iva, n: 0, somma: 0 };
       v.n++; v.somma += Number(x.dovuto || 0); fornitori.set(x.soggetto_id, v);
     });
-    fornitori.forEach((v) => {
-      const r = el("div", { class: "inv" });
-      r.append(el("span", { class: "f" }, v.nome), el("span", { class: "a" }, euro(v.somma)),
-        el("span", { class: "m" }, v.n + " fatture" + (v.piva ? " · P.IVA " + v.piva : "")));
-      const box = el("div", { style: "grid-column:1/-1;display:flex;gap:.4rem;flex-wrap:wrap" });
-      ["cassa", "banca", "misto"].forEach((metodo) => {
-        const b = el("button", { class: "btn small", type: "button" }, metodo[0].toUpperCase() + metodo.slice(1));
-        b.addEventListener("click", async () => {
+    if (fornitori.size) lm.append(tabellaGC([
+      { t: "Fornitore", forte: true, v: (v) => v.nome },
+      { t: "Partita IVA", v: (v) => v.piva || "" },
+      { t: "Fatture", n: true, v: (v) => v.n },
+      { t: "Importo", n: true, v: (v) => el("b", {}, euro(v.somma)) },
+      { t: "Come si paga", az: true, v: (v) => { const w = el("span", {});
+        ["cassa", "banca", "misto"].forEach((metodo) => { const b = pulsanteGC(metodo[0].toUpperCase() + metodo.slice(1), async () => {
           b.disabled = true;
           const riga = { chiave: v.piva || chiaveNome(v.nome), nome: v.nome, partita_iva: v.piva || null, metodo, fonte: "deciso dal titolare dalla pagina", deciso_il: new Date().toISOString() };
           const { error } = await db.from("fornitori_metodi_pagamento").upsert(riga, { onConflict: "chiave" });
           if (error) { b.disabled = false; avviso("Non salvato: " + error.message); return; }
           await caricaCollegare();
-        });
-        box.append(b);
-      });
-      r.append(box); lm.append(r);
-    });
+        }, "btn small"); w.append(b, " "); });
+        return w; } },
+    ], [...fornitori.values()]));
     if (!fornitori.size) lm.append(el("p", { class: "muted" }, "Tutti i fornitori hanno un metodo."));
   }
 
@@ -2018,20 +2146,25 @@
       return true;
     });
     const l = $("fo-lista"); l.replaceChildren();
-    vis.slice(0, 300).forEach((x) => l.append(rigaFornitore(x)));
+    if (vis.length) l.append(tabellaGC([
+      { t: "Fornitore", forte: true, v: (x) => x.denominazione },
+      { t: "Partita IVA", v: (x) => x.partita_iva || "–" },
+      { t: "Stato", v: (x) => {
+        const t = el("span", {});
+        if (x.origine === "fattura") t.append(etichettaGC("Nuovo", "giallo"));
+        if ((x.mancanti || []).length) t.append(el("span", { class: "tag giallo", title: x.mancanti.join(", ") }, "Mancano " + x.mancanti.length));
+        t.append(etichettaGC(({ merce: "Merce", non_merce: "Non merce", da_decidere: "Lotti: da decidere" })[x.lotti_stato] || "Lotti: –", x.lotti_stato === "merce" ? "info" : "neutro"));
+        if (x.cessato) t.append(etichettaGC("Cessato", "rosso"));
+        return t; } },
+      { t: "Fatture", n: true, v: (x) => num(x.n_fatture) },
+      { t: "Ultima", v: (x) => x.ultima_fattura ? data(x.ultima_fattura) : "" },
+      { t: "Scheda", az: true, v: (x) => el("span", { class: "tag " + ((x.mancanti || []).length && x.origine === "fattura" ? "giallo" : "neutro") }, "Apri e completa") },
+    ], vis.slice(0, 300), { classe: (x) => (x.mancanti || []).length && x.origine === "fattura" ? "giallo" : "", aperta: (x) => fornApri === x.soggetto_id, dettaglio: (x, det) => { det.replaceChildren(rigaFornitore(x)); } }));
     if (vis.length > 300) l.append(el("p", { class: "muted" }, "Mostrati i primi 300 su " + vis.length + ": restringi la ricerca."));
     if (!vis.length) l.append(el("p", { class: "muted" }, fornTutti.length ? "Nessun fornitore con questa scelta." : "Nessun fornitore: nascono dalle fatture ricevute."));
   }
   function rigaFornitore(x) {
-    const d = el("details", { class: "inv" + ((x.mancanti || []).length && x.origine === "fattura" ? " giallo" : ""), style: "display:block" });
-    if (fornApri === x.soggetto_id) { d.open = true; }
-    const t = el("summary", {}, x.denominazione + " ");
-    if (x.origine === "fattura") t.append(el("span", { class: "tag giallo" }, "Nuovo"));
-    if ((x.mancanti || []).length) t.append(el("span", { class: "tag", title: x.mancanti.join(", ") }, "Mancano " + x.mancanti.length));
-    t.append(el("span", { class: "tag " + (x.lotti_stato === "merce" ? "info" : "") }, ({ merce: "Merce", non_merce: "Non merce", da_decidere: "Lotti: da decidere" })[x.lotti_stato] || "Lotti: –"));
-    if (x.cessato) t.append(el("span", { class: "tag rosso" }, "Cessato"));
-    d.append(t);
-    d.append(el("div", { class: "m", style: "padding:4px 0" }, "P.IVA " + (x.partita_iva || "–") + " · " + num(x.n_fatture) + " fatture" + (x.ultima_fattura ? " · ultima " + data(x.ultima_fattura) : "")));
+    const d = el("div", {});
     if ((x.mancanti || []).length) d.append(el("div", { class: "msg" }, "Mancano: " + x.mancanti.join(", ") + "."));
     const na = new Set(x.non_applicabile || []);
     const campi = {}, nac = {};
@@ -2469,10 +2602,16 @@
     $("dp-n").textContent = daPagare.length; $("dp-tot").textContent = euro(sum(daPagare)); $("dp-np").textContent = daPagare.filter((x) => x.stato === "non_pagata_nel_rapporto").length; $("dp-nu").textContent = daPagare.filter((x) => x.stato === "nuova").length;
     const l = $("dp-lista"); l.replaceChildren(); const per = new Map(); vis.forEach((x) => { if (!per.has(x.fornitore)) per.set(x.fornitore, []); per.get(x.fornitore).push(x); });
     if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessuna fattura con questa scelta.")); return; }
-    [...per.entries()].sort((a, b) => sum(b[1]) - sum(a[1])).forEach(([f, fa]) => {
-      const d = el("details", { class: "card", style: "margin:.4rem 0" }); d.append(el("summary", {}, el("b", {}, f), " · " + fa.length + (fa.length === 1 ? " fattura" : " fatture") + " · " + euro(sum(fa))));
-      fa.forEach((x) => d.append(el("div", { class: "inv" + (x.giorni > 60 ? " giallo" : "") }, el("span", { class: "f" }, "Fattura " + x.numero + " del " + data(x.data)), el("span", { class: "a" }, euro(x.importo)), el("span", { class: "m", style: "grid-column:1/-1" }, x.giorni + " giorni · " + ({ nuova: "nuova, non ancora nel rapporto", non_pagata_nel_rapporto: "il rapporto la dà non pagata", da_verificare: "il rapporto la dà pagata: manca la riga di pagamento" })[x.stato])))); l.append(d);
-    });
+    const ordine = [...per.entries()].sort((a, b) => sum(b[1]) - sum(a[1])).flatMap(([, fa]) => fa);
+    const STATI_DP = { nuova: ["nuova, non ancora nel rapporto", "info"], non_pagata_nel_rapporto: ["il rapporto la dà non pagata", "giallo"], da_verificare: ["il rapporto la dà pagata: manca la riga di pagamento", "rosso"] };
+    l.append(tabellaGC([
+      { t: "Fornitore", forte: true, v: (x) => x.fornitore },
+      { t: "Fattura", v: (x) => x.numero },
+      { t: "Data", v: (x) => data(x.data) },
+      { t: "Giorni", n: true, v: (x) => x.giorni },
+      { t: "Stato", v: (x) => { const [t, c] = STATI_DP[x.stato] || [x.stato || "", "neutro"]; return etichettaGC(t, c); } },
+      { t: "Importo", n: true, v: (x) => el("b", {}, euro(x.importo)) },
+    ], ordine, { classe: (x) => x.giorni > 60 ? "giallo" : "" }));
   }
   $("dp-stato").addEventListener("change", disegnaDaPagare); $("dp-cerca").addEventListener("input", disegnaDaPagare);
 
@@ -2617,28 +2756,57 @@
 
   // ── Dipendenti e PIN, Lavagna del magazzino, Scorte minime ──
   const UM = { massa: [["g", 1], ["kg", 1000]], volume: [["ml", 1], ["l", 1000]], pezzi: [["pz", 1]] };
+  // Mostra il PIN appena creato: una volta sola, poi non si rivede più.
+  function mostraPin(nome, pin) {
+    const n = $("dp-nuovo");
+    n.replaceChildren(el("div", { class: "msg ok" }, "PIN di " + nome + ": ", el("b", { style: "font-size:1.4rem;letter-spacing:.2em" }, pin), " — comunicalo ora al dipendente: non si rivede più (si può solo generarne uno nuovo)."));
+    n.scrollIntoView({ block: "center" });
+  }
   async function caricaDipendenti() {
     avviso("");
-    const r = await db.from("dipendenti_elenco").select("*").order("attivo", { ascending: false }).order("nominativo").limit(500);
+    const nuovoPin = $("dp-nuovo").firstChild;
+    const [r, o] = await Promise.all([
+      db.from("dipendenti_elenco").select("*").order("attivo", { ascending: false }).order("nominativo").limit(500),
+      db.from("dipendenti").select("id,origine").limit(1000),
+    ]);
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
-    const l = $("dp-lista"); l.replaceChildren(); $("dp-nuovo").replaceChildren();
-    (r.data || []).forEach((d) => {
-      const x = el("div", { class: "inv" + (d.attivo ? "" : " giallo") });
-      x.append(el("span", { class: "f" }, d.nominativo), el("span", { class: "tag " + (d.pin_impostato ? "info" : "giallo") }, d.pin_impostato ? "PIN impostato" : "Senza PIN"));
-      x.append(el("span", { class: "m", style: "grid-column:1/-1" }, (d.attivo ? "Attivo" : "Non attivo (nessun cedolino recente)") + (d.pin_impostato_il ? " · PIN del " + new Date(d.pin_impostato_il).toLocaleDateString("it-IT") : "")));
-      const w = el("div", { class: "row", style: "grid-column:1/-1" });
-      const g = el("button", { type: "button", class: "small" }, d.pin_impostato ? "Nuovo PIN" : "Genera PIN");
-      g.addEventListener("click", async () => {
-        if (d.pin_impostato && !confirm("Generare un nuovo PIN per " + d.nominativo + "? Il vecchio non funzionerà più.")) return;
-        const { data: pin, error } = await db.rpc("dipendente_pin_genera", { p_id: d.id }); if (error) { avviso(error.message); return; }
-        const n = $("dp-nuovo"); n.replaceChildren(el("div", { class: "msg ok" }, "PIN di " + d.nominativo + ": ", el("b", { style: "font-size:1.4rem;letter-spacing:.2em" }, pin), " — comunicalo ora al dipendente: non si rivede più (si può solo generarne uno nuovo)."));
-        n.scrollIntoView({ block: "center" }); await caricaDipendenti(); $("dp-nuovo").replaceChildren(n.firstChild || "");
-      });
-      const a = el("button", { type: "button", class: "small sec" }, d.attivo ? "Segna non attivo" : "Segna attivo");
-      a.addEventListener("click", async () => { const { error } = await db.rpc("dipendente_salva", { p_id: d.id, p_attivo: !d.attivo }); if (error) { avviso(error.message); return; } await caricaDipendenti(); });
-      w.append(g, a); x.append(w); l.append(x);
+    // l'origine non è nella vista: la leggo a parte; se non si legge, l'etichetta «Senza cedolino» semplicemente non compare
+    const manuali = new Set(o.error ? [] : (o.data || []).filter((x) => x.origine === "manuale").map((x) => x.id));
+    const l = $("dp-lista"); l.replaceChildren(); $("dp-nuovo").replaceChildren(nuovoPin || "");
+    // modulo per chi non ha cedolino (soci, collaboratori esterni…)
+    const modulo = el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Aggiungi una persona senza cedolino"),
+      el("p", { class: "muted" }, "Per chi non lavora come dipendente e non è nei cedolini: scrivi nome e cognome e si genera subito il PIN."));
+    const nome = el("input", { type: "text", placeholder: "Nome e cognome", "aria-label": "Nome e cognome", autocomplete: "off" });
+    const agg = el("button", { type: "button" }, "Aggiungi e genera PIN");
+    agg.addEventListener("click", async () => {
+      const n = nome.value.trim(); if (!n) { avviso("Scrivi nome e cognome."); return; }
+      agg.disabled = true;
+      const c = await db.rpc("dipendente_aggiungi", { p_nominativo: n });
+      if (c.error) { agg.disabled = false; avviso("Non aggiunta: " + c.error.message); return; }
+      const g = await db.rpc("dipendente_pin_genera", { p_id: c.data });
+      agg.disabled = false;
+      if (g.error) { avviso("Persona aggiunta, ma il PIN non è stato generato: " + g.error.message); await caricaDipendenti(); return; }
+      await caricaDipendenti(); mostraPin(n, g.data);
     });
-    if (!(r.data || []).length) l.append(el("p", { class: "muted" }, "Nessun dipendente: l'anagrafica nasce dai cedolini."));
+    modulo.append(nome, el("div", { class: "row", style: "margin-top:8px" }, agg));
+    l.append(modulo);
+    const righe = r.data || [];
+    if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessun dipendente: l'anagrafica nasce dai cedolini.")); return; }
+    l.append(tabellaGC([
+      { t: "Persona", forte: true, v: (d) => { const t = el("span", {}, d.nominativo); if (manuali.has(d.id)) t.append(etichettaGC("Senza cedolino", "info")); return t; } },
+      { t: "Stato", v: (d) => d.attivo ? etichettaGC("Attivo", "fatto") : etichettaGC("Non attivo", "giallo") },
+      { t: "PIN", v: (d) => { const t = el("span", {}, etichettaGC(d.pin_impostato ? "PIN impostato" : "Senza PIN", d.pin_impostato ? "info" : "giallo")); if (d.pin_impostato_il) t.append(" " + new Date(d.pin_impostato_il).toLocaleDateString("it-IT")); return t; } },
+      { t: "Azioni", az: true, v: (d) => {
+        const w = el("span", {});
+        w.append(pulsanteGC(d.pin_impostato ? "Nuovo PIN" : "Genera PIN", async () => {
+          if (d.pin_impostato && !confirm("Generare un nuovo PIN per " + d.nominativo + "? Il vecchio non funzionerà più.")) return;
+          const { data: pin, error } = await db.rpc("dipendente_pin_genera", { p_id: d.id }); if (error) { avviso(error.message); return; }
+          await caricaDipendenti(); mostraPin(d.nominativo, pin);
+        }), " ", pulsanteGC(d.attivo ? "Segna non attivo" : "Segna attivo", async () => {
+          const { error } = await db.rpc("dipendente_salva", { p_id: d.id, p_attivo: !d.attivo }); if (error) { avviso(error.message); return; } await caricaDipendenti();
+        }, "small sec"));
+        return w; } },
+    ], righe, { classe: (d) => d.attivo ? "" : "giallo" }));
   }
   async function caricaLavMag() {
     avviso("");
@@ -2736,63 +2904,61 @@
     const perMovimento = new Map();
     assegniProposte.forEach((p) => perMovimento.set(p.movimento_id, [...(perMovimento.get(p.movimento_id) || []), p]));
     const l = $("lista-assegni"); l.replaceChildren();
-    assegniBanca.forEach((x) => {
-      const [testo, colore] = STATO_ASSEGNO[x.stato] || [x.stato, ""];
-      const conf = assegniConferme.get(x.movimento_id);
-      const daConf = conf && !conf.confermato_il;
-      const r = el("div", { class: "inv" + (daConf ? " conf" : colore === "rosso" ? " rosso" : "") });
-      const t = el("span", { class: "f" }, data(x.data) + " · n. " + x.numero);
-      t.append(el("span", { class: "tag " + (daConf ? "conf" : colore) }, daConf ? "Associazione da confermare" : testo));
-      if (conf && conf.confermato_il) t.append(el("span", { class: "tag fatto" }, "Confermata"));
-      r.append(t, el("span", { class: "a" }, euro(x.importo)));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fatture ? "Fatture: " + x.fatture : (x.beneficiario ? "Beneficiario: " + x.beneficiario : "Nessuna fattura collegata")));
-      if (daConf) {
-        r.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Associata a: fatt. " + conf.fattura + " del " + data(conf.data_fattura) + " · " + conf.denominazione + " (importo uguale al centesimo, unica possibilità)"));
-        if (conf.data_fattura && conf.data_fattura.slice(0, 4) < String(x.data).slice(0, 4)) r.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Fattura " + conf.data_fattura.slice(0, 4) + ": resta nella contabilità " + conf.data_fattura.slice(0, 4) + " (competenza); il pagamento è del " + String(x.data).slice(0, 4) + ", alla data del movimento in banca."));
-        const bc = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Conferma associazione");
-        bc.addEventListener("click", async () => {
-          bc.disabled = true;
-          const { error } = await db.rpc("assegno_conferma", { p_collegamento: conf.collegamento_id });
-          if (error) { bc.disabled = false; avviso("Non confermata: " + error.message); return; }
-          await caricaAssegni();
-        });
-        const bn = el("button", { class: "btn small sec", type: "button", style: "grid-column:1/-1" }, "Non è questa: ritira");
-        bn.addEventListener("click", async () => {
-          bn.disabled = true;
-          const { error } = await db.rpc("banca_scollega", { p_collegamento: conf.collegamento_id, p_motivo: "Associazione ritirata dal titolare: non è la fattura di questo assegno" });
-          if (error) { bn.disabled = false; avviso("Non ritirata: " + error.message); return; }
-          await caricaAssegni();
-        });
-        r.append(bc, bn);
-      }
-      const rap = assegniRapporto.get(x.numero);
-      if (rap && x.stato !== "riconciliato" && !daConf) r.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Dal tuo rapporto: fattura " + rap.numero + " di " + euro(rap.totale) + (x.stato === "non_registrato" ? " (non ancora tra le fatture importate)" : "")));
-      if (x.stato !== "riconciliato" && !daConf) {
-        (perMovimento.get(x.movimento_id) || []).slice(0, 3).forEach((p) => {
-          const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" },
-            "Collega fatt. " + p.numero_fattura + " · " + p.denominazione + (p.candidati_fattura > 1 || p.fatture_movimento > 1 ? " (più candidati)" : ""));
-          b.addEventListener("click", async () => {
-            b.disabled = true;
-            const err = await collegaMovimento(p.movimento_id, p.fattura_id, "Assegno " + x.numero + ": importo uguale al centesimo, confermato dal titolare");
-            if (err) { b.disabled = false; avviso("Non collegato: " + err.message); return; }
+    const confDi = (x) => { const c = assegniConferme.get(x.movimento_id); return c && !c.confermato_il ? c : null; };
+    if (assegniBanca.length) l.append(tabellaGC([
+      { t: "Data", forte: true, v: (x) => data(x.data) },
+      { t: "N.", n: true, v: (x) => x.numero },
+      { t: "Stato", v: (x) => { const [testo, colore] = STATO_ASSEGNO[x.stato] || [x.stato, ""]; const conf = assegniConferme.get(x.movimento_id); const t = el("span", {});
+        t.append(confDi(x) ? etichettaGC("Associazione da confermare", "giallo") : etichettaGC(testo, colore || "fatto"));
+        if (conf && conf.confermato_il) t.append(etichettaGC("Confermata", "fatto")); return t; } },
+      { t: "Dettaglio", v: (x) => { const conf = confDi(x); const w = el("div", {});
+        w.append(el("div", {}, x.fatture ? "Fatture: " + x.fatture : (x.beneficiario ? "Beneficiario: " + x.beneficiario : "Nessuna fattura collegata")));
+        if (conf) {
+          w.append(el("div", { class: "m" }, "Associata a: fatt. " + conf.fattura + " del " + data(conf.data_fattura) + " · " + conf.denominazione + " (importo uguale al centesimo, unica possibilità)"));
+          if (conf.data_fattura && conf.data_fattura.slice(0, 4) < String(x.data).slice(0, 4)) w.append(el("div", { class: "m" }, "Fattura " + conf.data_fattura.slice(0, 4) + ": resta nella contabilità " + conf.data_fattura.slice(0, 4) + " (competenza); il pagamento è del " + String(x.data).slice(0, 4) + ", alla data del movimento in banca."));
+        }
+        const rap = assegniRapporto.get(x.numero);
+        if (rap && x.stato !== "riconciliato" && !conf) w.append(el("div", { class: "m" }, "Dal tuo rapporto: fattura " + rap.numero + " di " + euro(rap.totale) + (x.stato === "non_registrato" ? " (non ancora tra le fatture importate)" : "")));
+        return w; } },
+      { t: "Importo", n: true, v: (x) => el("b", {}, euro(x.importo)) },
+      { t: "Azioni", az: true, v: (x) => { const conf = confDi(x); const w = el("span", {});
+        if (conf) {
+          const bc = pulsanteGC("Conferma associazione", async () => {
+            bc.disabled = true;
+            const { error } = await db.rpc("assegno_conferma", { p_collegamento: conf.collegamento_id });
+            if (error) { bc.disabled = false; avviso("Non confermata: " + error.message); return; }
             await caricaAssegni();
+          }, "btn small");
+          const bn = pulsanteGC("Non è questa: ritira", async () => {
+            bn.disabled = true;
+            const { error } = await db.rpc("banca_scollega", { p_collegamento: conf.collegamento_id, p_motivo: "Associazione ritirata dal titolare: non è la fattura di questo assegno" });
+            if (error) { bn.disabled = false; avviso("Non ritirata: " + error.message); return; }
+            await caricaAssegni();
+          }, "btn small sec");
+          w.append(bc, " ", bn);
+        } else if (x.stato !== "riconciliato") {
+          (perMovimento.get(x.movimento_id) || []).slice(0, 3).forEach((p) => {
+            const b = pulsanteGC("Collega fatt. " + p.numero_fattura + " · " + p.denominazione + (p.candidati_fattura > 1 || p.fatture_movimento > 1 ? " (più candidati)" : ""), async () => {
+              b.disabled = true;
+              const err = await collegaMovimento(p.movimento_id, p.fattura_id, "Assegno " + x.numero + ": importo uguale al centesimo, confermato dal titolare");
+              if (err) { b.disabled = false; avviso("Non collegato: " + err.message); return; }
+              await caricaAssegni();
+            }, "btn small");
+            w.append(b, " ");
           });
-          r.append(b);
-        });
-      }
-      l.append(r);
-    });
+        }
+        return w; } },
+    ], assegniBanca, { classe: (x) => { const [, colore] = STATO_ASSEGNO[x.stato] || ["", ""]; return confDi(x) ? "giallo" : colore === "rosso" ? "rosso" : ""; } }));
     if (!assegniBanca.length) l.append(el("p", { class: "muted" }, "Nessun assegno transitato nel 2026."));
     const n = $("lista-as-non-transitati"); n.replaceChildren();
-    assegniNonTransitati.forEach((a) => {
-      const vecchio = Number(a.giorni) > 7;
-      const r = el("div", { class: "inv" + (vecchio ? " giallo" : "") });
-      const t = el("span", { class: "f" }, "n. " + a.numero + (a.beneficiario ? " · " + a.beneficiario : ""));
-      if (vecchio) t.append(el("span", { class: "tag giallo" }, "da " + a.giorni + " giorni"));
-      r.append(t, el("span", { class: "a" }, a.importo === null ? "–" : euro(a.importo)),
-        el("span", { class: "m", style: "grid-column:1/-1" }, (a.data_consegna ? "Consegnato il " + data(a.data_consegna) : "Data di consegna non registrata") + (a.causale ? " · " + a.causale : "")));
-      n.append(r);
-    });
+    if (assegniNonTransitati.length) n.append(tabellaGC([
+      { t: "N.", forte: true, n: true, v: (a) => a.numero },
+      { t: "Beneficiario", v: (a) => a.beneficiario || "" },
+      { t: "Consegna", v: (a) => a.data_consegna ? data(a.data_consegna) : "non registrata" },
+      { t: "Attesa", v: (a) => Number(a.giorni) > 7 ? etichettaGC("da " + a.giorni + " giorni", "giallo") : "" },
+      { t: "Causale", v: (a) => a.causale || "" },
+      { t: "Importo", n: true, v: (a) => a.importo === null ? "–" : el("b", {}, euro(a.importo)) },
+    ], assegniNonTransitati, { classe: (a) => Number(a.giorni) > 7 ? "giallo" : "" }));
     if (!assegniNonTransitati.length) n.append(el("p", { class: "muted" }, "Nessun assegno registrato in attesa."));
     const m = $("lista-as-mancanti"); m.replaceChildren();
     m.append(el("p", { class: "muted", style: "overflow-wrap:anywhere" }, assegniMancanti.length ? assegniMancanti.map((x) => x.numero).join(" · ") : "Nessun numero mancante."));
@@ -2847,16 +3013,13 @@
     $("pn-ver").textContent = righe.filter((x) => x.esito === "da_verificare").length;
     $("pn-nota").textContent = NOTA_REGISTRO[reg];
     const l = $("lista-pn"); l.replaceChildren();
-    righe.forEach((x) => {
-      const [testo, colore] = ESITO_PN[x.esito] || [x.esito, ""];
-      const r = el("div", { class: "inv" });
-      const t = el("span", { class: "f" }, (x.data ? data(x.data) : "Senza data") + " · " + (x.fattura?.soggetto?.denominazione || "–"));
-      t.append(el("span", { class: "tag " + colore }, testo));
-      r.append(t, el("span", { class: "a" }, euro(x.importo)));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" },
-        "Fattura " + (x.fattura?.numero || "–") + (x.metodo ? " · " + x.metodo : "") + (x.riferimento ? " · rif. " + x.riferimento : "") + (x.nota ? " · " + x.nota : "")));
-      l.append(r);
-    });
+    if (righe.length) l.append(tabellaGC([
+      { t: "Data", forte: true, v: (x) => x.data ? data(x.data) : "Senza data" },
+      { t: "Fornitore", v: (x) => x.fattura?.soggetto?.denominazione || "–" },
+      { t: "Esito", v: (x) => { const [testo, colore] = ESITO_PN[x.esito] || [x.esito, ""]; return etichettaGC(testo, colore || "neutro"); } },
+      { t: "Fattura e nota", v: (x) => "Fattura " + (x.fattura?.numero || "–") + (x.metodo ? " · " + x.metodo : "") + (x.riferimento ? " · rif. " + x.riferimento : "") + (x.nota ? " · " + x.nota : "") },
+      { t: "Importo", n: true, v: (x) => el("b", { class: Number(x.importo) < 0 ? "neg" : "" }, euro(x.importo)) },
+    ], righe));
     if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna riga in questo registro."));
     const sc = $("lista-pn-scarti"); sc.replaceChildren();
     const gruppi = {};
@@ -3414,36 +3577,37 @@
     $("fe-pag").textContent = righe.filter((x) => x.avviso_pagamento).length;
     const l = $("fe-lista"); l.replaceChildren();
     if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna fattura estera per questa scelta."));
-    righe.forEach((x) => {
-      const b = el("button", { class: "inv" + (x.anomalia ? " rosso" : x.avviso_commercialista ? " giallo" : ""), type: "button" });
-      const t = el("span", { class: "f" }, x.fornitore + " · " + x.paese);
-      if (x.storica) t.append(el("span", { class: "tag info" }, "storica"));
-      if (x.avviso_commercialista) t.append(el("span", { class: "tag giallo" }, "al commercialista entro il " + data(x.scadenza_integrazione)));
-      if (x.paypal_id) t.append(el("span", { class: "tag info" }, "pagata con PayPal"));
-      else if (x.movimento_id) t.append(el("span", { class: "tag info" }, "pagata in banca"));
-      else if (x.avviso_pagamento) t.append(el("span", { class: "tag giallo" }, "pagamento da agganciare"));
-      if (x.anomalia) t.append(el("span", { class: "tag rosso" }, x.anomalia));
-      b.append(t, el("span", { class: "a" }, importoValuta(x.totale, x.valuta)));
-      b.append(el("span", { class: "m" }, (x.numero ? "n. " + x.numero : "numero non letto") + " · " + (x.data ? data(x.data) : "data non letta")),
-        el("span", { class: "m", style: "text-align:right" }, x.servizi === true ? "servizi" : x.servizi === false ? "beni" : ""));
-      const det = el("div", { style: "grid-column:1/-1", hidden: "" });
-      b.append(det);
-      b.addEventListener("click", () => {
-        if (!det.hidden) { det.hidden = true; return; }
-        const tb = el("table", { style: "width:100%" }); det.replaceChildren(tb);
-        [["Partita IVA estera", x.id_iva], ["Totale", importoValuta(x.totale, x.valuta)],
-         ["Imponibile", x.imponibile === null ? "non letto" : importoValuta(x.imponibile, x.valuta)],
-         ["IVA esposta", x.imposta === null ? (x.inversione_contabile ? "nessuna (inversione contabile o esente)" : "non letta") : importoValuta(x.imposta, x.valuta)],
-         ["Proposta per il commercialista", x.tipo_proposto],
-         ["Ricevuta il", x.data_ricezione ? data(x.data_ricezione) + " (" + x.fonte_ricezione + ")" : "non nota: si conta dalla data della fattura"],
-         ["Da trasmettere entro", data(x.scadenza_integrazione)],
-         ["Pagamento", x.pagamento || "non trovato"]].forEach(([k, v]) => { const r = el("tr"); r.append(el("td", {}, k), el("td", { style: "overflow-wrap:anywhere" }, v || "")); tb.append(r); });
-        if (x.avviso_commercialista) det.append(el("p", { class: "muted" }, "Avviso per il commercialista: " + x.avviso_commercialista));
-        if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri originale su Drive ›"));
-        det.hidden = false;
-      });
-      l.append(b);
-    });
+    if (!righe.length) return;
+    l.append(tabellaGC([
+      { t: "Fornitore", forte: true, v: (x) => x.fornitore + " · " + x.paese },
+      { t: "Numero", v: (x) => x.numero ? x.numero : "non letto" },
+      { t: "Data", v: (x) => x.data ? data(x.data) : "non letta" },
+      { t: "Stato", v: (x) => {
+        const t = el("span", {});
+        if (x.storica) t.append(etichettaGC("storica", "info"));
+        if (x.avviso_commercialista) t.append(etichettaGC("al commercialista entro il " + data(x.scadenza_integrazione), "giallo"));
+        if (x.paypal_id) t.append(etichettaGC("pagata con PayPal", "info"));
+        else if (x.movimento_id) t.append(etichettaGC("pagata in banca", "info"));
+        else if (x.avviso_pagamento) t.append(etichettaGC("pagamento da agganciare", "giallo"));
+        if (x.anomalia) t.append(etichettaGC(x.anomalia, "rosso"));
+        return t.childNodes.length ? t : ""; } },
+      { t: "Tipo", v: (x) => x.servizi === true ? "servizi" : x.servizi === false ? "beni" : "" },
+      { t: "Totale", n: true, v: (x) => el("b", {}, importoValuta(x.totale, x.valuta)) },
+    ], righe, {
+      classe: (x) => x.anomalia ? "rosso" : x.avviso_commercialista ? "giallo" : "",
+      dettaglio: (x, det) => {
+      const tb = el("table", { style: "width:100%" }); det.replaceChildren(tb);
+      [["Partita IVA estera", x.id_iva], ["Totale", importoValuta(x.totale, x.valuta)],
+       ["Imponibile", x.imponibile === null ? "non letto" : importoValuta(x.imponibile, x.valuta)],
+       ["IVA esposta", x.imposta === null ? (x.inversione_contabile ? "nessuna (inversione contabile o esente)" : "non letta") : importoValuta(x.imposta, x.valuta)],
+       ["Proposta per il commercialista", x.tipo_proposto],
+       ["Ricevuta il", x.data_ricezione ? data(x.data_ricezione) + " (" + x.fonte_ricezione + ")" : "non nota: si conta dalla data della fattura"],
+       ["Da trasmettere entro", data(x.scadenza_integrazione)],
+       ["Pagamento", x.pagamento || "non trovato"]].forEach(([k, v]) => { const r = el("tr"); r.append(el("td", {}, k), el("td", { style: "overflow-wrap:anywhere" }, v || "")); tb.append(r); });
+      if (x.avviso_commercialista) det.append(el("p", { class: "muted" }, "Avviso per il commercialista: " + x.avviso_commercialista));
+      if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri originale su Drive ›"));
+      },
+    }));
   }
   $("fe-anno").addEventListener("change", disegnaEstere);
   $("fe-filtro").addEventListener("change", disegnaEstere);
@@ -4414,6 +4578,46 @@
   ];
   const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   let sezioneAperta = null;
+  // Sezioni con tabelle a colonne: la pagina si allarga (su telefono e tablet resta a una colonna)
+  const SEZIONI_LARGHE = ["s2"];
+  // Cronologia delle schede aperte, per il pulsante «Indietro» della barra in alto
+  const pila = [];
+  // ── Impaginazione del vecchio sito: scheda del titolo (area, titolo, regola della pagina) ──
+  function disegnaTestata(z, s) {
+    const t = $("testata"); t.replaceChildren();
+    document.querySelectorAll(".gc-assorbito").forEach((e) => e.classList.remove("gc-assorbito"));
+    if (s.vuota) { t.hidden = true; return; }
+    t.append(el("div", { class: "area" }, z.nome), el("h1", {}, s.nome));
+    // la prima riga di spiegazione del pannello (senza id: quelle con id si aggiornano da sole) passa nella scheda del titolo
+    const p = document.getElementById("p-" + s.pannello);
+    const intro = p && p.firstElementChild && p.firstElementChild.matches("p.muted") && !p.firstElementChild.id ? p.firstElementChild : null;
+    if (intro && intro.textContent.trim()) { t.append(el("p", {}, intro.textContent.trim())); intro.classList.add("gc-assorbito"); }
+    t.hidden = false;
+  }
+  // ── Menu a scomparsa con le sezioni (al posto dell'elenco a tendina) ──
+  function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").hidden = true; }
+  function apriMenu() {
+    const m = $("menu-lat"); m.replaceChildren();
+    const chiudi = el("button", { type: "button", class: "sec small" }, "Chiudi");
+    chiudi.addEventListener("click", chiudiMenu);
+    m.append(el("div", { class: "menu-tit" }, el("b", {}, "Sezioni"), chiudi));
+    SEZIONI.forEach((z, i) => {
+      const b = el("button", { type: "button", class: "voce" }, el("span", { class: "num" }, String(i + 1)), z.nome);
+      if (z.id === sezioneAperta) b.setAttribute("aria-current", "page");
+      b.addEventListener("click", () => { chiudiMenu(); sezione(z.id); });
+      m.append(b);
+    });
+    $("menu-velo").hidden = false; m.hidden = false;
+  }
+  $("b-menu").addEventListener("click", apriMenu);
+  $("menu-velo").addEventListener("click", chiudiMenu);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu-lat").hidden) chiudiMenu(); });
+  $("b-indietro").addEventListener("click", () => {
+    if ($("v-elenco").hidden) { mostra("v-elenco"); return; }
+    const prec = pila.length > 1 ? pila[pila.length - 2] : null;
+    if (!prec) { sezione(SEZIONI[0].id); return; }
+    pila.length -= 2; location.hash = "#/" + prec;
+  });
 
   // Le 21 sezioni in un unico elenco a tendina, numerate come nella guida: meno confusione che 21 bottoni.
   function disegnaSezioni() {
@@ -4439,6 +4643,7 @@
   function sezione(id) {
     const z = SEZIONI.find((x) => x.id === id) || SEZIONI[2];
     sezioneAperta = z.id; ricorda("sezione", z.id); disegnaSezioni();
+    document.body.classList.toggle("larga", SEZIONI_LARGHE.includes(z.id));
     const n = $("schede"); n.replaceChildren();
     // Mostra solo le schede costruite (con pannello); i segnaposto restano nel codice finche' non si costruiscono.
     // Se una sezione non ha ancora schede costruite, mostra le sue come prima.
@@ -4458,6 +4663,7 @@
     ricorda("scheda_" + z.id, s.id);
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
+    { const k = z.id + "/" + s.id; if (pila[pila.length - 1] !== k) pila.push(k); }
     const pc = $("percorso");
     if (pc) {
       pc.replaceChildren();
@@ -4471,6 +4677,7 @@
     $("p-fatture").hidden = s.pannello !== "fatture";
     ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
+    disegnaTestata(z, s);
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
     if (s.vuota) disegnaVuota(s.vuota);
@@ -4634,15 +4841,17 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     const somma = (k) => righe.reduce((t, x) => t + Number(x[k] || 0), 0);
-    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totali dal 2026"),
-      el("div", { class: "row" }, el("span", {}, "Venduto"), el("b", {}, soldi(somma("venduto")))),
-      el("div", { class: "row" }, el("span", {}, "IVA"), el("b", {}, soldi(somma("imposta")))),
-      el("div", { class: "row" }, el("span", {}, "Contanti"), el("b", {}, soldi(somma("pagato_contanti")))),
-      el("div", { class: "row" }, el("span", {}, "Elettronico"), el("b", {}, soldi(somma("pagato_elettronico"))))));
+    box.append(cifreGC([["Venduto dal 2026", soldi(somma("venduto"))], ["IVA", soldi(somma("imposta"))], ["Contanti", soldi(somma("pagato_contanti"))], ["Elettronico", soldi(somma("pagato_elettronico"))]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna chiusura dal 2026.")); return; }
-    righe.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, x.data + " · n. " + (x.progressivo ?? "–") + (x.dispositivo ? " · " + x.dispositivo : "")),
-      el("b", {}, soldi(x.venduto)))));
+    box.append(tabellaGC([
+      { t: "Data", v: (x) => data(x.data), forte: true },
+      { t: "N.", v: (x) => x.progressivo ?? "–" },
+      { t: "Cassa", v: (x) => x.dispositivo || "" },
+      { t: "Venduto", n: true, v: (x) => soldi(x.venduto) },
+      { t: "IVA", n: true, v: (x) => soldi(x.imposta) },
+      { t: "Contanti", n: true, v: (x) => soldi(x.pagato_contanti) },
+      { t: "Elettronico", n: true, v: (x) => soldi(x.pagato_elettronico) },
+    ], righe));
   }
   let raTutte = [];
   async function caricaRigheAcquisti() {
@@ -4658,9 +4867,14 @@
     const q = $("ra-cerca").value.trim().toLowerCase();
     const sel = raTutte.filter((x) => !q || String(x.descrizione || "").toLowerCase().includes(q));
     if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga.")); return; }
-    sel.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, x.descrizione + " · " + (x.quantita ?? "") + " " + (x.unita_misura || "") + " · IVA " + (x.aliquota_iva ?? "–") + "%"),
-      el("b", {}, soldi(x.prezzo_totale)))));
+    box.append(tabellaGC([
+      { t: "Descrizione", v: (x) => x.descrizione, forte: true },
+      { t: "Quantità", n: true, v: (x) => x.quantita ?? "" },
+      { t: "UM", v: (x) => x.unita_misura || "" },
+      { t: "Prezzo", n: true, v: (x) => x.prezzo_unitario === null || x.prezzo_unitario === undefined ? "" : soldi(x.prezzo_unitario) },
+      { t: "IVA", n: true, v: (x) => x.aliquota_iva === null || x.aliquota_iva === undefined ? "–" : x.aliquota_iva + "%" },
+      { t: "Totale", n: true, v: (x) => soldi(x.prezzo_totale) },
+    ], sel));
   }
 
   // ── Listini dei fornitori (sola lettura): vista listini_elenco, migrazioni 0253-0260. Prezzi indicativi, non pagati. ──
@@ -4714,15 +4928,17 @@
     const sel = base.filter((x) => !fk || x.fornitore_key === fk);
     if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga con questa scelta.")); return; }
     box.append(el("p", { class: "muted" }, sel.length + " righe" + (sel.length > 150 ? ": mostrate le prime 150, restringi la ricerca." : ".")));
-    sel.slice(0, 150).forEach((x) => {
-      const t = el("span", { class: "f" }, x.descrizione); if (x.categoria) t.append(el("span", { class: "tag neutro" }, x.categoria));
-      if (x.nome_nostro_id) t.append(el("span", { class: "tag " + (x.nome_nostro_stato === "confermato" ? "fatto" : "giallo") }, "→ " + x.nome_nostro + (x.nome_nostro_stato === "confermato" ? "" : " (da confermare)")));
-      const riga = el("div", { class: "inv", style: "cursor:pointer" }, t, el("span", { class: "a" }, prezzoListino(x.prezzo)),
-        el("span", { class: "m" }, [x.fornitore, x.codice, x.unita_ordine ? "ordine " + x.unita_ordine : "", x.iva_pct ? "IVA " + x.iva_pct + "%" : ""].filter(Boolean).join(" · ")), el("span", { class: "m", style: "text-align:right" }, x.data_listino ? "listino del " + data(x.data_listino) : "listino 2026"));
-      const det = el("div", { style: "grid-column:1/-1", hidden: "" }); det.addEventListener("click", (e) => e.stopPropagation()); riga.append(det);
-      riga.addEventListener("click", () => { if (!det.hidden) { det.hidden = true; return; } dettaglioListino(x, det); det.hidden = false; });
-      box.append(riga);
-    });
+    box.append(tabellaGC([
+      { t: "Prodotto", forte: true, v: (x) => { const t = el("span", {}, x.descrizione);
+        if (x.categoria) t.append(etichettaGC(x.categoria, "neutro"));
+        if (x.nome_nostro_id) t.append(etichettaGC("→ " + x.nome_nostro + (x.nome_nostro_stato === "confermato" ? "" : " (da confermare)"), x.nome_nostro_stato === "confermato" ? "fatto" : "giallo"));
+        return t; } },
+      { t: "Fornitore", v: (x) => x.fornitore },
+      { t: "Codice", v: (x) => x.codice || "" },
+      { t: "Ordine", v: (x) => [x.unita_ordine ? "ordine " + x.unita_ordine : "", x.iva_pct ? "IVA " + x.iva_pct + "%" : ""].filter(Boolean).join(" · ") },
+      { t: "Listino", v: (x) => x.data_listino ? data(x.data_listino) : "2026" },
+      { t: "Prezzo", n: true, v: (x) => el("b", {}, prezzoListino(x.prezzo)) },
+    ], sel.slice(0, 150), { dettaglio: (x, det) => dettaglioListino(x, det) }));
   }
   // Dettaglio di una riga: collegamento al nome nostro (proposta o scelta del titolare) e prezzo base per unità (kg, l, pz) usato dalle ricette.
   function dettaglioListino(x, det) {
@@ -4762,9 +4978,13 @@
     const q = $("ad-cerca").value.trim().toLowerCase();
     const sel = adTutti.filter((x) => !q || (String(x.nome_file || "") + " " + String(x.categoria || "")).toLowerCase().includes(q));
     box.append(el("p", { class: "muted" }, "Mostrati " + sel.length + " di " + adTutti.length + " (ultimi 500)."));
-    sel.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, (x.nome_file || "(senza nome)") + " · " + (x.categoria || "senza categoria") + " · " + (x.esito_lettura || "")),
-      el("span", { class: "muted" }, x.anno_riferimento ?? ""))));
+    if (!sel.length) return;
+    box.append(tabellaGC([
+      { t: "Documento", forte: true, v: (x) => x.nome_file || "(senza nome)" },
+      { t: "Categoria", v: (x) => x.categoria ? etichettaGC(x.categoria, "neutro") : etichettaGC("senza categoria", "giallo") },
+      { t: "Esito lettura", v: (x) => x.esito_lettura || "" },
+      { t: "Anno", n: true, v: (x) => x.anno_riferimento ?? "" },
+    ], sel));
   }
   async function caricaAtti() {
     const box = $("at-box"); box.textContent = "Carico…";
@@ -4772,10 +4992,12 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun atto.")); return; }
-    righe.forEach((x) => box.append(el("div", { class: "card" },
-      el("div", { class: "row" }, el("b", {}, (x.tipo || "atto") + (x.per ? " · " + x.per : "")), el("span", { class: "tag" }, x.chiuso_il ? "chiuso" : (x.stato || "aperto"))),
-      el("p", { class: "muted", style: "margin:4px 0" }, x.testo || ""),
-      el("span", { class: "muted" }, x.scadenza ? "Scadenza " + x.scadenza : "Senza scadenza"))));
+    box.append(tabellaGC([
+      { t: "Atto", forte: true, v: (x) => (x.tipo || "atto") + (x.per ? " · " + x.per : "") },
+      { t: "Descrizione", v: (x) => x.testo || "" },
+      { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "senza scadenza" },
+      { t: "Stato", v: (x) => x.chiuso_il ? etichettaGC("chiuso", "fatto") : etichettaGC(x.stato || "aperto", x.scadenza && x.scadenza < new Date().toISOString().slice(0, 10) ? "rosso" : "giallo") },
+    ], righe));
   }
 
   // ── Scheda protocollo: percorso di un documento (sola lettura) ──
@@ -4861,14 +5083,26 @@
     righe.forEach((x) => { const k = x.registro + "|" + x.data + "|" + x.importo; (gruppi[k] = gruppi[k] || []).push(x); });
     const doppioni = Object.values(gruppi).filter((g) => g.length > 1);
     const sole = righe.filter((x) => !x.fattura_id && !x.movimento_id);
-    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Riepilogo"),
-      el("div", { class: "row" }, el("span", {}, "Registrazioni controllate"), el("b", {}, String(righe.length))),
-      el("div", { class: "row" }, el("span", {}, "Possibili doppioni (stessa data, registro e importo)"), el("b", {}, String(doppioni.length))),
-      el("div", { class: "row" }, el("span", {}, "Senza fattura né movimento bancario"), el("b", {}, String(sole.length)))));
-    doppioni.slice(0, 50).forEach((g) => box.append(el("div", { class: "card" }, el("b", {}, g[0].data + " · " + g[0].registro + " · " + soldi(g[0].importo)),
-      ...g.map((x) => el("p", { class: "muted", style: "margin:2px 0" }, "n. " + x.id + " · " + (x.riferimento || x.nota || "senza descrizione"))))));
-    if (sole.length) box.append(el("div", { class: "card" }, el("b", {}, "Da collegare o confermare"),
-      ...sole.slice(0, 50).map((x) => el("p", { class: "muted", style: "margin:2px 0" }, "n. " + x.id + " · " + x.data + " · " + x.registro + " · " + soldi(x.importo) + " · " + (x.nota || "")))));
+    box.append(cifreGC([["Registrazioni controllate", String(righe.length)], ["Possibili doppioni", String(doppioni.length)], ["Senza fattura né movimento", String(sole.length)]]));
+    if (doppioni.length) {
+      box.append(el("h2", {}, "Possibili doppioni (stessa data, registro e importo)"));
+      box.append(tabellaGC([
+        { t: "Data", forte: true, v: (g) => data(g[0].data) },
+        { t: "Registro", v: (g) => g[0].registro },
+        { t: "Importo", n: true, v: (g) => el("b", {}, soldi(g[0].importo)) },
+        { t: "Registrazioni", v: (g) => g.map((x) => "n. " + x.id + " · " + (x.riferimento || x.nota || "senza descrizione")).join("  |  ") },
+      ], doppioni.slice(0, 50), { classe: () => "giallo" }));
+    }
+    if (sole.length) {
+      box.append(el("h2", {}, "Da collegare o confermare"));
+      box.append(tabellaGC([
+        { t: "N.", n: true, v: (x) => x.id },
+        { t: "Data", forte: true, v: (x) => data(x.data) },
+        { t: "Registro", v: (x) => x.registro },
+        { t: "Nota", v: (x) => x.nota || "" },
+        { t: "Importo", n: true, v: (x) => el("b", {}, soldi(x.importo)) },
+      ], sole.slice(0, 50)));
+    }
   }
 
   // ── Riconciliazione banca (sola lettura) ──
@@ -4884,13 +5118,12 @@
     const righe = mov.data || [];
     const aperti = righe.filter((x) => !registrati.has(x.id));
     box.textContent = "";
-    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Riepilogo dal 2026"),
-      el("div", { class: "row" }, el("span", {}, "Movimenti controllati"), el("b", {}, String(righe.length))),
-      el("div", { class: "row" }, el("span", {}, "Registrati in prima nota"), el("b", {}, String(righe.length - aperti.length))),
-      el("div", { class: "row" }, el("span", {}, "Da chiarire"), el("b", {}, String(aperti.length)))));
-    aperti.slice(0, 100).forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, x.data_contabile + " · " + (x.descrizione || "senza descrizione")),
-      el("b", {}, soldi(x.importo)))));
+    box.append(cifreGC([["Movimenti controllati dal 2026", String(righe.length)], ["Registrati in prima nota", String(righe.length - aperti.length)], ["Da chiarire", String(aperti.length)]]));
+    if (aperti.length) box.append(tabellaGC([
+      { t: "Data", forte: true, v: (x) => data(x.data_contabile) },
+      { t: "Descrizione", v: (x) => x.descrizione || "senza descrizione" },
+      { t: "Importo", n: true, v: (x) => el("b", {}, soldi(x.importo)) },
+    ], aperti.slice(0, 100), { classe: () => "giallo" }));
     if (aperti.length > 100) box.append(el("p", { class: "muted" }, "Mostrati 100 di " + aperti.length + "."));
   }
 
@@ -4901,14 +5134,15 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     const tot = righe.reduce((t, x) => t + Number(x.importo_totale || 0), 0);
-    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totali"),
-      el("div", { class: "row" }, el("span", {}, "Fatture emesse"), el("b", {}, String(righe.length))),
-      el("div", { class: "row" }, el("span", {}, "Totale"), el("b", {}, soldi(tot))),
-      el("p", { class: "muted" }, "Le fatture prima del 2026 sono storiche: servono per confronti, non per cassa e banca.")));
+    box.append(cifreGC([["Totale emesso", soldi(tot)], ["Fatture", String(righe.length)]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna fattura emessa.")); return; }
-    righe.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, x.numero + " · " + x.data + " · " + (x.cessionario_nome || "") + " (" + (x.tipo_documento || "") + ")" + (x.data < "2026-01-01" ? " · storico" : "")),
-      el("b", {}, soldi(x.importo_totale)))));
+    box.append(tabellaGC([
+      { t: "Numero", v: (x) => x.numero, forte: true },
+      { t: "Data", v: (x) => data(x.data) },
+      { t: "Cliente", v: (x) => x.cessionario_nome || "" },
+      { t: "Tipo", v: (x) => { const s = el("span", {}); if (x.tipo_documento) s.append(el("span", { class: "tag neutro" }, x.tipo_documento)); if (x.data < "2026-01-01") s.append(el("span", { class: "tag giallo" }, "storico")); return s; } },
+      { t: "Totale", n: true, v: (x) => soldi(x.importo_totale) },
+    ], righe));
   }
 
   // ── Posta in arrivo: mittenti attendibili (sola lettura) ──
@@ -4930,9 +5164,12 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     box.append(el("div", { class: "card" }, el("div", { class: "row" }, el("span", {}, "Mittenti attendibili"), el("b", {}, String(righe.length)))));
-    righe.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, (x.descrizione || x.email) + " · " + x.email + " · va in " + (x.destinazione || "–")),
-      el("span", { class: "tag" }, x.tipo))));
+    box.append(tabellaGC([
+      { t: "Mittente", v: (x) => x.descrizione || x.email, forte: true },
+      { t: "Email", v: (x) => x.email },
+      { t: "Va in", v: (x) => x.destinazione || "–" },
+      { t: "Tipo", v: (x) => el("span", { class: "tag neutro" }, x.tipo) },
+    ], righe));
   }
 
   // ── Finanziaria e Controllo mensile (sola lettura) ──
@@ -4941,12 +5178,14 @@
     const r = await db.rpc("finanziaria_riepilogo");
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const d = r.data || {}; box.textContent = "";
-    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totale dal 2026"),
-      el("div", { class: "row" }, el("span", {}, "Saldo complessivo"), el("b", {}, soldi(d.saldo_totale)))));
-    (d.registri || []).forEach((x) => box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, x.registro),
-      el("div", { class: "row" }, el("span", {}, "Entrate"), el("b", {}, soldi(x.entrate))),
-      el("div", { class: "row" }, el("span", {}, "Uscite"), el("b", {}, soldi(x.uscite))),
-      el("div", { class: "row" }, el("span", {}, "Saldo"), el("b", {}, soldi(x.saldo))))));
+    box.append(cifreGC([["Saldo complessivo dal 2026", soldi(d.saldo_totale)]]));
+    const regs = d.registri || [];
+    if (regs.length) box.append(tabellaGC([
+      { t: "Registro", forte: true, v: (x) => x.registro },
+      { t: "Entrate", n: true, v: (x) => soldi(x.entrate) },
+      { t: "Uscite", n: true, v: (x) => soldi(x.uscite) },
+      { t: "Saldo", n: true, v: (x) => el("b", { class: Number(x.saldo) < 0 ? "neg" : "" }, soldi(x.saldo)) },
+    ], regs));
   }
   async function caricaControlloMensile() {
     const box = $("cm-box"); box.textContent = "Carico…";
@@ -4954,12 +5193,14 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun mese dal 2026.")); return; }
-    righe.forEach((x) => box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, x.mese),
-      el("div", { class: "row" }, el("span", {}, "Venduto da corrispettivi"), el("b", {}, soldi(x.venduto_corrispettivi))),
-      el("div", { class: "row" }, el("span", {}, "Incassi POS"), el("b", {}, soldi(x.pos_totale))),
-      el("div", { class: "row" }, el("span", {}, "Differenza POS"), el("b", {}, soldi(x.differenza_pos))),
-      el("div", { class: "row" }, el("span", {}, "Entrate in banca"), el("b", {}, soldi(x.banca_entrate))),
-      el("div", { class: "row" }, el("span", {}, "Uscite dalla banca"), el("b", {}, soldi(x.banca_uscite))))));
+    box.append(tabellaGC([
+      { t: "Mese", forte: true, v: (x) => x.mese },
+      { t: "Venduto corrispettivi", n: true, v: (x) => soldi(x.venduto_corrispettivi) },
+      { t: "Incassi POS", n: true, v: (x) => soldi(x.pos_totale) },
+      { t: "Differenza POS", n: true, v: (x) => el("b", { class: Number(x.differenza_pos) !== 0 ? "neg" : "" }, soldi(x.differenza_pos)) },
+      { t: "Entrate banca", n: true, v: (x) => soldi(x.banca_entrate) },
+      { t: "Uscite banca", n: true, v: (x) => soldi(x.banca_uscite) },
+    ], righe));
   }
 
   function versoFatture(v) {
