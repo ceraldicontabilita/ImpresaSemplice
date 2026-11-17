@@ -887,3 +887,4 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0279`: regola corretta su indicazione del titolare: escludere dal magazzino esclude anche da Lotti; escludere da Lotti non tocca il magazzino (serve per lavagna e carrello). 17 fornitori con merce da ordinare rimessi nel magazzino; lavagna, carrello e scorte filtrano per `escluso_magazzino`.
 - `0280`: 14 fornitori non alimentari segnati «Non è merce» (7 restano ordinabili dal magazzino, 7 esclusi anche dal magazzino). Fornitori di merce: 104 → 90.
 - `0281`-`0283`: bibite, acque, liquori, sciroppi da bar e vini riconosciuti per marca e formato; esclusi i singoli prodotti (3.606 esclusioni automatiche in tutto, coda 2.665) e segnati «Non è merce» i 21 fornitori di sole bevande. Fornitori misti lasciati «merce».
+- `0284`: 10 grossisti misti di bevande segnati «Non è merce» (restano nel magazzino). Big Food, Metro Italia, Langellotti, AP Commerciale non toccati.
