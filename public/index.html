@@ -361,7 +361,7 @@
         <select id="tr-anno" aria-label="Anno"></select>
         <select id="tr-stato" aria-label="Stato"></select>
       </div>
-      <input id="tr-cerca" type="search" placeholder="Cerca codice tributo" aria-label="Cerca codice tributo">
+      <input id="tr-cerca" type="search" placeholder="Cerca codice o parola (es. 3944, TARI, ritenute)" aria-label="Cerca codice tributo o parola della descrizione">
       <div class="tot">
         <div><span>Dovuto (770 o modello F24)</span><b id="tr-dovuto">–</b></div>
         <div><span>Pagato con quietanza</span><b id="tr-pagato">–</b></div>
@@ -3460,10 +3460,28 @@
   const esitoBuono = (e) => e === ESITO_OK || e === ESITO_OK_ATTESA;
   const fascicoloAperto = (x) => x.fasc && x.fasc.natura === "tributo" && ![ESITO_OK, ESITO_OK_ATTESA, "Credito in compensazione"].includes(x.fasc.esito);
   const periodoTributo = (x) => (x.mese ? String(x.mese).padStart(2, "0") + "/" : "") + (x.anno || "senza anno");
+  // Che cosa è un codice: dizionario della tabella codici_tributo (migrazione 0249). Etichetta del titolare, altrimenti descrizione dell'Agenzia delle Entrate.
+  // Le etichette sono in MAIUSCOLO: si riscrivono in minuscolo con la prima lettera maiuscola, tenendo maiuscole le sigle (IRPEF, IVA, IMU, TARI…).
+  let descrCodici = new Map();
+  const SIGLE = /\b(irpef|ires|irap|iva|imu|tari|tares|tasi|tefa|inps|inail|tosap|cosap|isa|zes|dpr|dlgs|d\.lgs|dl|icp|dpa|cimp|tfr|ue|ris|dm10|dmra|cig)\b/gi;
+  const frase = (s) => {
+    s = String(s || "").replace(/\s+/g, " ").trim();
+    if (!s || s !== s.toUpperCase()) return s;
+    s = s.toLowerCase().replace(SIGLE, (m) => m.toUpperCase());
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+  const descrizioneCodice = (c) => descrCodici.get(String(c || "")) || "";
   async function caricaTributi() {
-    const [rt, rf] = await Promise.all([db.from("tributi_dovuto_versato").select("*").limit(5000), db.from("tributi_fascicolo").select("*").limit(5000)]);
+    const [rt, rf, rc] = await Promise.all([db.from("tributi_dovuto_versato").select("*").limit(5000), db.from("tributi_fascicolo").select("*").limit(5000),
+      db.from("codici_tributo").select("tipo,codice,etichetta,descrizione_ade").limit(1000)]);
     const d = rt.data, error = rt.error || rf.error;
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    // Il dizionario è un aiuto: se non si legge, la pagina mostra solo il codice come prima.
+    descrCodici = new Map();
+    [...(rc.data || [])].sort((a, b) => (a.tipo === "codice_tributo" ? 0 : 1) - (b.tipo === "codice_tributo" ? 0 : 1)).forEach((r) => {
+      const t = frase(r.etichetta || r.descrizione_ade);
+      if (t && !descrCodici.has(r.codice)) descrCodici.set(r.codice, t);
+    });
     const chiaveT = (x) => [x.sezione, x.codice, x.natura, x.anno, x.mese].join("|");
     const fasc = new Map((rf.data || []).map((x) => [chiaveT(x), x]));
     tributi = (d || []).map((x) => ({ ...x, fasc: fasc.get(chiaveT(x)) || null }));
@@ -3563,6 +3581,8 @@
   }
   function dettaglioTributo(x, box) {
     const t = el("table", { style: "width:100%" }); box.replaceChildren(t);
+    const dc = descrizioneCodice(x.codice);
+    if (dc) box.prepend(el("p", { style: "margin:.2rem 0 .5rem" }, "Che cosa è: " + dc.replace(/\.$/, "") + "."));
     const h = el("tr"); h.append(el("th", {}, "Voce e fonte"), el("th", { class: "n" }, "Importo")); t.append(h);
     rigaCalcolo(t, "Dovuto", x.dovuto === null ? "manca" : euro(x.dovuto), x.dovuto === null ? (x.dovuto_mancante || "le sanzioni e gli interessi non hanno un dovuto proprio") : x.fonte_dovuto + " · " + x.righi_770 + (x.righi_770 === 1 ? " rigo" : " righi"));
     rigaCalcolo(t, "Pagato con quietanza", x.pagato === null ? "nessuna quietanza" : euro(x.pagato),
@@ -3592,7 +3612,7 @@
   function disegnaTributi() {
     const a = $("tr-anno").value, st = $("tr-stato").value, q = $("tr-cerca").value.trim().toLowerCase();
     const anno = tributi.filter((x) => String(x.anno === null ? "" : x.anno) === a);
-    const righe = anno.filter((x) => (!st || (st === "guardare" ? daGuardare(x) : st === "fascicolo" ? fascicoloAperto(x) : x.stato === st)) && (!q || (x.codice || "").toLowerCase().includes(q)))
+    const righe = anno.filter((x) => (!st || (st === "guardare" ? daGuardare(x) : st === "fascicolo" ? fascicoloAperto(x) : x.stato === st)) && (!q || ((x.codice || "") + " " + descrizioneCodice(x.codice)).toLowerCase().includes(q)))
       .sort((x, y) => (x.mese || 99) - (y.mese || 99) || String(x.codice || "").localeCompare(String(y.codice || "")));
     const somma = (campo) => { const v = righe.filter((x) => x[campo] !== null); return v.length ? euro(v.reduce((s, x) => s + Number(x[campo]), 0)) : "manca"; };
     $("tr-dovuto").textContent = somma("dovuto");
@@ -3605,6 +3625,8 @@
       const colore = x.anomalia ? "rosso" : COLORE_STATO[x.stato] || "";
       const b = el("button", { class: "inv" + (colore === "rosso" || colore === "giallo" ? " " + colore : ""), type: "button" });
       const t = el("span", { class: "f" }, (x.codice ? "Codice " + x.codice : x.sezione) + " · " + periodoTributo(x));
+      const dc = descrizioneCodice(x.codice);
+      if (dc) t.append(el("span", { class: "muted", style: "display:block;font-size:.82rem;font-weight:400" }, dc.length > 110 ? dc.slice(0, 107).trimEnd() + "…" : dc));
       t.append(el("span", { class: "tag " + (COLORE_STATO[x.stato] || "") }, x.stato));
       if (x.natura !== "tributo") t.append(el("span", { class: "tag info" }, x.natura));
       if (x.fasc && x.fasc.natura === "tributo") t.append(el("span", { class: "tag " + (esitoBuono(x.fasc.esito) ? "info" : /inferiore|Manca la fonte|Manca la quietanza/.test(x.fasc.esito) ? "rosso" : "giallo") }, x.fasc.esito));
