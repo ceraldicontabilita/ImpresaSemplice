@@ -124,7 +124,7 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - Valerio, 04/10/2023: bonifico di 2.000 € con causale «stipendio 2023» ma segnato come prestito nel prospetto dei prestiti. Quale vale?
 
 ## Domande per il titolare (17/11/2026, bonifici dell'Excel senza estratto) — promemoria 45-46
-- 45: 19 pagamenti dell'Excel dei bonifici (2023-2025) non si trovano negli estratti su Drive. Servono gli estratti 2024-2025 del conto BPM 5627 e della BNL (per la BNL anche 2023), oppure dimmi da quale conto sono stati pagati. L'elenco è nel promemoria 45 del database.
+- 45: 12 pagamenti dell'Excel dei bonifici (2023-2025) non si trovano né negli estratti su Drive né negli avvisi della banca in Gmail (altri 7 sono stati trovati il 17/11/2026 negli avvisi del 05/02/2024 e segnati certi). Servono gli estratti 2024-2025 del conto BPM 5627 e della BNL (per la BNL anche 2023), oppure dimmi da quale conto sono stati pagati. L'elenco è nel promemoria 45 del database.
 - 46: assegno di 984,97 € del 28/06/2024 sul conto BPM 5462, uguale al pagamento di giugno 2024 di Solla. Confermi? Se hai la copia dell'assegno, caricala in Drive.
 
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
