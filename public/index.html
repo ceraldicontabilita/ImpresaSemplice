@@ -620,6 +620,7 @@
         <label>Fornitore<select id="li-forn"></select></label>
         <label>Categoria<select id="li-cat"></select></label>
       </div>
+      <label>Nome nostro<select id="li-nn"><option value="">Tutti</option><option value="coll">Collegati al nome nostro</option><option value="prop">Collegamenti da confermare</option><option value="no">Non collegati</option></select></label>
       <label>Cerca<input id="li-cerca" type="search" placeholder="es. peroni, farina, CC-0155"></label>
       <label class="ck"><input id="li-conf" type="checkbox"> Confronta i fornitori: solo prodotti presenti in più listini</label>
       <div id="li-box"></div>
@@ -4227,7 +4228,7 @@
     const [rm, rn, ri] = await Promise.all([
       db.from("ricette_margini").select("*").eq("ricetta_id", r.id).maybeSingle(),
       db.from("ricette_nutrizione").select("*").eq("ricetta_id", r.id).maybeSingle(),
-      db.from("ricette_ingredienti_costo").select("testo,ordine,stato,costo,prezzo_confronto,unita_confronto,prezzo_del").eq("ricetta_id", r.id).order("ordine")]);
+      db.from("ricette_ingredienti_costo").select("testo,ordine,stato,costo,prezzo_confronto,unita_confronto,prezzo_del,fonte_prezzo").eq("ricetta_id", r.id).order("ordine")]);
     box.replaceChildren();
     const kv = (k, v) => el("div", { class: "kv" }, el("span", {}, k), el("b", {}, v));
     const m = rm.data;
@@ -4246,16 +4247,18 @@
       if (m.pezzi_per_dose === null) manca.push("mancano i pezzi per dose");
       if (!m.completo) c.append(el("p", { class: "msg" }, "Il costo non conta: " + (manca.join(", ") || "alcuni dati") + ". Il margine è sovrastimato. Per completarlo: dare un «nome nostro» agli ingredienti e farli comparire in una fattura."));
       c.append(el("p", { class: "muted" }, "Il margine non è l'utile netto: contano solo le materie prime, dall'ultimo prezzo di acquisto."));
-      const mancanti = (ri.data || []).filter((x) => x.stato !== "ok");
+      const mancanti = (ri.data || []).filter((x) => !String(x.stato).startsWith("ok"));
+      const nListino = (ri.data || []).filter((x) => x.stato === "ok da listino").length;
+      if (nListino) c.append(el("p", { class: "msg info" }, nListino + (nListino === 1 ? " ingrediente usa" : " ingredienti usano") + " un prezzo di listino (indicativo) perché manca quello di fattura."));
       if (mancanti.length) {
         const det = el("details", {}, el("summary", {}, "Cosa manca ingrediente per ingrediente (" + mancanti.length + ")"));
         mancanti.forEach((x) => det.append(el("div", { class: "kv" }, el("span", {}, x.testo), el("b", {}, x.stato))));
         c.append(det);
       }
-      const ok = (ri.data || []).filter((x) => x.stato === "ok");
+      const ok = (ri.data || []).filter((x) => String(x.stato).startsWith("ok"));
       if (ok.length) {
         const det = el("details", {}, el("summary", {}, "Ingredienti valorizzati (" + ok.length + ")"));
-        ok.forEach((x) => det.append(el("div", { class: "kv" }, el("span", {}, x.testo + " · " + euro(x.prezzo_confronto) + " " + String(x.unita_confronto || "").replace("€", "") + (x.prezzo_del ? " del " + data(x.prezzo_del) : "")), el("b", {}, euro(x.costo)))));
+        ok.forEach((x) => det.append(el("div", { class: "kv" }, el("span", {}, x.testo + " · " + euro(x.prezzo_confronto) + " " + String(x.unita_confronto || "").replace("€", "") + (x.prezzo_del ? " del " + data(x.prezzo_del) : "") + (x.fonte_prezzo === "listino" ? " · da listino" : "")), el("b", {}, euro(x.costo)))));
         c.append(det);
       }
       box.append(c);
@@ -4637,13 +4640,14 @@
   }
 
   // ── Listini dei fornitori (sola lettura): vista listini_elenco, migrazioni 0253-0260. Prezzi indicativi, non pagati. ──
-  let liTutti = [];
+  let liTutti = [], liNomi = [];
   const prezzoListino = (v) => v === null || v === undefined ? "—" : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + " €";
   async function caricaListini() {
     const box = $("li-box"); box.textContent = "Carico…";
-    const r = await db.from("listini_elenco").select("id,fornitore,fornitore_key,partita_iva,data_listino,codice,descrizione,prezzo,unita_ordine,categoria,sottocategoria,iva_pct").order("descrizione").limit(3000);
+    const r = await db.from("listini_elenco").select("id,fornitore,fornitore_key,partita_iva,data_listino,codice,descrizione,prezzo,unita_ordine,categoria,sottocategoria,iva_pct,nome_nostro_id,nome_nostro,nome_nostro_stato,prezzo_base,unita_base,base_nota").order("descrizione").limit(3000);
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     liTutti = r.data || [];
+    if (!liNomi.length) { const nn = await db.from("nomi_nostri").select("id,nome").order("nome"); liNomi = nn.data || []; }
     const fs = $("li-forn"), prima = fs.value; fs.replaceChildren(el("option", { value: "" }, "Tutti i fornitori"));
     const per = new Map(); liTutti.forEach((x) => per.set(x.fornitore_key, { n: x.fornitore, c: ((per.get(x.fornitore_key) || {}).c || 0) + 1 }));
     [...per.entries()].sort((a, b) => a[1].n.localeCompare(b[1].n)).forEach(([k, v]) => fs.append(el("option", { value: k }, v.n + " (" + v.c + ")")));
@@ -4653,14 +4657,14 @@
     if ([...cs.options].some((o) => o.value === primaC)) cs.value = primaC;
     if (!$("li-cerca").dataset.legato) {
       $("li-cerca").dataset.legato = "1";
-      $("li-cerca").addEventListener("input", disegnaListini); fs.addEventListener("change", disegnaListini); cs.addEventListener("change", disegnaListini); $("li-conf").addEventListener("change", disegnaListini);
+      $("li-cerca").addEventListener("input", disegnaListini); fs.addEventListener("change", disegnaListini); cs.addEventListener("change", disegnaListini); $("li-conf").addEventListener("change", disegnaListini); $("li-nn").addEventListener("change", disegnaListini);
     }
     disegnaListini();
   }
   function disegnaListini() {
     const box = $("li-box"); box.textContent = "";
-    const q = $("li-cerca").value.trim().toLowerCase(), fk = $("li-forn").value, cat = $("li-cat").value, conf = $("li-conf").checked;
-    const base = liTutti.filter((x) => (!cat || x.categoria === cat) && (!q || (String(x.descrizione || "") + " " + String(x.codice || "")).toLowerCase().includes(q)));
+    const q = $("li-cerca").value.trim().toLowerCase(), fk = $("li-forn").value, cat = $("li-cat").value, conf = $("li-conf").checked, nnf = $("li-nn").value;
+    const base = liTutti.filter((x) => (!cat || x.categoria === cat) && (!nnf || (nnf === "coll" ? x.nome_nostro_id : nnf === "prop" ? x.nome_nostro_stato === "proposto" : !x.nome_nostro_id)) && (!q || (String(x.descrizione || "") + " " + String(x.codice || "")).toLowerCase().includes(q)));
     if (conf) {
       // Confronto: stesso codice del catalogo in più listini. Il confronto vale solo se l'unità d'ordine è la stessa.
       const gr = new Map(); base.forEach((x) => { if (x.codice) { if (!gr.has(x.codice)) gr.set(x.codice, []); gr.get(x.codice).push(x); } });
@@ -4688,9 +4692,35 @@
     box.append(el("p", { class: "muted" }, sel.length + " righe" + (sel.length > 150 ? ": mostrate le prime 150, restringi la ricerca." : ".")));
     sel.slice(0, 150).forEach((x) => {
       const t = el("span", { class: "f" }, x.descrizione); if (x.categoria) t.append(el("span", { class: "tag neutro" }, x.categoria));
-      box.append(el("div", { class: "inv" }, t, el("span", { class: "a" }, prezzoListino(x.prezzo)),
-        el("span", { class: "m" }, [x.fornitore, x.codice, x.unita_ordine ? "ordine " + x.unita_ordine : "", x.iva_pct ? "IVA " + x.iva_pct + "%" : ""].filter(Boolean).join(" · ")), el("span", { class: "m", style: "text-align:right" }, x.data_listino ? "listino del " + data(x.data_listino) : "listino 2026")));
+      if (x.nome_nostro_id) t.append(el("span", { class: "tag " + (x.nome_nostro_stato === "confermato" ? "fatto" : "giallo") }, "→ " + x.nome_nostro + (x.nome_nostro_stato === "confermato" ? "" : " (da confermare)")));
+      const riga = el("div", { class: "inv", style: "cursor:pointer" }, t, el("span", { class: "a" }, prezzoListino(x.prezzo)),
+        el("span", { class: "m" }, [x.fornitore, x.codice, x.unita_ordine ? "ordine " + x.unita_ordine : "", x.iva_pct ? "IVA " + x.iva_pct + "%" : ""].filter(Boolean).join(" · ")), el("span", { class: "m", style: "text-align:right" }, x.data_listino ? "listino del " + data(x.data_listino) : "listino 2026"));
+      const det = el("div", { style: "grid-column:1/-1", hidden: "" }); det.addEventListener("click", (e) => e.stopPropagation()); riga.append(det);
+      riga.addEventListener("click", () => { if (!det.hidden) { det.hidden = true; return; } dettaglioListino(x, det); det.hidden = false; });
+      box.append(riga);
     });
+  }
+  // Dettaglio di una riga: collegamento al nome nostro (proposta o scelta del titolare) e prezzo base per unità (kg, l, pz) usato dalle ricette.
+  function dettaglioListino(x, det) {
+    det.replaceChildren();
+    if (x.prezzo_base !== null && x.prezzo_base !== undefined) det.append(el("p", { class: "msg info" }, "Prezzo base: " + prezzoListino(x.prezzo_base) + " per " + (x.unita_base === "pz" ? "pezzo" : x.unita_base) + (x.base_nota ? " (" + x.base_nota + ")" : "") + ". Le ricette lo usano solo se manca il prezzo di fattura, e lo segnano «da listino»."));
+    else if (x.nome_nostro_id) det.append(el("p", { class: "msg" }, "Collegata, ma senza prezzo base: le ricette non possono usarla. " + (x.base_nota || "")));
+    const sel = el("select", { "aria-label": "Nome nostro" }, el("option", { value: "" }, "— scegli il nome nostro —"));
+    liNomi.forEach((n) => sel.append(el("option", { value: n.id }, n.nome))); if (x.nome_nostro_id) sel.value = x.nome_nostro_id;
+    const pb = el("input", { type: "text", inputmode: "decimal", placeholder: "Prezzo per kg, l o pezzo (facoltativo)", "aria-label": "Prezzo base", autocomplete: "off" });
+    const un = el("select", { "aria-label": "Unità del prezzo base" }, el("option", { value: "" }, "unità"), el("option", { value: "kg" }, "€/kg"), el("option", { value: "l" }, "€/l"), el("option", { value: "pz" }, "€/pezzo"));
+    if (x.unita_base) un.value = x.unita_base;
+    const salva = async (nome, stato) => {
+      const v = pb.value.trim() === "" ? null : Number(pb.value.replace(",", "."));
+      if (v !== null && (Number.isNaN(v) || !un.value)) { avviso("Scrivi un numero e scegli l'unità del prezzo base."); return; }
+      const { error } = await db.rpc("listino_collega", { p_riga: x.id, p_nome: nome, p_stato: stato, p_prezzo_base: v, p_unita_base: v === null ? null : un.value });
+      if (error) { avviso("Non salvato: " + error.message); return; }
+      avviso("Collegamento salvato.", true); await caricaListini();
+    };
+    const b1 = el("button", { type: "button", class: "small" }, x.nome_nostro_id && x.nome_nostro_stato === "proposto" ? "Conferma il collegamento" : "Collega");
+    b1.addEventListener("click", () => { if (!sel.value) { avviso("Scegli il nome nostro."); return; } salva(sel.value, "confermato"); });
+    const r = el("div", { class: "row" }, sel, pb, un); b1.style.margin = ".6rem .5rem 0 0"; det.append(r, b1);
+    if (x.nome_nostro_id) { const b2 = el("button", { type: "button", class: "small sec" }, "Togli il collegamento"); b2.style.marginTop = ".6rem"; b2.addEventListener("click", () => salva(null, "confermato")); det.append(b2); }
   }
 
   // ── Archivio documenti e atti amministrativi (sola lettura) ──
