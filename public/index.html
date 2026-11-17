@@ -937,7 +937,7 @@
       <div id="forn-banner-2"></div>
       <div class="ced-barra">
         <input id="fo-cerca" type="search" placeholder="Cerca fornitore o partita IVA" aria-label="Cerca fornitore">
-        <select id="fo-filtro" aria-label="Quali fornitori"><option value="tutti">Tutti</option><option value="nuovi">Nuovi da completare</option><option value="mancanti">Con dati mancanti</option><option value="merce">Merce (Lotti)</option><option value="non_merce">Non è merce (Lotti)</option><option value="da_decidere">Da decidere (Lotti)</option><option value="cessati">Cessati</option></select>
+        <select id="fo-filtro" aria-label="Quali fornitori"><option value="tutti">Tutti</option><option value="nuovi">Nuovi da completare</option><option value="mancanti">Con dati mancanti</option><option value="merce">Merce (Lotti)</option><option value="non_merce">Non è merce (Lotti)</option><option value="da_decidere">Da decidere (Lotti)</option><option value="fuori_magazzino">Fuori dal magazzino</option><option value="cessati">Cessati</option></select>
       </div>
       <div class="tot">
         <div><span>Fornitori</span><b id="fo-n">–</b></div>
@@ -2142,6 +2142,7 @@
       if (fl === "nuovi") return x.origine === "fattura" && (x.mancanti || []).length && !x.cessato;
       if (fl === "mancanti") return (x.mancanti || []).length && !x.cessato && x.origine !== "storico";
       if (fl === "merce" || fl === "non_merce" || fl === "da_decidere") return x.lotti_stato === fl;
+      if (fl === "fuori_magazzino") return x.escluso_magazzino;
       if (fl === "cessati") return x.cessato;
       return true;
     });
@@ -2153,7 +2154,8 @@
         const t = el("span", {});
         if (x.origine === "fattura") t.append(etichettaGC("Nuovo", "giallo"));
         if ((x.mancanti || []).length) t.append(el("span", { class: "tag giallo", title: x.mancanti.join(", ") }, "Mancano " + x.mancanti.length));
-        t.append(etichettaGC(({ merce: "Merce", non_merce: "Non merce", da_decidere: "Lotti: da decidere" })[x.lotti_stato] || "Lotti: –", x.lotti_stato === "merce" ? "info" : "neutro"));
+        t.append(etichettaGC(({ merce: "Merce", non_merce: "Fuori da Lotti", da_decidere: "Lotti: da decidere" })[x.lotti_stato] || "Lotti: –", x.lotti_stato === "merce" ? "info" : "neutro"));
+        if (x.escluso_magazzino) t.append(etichettaGC("Fuori dal magazzino", "neutro"));
         if (x.cessato) t.append(etichettaGC("Cessato", "rosso"));
         return t; } },
       { t: "Fatture", n: true, v: (x) => num(x.n_fatture) },
@@ -2187,9 +2189,24 @@
     const sm = el("select", { "aria-label": "Modalità di pagamento" }); sm.append(el("option", { value: "" }, "— scegli —"));
     [["cassa", "Cassa (contanti)"], ["banca", "Banca (pagamento tracciato)"], ["misto", "Misto (si decide fattura per fattura)"], ["non si paga", "Non si paga"]].forEach(([v, n]) => sm.append(el("option", { value: v }, n))); sm.value = x.metodo || "";
     f.append(el("label", { style: "margin:8px 0 2px" }, "Modalità di pagamento"), sm);
-    const sl = el("select", { "aria-label": "Per Lotti" });
-    [["merce", "Merce: alimenta Lotti"], ["non_merce", "Non è merce: fuori da Lotti"], ["da_decidere", "Da decidere"]].forEach(([v, n]) => sl.append(el("option", { value: v }, n))); sl.value = x.lotti_stato || "da_decidere";
-    f.append(el("label", { style: "margin:8px 0 2px" }, "Per Lotti"), sl);
+    // Due scelte indipendenti (come nel vecchio gestionale): «Escludi da Lotti» e «Escludi dal magazzino». Nulla viene cancellato: si può sempre tornare indietro.
+    const sl = el("select", { "aria-label": "Escludi da Lotti" });
+    [["merce", "No: è merce, alimenta Lotti"], ["non_merce", "Sì: non è merce, fuori da Lotti"], ["da_decidere", "Da decidere"]].forEach(([v, n]) => sl.append(el("option", { value: v }, n))); sl.value = x.lotti_stato || "da_decidere";
+    f.append(el("label", { style: "margin:10px 0 2px" }, "Escludi da Lotti (ricette, nomi nostri, coda «da associare»)"), sl);
+    const cm = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px" }); cm.checked = !!x.escluso_magazzino;
+    const lm = el("label", { style: "display:flex;align-items:center;margin:8px 0 2px" }, cm, "Escludi dal magazzino (niente carichi FIFO da queste fatture)");
+    f.append(lm);
+    const sMot = el("select", { "aria-label": "Motivo dell'esclusione" }); sMot.append(el("option", { value: "" }, "— motivo (facoltativo) —"));
+    [["servizi_utenze", "Servizi / utenze"], ["non_alimentare", "Non alimentare"], ["consumo_diretto", "Consumo diretto (non va a scorta)"], ["occasionale", "Acquisto occasionale"], ["bevande", "Bevande / liquori"], ["pulizia", "Pulizia / detersivi"], ["attrezzature", "Attrezzature / minuteria"], ["altro", "Altro"]].forEach(([v, n]) => sMot.append(el("option", { value: v }, n)));
+    sMot.value = x.motivo_esclusione || x.motivo_magazzino || "";
+    const aggiornaEsclusioni = () => {
+      if (sl.value === "non_merce") { cm.checked = true; cm.disabled = true; } else { cm.disabled = false; }
+      sMot.style.display = (sl.value === "non_merce" || cm.checked) ? "" : "none";
+    };
+    sl.addEventListener("change", aggiornaEsclusioni); cm.addEventListener("change", aggiornaEsclusioni); aggiornaEsclusioni();
+    f.append(sMot);
+    const quando = [x.lotti_deciso_il ? "Lotti deciso il " + data(x.lotti_deciso_il) : "", x.magazzino_deciso_il ? "magazzino deciso il " + data(x.magazzino_deciso_il) : ""].filter(Boolean).join(" · ");
+    if (quando) f.append(el("p", { class: "muted", style: "margin:4px 0" }, quando + "."));
     const ce = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px" }); ce.checked = !!x.cessato;
     f.append(el("label", { style: "display:flex;align-items:center;margin:8px 0" }, ce, "Fornitore cessato"));
     const esito = el("span", { class: "m" });
@@ -2198,9 +2215,9 @@
       sv.disabled = true; esito.textContent = "Salvo…";
       const corpo = {}; Object.keys(campi).forEach((k) => { corpo[k] = campi[k].value.trim() || null; });
       corpo.metodo = sm.value || null; corpo.cessato = ce.checked;
-      corpo.escluso_magazzino = sl.value === "merce" ? false : sl.value === "non_merce" ? true : null;
       corpo.non_applicabile = Object.keys(nac).filter((k) => nac[k].checked);
-      const { error } = await db.rpc("fornitore_salva", { p_soggetto: x.soggetto_id, p_campi: corpo });
+      let { error } = await db.rpc("fornitore_salva", { p_soggetto: x.soggetto_id, p_campi: corpo });
+      if (!error) ({ error } = await db.rpc("fornitore_esclusioni_salva", { p_soggetto: x.soggetto_id, p_lotti_stato: sl.value, p_escludi_magazzino: sl.value === "non_merce" ? true : cm.checked, p_motivo: sMot.value || null }));
       sv.disabled = false;
       if (error) { esito.textContent = "Non salvata: " + error.message; return; }
       fornApri = x.soggetto_id; await caricaFornitori();
