@@ -130,6 +130,9 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 ## Sicurezza (17/11/2026) — promemoria 47
 - 47: in due file del vecchio gestionale su Drive ci sono chiavi scritte in chiaro: un token GitHub (dentro una guida; il testo dice anche di revocarlo subito) e i dati di accesso di un'app PayPal (ID cliente e chiave segreta). Dal database le ho tolte, ma i file su Drive sono come prima. Da fare tu: revocare il token su GitHub e generare di nuovo la chiave dell'app PayPal. Poi, se vuoi, si possono spostare o togliere i due file da Drive.
 
+## Categorie grandi (17/11/2026) — promemoria 48
+- 48: ricontrollate le categorie grandi; cambiata la categoria di 187 documenti, **nessun file spostato su Drive**. Da decidere: (1) 104 documenti (102 della riscossione e 2 verbali) senza la partita IVA della società e con il codice fiscale di una persona (soprattutto Vincenzo, poi Valerio, Pane Giuseppina e un'altra persona): per la tua regola sono «File personali»; li sposto in «95 File personali»? (2) circa 26 verbali intestati ad Antonietta (indirizzo della società, senza codice fiscale): azienda o personali? (3) 35 atti di causa nella nuova categoria «Atti legali e contenzioso»: vuoi una cartella apposita in «07 Società»? (4) 13 documenti della riscossione senza partita IVA né codice fiscale da leggere uno a uno.
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
