@@ -39,7 +39,7 @@ Frase da scrivere all'inizio della nuova chat:
 | Oggetto | A cosa serve |
 |---|---|
 | `documenti`, `documenti_testo`, `documenti_posizioni`, `drive_pdf`, `drive_file`, `cartelle_drive` | archivio dei file letti (categoria, testo, posizione su Drive) |
-| `categorie_correzioni`, `drive_da_spostare` (vista), `drive_posizione_prima_20261115` | 1.503 correzioni di categoria (1.156 del 15/11, 324 del 16/11 e 76 del 17/11); coda degli spostamenti; posizione dei file prima dello spostamento |
+| `categorie_correzioni`, `drive_da_spostare` (vista), `drive_posizione_prima_20261115` | 1.684 correzioni di categoria (1.156 del 15/11, 324 del 16/11, 76 e 187 del 17/11); coda degli spostamenti; posizione dei file prima dello spostamento |
 | `prima_nota`, `prima_nota_prove` | movimenti finanziari e loro prove |
 | `movimenti_banca`, `movimenti_banca_mb`, `ricevute_bonifico_mb` | estratti conto e codici MB per collegare le ricevute di bonifico |
 | `collegamenti` (viste `collegamenti_bidirezionali`, `documenti_collegati`) | collegamenti nei due sensi tra documenti, fatture, F24, movimenti, prima nota |
@@ -59,7 +59,7 @@ Frase da scrivere all'inizio della nuova chat:
 | `promemoria_titolare` | domande aperte per il titolare |
 
 ### Migrazioni
-- Ultima nel deposito: `0259`. **I numeri `0250`-`0259` sono già usati dalla chat Ricette/Listini (17/11/2026); le altre chat usano `0248`-`0249` e poi dal `0260`** (il `0247` è già usato). Si controlla con `ls supabase/migrations`. `0244` (16/11/2026): fascicolo dei tributi, vedi sezione 4. `0245` (17/11/2026): assegno di giugno 2024 collegato come «da confermare» e promemoria 45-46 sui bonifici senza estratto. `0246` (17/11/2026): 7 pagamenti dell'Excel trovati negli avvisi della banca in Gmail e segnati certi; promemoria 45 ridotto a 12. `0247` (17/11/2026): classificati gli ultimi 76 file senza categoria (Word, testo e XML del vecchio gestionale, non PDF); chiavi in chiaro tolte dal testo nel database; promemoria 47.
+- Ultima nel deposito: `0259`. **I numeri `0250`-`0259` sono già usati dalla chat Ricette/Listini (17/11/2026); le altre chat usano `0249` e poi dal `0260`** (`0247` e `0248` sono già usati). Si controlla con `ls supabase/migrations`. `0244` (16/11/2026): fascicolo dei tributi, vedi sezione 4. `0245` (17/11/2026): assegno di giugno 2024 collegato come «da confermare» e promemoria 45-46 sui bonifici senza estratto. `0246` (17/11/2026): 7 pagamenti dell'Excel trovati negli avvisi della banca in Gmail e segnati certi; promemoria 45 ridotto a 12. `0247` (17/11/2026): classificati gli ultimi 76 file senza categoria (Word, testo e XML del vecchio gestionale, non PDF); chiavi in chiaro tolte dal testo nel database; promemoria 47. `0248` (17/11/2026): controllo delle categorie grandi, 187 documenti cambiati di categoria (solo nel database), nuova categoria «Atti legali e contenzioso»; promemoria 48.
 - `0164_protezione_tabelle_riordino.sql`: **non applicata** (contiene `revoke`; vedi promemoria 25).
 - `0165`-`0168` collegamenti, categorie e cartelle, ricevute di bonifico, controllo 770: applicate.
 - `0175`-`0181` vecchio Drive, `.p7m`, e-mail e fogli; `0207`-`0240` stipendi, cedolini, CU, F24 di agosto 2022, libro unico 2022; `0241`-`0243` regole F24 e ravvedimento: tutte applicate.
@@ -115,7 +115,7 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
   - Pagina Ricette: nel dettaglio compaiono «Costo e margine» (con avviso parziale e l'elenco di cosa manca) e «Valori nutrizionali per 100 g».
   - **Grafica**: preso dal vecchio gestionale il sistema salvia, crema e sabbia (colori `:root`, classi `.card`, `.inv`, `.tag`, `.msg`, bottoni, tab, tabelle), con il carattere Plus Jakarta Sans (licenza libera) caricato da `public/fonts/` e non da Google. Visto in un browser solo il caricamento della pagina a 390 px: da controllare sul telefono le schermate con elenchi e bottoni.
 
-- **Promemoria aperti**: 38 (45 e 46 del 17/11/2026: 12 pagamenti dell'Excel senza estratto né avviso e l'assegno da 984,97 €; 47: chiavi in chiaro in due file del vecchio gestionale, da cambiare).
+- **Promemoria aperti**: 39 (45 e 46 del 17/11/2026: 12 pagamenti dell'Excel senza estratto né avviso e l'assegno da 984,97 €; 47: chiavi in chiaro in due file del vecchio gestionale, da cambiare; 48: file personali, verbali intestati ad Antonietta e cartella per gli atti legali).
 - **Pull request**: #1-#8 chiuse o unite. Rami vecchi cancellati dal titolare; resta da cancellare a mano `claude/charming-lamport-1qvvu3` e `claude/google-drive-file-ok8v6k`.
 
 ## 5. Cose aperte per il titolare e la commercialista
@@ -129,7 +129,7 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 
 1. Verificare lo stato con le query della sezione 7.
 2. ~~**PDF da classificare**~~ Fatto il 17/11/2026 (migrazione `0247`): 0 rimasti. Se compaiono nuovi file: lotti da 50, leggendo il testo; ogni lotto registrato in `categorie_correzioni` e nel registro, poi spostamento con `avvia_ordina`.
-3. **Categorie grandi rimaste** («Dichiarazioni fiscali», «PEC e comunicazioni», «Verbali e sanzioni» che contiene anche atti legali, «Riscossione e cartelle» per le schede ADER senza intestatario chiaro): raggruppare per intestazione, leggere i gruppi isolati.
+3. ~~**Categorie grandi rimaste**~~ Controllate il 17/11/2026 (migrazione `0248`): quasi tutto era giusto; cambiati 187 documenti su 1.548 (35 atti legali nella nuova categoria «Atti legali e contenzioso», 104 «File personali» per la regola del titolare, verbali, TARI, parcelle, edilizia, utenze, INPS, Camera di Commercio). **Solo il database**: i file su Drive non sono stati spostati, e la coda `drive_da_spostare` resta a 0 perché la vista non vede i file già spostati prima; per portarli nelle nuove cartelle serve un passaggio apposito, da fare dopo le risposte del titolare (promemoria 48: file personali sì/no, verbali di Antonietta, cartella per gli atti legali). Restano 13 documenti della riscossione senza partita IVA né codice fiscale, da leggere uno a uno, e il foglio di calcolo IRES con mora (anni 2003 e seguenti) tenuto tra le dichiarazioni.
 4. **F24 passati dal titolare**: per ognuno seguire la skill `f24-controlli` (leggere il PDF, registrare tributi, associare la quietanza, controllare il ravvedimento, confrontare con 770, avvisi e buste paga). Quelli senza quietanza: cercare prima tra cartelle esattoriali, avvisi bonari, rateizzazioni e compensazioni; poi spostare il PDF nelle cartelle Drive dedicate. Il PDF della delega di agosto 2022 non è ancora in «Modelli/2022».
 5. **Stipendi**:
    - risposte del titolare alle domande «bonifici degli stipendi» di `docs/PROMEMORIA_APERTI.md` (promemoria 31-36): paghe di dicembre 2022 degli altri dipendenti e differenze grandi (Antonietta, Liuzza, Iazzetta, Vincenzo); le domande sui bonifici dell'8/8/2023 e del 5/6/2025 sono già risolte (`0219`);
@@ -150,11 +150,11 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 select count(*) from drive_da_spostare;
 -- file ancora da classificare (atteso 0 al 17/11/2026)
 select count(*) from documenti where esito_lettura = 'conservato' and categoria is null and tipo = 'da_classificare';
--- correzioni di categoria (atteso 1.503 al 17/11/2026: 1.156 del 15/11, 324 del 16/11 e 76 del 17/11)
+-- correzioni di categoria (atteso 1.684 al 17/11/2026: 1.156 del 15/11, 324 del 16/11, 76 e 187 del 17/11)
 select count(distinct documento_id) from categorie_correzioni;
 -- controllo 770 (atteso: 29 non trovate in tutto, 21 del 2014; 2016 e 2020-2023 zero)
 select anno_imposta, count(*) filter (where esito = 'non trovato') from ritenute_770_quietanze where valido group by 1 order by 1;
--- promemoria aperti (atteso 38 al 17/11/2026)
+-- promemoria aperti (atteso 39 al 17/11/2026)
 select count(*) from promemoria_titolare where stato = 'aperto';
 -- F24: regole caricate (atteso 15 fasce e 1 delega)
 select (select count(*) from f24_ravvedimento_fasce) fasce, (select count(*) from f24_deleghe) deleghe;
