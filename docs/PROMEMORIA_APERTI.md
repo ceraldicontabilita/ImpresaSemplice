@@ -133,6 +133,10 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 ## Categorie grandi (17/11/2026) — promemoria 48
 - 48: ricontrollate le categorie grandi; cambiata la categoria di 187 documenti, **nessun file spostato su Drive**. Da decidere: (1) 104 documenti (102 della riscossione e 2 verbali) senza la partita IVA della società e con il codice fiscale di una persona (soprattutto Vincenzo, poi Valerio, Pane Giuseppina e un'altra persona): per la tua regola sono «File personali»; li sposto in «95 File personali»? (2) circa 26 verbali intestati ad Antonietta (indirizzo della società, senza codice fiscale): azienda o personali? (3) 35 atti di causa nella nuova categoria «Atti legali e contenzioso»: vuoi una cartella apposita in «07 Società»? (4) 13 documenti della riscossione senza partita IVA né codice fiscale da leggere uno a uno.
 
+## Stipendi dei soci (17/11/2026) — promemoria 49-50
+- 49: Valerio, gennaio 2024: la busta di fine rapporto ha netto zero perché la voce «Prestito» di 7.950,84 € è stata recuperata in busta. Confermi che va contata come restituzione del prestito nel prospetto dei prestiti (e nelle domande per la commercialista)?
+- 50: Valerio e Vincenzo non hanno buste paga da gennaio ad aprile 2026 (nelle email dello studio paghe non compaiono; ricompaiono da maggio 2026) ma in quei mesi ci sono bonifici a loro nome. Erano senza busta? Se esiste, mandami il PDF o dimmi di chiederlo allo studio; se non c'è, dimmi come contare quei mesi.
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
