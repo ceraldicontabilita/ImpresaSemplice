@@ -5,10 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
 <style>
+  @font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/PlusJakartaSans-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  /* Grafica Ceraldi: salvia, crema e sabbia (presa dal vecchio gestionale, 17/11/2026) */
   :root{
-    --bg:#f4f1ea; --card:#fffdf8; --ink:#1d2327; --muted:#59636b; --line:#d9d2c3;
-    --accent:#0b5d4e; --on-accent:#ffffff; --accent-soft:#dcefe9;
-    --warn:#9a3b12; --warn-soft:#fbe6d9; --neg:#9a1c1c;
+    /* nomi già usati dal sito: stessi nomi, colori nuovi */
+    --bg:#faf7f0; --card:#fffefb; --ink:#2a3329; --muted:#5f6a5d; --line:#e6e0d4;
+    --accent:#3f5a4e; --on-accent:#ffffff; --accent-soft:#e8efe9;
+    --warn:#7d5526; --warn-soft:#f7ecdc; --neg:#b3261e;
+
+    /* nuovi */
+    --accent-2:#5b7a6b; --accent-dark:#2c4238;
+    --accent-grad:linear-gradient(135deg,#3f5a4e 0%,#5b7a6b 100%);
+    --line-soft:#f0ebe0; --line-strong:#d6cfc0; --field:#b9c9bb; --faint:#9aa593;
+    --ok:#2f7a4f; --ok-soft:#e2efe8; --ok-border:#c2ddd0; --ok-text:#234d3d;
+    --warn-solid:#b7791f; --warn-border:#ecd6b8; --warn-accent:#dba85f;
+    --neg-soft:#fbe6e2; --neg-border:#f3cfc8; --neg-text:#8f3829;
+    --info:#8a6f47; --info-soft:#f3ead9; --info-border:#e7d6b9; --info-text:#56442d;
+    --r:12px; --r-lg:16px; --r-xl:20px; --tap:48px;
+    --sh-list:0 1px 6px rgba(44,66,56,.05);
+    --sh-card:0 2px 10px rgba(44,66,56,.06);
+    --sh-md:0 4px 20px rgba(44,66,56,.10);
+    --sh-lg:0 8px 32px rgba(44,66,56,.14);
+    --sh-btn:0 4px 12px rgba(63,90,78,.22);
+    --font:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
   }
   #prezzi-fab{position:fixed;right:12px;bottom:12px;z-index:50;min-height:48px;padding:0 16px;border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)}
   #prezzi-pannello{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:12px}
@@ -155,6 +174,118 @@
   .percorso .crumb{min-height:40px;padding:4px 6px;font-size:.95rem;font-weight:600;background:transparent;color:var(--accent);border:0;text-decoration:underline}
   .percorso .crumb-ora{padding:4px 6px;font-weight:700}
   .percorso .sep{color:var(--muted);padding:0 2px}
+  /* ===== Grafica Ceraldi: salvia + crema + sabbia ===== */
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:var(--font);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{letter-spacing:-.02em;font-weight:700}
+  h1{font-weight:800}
+  .muted{color:var(--muted)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+  ::placeholder{color:var(--faint)}
+
+  /* intestazione e card: ombra morbida al posto dei bordi netti */
+  header{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-list);padding:10px 14px}
+  header b{font-weight:800;letter-spacing:-.02em}
+  .card{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:14px}
+  #v-elenco > nav.tabs,#v-elenco > div[id^="p-"]{border-color:var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card)}
+  #v-elenco > div[id^="p-"] .card{border:1px solid var(--line-soft);box-shadow:none}
+
+  /* campi */
+  label{font-size:.82rem;font-weight:700;color:var(--muted);margin:12px 0 5px}
+  label.ck{font-weight:500}
+  input,select,textarea{border:1.5px solid var(--field);border-radius:var(--r);background:var(--card);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(63,90,78,.14);outline:none}
+  input:disabled,select:disabled{background:var(--bg);color:var(--faint)}
+
+  /* bottoni: principale a gradiente con ombra, secondario chiaro, feedback al tocco */
+  button,a.btn{border-radius:var(--r);border:1.5px solid var(--accent);background:var(--accent-grad);color:var(--on-accent);box-shadow:var(--sh-btn);letter-spacing:-.005em;transition:transform .1s,opacity .15s,background .15s,border-color .15s}
+  button:active:not(:disabled),a.btn:active{transform:scale(.97)}
+  button:disabled{opacity:.5;box-shadow:none}
+  button.sec{background:var(--card);color:var(--accent);border-color:var(--line-strong);box-shadow:none}
+  button.sec:active:not(:disabled){background:var(--accent-soft)}
+  button.soft{background:var(--accent-soft);color:var(--accent);border-color:transparent;box-shadow:none}
+  button.ok{background:var(--ok);border-color:var(--ok);box-shadow:0 4px 12px rgba(47,122,79,.25)}
+  button.neg{background:var(--neg);border-color:var(--neg);box-shadow:0 4px 12px rgba(179,38,30,.25)}
+  button.small{border-radius:10px}
+
+  /* tab a "pillole" (gruppo bianco, voce attiva piena) */
+  .tabs{background:var(--card);padding:4px;border-radius:14px;box-shadow:var(--sh-list);gap:4px}
+  .tabs button{background:transparent;border-color:transparent;box-shadow:none;color:var(--muted);font-weight:600;border-radius:10px}
+  .tabs button.on{background:var(--accent-grad);color:var(--on-accent);box-shadow:0 3px 10px rgba(63,90,78,.25)}
+
+  /* chip filtro */
+  .chips button{background:var(--card);color:var(--muted);border:1.5px solid var(--line);border-radius:22px;box-shadow:none;font-weight:600}
+  .chips button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .chips button.prop{border-color:var(--accent);color:var(--accent)}
+  .chips button.on.prop{color:var(--on-accent)}
+
+  /* voce di elenco (.inv): morbida, con barra colorata a sinistra per lo stato */
+  .inv{background:var(--card);border:1px solid var(--line-soft);border-radius:14px;box-shadow:var(--sh-list);padding:12px 14px;min-height:60px;transition:transform .1s}
+  .inv:active{transform:scale(.98)}
+  .inv .f{font-weight:700;letter-spacing:-.01em}
+  .inv .a{font-weight:800}
+  .inv .m{color:var(--muted)}
+  .inv.giallo{border-left:6px solid var(--warn-accent)}
+  .inv.rosso{border-left:6px solid var(--neg)}
+
+  /* etichette di stato (.tag): pillola tenue con testo scuro */
+  .tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 9px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+  .tag.info{background:var(--accent-soft);color:var(--accent)}
+  .tag.giallo{background:var(--warn-soft);color:var(--warn)}
+  .tag.rosso{background:var(--neg-soft);color:var(--neg-text)}
+  .tag.fatto{background:var(--ok-soft);color:var(--ok-text)}
+  .tag.neutro{background:var(--info-soft);color:var(--info-text)}
+
+  /* messaggi: sfondo tenue + testo scuro + barra a sinistra */
+  .msg{padding:12px 14px;border-radius:14px;background:var(--warn-soft);color:var(--warn);border-left:4px solid var(--warn-solid);font-weight:500}
+  .msg.ok{background:var(--ok-soft);color:var(--ok-text);border-left-color:var(--ok)}
+  .msg.neg{background:var(--neg-soft);color:var(--neg-text);border-left-color:var(--neg)}
+  .msg.info{background:var(--accent-soft);color:var(--accent);border-left-color:var(--accent)}
+
+  /* cifre riassuntive (.tot, .kpis): etichetta piccola in maiuscolo, valore grande */
+  .tot div,.kpis div{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:12px 14px}
+  .tot span,.kpis span{font-size:.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .tot b,.kpis b{display:block;margin-top:4px;font-size:1.5rem;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .tot div.hero,.kpis div.hero{background:var(--accent-grad);border-color:transparent;color:#fff}
+  .tot div.hero span,.kpis div.hero span{color:rgba(255,255,255,.85)}
+
+  /* tabelle */
+  th{font-size:.7rem;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+  td,th{border-bottom-color:var(--line-soft)}
+  thead th,table.ced th{border-bottom:2px solid var(--line)}
+  tbody tr:active td{background:var(--accent-soft)}
+
+  /* foglio dal basso (.tast) e tastierino */
+  .tast{background:rgba(28,33,27,.5)}
+  .tast > div{border-radius:20px 20px 0 0;box-shadow:0 -4px 30px rgba(42,51,41,.2)}
+  .tast > div::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 10px}
+  .tast .vis{border-radius:var(--r);border-color:var(--field);background:var(--card)}
+  .tast .g button{border-radius:14px;background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:none}
+  .tast .g button.ok{background:var(--accent-grad);color:var(--on-accent);border-color:var(--accent)}
+
+  /* card ricetta con foto */
+  .sc-ric{border-radius:var(--r-lg);border-color:var(--line-soft);box-shadow:var(--sh-card)}
+  .sc-txt b{font-weight:700;letter-spacing:-.01em}
+
+  /* percorso (briciole) */
+  .percorso .crumb{color:var(--accent);font-weight:600}
+
+  /* ---- classi NUOVE, facoltative (servono solo se si vuole usarle) ---- */
+  .ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);flex-shrink:0}
+  .ico.ok{background:var(--ok-soft);color:var(--ok)} .ico.neg{background:var(--neg-soft);color:var(--neg)}
+  .ico.warn{background:var(--warn-soft);color:var(--warn-solid)} .ico.info{background:var(--info-soft);color:var(--info)}
+  .i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}  /* per <svg class="i"> stile lucide */
+  .vuoto{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:40px 24px;color:var(--muted)}
+  .vuoto b{color:var(--ink);font-size:1rem}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line-soft)}
+  .kv:last-child{border:0} .kv span{color:var(--muted);font-size:.85rem} .kv b{text-align:right}
+  .spin{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .65s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .entra{animation:entra .2s ease-out}
+  @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .barra-basso{position:fixed;left:0;right:0;bottom:0;z-index:55;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--line-strong)}
+  .barra-basso button{flex-direction:column;gap:4px;min-height:64px;padding:4px 2px;border-radius:14px;border:2px solid var(--line-strong);background:var(--bg);color:#1f2a23;box-shadow:none;font-size:.8rem;font-weight:800;line-height:1.1}
+  .barra-basso button[aria-current="page"]{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
 </style>
 </head>
 <body>
@@ -4074,6 +4205,69 @@
         if (righe[k + 1]) righe[k + 1].append(td);
       });
     });
+    costiRicetta(r, tb);
+  }
+  // Costo, margine e valori nutrizionali di una ricetta (viste ricette_margini, ricette_ingredienti_costo, ricette_nutrizione: migrazioni 0250-0252).
+  // Il costo non vale mai zero per ciò che manca: gli ingredienti senza nome nostro o senza prezzo restano fuori e la ricetta è «parziale».
+  async function costiRicetta(r, tb) {
+    const tabella = tb.closest("table") || tb;
+    tabella.parentElement.querySelectorAll(".rr-extra").forEach((x) => x.remove());
+    const box = el("div", { class: "rr-extra" }); tabella.after(box);
+    box.append(el("p", { class: "muted" }, "Calcolo costi e valori nutrizionali…"));
+    const [rm, rn, ri] = await Promise.all([
+      db.from("ricette_margini").select("*").eq("ricetta_id", r.id).maybeSingle(),
+      db.from("ricette_nutrizione").select("*").eq("ricetta_id", r.id).maybeSingle(),
+      db.from("ricette_ingredienti_costo").select("testo,ordine,stato,costo,prezzo_confronto,unita_confronto,prezzo_del").eq("ricetta_id", r.id).order("ordine")]);
+    box.replaceChildren();
+    const kv = (k, v) => el("div", { class: "kv" }, el("span", {}, k), el("b", {}, v));
+    const m = rm.data;
+    if (rm.error) box.append(el("p", { class: "msg" }, "Costi non disponibili: " + rm.error.message));
+    else if (m) {
+      const c = el("div", { class: "card" }); c.append(el("h4", { style: "margin:0 0 .3rem" }, "Costo e margine"));
+      c.append(el("span", { class: "tag " + (m.completo ? "fatto" : "giallo") }, m.completo ? "costo completo" : "costo parziale: " + m.ingredienti_valorizzati + " ingredienti su " + m.ingredienti_totali));
+      c.append(kv("Costo per dose", m.costo_dose === null ? "—" : euro(m.costo_dose)), kv("Costo per pezzo", m.costo_pezzo === null ? "—" : euro(m.costo_pezzo)),
+        kv("Prezzo al banco", m.prezzo_banco === null ? "non indicato" : euro(m.prezzo_banco)),
+        kv("Margine", m.margine_pct === null ? "—" : euro(m.margine_eur) + " · " + String(m.margine_pct).replace(".", ",") + "%"));
+      const manca = [];
+      if (m.senza_nome_nostro) manca.push(m.senza_nome_nostro + " senza nome nostro");
+      if (m.senza_prezzo) manca.push(m.senza_prezzo + " senza prezzo di acquisto");
+      if (m.non_valorizzabili) manca.push(m.non_valorizzabili + " con unità non confrontabile o «q.b.»");
+      if (m.bagna_non_conteggiata) manca.push("la bagna (g per pezzo) non è conteggiata");
+      if (m.pezzi_per_dose === null) manca.push("mancano i pezzi per dose");
+      if (!m.completo) c.append(el("p", { class: "msg" }, "Il costo non conta: " + (manca.join(", ") || "alcuni dati") + ". Il margine è sovrastimato. Per completarlo: dare un «nome nostro» agli ingredienti e farli comparire in una fattura."));
+      c.append(el("p", { class: "muted" }, "Il margine non è l'utile netto: contano solo le materie prime, dall'ultimo prezzo di acquisto."));
+      const mancanti = (ri.data || []).filter((x) => x.stato !== "ok");
+      if (mancanti.length) {
+        const det = el("details", {}, el("summary", {}, "Cosa manca ingrediente per ingrediente (" + mancanti.length + ")"));
+        mancanti.forEach((x) => det.append(el("div", { class: "kv" }, el("span", {}, x.testo), el("b", {}, x.stato))));
+        c.append(det);
+      }
+      const ok = (ri.data || []).filter((x) => x.stato === "ok");
+      if (ok.length) {
+        const det = el("details", {}, el("summary", {}, "Ingredienti valorizzati (" + ok.length + ")"));
+        ok.forEach((x) => det.append(el("div", { class: "kv" }, el("span", {}, x.testo + " · " + euro(x.prezzo_confronto) + " " + String(x.unita_confronto || "").replace("€", "") + (x.prezzo_del ? " del " + data(x.prezzo_del) : "")), el("b", {}, euro(x.costo)))));
+        c.append(det);
+      }
+      box.append(c);
+    }
+    const n = rn.data;
+    if (n && n.peso_totale_g) {
+      const c = el("div", { class: "card" }); c.append(el("h4", { style: "margin:0 0 .3rem" }, "Valori nutrizionali per 100 g"));
+      const cop = Number(n.copertura_pct);
+      c.append(el("span", { class: "tag " + (cop >= 100 ? "fatto" : "giallo") }, "calcolati sul " + cop + "% del peso"));
+      const f1 = (v) => (v === null || v === undefined ? "—" : String(v).replace(".", ","));
+      if (n.kcal_100g === null) c.append(el("p", { class: "muted" }, "Nessun ingrediente ha un valore nutrizionale: non si può calcolare."));
+      else {
+        c.append(kv("Energia", n.kcal_100g + " kcal"), kv("Grassi", f1(n.grassi_100g) + " g (di cui saturi " + f1(n.saturi_100g) + " g)"),
+          kv("Carboidrati", f1(n.carboidrati_100g) + " g (di cui zuccheri " + f1(n.zuccheri_100g) + " g)"), kv("Fibre", f1(n.fibre_100g) + " g"),
+          kv("Proteine", f1(n.proteine_100g) + " g"), kv("Sale", f1(n.sale_100g) + " g"));
+        if (n.kcal_pezzo !== null) c.append(kv("Energia per pezzo", n.kcal_pezzo + " kcal"));
+        else if (n.e_variante) c.append(el("p", { class: "muted" }, "Variante: i valori per pezzo richiedono anche la base."));
+        if (cop < 100) c.append(el("p", { class: "msg" }, "Solo il " + cop + "% del peso ha un valore nutrizionale: i numeri sono parziali. Gli ingredienti non coperti non contano."));
+      }
+      c.append(el("p", { class: "muted" }, "Valori medi USDA, indicativi: da confermare con le schede tecniche dei prodotti usati."));
+      box.append(c);
+    }
   }
   $("ri-cerca").addEventListener("input", disegnaRicette); $("ri-filtro").addEventListener("change", disegnaRicette);
 
