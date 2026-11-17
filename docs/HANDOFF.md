@@ -59,7 +59,7 @@ Frase da scrivere all'inizio della nuova chat:
 | `promemoria_titolare` | domande aperte per il titolare |
 
 ### Migrazioni
-- Ultima nel deposito: `0261`. **I numeri `0250`-`0261` sono già usati dalla chat Ricette/Listini (17/11/2026); le altre chat usano `0249` e poi dal `0261`** (`0247` e `0248` sono già usati). Si controlla con `ls supabase/migrations`. `0244` (16/11/2026): fascicolo dei tributi, vedi sezione 4. `0245` (17/11/2026): assegno di giugno 2024 collegato come «da confermare» e promemoria 45-46 sui bonifici senza estratto. `0246` (17/11/2026): 7 pagamenti dell'Excel trovati negli avvisi della banca in Gmail e segnati certi; promemoria 45 ridotto a 12. `0247` (17/11/2026): classificati gli ultimi 76 file senza categoria (Word, testo e XML del vecchio gestionale, non PDF); chiavi in chiaro tolte dal testo nel database; promemoria 47. `0248` (17/11/2026): controllo delle categorie grandi, 187 documenti cambiati di categoria (solo nel database), nuova categoria «Atti legali e contenzioso»; promemoria 48.
+- Ultima nel deposito: `0262` (le `0262` e successive di questa chat; la chat Ricette/Listini ha usato `0250`-`0261`: **prima di creare una migrazione guardare sempre `ls supabase/migrations` e prendere il numero dopo l'ultimo**). I numeri `0250`-`0261` sono della chat Ricette/Listini (17/11/2026); `0247`-`0249` e `0262` sono di questa chat. `0244` (16/11/2026): fascicolo dei tributi, vedi sezione 4. `0245` (17/11/2026): assegno di giugno 2024 collegato come «da confermare» e promemoria 45-46 sui bonifici senza estratto. `0246` (17/11/2026): 7 pagamenti dell'Excel trovati negli avvisi della banca in Gmail e segnati certi; promemoria 45 ridotto a 12. `0247` (17/11/2026): classificati gli ultimi 76 file senza categoria (Word, testo e XML del vecchio gestionale, non PDF); chiavi in chiaro tolte dal testo nel database; promemoria 47. `0248` (17/11/2026): controllo delle categorie grandi, 187 documenti cambiati di categoria (solo nel database), nuova categoria «Atti legali e contenzioso»; promemoria 48. `0249` (17/11/2026): dizionario dei codici tributo (tabella `codici_tributo`, funzione `descrizione_codice_tributo`). `0262` (17/11/2026): corretti i codici dei tributi locali (TARI e IMU) letti male dal lettore degli F24 allo sportello.
 - `0164_protezione_tabelle_riordino.sql`: **non applicata** (contiene `revoke`; vedi promemoria 25).
 - `0165`-`0168` collegamenti, categorie e cartelle, ricevute di bonifico, controllo 770: applicate.
 - `0175`-`0181` vecchio Drive, `.p7m`, e-mail e fogli; `0207`-`0240` stipendi, cedolini, CU, F24 di agosto 2022, libro unico 2022; `0241`-`0243` regole F24 e ravvedimento: tutte applicate.
@@ -115,6 +115,7 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
   - Pagina Ricette: nel dettaglio compaiono «Costo e margine» (con avviso parziale e l'elenco di cosa manca) e «Valori nutrizionali per 100 g».
   - **Grafica**: preso dal vecchio gestionale il sistema salvia, crema e sabbia (colori `:root`, classi `.card`, `.inv`, `.tag`, `.msg`, bottoni, tab, tabelle), con il carattere Plus Jakarta Sans (licenza libera) caricato da `public/fonts/` e non da Google. Visto in un browser solo il caricamento della pagina a 390 px: da controllare sul telefono le schermate con elenchi e bottoni.
 
+- **Pacchetto del vecchio gestionale** (17/11/2026, `docs/ESTRATTO_VECCHIO_GESTIONALE.md`): il titolare ha caricato lo zip «Estratto utile dal vecchio GestionaleCloud» (codice, non dati; si riusano logiche e regole, il codice non si incolla e non si esegue). Preso finora: dizionario dei codici tributo (`0249`) e correzione dei codici dei tributi locali, 34 righe TARI e IMU, circa 47.100 € (`0262`). Provato e **non** risolto: la data del versamento di 36 F24 non letti, perché il vecchio lettore usava le posizioni sulla pagina e il nostro database ha solo il testo piatto. Il resto dei buchi è in quel file.
 - **Promemoria aperti**: 39 (45 e 46 del 17/11/2026: 12 pagamenti dell'Excel senza estratto né avviso e l'assegno da 984,97 €; 47: chiavi in chiaro in due file del vecchio gestionale, da cambiare; 48: file personali, verbali intestati ad Antonietta e cartella per gli atti legali).
 - **Pull request**: #1-#8 chiuse o unite. Rami vecchi cancellati dal titolare; resta da cancellare a mano `claude/charming-lamport-1qvvu3` e `claude/google-drive-file-ok8v6k`.
 
@@ -142,6 +143,7 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
    - contanti: non sono nel partitario (verbali interni di De Simone, Iacovelli; transazione Liuzza): decidere con il titolare se registrarli.
 6. **Da leggere ancora**: 5 fogli troppo pesanti (con uno script sul PC), `.docx`, `.txt`, `.doc`, `.xls`, `.csv`, `.zip`, `.xlsm` e 368 immagini del ricettario. Poi la revisione di tutte le classificazioni.
 7. **Script Drive sul PC** (`docs/SCRIPT_DA_ESEGUIRE.md`): si danno al titolare uno alla volta.
+8. **Pacchetto del vecchio gestionale** (`docs/ESTRATTO_VECCHIO_GESTIONALE.md`): chiedere al titolare di ricaricare lo zip; poi, in ordine: (a) un lettore nuovo, per coordinate sul PDF, per gli F24 con data del versamento non letta e i modelli senza righe (script da lanciare qui o sul PC, non SQL); (b) mostrare le descrizioni dei codici nella pagina Tributi con `descrizione_codice_tributo`; (c) agganciare le quietanze ai modelli del commercialista confrontando `quietanze_import.py` con `f24_controlla_delega`; (d) 78 periodi di ritenute 2014-2019 senza quietanza (`piano_tributi.py`); (e) UNICO 2005-2007 (`dichiarazioni_quadri.py`).
 
 ## 7. Query per verificare lo stato all'inizio della nuova chat
 
@@ -158,6 +160,8 @@ select anno_imposta, count(*) filter (where esito = 'non trovato') from ritenute
 select count(*) from promemoria_titolare where stato = 'aperto';
 -- F24: regole caricate (atteso 15 fasce e 1 delega)
 select (select count(*) from f24_ravvedimento_fasce) fasce, (select count(*) from f24_deleghe) deleghe;
+-- dizionario codici tributo (atteso 136 righe) e codici dei tributi locali sbagliati (atteso 0)
+select (select count(*) from codici_tributo) codici, (select count(*) from f24_righe where sezione = 'TRIB.LOCALI' and codice !~ '^(\d{4}|[A-Z]{4})$') tributi_locali_strani;
 -- stipendi: righe del partitario e bonifici senza riferimento (atteso 0 senza riferimento)
 select count(*) filter (where tipo = 'cedolino') cedolini, count(*) filter (where tipo = 'acconto') bonifici from partitario_stipendi;
 select count(*) from partitario_stipendi p where p.tipo = 'acconto' and not exists (select 1 from pagamenti_riferimenti r where r.partitario_id = p.id);
