@@ -123,6 +123,10 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - Differenze grandi: Antonietta (nessun bonifico da luglio 2025), Liuzza (nessun bonifico dopo febbraio 2025), Iazzetta (nessun bonifico dal 2026), Vincenzo (pagato molto più del dovuto). Mancano bonifici, ci sono contanti o altri conti?
 - Valerio, 04/10/2023: bonifico di 2.000 € con causale «stipendio 2023» ma segnato come prestito nel prospetto dei prestiti. Quale vale?
 
+## Domande per il titolare (17/11/2026, bonifici dell'Excel senza estratto) — promemoria 45-46
+- 45: 19 pagamenti dell'Excel dei bonifici (2023-2025) non si trovano negli estratti su Drive. Servono gli estratti 2024-2025 del conto BPM 5627 e della BNL (per la BNL anche 2023), oppure dimmi da quale conto sono stati pagati. L'elenco è nel promemoria 45 del database.
+- 46: assegno di 984,97 € del 28/06/2024 sul conto BPM 5462, uguale al pagamento di giugno 2024 di Solla. Confermi? Se hai la copia dell'assegno, caricala in Drive.
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.

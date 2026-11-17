@@ -797,3 +797,10 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Confrontati i quattro vecchi passaggi cancellati con `docs/HANDOFF.md`: nulla di stipendi o F24 mancante.
 - Query di verifica sul database: PDF da classificare 76 (non 680); correzioni di categoria 1.427 (1.156 del 15/11, 324 del 16/11); pagamenti «da confermare» dal 2023: 20 (Excel bonifici 2023-2024, 13 dipendenti). Il resto uguale al previsto.
 - `docs/HANDOFF.md` aggiornato con questi numeri. Non so cosa abbia ridotto i PDF da classificare da 680 a 76: da chiarire. I 20 pagamenti vanno confermati con il titolare.
+
+### Pagamenti «da confermare» dal 2023 cercati negli estratti su Drive (17/11/2026, migrazione `0245`)
+- Letti per importo tutti i 56 estratti delle cartelle «Estratti conto» (BPM 5462, BPM 5627, BNL 2380, BNL 3192) e «Estratti che non quadrano», dal testo nel database.
+- Esito sui 20 pagamenti dell'Excel bonifici: 1 riscontro probabile, 19 non trovati. Il riscontro è l'assegno di 984,97 € del 28/06/2024 sul conto BPM 5462 (movimento 11220): collegato in `pagamenti_riferimenti` e `partitario_stipendi`, ma la certezza resta «da confermare» (l'estratto non dice a chi è stato pagato; nessuna copia dell'assegno).
+- Scartati falsi riscontri: il bonifico di 1.263,00 € del 06/03/2024 e i due di 1.300,00 € di ottobre-novembre 2023 sono già di altri dipendenti (certi).
+- Copertura: BPM 5462 ha tutti i trimestri 2023 e 2024; BPM 5627 arriva al 31/12/2023; per la BNL non ci sono estratti 2023-2025 leggibili. Dei 19 non trovati, 12 sono dopo il 31/12/2023.
+- Promemoria 45 (19 pagamenti, servono gli estratti mancanti) e 46 (assegno) in `promemoria_titolare` e in `docs/PROMEMORIA_APERTI.md`. Promemoria aperti: 37.
