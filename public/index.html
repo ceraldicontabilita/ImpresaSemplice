@@ -286,11 +286,87 @@
   .barra-basso{position:fixed;left:0;right:0;bottom:0;z-index:55;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--line-strong)}
   .barra-basso button{flex-direction:column;gap:4px;min-height:64px;padding:4px 2px;border-radius:14px;border:2px solid var(--line-strong);background:var(--bg);color:#1f2a23;box-shadow:none;font-size:.8rem;font-weight:800;line-height:1.1}
   .barra-basso button[aria-current="page"]{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
+
+  /* ===== Impaginazione del vecchio sito (17/11/2026): barra fissa, menu, schede a pillola, scheda del titolo, tabelle =====
+     Regole del titolare: bottoni sempre in vista, caratteri non piccoli, 44 px minimi, uso a una mano da telefono (390 px) e tablet (840 px). */
+  :root{--mono:'SF Mono',Menlo,Monaco,Consolas,'Courier New',monospace;--barra:54px}
+
+  /* barra in alto fissa (54 px): Menu, Indietro, marchio e nome, Esci */
+  main{padding-top:0}
+  header#barra{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:var(--barra);margin:0 -12px 10px;padding:6px 12px;background:var(--card);border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:var(--sh-list)}
+  header#barra button{min-height:44px;padding:6px 12px;font-size:.92rem;box-shadow:none;border-radius:var(--r)}
+  header#barra .logo{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-size:.78rem;font-weight:800;letter-spacing:.02em;flex-shrink:0}
+  header#barra b{font-size:1.02rem;white-space:nowrap}
+  header#barra .spazio{flex:1}
+  @media (max-width:480px){header#barra b{display:none}header#barra button{padding:6px 10px}}
+  header#barra .nome-pc{display:none}
+  @media (min-width:700px){header#barra .nome-pc{display:inline}}
+  body:not(.dentro) #b-menu,body:not(.dentro) #b-indietro{display:none}
+  .i{width:18px;height:18px}
+
+  /* menu a scomparsa con le sezioni (al posto dell'elenco a tendina) */
+  #menu-velo{position:fixed;inset:0;z-index:70;background:rgba(28,33,27,.45)}
+  #menu-lat{position:fixed;top:0;bottom:0;left:0;z-index:71;width:min(86vw,340px);overflow-y:auto;background:var(--card);box-shadow:var(--sh-lg);padding:12px 12px 24px}
+  #menu-lat .menu-tit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+  #menu-lat .menu-tit b{font-size:1.05rem}
+  #menu-lat button.voce{display:flex;justify-content:flex-start;text-align:left;width:100%;min-height:48px;margin:2px 0;padding:8px 12px;border-radius:var(--r);border:0;background:transparent;color:var(--ink);box-shadow:none;font-weight:600;gap:10px}
+  #menu-lat button.voce .num{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:.78rem;font-weight:800}
+  #menu-lat button.voce[aria-current="page"]{background:var(--accent-soft);color:var(--accent-dark);font-weight:800}
+  #menu-lat button.voce[aria-current="page"] .num{background:var(--accent);color:var(--on-accent)}
+  #sezioni{display:none}
+  #v-elenco > #percorso{display:none}
+
+  /* schede a pillola: una riga che scorre, quella attiva verde piena */
+  #v-elenco > nav#schede{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-x:auto;background:transparent;border:0;box-shadow:none;padding:2px 2px 6px;margin:0 0 6px;scrollbar-width:thin}
+  #v-elenco > nav#schede button{flex:0 0 auto;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:.92rem;box-shadow:none;white-space:nowrap}
+  #v-elenco > nav#schede button.on,#v-elenco > nav#schede button[aria-current="page"]{background:var(--accent-dark);border-color:var(--accent-dark);color:var(--on-accent)}
+
+  /* scheda del titolo: area in piccolo, titolo, regola della pagina */
+  .gc-testata{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:14px 16px;margin:6px 0 10px}
+  .gc-testata .area{display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;color:var(--muted)}
+  .gc-testata .area::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex-shrink:0}
+  .gc-testata h1{margin:4px 0 4px;font-size:1.35rem}
+  .gc-testata p{margin:0;color:var(--muted);font-size:.95rem;max-width:70ch}
+  .gc-assorbito{display:none!important}
+  /* i pannelli di una sezione già dentro la propria card: la scheda del titolo vale da intestazione */
+  body.larga main{max-width:1180px}
+
+  /* tabelle a colonne: intestazioni in maiuscolo piccolo, importi a destra in carattere a larghezza fissa; su telefono ogni riga diventa una scheda */
+  .gc-tw{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow-x:auto;margin:8px 0}
+  table.gc{width:100%;border-collapse:collapse;font-size:.95rem}
+  table.gc thead th{padding:12px 14px;font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:var(--card);border-bottom:2px solid var(--line);text-align:left;white-space:nowrap}
+  table.gc td{padding:12px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle;overflow-wrap:anywhere}
+  table.gc tbody tr:last-child td{border-bottom:0}
+  table.gc tbody tr:hover td{background:var(--accent-soft)}
+  table.gc th.n,table.gc td.n{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  table.gc td.n b{font-weight:700}
+  table.gc td .tag{margin:0}
+  table.gc tr.clic{cursor:pointer}
+  table.gc td.forte{font-weight:700}
+  .num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  @media (max-width:719px){
+    table.gc thead{display:none}
+    table.gc,table.gc tbody{display:block}
+    table.gc tr{display:block;padding:10px 12px;border-bottom:1px solid var(--line-soft)}
+    table.gc tr:last-child{border-bottom:0}
+    table.gc td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;border:0;text-align:right}
+    table.gc td::before{content:attr(data-l);flex:0 0 auto;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left}
+    table.gc td.n{white-space:normal}
+    table.gc tbody tr:hover td{background:transparent}
+  }
 </style>
 </head>
 <body>
 <main>
-  <header><b>ImpresaSemplice</b><button id="esci" class="sec small" hidden>Esci</button></header>
+  <header id="barra">
+    <button id="b-menu" class="sec small" type="button" aria-haspopup="dialog" aria-controls="menu-lat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Menu</button>
+    <button id="b-indietro" class="sec small" type="button" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Indietro</button>
+    <span class="logo" aria-hidden="true">IS</span><b>ImpresaSemplice</b>
+    <span class="spazio"></span>
+    <button id="esci" class="sec small" hidden>Esci</button>
+  </header>
+  <div id="menu-velo" hidden></div>
+  <aside id="menu-lat" hidden role="dialog" aria-label="Sezioni del gestionale"></aside>
   <button id="prezzi-fab" type="button" hidden aria-label="Modifica i prezzi dei prodotti">Prezzi</button>
   <div id="prezzi-pannello" hidden role="dialog" aria-label="Prezzi dei prodotti">
     <div class="interno">
@@ -329,6 +405,7 @@
     <nav id="percorso" aria-label="Percorso" class="percorso"></nav>
     <nav class="tabs sez" id="sezioni" aria-label="Sezioni"></nav>
     <nav class="tabs" id="schede" aria-label="Schede"></nav>
+    <div id="testata" class="gc-testata" hidden></div>
     <div id="p-vuota" hidden></div>
     <div id="p-f24" hidden>
       <select id="f24-anno" aria-label="Anno"></select>
@@ -1066,6 +1143,7 @@
   function mostra(vista) {
     ["v-accesso", "v-elenco", "v-dettaglio", "v-conto", "v-estratto", "v-prodotto", "v-ricetta"].forEach((v) => $(v).hidden = v !== vista);
     $("esci").hidden = vista === "v-accesso";
+    document.body.classList.toggle("dentro", vista !== "v-accesso");
     $("prezzi-fab").hidden = vista === "v-accesso";
     window.scrollTo(0, 0);
   }
@@ -1170,17 +1248,18 @@
     const lista = $("lista"); lista.replaceChildren();
     const visibili = righeMese.filter((f) => !q || (f.denominazione || "").toLowerCase().includes(q) || (f.numero || "").toLowerCase().includes(q) || (f.partita_iva || "").includes(q));
     if (!visibili.length) { lista.append(el("p", { class: "muted" }, righeMese.length ? "Nessuna fattura con questa ricerca." : "")); return; }
-    visibili.forEach((f) => {
-      const b = el("button", { class: "inv", type: "button" });
-      const nome = el("span", { class: "f" }, f.denominazione);
-      if (f.nota_credito) nome.append(el("span", { class: "tag" }, "nota di credito"));
-      const imp = el("span", { class: "a" + (Number(f.importo) < 0 ? " neg" : "") }, euro(f.importo));
-      const meta = el("span", { class: "m" }, "n. " + f.numero + " · " + data(f.data));
-      const tipo = el("span", { class: "m", style: "text-align:right" }, f.totale_scritto ? "" : (f.importo === null ? "" : "da riepilogo IVA"));
-      b.append(nome, imp, meta, tipo);
-      b.addEventListener("click", () => apri(f));
-      lista.append(b);
-    });
+    // tabella a colonne come nel vecchio sito: numero, data, fornitore o cliente, stato, totale
+    lista.append(tabellaGC([
+      { t: "Numero", v: (f) => f.numero, forte: true },
+      { t: "Data", v: (f) => data(f.data) },
+      { t: verso === "emessa" ? "Cliente" : "Fornitore", v: (f) => f.denominazione },
+      { t: "Stato", v: (f) => {
+        const s = el("span", {});
+        if (f.nota_credito) s.append(el("span", { class: "tag giallo" }, "nota di credito"));
+        if (!f.totale_scritto && f.importo !== null) s.append(el("span", { class: "tag neutro" }, "da riepilogo IVA"));
+        return s.childNodes.length ? s : ""; } },
+      { t: "Totale", n: true, v: (f) => el("b", { class: Number(f.importo) < 0 ? "neg" : "" }, euro(f.importo)) },
+    ], visibili, { clic: apri }));
   }
 
   function tabella(t, intest, righe) {
@@ -1188,6 +1267,32 @@
     if (!righe.length) { t.append(el("caption", { class: "muted", style: "text-align:left" }, "Niente nel documento.")); return; }
     const tr = el("tr"); intest.forEach(([txt, n]) => tr.append(el("th", n ? { class: "n" } : {}, txt))); t.append(tr);
     righe.forEach((r) => { const x = el("tr"); r.forEach((c, i) => x.append(el("td", intest[i][1] ? { class: "n" } : {}, c))); t.append(x); });
+  }
+
+  // Tabella a colonne nello stile del vecchio sito (intestazioni in maiuscolo piccolo, importi a destra in carattere a larghezza fissa).
+  // colonne: [{ t: "Numero", v: (riga) => testo o elemento, n: true se numerica (allineata a destra), forte: true per il grassetto }]
+  // Su telefono ogni riga diventa una scheda con l'etichetta davanti a ogni valore. opz.clic(riga): tocco sulla riga.
+  function tabellaGC(colonne, righe, opz = {}) {
+    const tw = el("div", { class: "gc-tw" }), t = el("table", { class: "gc" });
+    const intest = el("tr"); colonne.forEach((c) => intest.append(el("th", c.n ? { class: "n" } : {}, c.t))); t.append(el("thead", {}, intest));
+    const tb = el("tbody");
+    righe.forEach((x) => {
+      const tr = el("tr", opz.clic ? { class: "clic" } : {});
+      colonne.forEach((c) => {
+        const v = c.v(x), td = el("td", { "data-l": c.t, class: (c.n ? "n " : "") + (c.forte ? "forte" : "") });
+        if (v instanceof Node) td.append(v); else if (v !== null && v !== undefined && v !== "") td.append(String(v));
+        tr.append(td);
+      });
+      if (opz.clic) tr.addEventListener("click", () => opz.clic(x));
+      tb.append(tr);
+    });
+    t.append(tb); tw.append(t); return tw;
+  }
+  // Cifre riassuntive in alto: [["Etichetta", "valore"], ...]
+  function cifreGC(voci) {
+    const box = el("div", { class: "tot" });
+    voci.forEach(([e, v], i) => box.append(el("div", i === 0 ? { class: "hero" } : {}, el("span", {}, e), el("b", {}, v))));
+    return box;
   }
 
   // Vista ASSO Software: la funzione restituisce l'XML originale da Drive, il browser applica il foglio di stile.
@@ -4412,6 +4517,46 @@
   ];
   const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   let sezioneAperta = null;
+  // Sezioni con tabelle a colonne: la pagina si allarga (su telefono e tablet resta a una colonna)
+  const SEZIONI_LARGHE = ["s2"];
+  // Cronologia delle schede aperte, per il pulsante «Indietro» della barra in alto
+  const pila = [];
+  // ── Impaginazione del vecchio sito: scheda del titolo (area, titolo, regola della pagina) ──
+  function disegnaTestata(z, s) {
+    const t = $("testata"); t.replaceChildren();
+    document.querySelectorAll(".gc-assorbito").forEach((e) => e.classList.remove("gc-assorbito"));
+    if (s.vuota) { t.hidden = true; return; }
+    t.append(el("div", { class: "area" }, z.nome), el("h1", {}, s.nome));
+    // la prima riga di spiegazione del pannello (senza id: quelle con id si aggiornano da sole) passa nella scheda del titolo
+    const p = document.getElementById("p-" + s.pannello);
+    const intro = p && p.firstElementChild && p.firstElementChild.matches("p.muted") && !p.firstElementChild.id ? p.firstElementChild : null;
+    if (intro && intro.textContent.trim()) { t.append(el("p", {}, intro.textContent.trim())); intro.classList.add("gc-assorbito"); }
+    t.hidden = false;
+  }
+  // ── Menu a scomparsa con le sezioni (al posto dell'elenco a tendina) ──
+  function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").hidden = true; }
+  function apriMenu() {
+    const m = $("menu-lat"); m.replaceChildren();
+    const chiudi = el("button", { type: "button", class: "sec small" }, "Chiudi");
+    chiudi.addEventListener("click", chiudiMenu);
+    m.append(el("div", { class: "menu-tit" }, el("b", {}, "Sezioni"), chiudi));
+    SEZIONI.forEach((z, i) => {
+      const b = el("button", { type: "button", class: "voce" }, el("span", { class: "num" }, String(i + 1)), z.nome);
+      if (z.id === sezioneAperta) b.setAttribute("aria-current", "page");
+      b.addEventListener("click", () => { chiudiMenu(); sezione(z.id); });
+      m.append(b);
+    });
+    $("menu-velo").hidden = false; m.hidden = false;
+  }
+  $("b-menu").addEventListener("click", apriMenu);
+  $("menu-velo").addEventListener("click", chiudiMenu);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("menu-lat").hidden) chiudiMenu(); });
+  $("b-indietro").addEventListener("click", () => {
+    if ($("v-elenco").hidden) { mostra("v-elenco"); return; }
+    const prec = pila.length > 1 ? pila[pila.length - 2] : null;
+    if (!prec) { sezione(SEZIONI[0].id); return; }
+    pila.length -= 2; location.hash = "#/" + prec;
+  });
 
   // Le 21 sezioni in un unico elenco a tendina, numerate come nella guida: meno confusione che 21 bottoni.
   function disegnaSezioni() {
@@ -4437,6 +4582,7 @@
   function sezione(id) {
     const z = SEZIONI.find((x) => x.id === id) || SEZIONI[2];
     sezioneAperta = z.id; ricorda("sezione", z.id); disegnaSezioni();
+    document.body.classList.toggle("larga", SEZIONI_LARGHE.includes(z.id));
     const n = $("schede"); n.replaceChildren();
     // Mostra solo le schede costruite (con pannello); i segnaposto restano nel codice finche' non si costruiscono.
     // Se una sezione non ha ancora schede costruite, mostra le sue come prima.
@@ -4456,6 +4602,7 @@
     ricorda("scheda_" + z.id, s.id);
     try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
+    { const k = z.id + "/" + s.id; if (pila[pila.length - 1] !== k) pila.push(k); }
     const pc = $("percorso");
     if (pc) {
       pc.replaceChildren();
@@ -4469,6 +4616,7 @@
     $("p-fatture").hidden = s.pannello !== "fatture";
     ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
+    disegnaTestata(z, s);
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
     if (s.vuota) disegnaVuota(s.vuota);
@@ -4632,15 +4780,17 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     const somma = (k) => righe.reduce((t, x) => t + Number(x[k] || 0), 0);
-    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totali dal 2026"),
-      el("div", { class: "row" }, el("span", {}, "Venduto"), el("b", {}, soldi(somma("venduto")))),
-      el("div", { class: "row" }, el("span", {}, "IVA"), el("b", {}, soldi(somma("imposta")))),
-      el("div", { class: "row" }, el("span", {}, "Contanti"), el("b", {}, soldi(somma("pagato_contanti")))),
-      el("div", { class: "row" }, el("span", {}, "Elettronico"), el("b", {}, soldi(somma("pagato_elettronico"))))));
+    box.append(cifreGC([["Venduto dal 2026", soldi(somma("venduto"))], ["IVA", soldi(somma("imposta"))], ["Contanti", soldi(somma("pagato_contanti"))], ["Elettronico", soldi(somma("pagato_elettronico"))]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna chiusura dal 2026.")); return; }
-    righe.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, x.data + " · n. " + (x.progressivo ?? "–") + (x.dispositivo ? " · " + x.dispositivo : "")),
-      el("b", {}, soldi(x.venduto)))));
+    box.append(tabellaGC([
+      { t: "Data", v: (x) => data(x.data), forte: true },
+      { t: "N.", v: (x) => x.progressivo ?? "–" },
+      { t: "Cassa", v: (x) => x.dispositivo || "" },
+      { t: "Venduto", n: true, v: (x) => soldi(x.venduto) },
+      { t: "IVA", n: true, v: (x) => soldi(x.imposta) },
+      { t: "Contanti", n: true, v: (x) => soldi(x.pagato_contanti) },
+      { t: "Elettronico", n: true, v: (x) => soldi(x.pagato_elettronico) },
+    ], righe));
   }
   let raTutte = [];
   async function caricaRigheAcquisti() {
@@ -4656,9 +4806,14 @@
     const q = $("ra-cerca").value.trim().toLowerCase();
     const sel = raTutte.filter((x) => !q || String(x.descrizione || "").toLowerCase().includes(q));
     if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga.")); return; }
-    sel.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, x.descrizione + " · " + (x.quantita ?? "") + " " + (x.unita_misura || "") + " · IVA " + (x.aliquota_iva ?? "–") + "%"),
-      el("b", {}, soldi(x.prezzo_totale)))));
+    box.append(tabellaGC([
+      { t: "Descrizione", v: (x) => x.descrizione, forte: true },
+      { t: "Quantità", n: true, v: (x) => x.quantita ?? "" },
+      { t: "UM", v: (x) => x.unita_misura || "" },
+      { t: "Prezzo", n: true, v: (x) => x.prezzo_unitario === null || x.prezzo_unitario === undefined ? "" : soldi(x.prezzo_unitario) },
+      { t: "IVA", n: true, v: (x) => x.aliquota_iva === null || x.aliquota_iva === undefined ? "–" : x.aliquota_iva + "%" },
+      { t: "Totale", n: true, v: (x) => soldi(x.prezzo_totale) },
+    ], sel));
   }
 
   // ── Listini dei fornitori (sola lettura): vista listini_elenco, migrazioni 0253-0260. Prezzi indicativi, non pagati. ──
@@ -4899,14 +5054,15 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     const tot = righe.reduce((t, x) => t + Number(x.importo_totale || 0), 0);
-    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Totali"),
-      el("div", { class: "row" }, el("span", {}, "Fatture emesse"), el("b", {}, String(righe.length))),
-      el("div", { class: "row" }, el("span", {}, "Totale"), el("b", {}, soldi(tot))),
-      el("p", { class: "muted" }, "Le fatture prima del 2026 sono storiche: servono per confronti, non per cassa e banca.")));
+    box.append(cifreGC([["Totale emesso", soldi(tot)], ["Fatture", String(righe.length)]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna fattura emessa.")); return; }
-    righe.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, x.numero + " · " + x.data + " · " + (x.cessionario_nome || "") + " (" + (x.tipo_documento || "") + ")" + (x.data < "2026-01-01" ? " · storico" : "")),
-      el("b", {}, soldi(x.importo_totale)))));
+    box.append(tabellaGC([
+      { t: "Numero", v: (x) => x.numero, forte: true },
+      { t: "Data", v: (x) => data(x.data) },
+      { t: "Cliente", v: (x) => x.cessionario_nome || "" },
+      { t: "Tipo", v: (x) => { const s = el("span", {}); if (x.tipo_documento) s.append(el("span", { class: "tag neutro" }, x.tipo_documento)); if (x.data < "2026-01-01") s.append(el("span", { class: "tag giallo" }, "storico")); return s; } },
+      { t: "Totale", n: true, v: (x) => soldi(x.importo_totale) },
+    ], righe));
   }
 
   // ── Posta in arrivo: mittenti attendibili (sola lettura) ──
@@ -4928,9 +5084,12 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     box.append(el("div", { class: "card" }, el("div", { class: "row" }, el("span", {}, "Mittenti attendibili"), el("b", {}, String(righe.length)))));
-    righe.forEach((x) => box.append(el("div", { class: "row" },
-      el("span", {}, (x.descrizione || x.email) + " · " + x.email + " · va in " + (x.destinazione || "–")),
-      el("span", { class: "tag" }, x.tipo))));
+    box.append(tabellaGC([
+      { t: "Mittente", v: (x) => x.descrizione || x.email, forte: true },
+      { t: "Email", v: (x) => x.email },
+      { t: "Va in", v: (x) => x.destinazione || "–" },
+      { t: "Tipo", v: (x) => el("span", { class: "tag neutro" }, x.tipo) },
+    ], righe));
   }
 
   // ── Finanziaria e Controllo mensile (sola lettura) ──
