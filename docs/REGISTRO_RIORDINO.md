@@ -842,4 +842,11 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## Nomi nostri nuovi e ingredienti di ricetta (17/11/2026)
 - Migrazione `0262`: 31 nomi nostri nuovi; 678 ingredienti di ricetta agganciati (44 con un nome già esistente, 634 alle varianti scritte). Ingredienti senza nome nostro: 1.198 → 520; «senza prezzo»: 85 → 700 (ora serve associare i prodotti in fattura).
-- Preparata, non applicata, `supabase/migrazioni_in_attesa/0263`: 194 prodotti in fattura da associare a 24 nomi, in attesa della conferma del titolare.
+- Preparata, non applicata, `supabase/migrazioni_in_attesa/0264`: 194 prodotti in fattura da associare a 24 nomi, in attesa della conferma del titolare.
+
+### Pacchetto «Estratto utile dal vecchio GestionaleCloud»: dizionario dei codici e tributi locali (17/11/2026, migrazioni `0249` e `0262`)
+- Il titolare ha caricato lo zip (735 file di codice del vecchio gestionale, senza dati). Aperto in una cartella nuova, solo letto: niente è stato eseguito. Spiegato in `docs/ESTRATTO_VECCHIO_GESTIONALE.md`.
+- `0249`: nuova tabella `codici_tributo` (136 righe) e funzione `descrizione_codice_tributo`: etichette del titolare (elenco del 25/10/2026) e, per 8 codici in uso senza etichetta, la descrizione dell'Agenzia delle Entrate; per tutti il tipo di imposta e di contribuente. Dati controllati con un'impronta (md5) identica tra file e database. Restano senza descrizione `112T` e `8906`.
+- `0262`: guardando i codici che il dizionario non conosceva (`1`, `2`, `X`) è emerso un errore del lettore degli F24 allo sportello: nei tributi locali prendeva una casella spuntata al posto del codice tributo. Corrette 34 righe (21 TARI 3944, 11 IMU 3918, 1 di 3945 e 1 di 3946: circa 47.100 €) e la funzione `carica_f24_sportello` (una riga cambiata; corpo identico al file, impronta uguale). Dopo la correzione: 0 codici strani, TARI 3944 = 34 righe, IMU 3918 = 29 righe.
+- Provate sui nostri testi le 4 regole a testo con cui il vecchio lettore cercava la data del versamento: non ne riconoscono nessuna sui 36 F24 non letti. Il vecchio sistema leggeva per coordinate (PyMuPDF); il nostro database ha il testo piatto. Quei buchi richiedono un lettore nuovo sui PDF. Non modificato nulla.
+- Numeri delle migrazioni: l'altra chat (Ricette/Listini) ha usato `0250`-`0261`; questa ha preso `0262`. Prima di creare una migrazione si guarda sempre `ls supabase/migrations`.

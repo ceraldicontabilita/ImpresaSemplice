@@ -1,4 +1,4 @@
--- 0263 (IN ATTESA della conferma del titolare, NON applicata): associa ai nomi nostri 194 prodotti in fattura (24 nomi, 18 fornitori, 1.596 righe di fattura)
+-- 0264 (IN ATTESA della conferma del titolare, NON applicata): associa ai nomi nostri 194 prodotti in fattura (24 nomi, 18 fornitori, 1.596 righe di fattura)
 -- scelti con regole prudenti sull'inizio della descrizione e con esclusioni (passata di albicocca, zucchero in bustine, miele monodose, burro in porzioni, panna al salmone...).
 -- Prima di applicarla: far confermare l'elenco al titolare (vedi la query di anteprima in fondo). Non toccano i prodotti già associati.
 with r(nome, pat, esc) as (values
