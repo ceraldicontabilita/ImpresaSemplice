@@ -910,3 +910,10 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - 17/11/2026, pagina «Le stanze» (solo sito, nessuna migrazione): nuova pagina di partenza `#/s1/stanze` in `public/index.html`. Cinque stanze (Contabilità, Personale, Laboratorio, Menu, B&B), ognuna con cosa aspetta oggi e i bottoni per le pagine già costruite. Legge solo viste già usate altrove (`fatture_da_pagare`, `banca_proposte_collegamento`, `fatture_pagamento_controllo`, `dipendenti_elenco`, `ordini_carrello`, `lavagna_magazzino`); non scrive nulla. Dopo l'accesso, senza indirizzo, si apre questa pagina; nel Menu c'è la voce «Casa: le stanze». Provata a 320, 390, 840 e 1280 px con dati finti: nessuno scorrimento laterale, bottoni di almeno 44 px.
 - `0291` e pagina «Costi acquistati» (HACCP e Lotti): costo a pezzo dei 28 prodotti Acquaviva/Vandemoortele e margine dei 7 collegati al banco.
 - `0292`: ultimi 4 fornitori di sole bevande segnati «Non è merce»; accise, cauzioni, omaggi e storni tra le spese.
+
+## Conversioni di unità nei costi delle ricette (17/11/2026, notte)
+- Verifica dello stato con le query della sezione 7 del passaggio di consegne: tutto come atteso (coda Drive 0, 1.684 correzioni, 15 fasce e 1 delega, 136 codici, 0 tributi locali strani, 7 verbali e 9 bonifici di conciliazione, 13 pagamenti da confermare). Promemoria aperti 47 prima di questo lavoro (non 41: sono arrivati i 51-56).
+- `0294`: tabella `nomi_nostri_conversioni` (14 nomi nostri, pesi medi da confermare) e vista `ricette_ingredienti_costo` con conversione g ↔ l e g ↔ pz solo sul prezzo di fattura; colonne nuove `convertito` e `conversione_nota`. Ingredienti «unità incompatibile» 165 → 88; ricette con costo completo 2 → 8 su 236. Avviso nella scheda ricetta (`public/index.html`, solo sintassi controllata, non provata nel browser con i dati veri).
+- `0295`: promemoria 57 (pesi medi da confermare e prezzi di fattura da sistemare).
+- Trovato: la migrazione `0293` (lettore del codice a barre F24) è applicata sul database ma manca nel deposito.
+

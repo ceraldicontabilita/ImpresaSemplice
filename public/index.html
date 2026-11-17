@@ -4895,7 +4895,7 @@
     const [rm, rn, ri] = await Promise.all([
       db.from("ricette_margini").select("*").eq("ricetta_id", r.id).maybeSingle(),
       db.from("ricette_nutrizione").select("*").eq("ricetta_id", r.id).maybeSingle(),
-      db.from("ricette_ingredienti_costo").select("testo,ordine,stato,costo,prezzo_confronto,unita_confronto,prezzo_del,fonte_prezzo").eq("ricetta_id", r.id).order("ordine")]);
+      db.from("ricette_ingredienti_costo").select("testo,ordine,stato,costo,prezzo_confronto,unita_confronto,prezzo_del,fonte_prezzo,convertito,conversione_nota").eq("ricetta_id", r.id).order("ordine")]);
     box.replaceChildren();
     const kv = (k, v) => el("div", { class: "kv" }, el("span", {}, k), el("b", {}, v));
     const m = rm.data;
@@ -4917,6 +4917,8 @@
       const mancanti = (ri.data || []).filter((x) => !String(x.stato).startsWith("ok"));
       const nListino = (ri.data || []).filter((x) => x.stato === "ok da listino").length;
       if (nListino) c.append(el("p", { class: "msg info" }, nListino + (nListino === 1 ? " ingrediente usa" : " ingredienti usano") + " un prezzo di listino (indicativo) perché manca quello di fattura."));
+      const nConv = (ri.data || []).filter((x) => x.convertito).length;
+      if (nConv) c.append(el("p", { class: "msg info" }, nConv + (nConv === 1 ? " ingrediente è convertito" : " ingredienti sono convertiti") + " da grammi a pezzi o litri con un peso medio da confermare (per esempio un uovo = 55 g)."));
       if (mancanti.length) {
         const det = el("details", {}, el("summary", {}, "Cosa manca ingrediente per ingrediente (" + mancanti.length + ")"));
         mancanti.forEach((x) => det.append(el("div", { class: "kv" }, el("span", {}, x.testo), el("b", {}, x.stato))));

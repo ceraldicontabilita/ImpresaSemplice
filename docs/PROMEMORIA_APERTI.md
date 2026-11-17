@@ -145,6 +145,10 @@ Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). 
 - 55: allergie e intolleranze per camera, come nota dell'albergatore. La vuoi, e deve vederla il banco alla lettura del QR?
 - 56: link per le recensioni: mi dai il link «Scrivi una recensione» della scheda Google? Lo metti in B&B › Impostazioni. Gli inviti per WhatsApp (con consenso dell'ospite) del vecchio gestionale: li vuoi?
 
+## Ricette: pesi medi (17/11/2026) — promemoria 57
+- Per il costo delle ricette ho usato pesi medi da confermare: uovo 55 g, tuorlo 20 g, limone 120 g, carota 80 g, cipolla 150 g, peperone 200 g, lime 70 g, ciliegia candita 5 g, bustina di vanillina 0,5 g; panna 1 kg al litro, olio extravergine 0,915, passata 1,05, maionese 0,95, margarina 0,92 (tabella `nomi_nostri_conversioni`). Confermi o dai i tuoi pesi?
+- Prezzi in fattura da sistemare prima di convertire: aglio, mirtilli e olio di semi (prezzo sbagliato), bucatini e pasta mista (prezzo a pacco senza peso), gocce di cioccolato (prezzo di un altro prodotto).
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
