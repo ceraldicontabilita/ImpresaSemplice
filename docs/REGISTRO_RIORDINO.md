@@ -904,3 +904,4 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 - `0284`: 10 grossisti misti di bevande segnati «Non è merce» (restano nel magazzino). Big Food, Metro Italia, Langellotti, AP Commerciale non toccati.
 - `0285`: Big Food e Metro Italia segnati «Non è merce» su richiesta del titolare (restano nel magazzino).
+- `0286`: Langellotti Group segnato «Non è merce» (resta nel magazzino).
