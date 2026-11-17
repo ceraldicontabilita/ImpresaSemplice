@@ -8,3 +8,4 @@ insert into public.listini_righe (listino_id, codice, descrizione, prezzo, unita
 select (select f.id from public.listini_fornitori f where f.fornitore_key='topspina' and f.data_listino is not distinct from date '2026-07-03'), r->>0, r->>1, (r->>2)::numeric, nullif(r->>3,''), nullif(r->>4,''), nullif(r->>5,''), nullif(r->>6,'')::numeric, coalesce(r->7,'{}'::jsonb)
   from jsonb_array_elements('[["CC-0709","FUSTO 20 LT. N''ARTIGIANA ORO GR° 4.8",111.02,"FU","BIRRE","",null]]'::jsonb) r
  where not exists (select 1 from public.listini_righe x where x.listino_id = (select f.id from public.listini_fornitori f where f.fornitore_key='topspina' and f.data_listino is not distinct from date '2026-07-03') and x.descrizione = r->>1 and x.codice is not distinct from nullif(r->>0,''));
+update public.listini_righe set codice = null where codice = '';

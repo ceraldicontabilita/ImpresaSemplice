@@ -814,7 +814,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## Pacchetto «Lotti, ricette e prezzi»: costi, nutrizione, listini e grafica (17/11/2026)
 - Aperto il pacchetto del vecchio gestionale (codice, guida, dati): niente copiato dal vecchio database. Preso: la logica dei costi e dei margini (riscritta), i valori nutrizionali USDA, i listini dei fornitori (come indicativi) e la grafica.
-- Migrazioni `0250` (costi e margini), `0251`-`0252` (valori nutrizionali), `0253`-`0256` (listini). Costi: nessuna ricetta completa, per mancanza dei nomi nostri (1.198 ingredienti su 1.821). Listini: controllati con conteggio e checksum per riga contro il file originale; un errore di trascrizione trovato e corretto (ct_strato della ricotta zuccherata).
-- Restano da applicare `supabase/migrazioni_in_attesa/0257`-`0259` (altri 10 fornitori del catalogo).
+- Migrazioni `0250` (costi e margini), `0251`-`0252` (valori nutrizionali), `0253`-`0259` (listini). Costi: nessuna ricetta completa, per mancanza dei nomi nostri (1.198 ingredienti su 1.821). Listini: controllati con conteggio e checksum per riga contro il file originale; un errore di trascrizione trovato e corretto (ct_strato della ricotta zuccherata).
+- Applicate anche `0257`-`0259`: tutti i 16 listini sono nel database (999 righe), verificati per riga contro l'originale.
 - Pagina Ricette: blocchi «Costo e margine» e «Valori nutrizionali». Grafica salvia/crema, carattere Plus Jakarta Sans in `public/fonts/`.
 - Registro dei tributi del 27/10/2026 (xlsx del titolare) guardato: superato dai nostri dati; resta l'idea del calendario dei mesi attesi (1001 dal 2020; marzo e aprile 2020 non sono nel database, da chiedere alla commercialista).
