@@ -916,4 +916,4 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0294`: tabella `nomi_nostri_conversioni` (14 nomi nostri, pesi medi da confermare) e vista `ricette_ingredienti_costo` con conversione g ↔ l e g ↔ pz solo sul prezzo di fattura; colonne nuove `convertito` e `conversione_nota`. Ingredienti «unità incompatibile» 165 → 88; ricette con costo completo 2 → 8 su 236. Avviso nella scheda ricetta (`public/index.html`, solo sintassi controllata, non provata nel browser con i dati veri).
 - `0295`: promemoria 57 (pesi medi da confermare e prezzi di fattura da sistemare).
 - Trovato: la migrazione `0293` (lettore del codice a barre F24) è applicata sul database ma manca nel deposito.
-
+- Controllo a campione delle esclusioni automatiche di Lotti: 80 articoli casuali su 3.640 (`articoli_fornitore`, `deciso_da` «esclusione automatica …»), nessun falso positivo. Nessuna modifica al database.
