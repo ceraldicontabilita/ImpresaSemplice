@@ -52,6 +52,7 @@
   button{font:inherit;font-weight:700;min-height:48px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
   button.sec{background:var(--card);color:var(--accent)}
   button.small{min-height:40px;padding:6px 12px;font-size:.9rem}
+  .bbp button.small,.bbp a.btn{min-height:44px}
   button:disabled{opacity:.55}
   .row{display:flex;gap:8px;flex-wrap:wrap}
   .row > *{flex:1 1 140px}
@@ -338,7 +339,9 @@
   table.gc>tbody>tr>td{padding:12px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle;overflow-wrap:anywhere}
   table.gc>tbody>tr:last-child>td{border-bottom:0}
   table.gc>tbody>tr:hover>td{background:var(--accent-soft)}
-  table.gc th.n,table.gc>tbody>tr>td.n{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  table.gc th.n{text-align:right;white-space:nowrap}
+  table.gc>tbody>tr>td.n{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  table.gc>tbody>tr>td.n::before{font-family:var(--font)}
   table.gc>tbody>tr>td.n b{font-weight:700}
   table.gc>tbody>tr>td .tag{margin:0}
   table.gc>tbody>tr.clic{cursor:pointer}
@@ -372,6 +375,17 @@
     table.gc>tbody>tr>td.az::before{margin-right:auto}
   }
   table.gc>tbody>tr[hidden]{display:none!important}
+  /* Rifinitura: caratteri non piccoli, niente colore chiaro su fondo chiaro, moduli non troppo larghi su schermo grande */
+  ::placeholder{color:#6b7669}
+  input:disabled,select:disabled{color:#6b7669}
+  .tag{font-size:.78rem}
+  th{font-size:.78rem}
+  table.al th{font-size:.78rem}
+  .ced-chip.nonf{color:#4a5258;font-size:.78rem}
+  main{padding-bottom:88px}
+  body.larga .card>input:not([type=checkbox]):not([type=radio]),body.larga .card>select,body.larga .card>textarea{max-width:640px}
+  .gc-tw button,.gc-tw .btn{min-height:44px}
+  .gc-tw input,.gc-tw select{min-height:44px;font-size:1rem}
 </style>
 </head>
 <body>
@@ -761,7 +775,7 @@
       <p class="muted">Confronto mese per mese fra corrispettivi, POS e movimenti bancari (sola lettura).</p>
       <div id="cm-box"></div>
     </div>
-    <div id="p-bbstrutture" hidden>
+    <div id="p-bbstrutture" class="bbp" hidden>
       <div class="tot">
         <div><span>Strutture</span><b id="bs-n">–</b></div>
         <div><span>Credito totale</span><b id="bs-tot">–</b></div>
@@ -784,7 +798,7 @@
       <p class="muted">Pagamenti da link senza una struttura riconoscibile (nome diverso o importo fuori da 20–1.000 €). Si accreditano quando li assegni.</p>
       <div id="lista-bs-da"></div>
     </div>
-    <div id="p-bbbanco" hidden>
+    <div id="p-bbbanco" class="bbp" hidden>
       <div id="bn-esito" class="inv" style="display:none"></div>
       <div class="inv" style="grid-template-columns:1fr auto">
         <input id="bn-codice" type="text" autocapitalize="characters" autocomplete="off" placeholder="Codice del QR" aria-label="Codice del QR">
@@ -803,11 +817,11 @@
       <h3 style="margin:1rem 0 .4rem">Ultime letture</h3>
       <div id="lista-bn"></div>
     </div>
-    <div id="p-bboff" hidden>
+    <div id="p-bboff" class="bbp" hidden>
       <p class="muted">Per ogni menu scegli i prodotti e le bevande che l'albergatore può combinare. Si propongono solo le combinazioni che non superano l'importo, ai prezzi banco del Menu. Un menu senza prodotti collegati resta «a importo». Solo i prodotti segnati per i B&B e con il prezzo banco deciso compaiono qui.</p>
       <div id="lista-bo"></div>
     </div>
-    <div id="p-bbricariche" hidden>
+    <div id="p-bbricariche" class="bbp" hidden>
       <div class="tot">
         <div><span>Da verificare</span><b id="br-ver">–</b></div>
         <div><span>In attesa</span><b id="br-att">–</b></div>
@@ -815,6 +829,65 @@
       </div>
       <p class="muted">Bonifici non ancora arrivati, pagamenti non riconosciuti o con importo diverso, rimborsi falliti. Il resto (ricariche accreditate, rimborsi) sta nella scheda di ogni struttura.</p>
       <div id="lista-br"></div>
+    </div>
+    <div id="p-bbcamere" class="bbp" hidden>
+      <p class="muted">Le camere di ogni struttura. L'albergatore le trova come suggerimento quando crea i QR; può sempre scrivere una camera a mano. Una camera non si cancella: si disattiva.</p>
+      <div class="inv" style="grid-template-columns:1fr 1fr">
+        <select id="bc-struttura" aria-label="Struttura" style="grid-column:1/-1"></select>
+        <input id="bc-nome" type="text" placeholder="Camera (per esempio 101)" aria-label="Nome della camera">
+        <input id="bc-ospiti" type="text" inputmode="numeric" placeholder="Ospiti (2)" aria-label="Numero di ospiti">
+        <button id="bc-aggiungi" class="btn small" type="button" style="grid-column:1/-1">Aggiungi la camera</button>
+      </div>
+      <div id="lista-bc"></div>
+    </div>
+    <div id="p-bbordini" class="bbp" hidden>
+      <div class="inv" style="grid-template-columns:1fr auto">
+        <input id="bo-giorno" type="date" aria-label="Giorno">
+        <button id="bo-oggi" class="btn small" type="button">Oggi</button>
+      </div>
+      <div class="tot">
+        <div><span>Ordini asporto del giorno</span><b id="bo-n">–</b></div>
+        <div><span>Pezzi da preparare</span><b id="bo-pezzi">–</b></div>
+        <div><span>QR usati nel giorno</span><b id="bo-usati">–</b></div>
+        <div><span>QR ancora da usare</span><b id="bo-validi">–</b></div>
+      </div>
+      <h3 style="margin:.8rem 0 .4rem">Da preparare (asporto)</h3>
+      <div id="lista-bo-prod"></div>
+      <h3 style="margin:.8rem 0 .4rem">Ordini asporto</h3>
+      <div id="lista-bo-asp"></div>
+      <h3 style="margin:.8rem 0 .4rem">QR ospite ancora da usare</h3>
+      <p class="muted">I QR non hanno un giorno: valgono finché non si usano. Qui si vede cosa hanno scelto gli ospiti, struttura per struttura.</p>
+      <div id="lista-bo-qr"></div>
+    </div>
+    <div id="p-bbincassi" class="bbp" hidden>
+      <div class="inv" style="grid-template-columns:1fr">
+        <select id="bi-mese" aria-label="Mese"></select>
+      </div>
+      <div class="tot">
+        <div><span>Ricariche accreditate</span><b id="bi-ric">–</b></div>
+        <div><span>Rimborsi</span><b id="bi-rim">–</b></div>
+        <div><span>Consumi dei QR ospite</span><b id="bi-qr">–</b></div>
+        <div><span>Consumi asporto</span><b id="bi-asp">–</b></div>
+      </div>
+      <p class="muted">Dai movimenti del credito, in ora italiana. La ricarica è un incasso del bar; il consumo è il credito speso al banco. Fattura o scontrino della ricarica: in attesa della risposta della commercialista (vedi i promemoria).</p>
+      <div id="lista-bi"></div>
+    </div>
+    <div id="p-bbimpost" class="bbp" hidden>
+      <p class="muted">Le regole del servizio colazioni. I QR già creati e gli ordini già fatti non cambiano.</p>
+      <div id="lista-bm"></div>
+    </div>
+    <div id="p-bbalb" class="bbp" hidden>
+      <p class="muted">Cosa vede e usa ogni albergatore: l'area si apre dal link personale (<b>albergatore.html</b>) con il PIN scelto da lui. Qui controlli accessi, telefoni collegati, QR e ordini di ogni struttura.</p>
+      <div id="lista-ba"></div>
+    </div>
+    <div id="p-bbospite" class="bbp" hidden>
+      <p class="muted">Le pagine pubbliche del servizio colazioni. L'ospite apre il link del suo buono (da telefono, senza account), mostra il QR al banco e a colazione fatta vede il ringraziamento e, se lo imposti, il link per la recensione.</p>
+      <h3 style="margin:.8rem 0 .4rem">Indirizzi delle pagine</h3>
+      <div id="lista-bg-link"></div>
+      <h3 style="margin:.8rem 0 .4rem">Recensioni</h3>
+      <div id="bg-recensioni"></div>
+      <h3 style="margin:.8rem 0 .4rem">Ultimi buoni (pagina dell'ospite)</h3>
+      <div id="lista-bg-qr"></div>
     </div>
     <div id="p-cartaqr" hidden>
       <div class="tot">
@@ -2292,7 +2365,7 @@
   }
   function formPunto(rg, pt) {
     const campi = {}; const f = el("div", { style: "margin:6px 0" });
-    const add = (k, et, v, tipo) => { const i = el("input", { type: tipo || "text", value: v === null || v === undefined ? "" : String(v), autocomplete: "off", "aria-label": et }); campi[k] = i; f.append(el("label", { style: "margin:6px 0 2px" }, et), i); };
+    const add = (k, et, v, tipo) => { const i = el("input", { type: tipo || "text", value: v === null || v === undefined ? "" : String(v), autocomplete: "off", "aria-label": et }); if (/^Soglia/.test(et)) i.setAttribute("inputmode", "decimal"); campi[k] = i; f.append(el("label", { style: "margin:6px 0 2px" }, et), i); };
     add("nome", "Nome del punto (es. Frigo 1)", pt && pt.nome); add("sede", "Sede o area", pt && pt.sede); add("frequenza", "Frequenza (es. ogni giorno, ogni consegna)", pt && pt.frequenza);
     const m = misuraPunto(pt || { registro: rg.codice });
     if (m === "temperatura") { add("soglia_min", "Soglia minima (°C), se documentata", pt && pt.soglia_min, "text"); add("soglia_max", "Soglia massima (°C), se documentata", pt && pt.soglia_max, "text"); add("soglia_fonte", "Fonte della soglia (obbligatoria per avere un esito)", pt && pt.soglia_fonte); }
@@ -3073,18 +3146,20 @@
   }
   const STATO_RICARICA = { catturata: ["Accreditata", ""], in_attesa: ["In attesa", "giallo"], preparata: ["Preparata", "giallo"], annullata: ["Annullata", ""],
     da_verificare: ["Da verificare", "rosso"], rimborsata: ["Rimborsata", ""] };
-  let bbStrutture = [], bbRicariche = [], bbRimborsi = [], bbDaAssegnare = [];
+  let bbStrutture = [], bbRicariche = [], bbRimborsi = [], bbDaAssegnare = [], bbExtra = {};
   async function caricaBbStrutture() {
     avviso("");
-    const [st, ri, rb, da] = await Promise.all([
+    const [st, ri, rb, da, ex] = await Promise.all([
       db.from("bb_borsellino").select("*").order("nome"),
       db.from("bb_ricariche").select("id,struttura_id,importo,metodo,stato,creato_il,nota").order("creato_il", { ascending: false }).limit(500),
       db.from("bb_rimborsi").select("ricarica_id,importo,stato,motivo,creato_il").order("creato_il", { ascending: false }).limit(500),
       db.from("sumup_ricariche_da_assegnare").select("*").order("data", { ascending: false }).limit(200),
+      db.from("bb_strutture").select("id,codice_destinatario,pec,note"),
     ]);
-    const errore = st.error || ri.error || rb.error || da.error;
+    const errore = st.error || ri.error || rb.error || da.error || ex.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     bbStrutture = st.data || []; bbRicariche = ri.data || []; bbRimborsi = rb.data || []; bbDaAssegnare = da.data || [];
+    bbExtra = {}; (ex.data || []).forEach((x) => { bbExtra[x.id] = x; });
     disegnaBbStrutture();
   }
   function disegnaBbStrutture() {
@@ -3111,6 +3186,7 @@
       });
       pinBox.append(invia);
       box.append(pinBox);
+      box.append(editorAnagrafica(st));
       const mie = bbRicariche.filter((r) => r.struttura_id === st.struttura_id);
       if (mie.length) {
         const d = el("details", { style: "grid-column:1/-1" });
@@ -3173,13 +3249,13 @@
     if (n.length === 10 && n.startsWith("3")) n = "39" + n;
     return n;
   }
-  async function preparaInvito(st) {
+  async function preparaInvito(st, idBox) {
     const { data: token, error } = await db.rpc("bb_struttura_invito", { p_id: st.struttura_id });
     if (error) { avviso("Invito non creato: " + error.message); return; }
     const link = location.origin + "/albergatore.html?s=" + st.struttura_id + "&i=" + token;
     const testo = "Buongiorno" + (st.referente ? " " + st.referente : "") + ", ecco il link per accedere alla vostra area colazioni (" + st.nome + "): " + link +
       "\nAprilo, scegli il tuo PIN di 6 cifre e aggiungi l'app alla schermata Home del telefono o del computer. Il link vale 7 giorni e si usa una sola volta.";
-    const box = $("bs-invito"); box.hidden = false; box.replaceChildren();
+    const box = $(idBox || "bs-invito"); box.hidden = false; box.replaceChildren();
     box.append(el("b", { style: "grid-column:1/-1" }, "Invito per «" + st.nome + "»"));
     const campo = el("input", { type: "text", value: link, readonly: "", "aria-label": "Link di invito", style: "grid-column:1/-1" });
     const copia = el("button", { class: "btn small", type: "button" }, "Copia il link");
@@ -3265,6 +3341,331 @@
       { t: "Importo", n: true, v: ({ x }) => el("b", {}, euro(x.importo)) },
     ], voci, { classe: ({ tipo, x }) => tipo === "rimborso" ? "rosso" : x.stato === "da_verificare" ? "giallo" : "" }));
     if (!r.length && !b.length) l.append(el("p", { class: "muted" }, "Niente da seguire."));
+  }
+
+  // ── B&B · anagrafica e fatturazione di una struttura ──
+  function editorAnagrafica(st) {
+    const ex = bbExtra[st.struttura_id] || {};
+    const d = el("details", { style: "grid-column:1/-1" });
+    d.append(el("summary", {}, "Dati e fatturazione"));
+    const campi = [
+      ["referente", "Referente", st.referente, "text", null],
+      ["telefono", "Telefono (WhatsApp)", st.telefono, "tel", null],
+      ["email", "Email", st.email, "email", null],
+      ["partita_iva", "Partita IVA", st.partita_iva, "text", "numeric"],
+      ["codice_destinatario", "Codice destinatario (7 caratteri)", ex.codice_destinatario, "text", null],
+      ["pec", "PEC", ex.pec, "email", null],
+      ["indirizzo", "Indirizzo", st.indirizzo, "text", null],
+      ["note", "Note", ex.note, "text", null],
+    ];
+    const f = {};
+    const g = el("div", { class: "inv", style: "grid-template-columns:1fr 1fr" });
+    campi.forEach(([k, etichetta, v, tipo, modo]) => {
+      const a = { type: tipo, placeholder: etichetta, "aria-label": etichetta, value: v || "" };
+      if (modo) a.inputmode = modo;
+      if (k === "indirizzo" || k === "note") a.style = "grid-column:1/-1";
+      f[k] = el("input", a); g.append(f[k]);
+    });
+    const salva = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Salva i dati");
+    salva.addEventListener("click", async () => {
+      salva.disabled = true;
+      const a = await db.rpc("bb_struttura_aggiorna_anagrafica", { p_id: st.struttura_id, p_referente: f.referente.value, p_email: f.email.value, p_telefono: f.telefono.value,
+        p_partita_iva: f.partita_iva.value, p_indirizzo: f.indirizzo.value, p_note: f.note.value });
+      if (a.error) { avviso("Dati non salvati: " + a.error.message); salva.disabled = false; return; }
+      const b = await db.rpc("bb_struttura_fiscali", { p_id: st.struttura_id, p_codice_destinatario: f.codice_destinatario.value, p_pec: f.pec.value });
+      if (b.error) { avviso("Dati non salvati: " + b.error.message); salva.disabled = false; return; }
+      avviso("Dati salvati.", true);
+      await caricaBbStrutture();
+    });
+    g.append(salva);
+    d.append(g, el("p", { class: "muted" }, "Codice destinatario e PEC servono per la fattura della struttura. La regola su fattura o scontrino delle ricariche è in attesa della commercialista."));
+    return d;
+  }
+
+  const bbOraIt = (iso) => iso ? new Date(iso).toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  const bbOggi = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+  const bbNaturale = (a, b) => String(a).localeCompare(String(b), "it", { numeric: true });
+  const bbCopia = async (testo, bottone) => { try { await navigator.clipboard.writeText(testo); if (bottone) bottone.textContent = "Copiato"; } catch { window.prompt("Copia il testo", testo); } };
+
+  // ── B&B · camere ──
+  async function caricaBbCamere() {
+    avviso("");
+    const [st, ca] = await Promise.all([db.from("bb_strutture").select("id,nome").order("nome"), db.from("bb_camere").select("id,struttura_id,nome,ospiti,attiva,nota").order("nome")]);
+    if (st.error || ca.error) { avviso("Lettura non riuscita: " + (st.error || ca.error).message); return; }
+    const sel = $("bc-struttura"), prima = sel.value; sel.replaceChildren();
+    (st.data || []).forEach((s) => sel.append(el("option", { value: s.id }, s.nome)));
+    if (prima) sel.value = prima;
+    const l = $("lista-bc"); l.replaceChildren();
+    (st.data || []).forEach((s) => {
+      const mie = (ca.data || []).filter((c) => c.struttura_id === s.id).sort((a, b) => bbNaturale(a.nome, b.nome));
+      const box = el("div", { class: "inv", style: "grid-template-columns:1fr" });
+      box.append(el("span", { class: "f" }, s.nome + " · " + mie.filter((c) => c.attiva).length + " camere attive"));
+      mie.forEach((c) => {
+        const r = el("div", { class: "m", style: "display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0" });
+        const t = el("span", {}, "Camera " + c.nome + " · " + c.ospiti + " ospiti"); if (!c.attiva) t.append(el("span", { class: "tag" }, "disattivata"));
+        const b = el("button", { class: "btn small", type: "button" }, c.attiva ? "Disattiva" : "Riattiva");
+        b.addEventListener("click", async () => {
+          const { error } = await db.rpc("bb_camera_attiva", { p_id: c.id, p_attiva: !c.attiva });
+          if (error) { avviso("Non salvato: " + error.message); return; }
+          await caricaBbCamere();
+        });
+        r.append(t, b); box.append(r);
+      });
+      if (!mie.length) box.append(el("span", { class: "m" }, "Nessuna camera: l'albergatore scrive la camera a mano."));
+      l.append(box);
+    });
+    if (!(st.data || []).length) l.append(el("p", { class: "muted" }, "Nessuna struttura."));
+  }
+  $("bc-aggiungi").addEventListener("click", async () => {
+    const nome = $("bc-nome").value.trim();
+    if (!$("bc-struttura").value) { avviso("Scegli la struttura."); return; }
+    if (!nome) { avviso("Scrivi la camera."); return; }
+    const ospiti = parseInt($("bc-ospiti").value.trim(), 10) || 2;
+    const { error } = await db.rpc("bb_camera_salva", { p_struttura: $("bc-struttura").value, p_nome: nome, p_ospiti: ospiti, p_nota: null });
+    if (error) { avviso("Camera non salvata: " + error.message); return; }
+    $("bc-nome").value = ""; $("bc-ospiti").value = "";
+    await caricaBbCamere();
+  });
+
+  // ── B&B · ordini del giorno (asporto da preparare, QR ospite) ──
+  async function caricaBbOrdini() {
+    avviso("");
+    if (!$("bo-giorno").value) $("bo-giorno").value = bbOggi();
+    const giorno = $("bo-giorno").value;
+    const ms = new Date(giorno + "T12:00:00Z").getTime();
+    const da = new Date(ms - 36 * 3600000).toISOString(), a = new Date(ms + 36 * 3600000).toISOString();
+    const [as, va, us] = await Promise.all([
+      db.from("bb_asporto").select("codice,ora,stato,impegnato,addebitato,nota,struttura:bb_strutture(nome),righe:bb_asporto_righe(nome,quantita,consegnata)").eq("giorno", giorno).order("ora"),
+      db.from("bb_voucher").select("codice,camera,scelta,importo,creato_il,struttura:bb_strutture(nome)").eq("stato", "valido").order("creato_il", { ascending: false }).limit(300),
+      db.from("bb_voucher").select("codice,usato_il").eq("stato", "usato").gte("usato_il", da).lte("usato_il", a).limit(500),
+    ]);
+    if (as.error || va.error || us.error) { avviso("Lettura non riuscita: " + (as.error || va.error || us.error).message); return; }
+    const ordini = as.data || [], validi = va.data || [];
+    const usatiOggi = (us.data || []).filter((x) => new Date(x.usato_il).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }) === giorno).length;
+    const preparati = ordini.filter((o) => o.stato !== "annullato");
+    const prod = new Map(); let pezzi = 0;
+    preparati.forEach((o) => (o.righe || []).forEach((r) => { prod.set(r.nome, (prod.get(r.nome) || 0) + r.quantita); pezzi += r.quantita; }));
+    $("bo-n").textContent = preparati.length; $("bo-pezzi").textContent = pezzi; $("bo-usati").textContent = usatiOggi; $("bo-validi").textContent = validi.length;
+    const lp = $("lista-bo-prod"); lp.replaceChildren();
+    [...prod].sort((x, y) => bbNaturale(x[0], y[0])).forEach(([nome, q]) => {
+      const c = el("div", { class: "inv" }); c.append(el("span", { class: "f" }, nome), el("span", { class: "a" }, q + " pz")); lp.append(c);
+    });
+    if (!prod.size) lp.append(el("p", { class: "muted" }, "Niente da preparare per questo giorno."));
+    const la = $("lista-bo-asp"); la.replaceChildren();
+    const STATI = { ordinato: ["Da ritirare", "giallo"], consegnato: ["Ritirato", "fatto"], annullato: ["Annullato", ""], non_ritirato: ["Non ritirato", "rosso"] };
+    ordini.forEach((o) => {
+      const [testo, colore] = STATI[o.stato] || [o.stato, ""];
+      const c = el("div", { class: "inv" });
+      const t = el("span", { class: "f" }, String(o.ora).slice(0, 5) + " · " + ((o.struttura && o.struttura.nome) || "–")); t.append(el("span", { class: "tag " + colore }, testo));
+      c.append(t, el("span", { class: "a" }, euro(o.stato === "ordinato" ? o.impegnato : (o.addebitato ?? o.impegnato))));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, (o.righe || []).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome).join(", ") + (o.nota ? " · " + o.nota : "")));
+      if (o.stato === "ordinato") {
+        const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Annulla l'ordine");
+        b.addEventListener("click", async () => {
+          if (!confirm("Annullare l'ordine asporto? L'importo impegnato torna disponibile all'albergo, che riceve un avviso.")) return;
+          const { data: e, error } = await db.rpc("bb_tit_asporto_annulla", { p_codice: o.codice });
+          if (error) { avviso("Non annullato: " + error.message); return; }
+          avviso(e === "annullato" ? "Ordine annullato." : "L'ordine non si può più annullare.", e === "annullato");
+          await caricaBbOrdini();
+        });
+        c.append(b);
+      }
+      la.append(c);
+    });
+    if (!ordini.length) la.append(el("p", { class: "muted" }, "Nessun ordine asporto per questo giorno."));
+    const lq = $("lista-bo-qr"); lq.replaceChildren();
+    const perStr = new Map();
+    validi.forEach((v) => { const n = (v.struttura && v.struttura.nome) || "–"; if (!perStr.has(n)) perStr.set(n, []); perStr.get(n).push(v); });
+    [...perStr].forEach(([nome, lista]) => {
+      const c = el("div", { class: "inv", style: "grid-template-columns:1fr" });
+      c.append(el("span", { class: "f" }, nome + " · " + lista.length + " QR da usare"));
+      const scelte = new Map(); lista.forEach((v) => { const k = v.scelta || ("Menu da " + euro(v.importo)); scelte.set(k, (scelte.get(k) || 0) + 1); });
+      [...scelte].forEach(([k, n]) => c.append(el("span", { class: "m" }, n + "× " + k)));
+      const d = el("details", {}); d.append(el("summary", {}, "Elenco dei QR"));
+      lista.forEach((v) => {
+        const r = el("div", { class: "m", style: "display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0" });
+        r.append(el("span", {}, "Camera " + v.camera + " · " + (v.scelta || euro(v.importo)) + " · " + data(v.creato_il.slice(0, 10))));
+        const b = el("button", { class: "btn small", type: "button" }, "Annulla");
+        b.addEventListener("click", async () => {
+          if (!confirm("Annullare il QR della camera " + v.camera + "? Il credito non cambia: si scala solo alla lettura del banco.")) return;
+          const { data: e, error } = await db.rpc("bb_tit_voucher_annulla", { p_codice: v.codice });
+          if (error) { avviso("Non annullato: " + error.message); return; }
+          avviso(e === "annullato" ? "QR annullato." : "Il QR non si può più annullare.", e === "annullato");
+          await caricaBbOrdini();
+        });
+        r.append(b); d.append(r);
+      });
+      c.append(d); lq.append(c);
+    });
+    if (!validi.length) lq.append(el("p", { class: "muted" }, "Nessun QR in attesa."));
+    if (validi.length >= 300) lq.append(el("p", { class: "muted" }, "Si vedono i 300 più recenti."));
+  }
+  $("bo-giorno").addEventListener("change", caricaBbOrdini);
+  $("bo-oggi").addEventListener("click", () => { $("bo-giorno").value = bbOggi(); caricaBbOrdini(); });
+
+  // ── B&B · incassi e consumi per mese ──
+  let bbMesi = [];
+  async function caricaBbIncassi() {
+    avviso("");
+    const [r, b] = await Promise.all([db.from("bb_riepilogo_mensile").select("*").order("mese", { ascending: false }).limit(1000), db.from("bb_borsellino").select("saldo")]);
+    if (r.error || b.error) { avviso("Lettura non riuscita: " + (r.error || b.error).message); return; }
+    bbMesi = r.data || [];
+    const mesi = [...new Set(bbMesi.map((x) => x.mese))];
+    const sel = $("bi-mese"), prima = sel.value; sel.replaceChildren();
+    mesi.forEach((m) => sel.append(el("option", { value: m }, new Date(m + "T12:00:00Z").toLocaleDateString("it-IT", { month: "long", year: "numeric", timeZone: "UTC" }))));
+    if (prima && mesi.includes(prima)) sel.value = prima;
+    $("bi-mese").dataset.credito = String((b.data || []).reduce((s, x) => s + Number(x.saldo || 0), 0));
+    disegnaBbIncassi();
+  }
+  function disegnaBbIncassi() {
+    const m = $("bi-mese").value, righe = bbMesi.filter((x) => x.mese === m);
+    const somma = (k) => righe.reduce((s, x) => s + Number(x[k] || 0), 0);
+    $("bi-ric").textContent = euro(somma("ricariche")); $("bi-rim").textContent = euro(somma("rimborsi")); $("bi-qr").textContent = euro(somma("consumi_qr")); $("bi-asp").textContent = euro(somma("consumi_asporto"));
+    const l = $("lista-bi"); l.replaceChildren();
+    righe.sort((x, y) => bbNaturale(x.nome, y.nome)).forEach((x) => {
+      const c = el("div", { class: "inv" });
+      c.append(el("span", { class: "f" }, x.nome), el("span", { class: "a" }, euro(x.ricariche)));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Ricariche " + euro(x.ricariche) + " · rimborsi " + euro(x.rimborsi) + " · colazioni " + x.colazioni + " (" + euro(x.consumi_qr) + ") · asporto " + euro(x.consumi_asporto) + (Number(x.storni) ? " · storni " + euro(x.storni) : "")));
+      l.append(c);
+    });
+    if (!righe.length) l.append(el("p", { class: "muted" }, "Nessun movimento del credito ancora."));
+    else l.append(el("p", { class: "muted" }, "Credito totale degli albergatori adesso: " + euro(Number($("bi-mese").dataset.credito || 0)) + "."));
+  }
+  $("bi-mese").addEventListener("change", disegnaBbIncassi);
+
+  // ── B&B · impostazioni del servizio ──
+  const BB_IMPOST = [
+    { k: "bb_offerte", t: "Menu colazione (euro)", aiuto: "Gli importi dei menu che l'albergatore può scegliere, separati da virgola. Solo euro interi.", modo: "decimal" },
+    { k: "bb_ricarica_tagli", t: "Importi rapidi di ricarica (euro)", aiuto: "I pulsanti di ricarica che vede l'albergatore, separati da virgola. Solo euro interi.", modo: "decimal" },
+    { k: "bb_ricarica_min", t: "Ricarica minima (euro)", aiuto: "", modo: "decimal" },
+    { k: "bb_ricarica_max", t: "Ricarica massima (euro)", aiuto: "", modo: "decimal" },
+    { k: "bb_asporto_ritiro_entro", t: "Ritiro dell'asporto entro le", aiuto: "Oltre quest'ora l'ordine non ritirato si addebita, perché il prodotto è stato preparato.", tipo: "time" },
+    { k: "bb_asporto_annullo_ore", t: "Annullo dell'asporto: ore prima del ritiro", aiuto: "L'albergatore può annullare fino a queste ore prima. Poi si addebita quanto ritirato.", modo: "numeric" },
+    { k: "bb_recensioni_link", t: "Link per le recensioni", aiuto: "Compare nella pagina dell'ospite dopo la colazione. Lascia vuoto per non mostrare niente.", tipo: "url" },
+  ];
+  async function caricaBbImpost() {
+    avviso("");
+    const { data: d, error } = await db.from("impostazioni").select("chiave,valore").like("chiave", "bb\\_%");
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    const v = {}; (d || []).forEach((x) => { v[x.chiave] = x.valore; });
+    const l = $("lista-bm"); l.replaceChildren();
+    BB_IMPOST.forEach((o) => {
+      const c = el("div", { class: "inv" });
+      c.append(el("span", { class: "f" }, o.t));
+      const a = { type: o.tipo || "text", value: v[o.k] || "", "aria-label": o.t, style: "grid-column:1/-1" };
+      if (o.modo) a.inputmode = o.modo;
+      if (o.tipo === "url") a.placeholder = "https://…";
+      const inp = el("input", a);
+      const b = el("button", { class: "btn small", type: "button" }, "Salva");
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        const { error: e } = await db.rpc("bb_impostazione_salva", { p_chiave: o.k, p_valore: inp.value });
+        if (e) avviso("Non salvato: " + e.message); else avviso("Salvato: " + o.t + ".", true);
+        b.disabled = false; if (!e) await caricaBbImpost();
+      });
+      c.append(inp);
+      if (o.aiuto) c.append(el("span", { class: "m", style: "grid-column:1/-1" }, o.aiuto));
+      c.append(b); l.append(c);
+    });
+  }
+
+  // ── B&B · area dell'albergatore vista dal titolare ──
+  async function caricaBbAlb() {
+    avviso("");
+    const [st, tel, vo, asp, no] = await Promise.all([
+      db.from("bb_borsellino").select("*").order("nome"),
+      db.rpc("bb_tit_telefoni"),
+      db.from("bb_voucher").select("struttura_id,stato").limit(5000),
+      db.from("bb_asporto").select("struttura_id").eq("stato", "ordinato").limit(1000),
+      db.from("bb_notifiche").select("struttura_id").is("letta_il", null).limit(1000),
+    ]);
+    const errore = st.error || tel.error || vo.error || asp.error || no.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    const l = $("lista-ba"); l.replaceChildren();
+    (st.data || []).forEach((s) => {
+      const t = ((tel.data || []).find((x) => x.struttura_id === s.struttura_id)) || { aperte: 0, ultimo_uso: null };
+      const mieiV = (vo.data || []).filter((x) => x.struttura_id === s.struttura_id);
+      const conta = (stato) => mieiV.filter((x) => x.stato === stato).length;
+      const c = el("div", { class: "inv" });
+      c.append(el("span", { class: "f" }, s.nome), el("span", { class: "a" }, euro(s.saldo)));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, s.pin_impostato_il ? "PIN scelto il " + data(String(s.pin_impostato_il).slice(0, 10)) : "In attesa che scelga il PIN (invito non ancora usato)"));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, t.aperte + (t.aperte === 1 ? " telefono collegato ora" : " telefoni collegati ora") + (t.ultimo_uso ? " · ultimo uso " + bbOraIt(t.ultimo_uso) : " · mai usato")));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, "QR: " + conta("valido") + " da usare, " + conta("usato") + " consumati, " + conta("annullato") + " annullati · asporto da ritirare: " +
+        (asp.data || []).filter((x) => x.struttura_id === s.struttura_id).length + " · avvisi non letti: " + (no.data || []).filter((x) => x.struttura_id === s.struttura_id).length));
+      const az = el("div", { style: "grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px" });
+      az.append(el("a", { class: "btn small", href: "albergatore.html?s=" + s.struttura_id, target: "_blank", rel: "noopener" }, "Apri l'area"));
+      const inv = el("button", { class: "btn small", type: "button" }, s.pin_impostato_il ? "Nuovo invito" : "Prepara l'invito");
+      const boxInv = el("div", { class: "inv", id: "ba-inv-" + s.struttura_id, hidden: "" });
+      inv.addEventListener("click", async () => {
+        if (s.pin_impostato_il && !confirm("Preparare un nuovo invito per «" + s.nome + "»? Serve se ha dimenticato il PIN: il vecchio PIN smette di funzionare quando usa il nuovo link.")) return;
+        await preparaInvito(s, "ba-inv-" + s.struttura_id);
+      });
+      const sc = el("button", { class: "btn small", type: "button" }, "Scollega i telefoni");
+      sc.addEventListener("click", async () => {
+        if (!confirm("Scollegare tutti i telefoni di «" + s.nome + "»? Dovranno rimettere il PIN. Credito e QR non cambiano.")) return;
+        const { data: n, error } = await db.rpc("bb_tit_telefoni_scollega", { p_struttura: s.struttura_id });
+        if (error) { avviso("Non scollegati: " + error.message); return; }
+        avviso(n + " sessioni chiuse.", true); await caricaBbAlb();
+      });
+      az.append(inv, sc); c.append(az, boxInv); l.append(c);
+    });
+    if (!(st.data || []).length) l.append(el("p", { class: "muted" }, "Nessuna struttura."));
+  }
+
+  // ── B&B · pagine pubbliche e dell'ospite ──
+  async function caricaBbOspite() {
+    avviso("");
+    const [im, vo] = await Promise.all([
+      db.from("impostazioni").select("valore").eq("chiave", "bb_recensioni_link").maybeSingle(),
+      db.from("bb_voucher").select("codice,camera,stato,scelta,creato_il,struttura:bb_strutture(nome)").order("creato_il", { ascending: false }).limit(30),
+    ]);
+    if (im.error || vo.error) { avviso("Lettura non riuscita: " + (im.error || vo.error).message); return; }
+    const pagine = [
+      ["Pagina dell'ospite", "ospite.html?c=<codice del buono>", "Il QR da mostrare al banco, la scelta e gli allergeni. Il link di ogni buono lo dà l'albergatore."],
+      ["Area dell'albergatore", "albergatore.html", "Si entra dal link personale di ogni struttura, con il PIN."],
+      ["Banco da tablet", "banco.html", "Lettura dei QR con il PIN del banco."],
+      ["Carta dei clienti", "carta.html", "La carta pubblica del Menu."],
+    ];
+    const lk = $("lista-bg-link"); lk.replaceChildren();
+    pagine.forEach(([nome, file, desc]) => {
+      const c = el("div", { class: "inv" });
+      c.append(el("span", { class: "f" }, nome), el("span", { class: "m", style: "grid-column:1/-1" }, desc));
+      if (!file.includes("<")) {
+        const url = location.origin + "/" + file;
+        const az = el("div", { style: "grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px" });
+        const cp = el("button", { class: "btn small", type: "button" }, "Copia il link"); cp.addEventListener("click", () => bbCopia(url, cp));
+        az.append(el("a", { class: "btn small", href: file, target: "_blank", rel: "noopener" }, "Apri"), cp); c.append(az);
+      } else c.append(el("span", { class: "m", style: "grid-column:1/-1" }, location.origin + "/" + file));
+      lk.append(c);
+    });
+    const rec = $("bg-recensioni"); rec.replaceChildren();
+    const link = (im.data && im.data.valore) || "";
+    const cr = el("div", { class: "inv" });
+    cr.append(el("span", { class: "f" }, link ? "Link impostato" : "Link non impostato"));
+    cr.append(el("span", { class: "m", style: "grid-column:1/-1" }, link || "Finché è vuoto, dopo la colazione l'ospite vede solo il ringraziamento. Incolla qui il link «Scrivi una recensione» della tua scheda Google."));
+    const inp = el("input", { type: "url", placeholder: "https://…", "aria-label": "Link per le recensioni", value: link, style: "grid-column:1/-1" });
+    const sv = el("button", { class: "btn small", type: "button" }, "Salva il link");
+    sv.addEventListener("click", async () => {
+      const { error } = await db.rpc("bb_impostazione_salva", { p_chiave: "bb_recensioni_link", p_valore: inp.value });
+      if (error) { avviso("Link non salvato: " + error.message); return; }
+      avviso("Link salvato.", true); await caricaBbOspite();
+    });
+    cr.append(inp, sv); rec.append(cr);
+    const lq = $("lista-bg-qr"); lq.replaceChildren();
+    const ST = { valido: ["Da usare", "giallo"], usato: ["Consumato", "fatto"], annullato: ["Annullato", ""] };
+    (vo.data || []).forEach((v) => {
+      const [testo, colore] = ST[v.stato] || [v.stato, ""];
+      const url = location.origin + "/ospite.html?c=" + encodeURIComponent(v.codice);
+      const c = el("div", { class: "inv" });
+      const t = el("span", { class: "f" }, ((v.struttura && v.struttura.nome) || "–") + " · camera " + v.camera); t.append(el("span", { class: "tag " + colore }, testo));
+      c.append(t, el("span", { class: "a" }, data(v.creato_il.slice(0, 10))));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, v.scelta || "Menu a importo"));
+      const az = el("div", { style: "grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px" });
+      const cp = el("button", { class: "btn small", type: "button" }, "Copia il link"); cp.addEventListener("click", () => bbCopia(url, cp));
+      az.append(el("a", { class: "btn small", href: url, target: "_blank", rel: "noopener" }, "Apri la pagina"), cp); c.append(az);
+      lq.append(c);
+    });
+    if (!(vo.data || []).length) lq.append(el("p", { class: "muted" }, "Nessun buono ancora: appena un albergatore crea i QR compaiono qui."));
   }
 
   // ── Menu · carta dei clienti e QR ──
@@ -4581,18 +4982,22 @@
       { id: "carta", nome: "Carta e QR", pannello: "cartaqr" } ] },
     { id: "s19", nome: "Colazioni B&B: area del titolare", schede: [
       { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
+      { id: "camere", nome: "Camere", pannello: "bbcamere" },
       { id: "offerte", nome: "Offerte", pannello: "bboff" },
+      { id: "ordini-del-giorno", nome: "Ordini del giorno", pannello: "bbordini" },
       { id: "ricariche", nome: "Ricariche", pannello: "bbricariche" },
-      { id: "banco", nome: "Banco", pannello: "bbbanco" } ] },
+      { id: "incassi", nome: "Incassi", pannello: "bbincassi" },
+      { id: "banco", nome: "Banco", pannello: "bbbanco" },
+      { id: "impostazioni-bb", nome: "Impostazioni", pannello: "bbimpost" } ] },
     { id: "s20", nome: "Colazioni B&B: area dell'albergatore", schede: [
-      { id: "area-dell'albergatore", nome: "Area dell'albergatore", vuota: VUOTA("Area dell'albergatore", "Colazioni delle proprie strutture: produzione, ordini, camere e saldo.", "Da costruire", "Da costruire.") } ] },
+      { id: "area-albergatore", nome: "Area dell'albergatore", pannello: "bbalb" } ] },
     { id: "s21", nome: "Colazioni B&B: pagine pubbliche e dell'ospite", schede: [
-      { id: "pagine-dell'ospite", nome: "Pagine dell'ospite", vuota: VUOTA("Pagine dell'ospite", "Presentazione, buono QR, pagina camera, recensioni e fine colazione.", "Da costruire", "Da costruire.") } ] },
+      { id: "pagine-ospite", nome: "Pagine dell'ospite", pannello: "bbospite" } ] },
   ];
   const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   let sezioneAperta = null;
   // Sezioni con tabelle a colonne: la pagina si allarga (su telefono e tablet resta a una colonna)
-  const SEZIONI_LARGHE = ["s2"];
+  const SEZIONI_LARGHE = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s14", "s15", "s18", "s19"];
   // Cronologia delle schede aperte, per il pulsante «Indietro» della barra in alto
   const pila = [];
   // ── Impaginazione del vecchio sito: scheda del titolo (area, titolo, regola della pagina) ──
@@ -4688,7 +5093,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
@@ -4722,6 +5127,12 @@
     else if (s.pannello === "bbbanco") caricaBbBanco();
     else if (s.pannello === "bboff") caricaBbOfferte();
     else if (s.pannello === "bbricariche") caricaBbRicariche();
+    else if (s.pannello === "bbcamere") caricaBbCamere();
+    else if (s.pannello === "bbordini") caricaBbOrdini();
+    else if (s.pannello === "bbincassi") caricaBbIncassi();
+    else if (s.pannello === "bbimpost") caricaBbImpost();
+    else if (s.pannello === "bbalb") caricaBbAlb();
+    else if (s.pannello === "bbospite") caricaBbOspite();
     else if (s.pannello === "cartaqr") caricaCartaQr();
     else if (s.pannello === "vetrina") caricaVetrina();
     else if (s.pannello === "magazzino") caricaMagazzino();
