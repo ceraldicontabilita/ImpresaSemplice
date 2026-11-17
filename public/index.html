@@ -2471,13 +2471,14 @@
       const f = orFornTutti.get(sid) || {}; const c = el("div", { class: "card" });
       const tot = righe.reduce((a, x) => a + (x.prezzo_unitario ? x.quantita * x.prezzo_unitario : 0), 0);
       c.append(el("div", { style: "font-weight:700" }, f.denominazione || "Fornitore"), el("div", { class: "m" }, "Totale stimato (prezzi dell'ultima fattura): " + orEuro(tot)));
-      righe.forEach((x) => {
-        const r = el("div", { class: "inv" + (x.automatica ? " giallo" : "") }); const fd = el("span", { class: "f" }, x.descrizione); if (x.automatica) fd.append(el("span", { class: "tag giallo" }, "Sotto scorta: da confermare")); r.append(fd, el("span", { class: "a" }, x.prezzo_unitario ? orEuro(x.quantita * x.prezzo_unitario) : "–"));
-        const q = el("input", { type: "text", inputmode: "decimal", value: String(x.quantita), "aria-label": "Quantità", style: "width:80px;min-height:40px" });
-        q.addEventListener("change", async () => { const n = Number(q.value.replace(",", ".")); const { error } = await db.rpc("ordini_carrello_quantita", { p_id: x.id, p_quantita: Number.isFinite(n) ? n : 0 }); if (error) { avviso(error.message); return; } const cc = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = cc.data || []; disegnaCarrelloOrdini(); });
-        const t = el("button", { type: "button", class: "small sec" }, "Togli"); t.addEventListener("click", async () => { await db.rpc("ordini_carrello_quantita", { p_id: x.id, p_quantita: 0 }); orCarrello = orCarrello.filter((y) => y.id !== x.id); disegnaCarrelloOrdini(); });
-        r.append(el("div", { class: "row", style: "grid-column:1/-1;justify-content:flex-start;align-items:center" }, q, el("span", { class: "m" }, x.unita || ""), t)); c.append(r);
-      });
+      c.append(tabellaGC([
+        { t: "Prodotto", forte: true, v: (x) => { const t = el("span", {}, x.descrizione); if (x.automatica) t.append(etichettaGC("Sotto scorta: da confermare", "giallo")); return t; } },
+        { t: "Quantità", v: (x) => { const q = el("input", { type: "text", inputmode: "decimal", value: String(x.quantita), "aria-label": "Quantità di " + x.descrizione });
+          q.addEventListener("change", async () => { const n = Number(q.value.replace(",", ".")); const { error } = await db.rpc("ordini_carrello_quantita", { p_id: x.id, p_quantita: Number.isFinite(n) ? n : 0 }); if (error) { avviso(error.message); return; } const cc = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = cc.data || []; disegnaCarrelloOrdini(); });
+          return el("span", {}, q, " " + (x.unita || "")); } },
+        { t: "Totale", n: true, v: (x) => x.prezzo_unitario ? orEuro(x.quantita * x.prezzo_unitario) : "–" },
+        { t: "Azione", az: true, v: (x) => pulsanteGC("Togli", async () => { await db.rpc("ordini_carrello_quantita", { p_id: x.id, p_quantita: 0 }); orCarrello = orCarrello.filter((y) => y.id !== x.id); disegnaCarrelloOrdini(); }, "small sec") },
+      ], righe, { classe: (x) => x.automatica ? "giallo" : "" }));
       const nota = el("input", { type: "text", placeholder: "Nota per il fornitore (facoltativa)", "aria-label": "Nota per il fornitore", autocomplete: "off" }); c.append(nota);
       const testo = () => "Buongiorno" + (f.agente_nome ? " " + f.agente_nome : "") + ", vorrei ordinare per Ceraldi Caffè:\n" + righe.map((x) => "• " + x.descrizione + " × " + x.quantita + (x.unita ? " " + x.unita : "")).join("\n") + (nota.value.trim() ? "\nNota: " + nota.value.trim() : "") + "\nGrazie.";
       const invia = async (canale, apri) => {
@@ -2508,21 +2509,21 @@
   function disegnaRichieste() {
     const l = $("rq-lista"); l.replaceChildren();
     const ord = { nuova: 0, in_carrello: 1, evasa: 2, scartata: 3 }; const vis = orRichieste.slice().sort((a, b) => ord[a.stato] - ord[b.stato] || b.id - a.id);
-    vis.forEach((x) => {
-      const r = el("div", { class: "inv" + (x.stato === "nuova" ? " giallo" : "") });
-      r.append(el("span", { class: "f" }, x.testo + (x.quantita ? " · " + x.quantita : "")), el("span", { class: "tag " + (x.stato === "nuova" ? "giallo" : "info") }, { nuova: "Nuova", in_carrello: "In carrello", evasa: "Evasa", scartata: "Scartata" }[x.stato]));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, [x.reparto, x.richiesto_da, new Date(x.creato_il).toLocaleDateString("it-IT")].filter(Boolean).join(" · ")));
-      const w = el("div", { class: "row", style: "grid-column:1/-1" });
-      if (x.stato === "nuova") {
-        const cerca = el("button", { type: "button", class: "small" }, "Cerca il prodotto"); cerca.addEventListener("click", () => { $("cf-cerca").value = x.testo; vaiTabOrdini("confronta"); disegnaConfronto(); }); w.append(cerca);
-        const bc = el("button", { type: "button", class: "small sec" }, "Messa nel carrello"); bc.addEventListener("click", async () => { await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "in_carrello" }); await caricaOrdini("lavagna"); }); w.append(bc);
-      }
-      if (x.stato === "nuova" || x.stato === "in_carrello") {
-        const be = el("button", { type: "button", class: "small sec" }, "Evasa"); be.addEventListener("click", async () => { await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "evasa" }); await caricaOrdini("lavagna"); }); w.append(be);
-        const bs = el("button", { type: "button", class: "small sec" }, "Scarta"); bs.addEventListener("click", async () => { const m = window.prompt("Perché la scarti?"); if (!m || !m.trim()) return; await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "scartata", p_nota: m }); await caricaOrdini("lavagna"); }); w.append(bs);
-      }
-      r.append(w); l.append(r);
-    });
+    if (vis.length) l.append(tabellaGC([
+      { t: "Richiesta", forte: true, v: (x) => x.testo + (x.quantita ? " · " + x.quantita : "") },
+      { t: "Stato", v: (x) => etichettaGC({ nuova: "Nuova", in_carrello: "In carrello", evasa: "Evasa", scartata: "Scartata" }[x.stato], x.stato === "nuova" ? "giallo" : "info") },
+      { t: "Chi e quando", v: (x) => [x.reparto, x.richiesto_da, new Date(x.creato_il).toLocaleDateString("it-IT")].filter(Boolean).join(" · ") },
+      { t: "Azioni", az: true, v: (x) => { const w = el("span", {});
+        if (x.stato === "nuova") {
+          w.append(pulsanteGC("Cerca il prodotto", () => { $("cf-cerca").value = x.testo; vaiTabOrdini("confronta"); disegnaConfronto(); }), " ",
+            pulsanteGC("Messa nel carrello", async () => { await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "in_carrello" }); await caricaOrdini("lavagna"); }, "small sec"), " ");
+        }
+        if (x.stato === "nuova" || x.stato === "in_carrello") {
+          w.append(pulsanteGC("Evasa", async () => { await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "evasa" }); await caricaOrdini("lavagna"); }, "small sec"), " ",
+            pulsanteGC("Scarta", async () => { const m = window.prompt("Perché la scarti?"); if (!m || !m.trim()) return; await db.rpc("richiesta_stato", { p_id: x.id, p_stato: "scartata", p_nota: m }); await caricaOrdini("lavagna"); }, "small sec"));
+        }
+        return w; } },
+    ], vis, { classe: (x) => x.stato === "nuova" ? "giallo" : "" }));
     if (!vis.length) l.append(el("p", { class: "muted" }, "Nessuna richiesta."));
   }
   $("rq-aggiungi").addEventListener("click", async () => {
@@ -2569,13 +2570,14 @@
   $("cf-cerca").addEventListener("input", () => { clearTimeout(cfTimer); cfTimer = setTimeout(disegnaConfronto, 350); }); $("cf-vecchi").addEventListener("change", disegnaConfronto);
   function disegnaInviati() {
     const l = $("oi-lista"); l.replaceChildren();
-    orInviati.forEach((o) => {
-      const r = el("div", { class: "inv" + (o.stato === "annullato" ? " rosso" : "") });
-      r.append(el("span", { class: "f" }, ((orFornTutti.get(o.soggetto_id) || {}).denominazione || "Fornitore") + " · " + new Date(o.creato_il).toLocaleString("it-IT")), el("span", { class: "a" }, o.totale_stimato ? orEuro(o.totale_stimato) : "–"));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, o.canale + " · " + (o.righe || []).map((x) => x.descrizione + " × " + x.quantita).join(", ") + (o.stato === "annullato" ? " · ANNULLATO: " + o.annullato_motivo : "")));
-      if (o.stato === "inviato") { const b = el("button", { type: "button", class: "small sec", style: "grid-column:1/-1" }, "Annulla l'ordine"); b.addEventListener("click", async () => { const m = window.prompt("Perché annulli l'ordine?"); if (!m || !m.trim()) return; const { error } = await db.rpc("ordine_annulla", { p_id: o.id, p_motivo: m }); if (error) { avviso(error.message); return; } await caricaOrdini("inviati"); }); r.append(b); }
-      l.append(r);
-    });
+    if (orInviati.length) l.append(tabellaGC([
+      { t: "Fornitore", forte: true, v: (o) => (orFornTutti.get(o.soggetto_id) || {}).denominazione || "Fornitore" },
+      { t: "Quando", v: (o) => new Date(o.creato_il).toLocaleString("it-IT") },
+      { t: "Come", v: (o) => o.canale },
+      { t: "Righe", v: (o) => (o.righe || []).map((x) => x.descrizione + " × " + x.quantita).join(", ") + (o.stato === "annullato" ? " · ANNULLATO: " + o.annullato_motivo : "") },
+      { t: "Totale stimato", n: true, v: (o) => o.totale_stimato ? orEuro(o.totale_stimato) : "–" },
+      { t: "Azione", az: true, v: (o) => o.stato === "inviato" ? pulsanteGC("Annulla l'ordine", async () => { const m = window.prompt("Perché annulli l'ordine?"); if (!m || !m.trim()) return; const { error } = await db.rpc("ordine_annulla", { p_id: o.id, p_motivo: m }); if (error) { avviso(error.message); return; } await caricaOrdini("inviati"); }, "small sec") : "" },
+    ], orInviati, { classe: (o) => o.stato === "annullato" ? "rosso" : "" }));
     if (!orInviati.length) l.append(el("p", { class: "muted" }, "Nessun ordine inviato."));
   }
 
@@ -2601,7 +2603,11 @@
     ];
     const aperte = voci.filter((v) => v[1] > 0);
     if (!aperte.length) l.append(el("p", { class: "msg ok" }, "Niente da fare: tutto in ordine."));
-    aperte.forEach(([t, , h, c]) => { const b = el("button", { type: "button", class: "inv" + (c === "rosso" || c === "giallo" ? " " + c : ""), style: "text-align:left;width:100%" }, el("span", { class: "f" }, t), el("span", { class: "a" }, "Apri ›")); b.addEventListener("click", () => vaiA(h)); l.append(b); });
+    if (aperte.length) l.append(tabellaGC([
+      { t: "Priorità", v: ([, , , c]) => etichettaGC(c === "rosso" ? "Urgente" : c === "giallo" ? "Da guardare" : "Quando puoi", c === "rosso" ? "rosso" : c === "giallo" ? "giallo" : "info") },
+      { t: "Da fare", forte: true, v: ([t]) => t },
+      { t: "Azione", az: true, v: ([, , h]) => pulsanteGC("Apri ›", () => vaiA(h), "btn small") },
+    ], aperte, { classe: ([, , , c]) => c === "rosso" || c === "giallo" ? c : "", clic: ([, , h]) => vaiA(h) }));
   }
   // ── Da pagare ──
   let daPagare = [];
@@ -2673,9 +2679,14 @@
     const r = await db.from("magazzino_lotti").select("riga_id,descrizione,fornitore,numero,data_fattura,unita,giacenza").gt("giacenza", 0).ilike("descrizione", "%" + q.replace(/[%_]/g, "") + "%").order("data_fattura").limit(30);
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     if (!(r.data || []).length) { l.append(el("p", { class: "muted" }, "Nessun lotto con giacenza per questa ricerca. Il magazzino parte dalle fatture di settembre 2026.")); return; }
-    r.data.forEach((x) => {
-      const box = el("details", { class: "card", style: "margin:.4rem 0" });
-      box.append(el("summary", {}, el("b", {}, x.descrizione), " · " + prNum(x.giacenza) + " " + (x.unita || "") + " · " + x.fornitore + ", fattura " + x.numero + " del " + data(x.data_fattura)));
+    l.append(tabellaGC([
+      { t: "Prodotto", forte: true, v: (x) => x.descrizione },
+      { t: "Fornitore", v: (x) => x.fornitore },
+      { t: "Fattura", v: (x) => x.numero + " del " + data(x.data_fattura) },
+      { t: "Giacenza", n: true, v: (x) => el("b", {}, prNum(x.giacenza) + " " + (x.unita || "")) },
+      { t: "Azione", az: true, v: (x, apri) => pulsanteGC("Smaltisci", apri) },
+    ], r.data, { dettaglio: (x, det) => {
+      det.replaceChildren();
       const qn = el("input", { type: "text", inputmode: "decimal", value: prNum(x.giacenza), "aria-label": "Quantità da smaltire", style: "width:110px" });
       const mo = el("select", { "aria-label": "Motivo" }); mo.append(el("option", { value: "" }, "Motivo…")); Object.entries(MOTIVI_SPRECO).forEach(([k, v]) => mo.append(el("option", { value: k }, v)));
       const nota = el("input", { type: "text", placeholder: "Nota (obbligatoria con «Altro»)", autocomplete: "off", "aria-label": "Nota" });
@@ -2687,19 +2698,21 @@
         if (j.esito === "giacenza_insufficiente") { avviso("In magazzino ci sono solo " + prNum(j.disponibile) + " " + (j.unita || "") + " di questo lotto."); return; }
         avviso("Smaltimento registrato" + (j.valore !== null && j.valore !== undefined ? ": valore perso " + euro(j.valore) : "") + ".", true); await caricaSmaltimenti();
       });
-      box.append(el("div", { class: "row", style: "align-items:center;margin-top:6px" }, qn, el("span", { class: "m" }, x.unita || "")), mo, nota, ok); l.append(box);
-    });
+            det.append(el("div", { class: "row", style: "align-items:center;margin-top:6px" }, qn, el("span", { class: "m" }, x.unita || "")), mo, nota, ok);
+    } }));
   }
   async function listaSmaltimenti() {
     const r = await db.from("smaltimenti").select("*").order("id", { ascending: false }).limit(40); const l = $("sm-lista"); l.replaceChildren();
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     if (!(r.data || []).length) { l.append(el("p", { class: "muted" }, "Nessuno smaltimento registrato.")); return; }
-    r.data.forEach((x) => {
-      const c = el("div", { class: "inv" + (x.annullato_il ? " giallo" : "") }); c.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, x.valore === null ? "–" : euro(x.valore)));
-      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, prNum(x.quantita) + " " + (x.unita || "") + " · " + (MOTIVI_SPRECO[x.motivo] || x.motivo) + (x.nota ? " · " + x.nota : "") + " · " + new Date(x.creato_il).toLocaleString("it-IT") + " · " + (x.operatore || "") + (x.annullato_il ? " · ANNULLATO: " + x.annullato_motivo : "")));
-      if (!x.annullato_il) { const b = el("button", { type: "button", class: "small sec", style: "grid-column:1/-1" }, "Annulla (torna in magazzino)"); b.addEventListener("click", async () => { const m = window.prompt("Perché annulli lo smaltimento?"); if (!m || !m.trim()) return; const { error } = await db.rpc("smaltimento_annulla", { p_id: x.id, p_motivo: m }); if (error) { avviso(error.message); return; } await caricaSmaltimenti(); }); c.append(b); }
-      l.append(c);
-    });
+    l.append(tabellaGC([
+      { t: "Prodotto", forte: true, v: (x) => { const t = el("span", {}, x.descrizione); if (x.annullato_il) t.append(etichettaGC("Annullato", "giallo")); return t; } },
+      { t: "Quantità", n: true, v: (x) => prNum(x.quantita) + " " + (x.unita || "") },
+      { t: "Motivo", v: (x) => (MOTIVI_SPRECO[x.motivo] || x.motivo) + (x.nota ? " · " + x.nota : "") + (x.annullato_il ? " · ANNULLATO: " + x.annullato_motivo : "") },
+      { t: "Quando e chi", v: (x) => new Date(x.creato_il).toLocaleString("it-IT") + " · " + (x.operatore || "") },
+      { t: "Valore perso", n: true, v: (x) => x.valore === null ? "–" : el("b", {}, euro(x.valore)) },
+      { t: "Azione", az: true, v: (x) => x.annullato_il ? "" : pulsanteGC("Annulla (torna in magazzino)", async () => { const m = window.prompt("Perché annulli lo smaltimento?"); if (!m || !m.trim()) return; const { error } = await db.rpc("smaltimento_annulla", { p_id: x.id, p_motivo: m }); if (error) { avviso(error.message); return; } await caricaSmaltimenti(); }, "small sec") },
+    ], r.data, { classe: (x) => x.annullato_il ? "giallo" : "" }));
   }
   $("sm-cerca").addEventListener("input", () => { clearTimeout(smTimer); smTimer = setTimeout(cercaLottiSmaltimento, 350); });
 
@@ -3243,18 +3256,14 @@
     const r = ri.data || [], b = rb.data || [];
     $("br-ver").textContent = r.filter((x) => x.stato === "da_verificare").length; $("br-att").textContent = r.filter((x) => x.stato === "in_attesa").length; $("br-rim").textContent = b.length;
     const l = $("lista-br"); l.replaceChildren();
-    r.forEach((x) => {
-      const c = el("div", { class: "inv" + (x.stato === "da_verificare" ? " giallo" : "") });
-      const t = el("span", { class: "f" }, ((x.struttura && x.struttura.nome) || "–") + " · " + x.metodo); t.append(el("span", { class: "tag " + (x.stato === "da_verificare" ? "giallo" : "") }, x.stato === "da_verificare" ? "Da verificare" : "In attesa"));
-      c.append(t, el("span", { class: "a" }, euro(x.importo)), el("span", { class: "m", style: "grid-column:1/-1" }, data(x.creato_il.slice(0, 10)) + (x.nota ? " · " + x.nota : "")));
-      l.append(c);
-    });
-    b.forEach((x) => {
-      const c = el("div", { class: "inv rosso" });
-      const t = el("span", { class: "f" }, "Rimborso " + x.stato + " · " + ((x.struttura && x.struttura.nome) || "–")); c.append(t, el("span", { class: "a" }, euro(x.importo)),
-        el("span", { class: "m", style: "grid-column:1/-1" }, x.motivo + (x.nota ? " · " + x.nota : "")));
-      l.append(c);
-    });
+    const voci = [...r.map((x) => ({ tipo: "ricarica", x })), ...b.map((x) => ({ tipo: "rimborso", x }))];
+    if (voci.length) l.append(tabellaGC([
+      { t: "Struttura", forte: true, v: ({ x }) => (x.struttura && x.struttura.nome) || "–" },
+      { t: "Che cosa", v: ({ tipo, x }) => tipo === "ricarica" ? "Ricarica · " + x.metodo : "Rimborso" },
+      { t: "Stato", v: ({ tipo, x }) => tipo === "ricarica" ? (x.stato === "da_verificare" ? etichettaGC("Da verificare", "giallo") : etichettaGC("In attesa", "info")) : etichettaGC(x.stato, "rosso") },
+      { t: "Data e nota", v: ({ tipo, x }) => tipo === "ricarica" ? data(x.creato_il.slice(0, 10)) + (x.nota ? " · " + x.nota : "") : x.motivo + (x.nota ? " · " + x.nota : "") },
+      { t: "Importo", n: true, v: ({ x }) => el("b", {}, euro(x.importo)) },
+    ], voci, { classe: ({ tipo, x }) => tipo === "rimborso" ? "rosso" : x.stato === "da_verificare" ? "giallo" : "" }));
     if (!r.length && !b.length) l.append(el("p", { class: "muted" }, "Niente da seguire."));
   }
 
@@ -3441,12 +3450,13 @@
     const letture = await db.from("bb_voucher").select("codice,camera,importo,usato_il,struttura:bb_strutture(nome)").eq("stato", "usato").order("usato_il", { ascending: false }).limit(30);
     const l = $("lista-bn"); l.replaceChildren();
     if (letture.error) { avviso("Lettura non riuscita: " + letture.error.message); return; }
-    (letture.data || []).forEach((x) => {
-      const r = el("div", { class: "inv" });
-      r.append(el("span", { class: "f" }, (x.struttura && x.struttura.nome) + " · camera " + x.camera), el("span", { class: "a" }, euro(x.importo)),
-        el("span", { class: "m", style: "grid-column:1/-1" }, new Date(x.usato_il).toLocaleString("it-IT") + " · " + x.codice));
-      l.append(r);
-    });
+    if ((letture.data || []).length) l.append(tabellaGC([
+      { t: "Struttura", forte: true, v: (x) => (x.struttura && x.struttura.nome) || "–" },
+      { t: "Camera", v: (x) => x.camera },
+      { t: "Quando", v: (x) => new Date(x.usato_il).toLocaleString("it-IT") },
+      { t: "Codice", v: (x) => x.codice },
+      { t: "Importo", n: true, v: (x) => el("b", {}, euro(x.importo)) },
+    ], letture.data));
     if (!(letture.data || []).length) l.append(el("p", { class: "muted" }, "Nessuna lettura ancora."));
     $("bn-camera").hidden = !("BarcodeDetector" in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
@@ -4062,28 +4072,25 @@
     const l = $("as-lista-f"); l.replaceChildren();
     const vis = asFornitori.filter((x) => !q || (x.denominazione || "").toLowerCase().includes(q));
     if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessun fornitore in questo elenco.")); return; }
-    vis.forEach((x) => {
-      const r = el("div", { class: "inv" });
-      r.append(el("span", { class: "f" }, x.denominazione), el("span", { class: "m", style: "text-align:right" }, x.ultima_fattura ? "ultima " + data(x.ultima_fattura) : ""));
+    l.append(tabellaGC([
+      { t: "Fornitore", forte: true, v: (x) => x.denominazione },
+      { t: "Ultima fattura", v: (x) => x.ultima_fattura ? data(x.ultima_fattura) : "" },
       // I fornitori «Non è merce» non si mostrano con i loro prodotti: niente conteggi, niente esempi, niente «da associare».
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.stato === "non_merce" ? "Non è merce: i suoi prodotti non entrano nella coda da associare."
-        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + (x.esempi || []).join(" · ")));
-      const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
-      [["merce", "Merce"], ["non_merce", "Non è merce"], ["da_decidere", "Da decidere"]].filter(([s]) => s !== x.stato).forEach(([s, n]) => {
-        const b = el("button", { type: "button", class: "small" + (s === "merce" ? "" : " sec") }, n);
-        b.addEventListener("click", async () => {
-          b.disabled = true;
-          const { error } = await db.rpc("lotti_segna_fornitore", { p_soggetto: x.soggetto_id, p_stato: s });
-          if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
-          asFornitori = asFornitori.filter((y) => y !== x); disegnaFornitoriLotti();
+      { t: "Prodotti", v: (x) => x.stato === "non_merce" ? "Non è merce: i suoi prodotti non entrano nella coda da associare."
+        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + (x.esempi || []).join(" · ") },
+      { t: "Azioni", az: true, v: (x) => { const w = el("span", {});
+        [["merce", "Merce"], ["non_merce", "Non è merce"], ["da_decidere", "Da decidere"]].filter(([st]) => st !== x.stato).forEach(([st, n]) => {
+          const b = pulsanteGC(n, async () => {
+            b.disabled = true;
+            const { error } = await db.rpc("lotti_segna_fornitore", { p_soggetto: x.soggetto_id, p_stato: st });
+            if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
+            asFornitori = asFornitori.filter((y) => y !== x); disegnaFornitoriLotti();
+          }, "small" + (st === "merce" ? "" : " sec"));
+          w.append(b, " ");
         });
-        bb.append(b);
-      });
-      const sc = el("button", { type: "button", class: "small sec" }, "Scheda fornitore");
-      sc.addEventListener("click", () => { fornApri = x.soggetto_id; ricorda("forn_filtro", "tutti"); location.hash = "#/s2/fornitori"; });
-      bb.append(sc);
-      r.append(bb); l.append(r);
-    });
+        w.append(pulsanteGC("Scheda fornitore", () => { fornApri = x.soggetto_id; ricorda("forn_filtro", "tutti"); location.hash = "#/s2/fornitori"; }, "small sec"));
+        return w; } },
+    ], vis));
   }
   async function caricaNomi() {
     const { data: d } = await db.from("nomi_nostri").select("id,nome").order("nome");
@@ -4246,16 +4253,16 @@
     const vis = prodotti.filter((x) => (!q || x.nome.toLowerCase().includes(q) || x.codice.toLowerCase().includes(q))
       && (f === "tutti" || (f === "dc" ? (x.da_completare || []).length : x.origine === f)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
-    let cat = null;
-    vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome)).forEach((x) => {
-      if (x.categoria !== cat) { cat = x.categoria; l.append(el("h2", {}, cat || "Senza categoria")); }
-      const r = el("button", { type: "button", class: "inv" + ((x.da_completare || []).length ? " giallo" : "") });
-      r.append(el("span", { class: "f" }, x.nome), el("span", { class: "a" }, x.prezzo_banco ? euro(x.prezzo_banco) : "—"));
-      const m = el("span", { class: "m", style: "grid-column:1/-1" }, x.codice + " · " + (x.origine === "ricetta" ? "da ricetta" : "non lo produciamo")
-        + (x.prezzo_tavolo ? " · tavolo " + euro(x.prezzo_tavolo) : "") + (x.visibilita !== "sempre" ? " · " + x.visibilita : ""));
-      (x.da_completare || []).forEach((t) => m.append(el("span", { class: "tag" }, t)));
-      r.append(m); r.addEventListener("click", () => apriProdotto(x)); l.append(r);
-    });
+    vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
+    l.append(tabellaGC([
+      { t: "Prodotto", forte: true, v: (x) => x.nome },
+      { t: "Categoria", v: (x) => x.categoria || "Senza categoria" },
+      { t: "Codice", v: (x) => x.codice },
+      { t: "Origine", v: (x) => (x.origine === "ricetta" ? "da ricetta" : "non lo produciamo") + (x.visibilita !== "sempre" ? " · " + x.visibilita : "") },
+      { t: "Da completare", v: (x) => { const t = el("span", {}); (x.da_completare || []).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
+      { t: "Tavolo", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "" },
+      { t: "Banco", n: true, v: (x) => el("b", {}, x.prezzo_banco ? euro(x.prezzo_banco) : "—") },
+    ], vis, { classe: (x) => (x.da_completare || []).length ? "giallo" : "", clic: apriProdotto }));
   }
   async function sceltaRicetta() {
     const box = $("pr-scelta"); box.hidden = !box.hidden; if (box.hidden) return;
@@ -4810,18 +4817,25 @@
     const r = await db.rpc("dashboard_riepilogo");
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const d = r.data || {}; box.textContent = "";
-    const card = (titolo, righe) => { const c = el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, titolo)); righe.forEach((x) => c.append(x)); box.append(c); };
-    const riga = (a, b) => el("div", { class: "row" }, el("span", {}, a), el("b", {}, b));
-    const pn = d.prima_nota_2026 || [];
-    if (!pn.length) card("Prima nota 2026", [el("p", { class: "muted" }, "Nessuna registrazione dal 01/01/2026.")]);
-    else card("Prima nota 2026", pn.map((x) => riga(x.registro + " · " + x.righe + " righe", "entrate " + soldi(x.entrate) + " · uscite " + soldi(x.uscite))));
-    const fs = d.fatture_stati || {};
-    card("Fatture: stato dei pagamenti", Object.keys(fs).length ? Object.entries(fs).sort((a, b) => b[1] - a[1]).map(([k, n]) => riga(k.replace(/_/g, " "), String(n))) : [el("p", { class: "muted" }, "Nessuna fattura.")]);
-    const doc = d.documenti || {};
-    card("Documenti", [riga("Totali", String(doc.totali ?? 0)), riga("Senza categoria", String(doc.senza_categoria ?? 0))]);
-    const b = el("button", { type: "button", class: "btn small" }, "Vedi gli alert (" + (d.alert ?? 0) + ")");
+    const pn = d.prima_nota_2026 || [], fs = d.fatture_stati || {}, doc = d.documenti || {};
+    box.append(cifreGC([["Documenti", String(doc.totali ?? 0)], ["Senza categoria", String(doc.senza_categoria ?? 0)], ["Alert aperti", String(d.alert ?? 0)], ["Registri in prima nota", String(pn.length)]]));
+    box.append(el("h2", {}, "Prima nota 2026"));
+    if (!pn.length) box.append(el("p", { class: "muted" }, "Nessuna registrazione dal 01/01/2026."));
+    else box.append(tabellaGC([
+      { t: "Registro", forte: true, v: (x) => x.registro },
+      { t: "Righe", n: true, v: (x) => x.righe },
+      { t: "Entrate", n: true, v: (x) => soldi(x.entrate) },
+      { t: "Uscite", n: true, v: (x) => soldi(x.uscite) },
+    ], pn));
+    box.append(el("h2", {}, "Fatture: stato dei pagamenti"));
+    if (!Object.keys(fs).length) box.append(el("p", { class: "muted" }, "Nessuna fattura."));
+    else box.append(tabellaGC([
+      { t: "Stato", forte: true, v: ([k]) => k.replace(/_/g, " ") },
+      { t: "Fatture", n: true, v: ([, n]) => el("b", {}, String(n)) },
+    ], Object.entries(fs).sort((a, b) => b[1] - a[1])));
+    const b = el("button", { type: "button", class: "btn" }, "Vedi gli alert (" + (d.alert ?? 0) + ")");
     b.onclick = () => vaiAPannello("alert");
-    box.append(el("div", { class: "card" }, b));
+    box.append(el("div", { class: "row", style: "margin-top:8px" }, b));
   }
   async function caricaAlert() {
     const box = $("al-box"); box.textContent = "Carico…";
@@ -4830,14 +4844,13 @@
     const righe = r.data || []; box.textContent = "";
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun alert aperto.")); return; }
     const ordine = { alta: 0, media: 1, bassa: 2 };
-    righe.sort((a, b) => (ordine[a.gravita] ?? 9) - (ordine[b.gravita] ?? 9)).forEach((x) => {
-      const bt = el("button", { type: "button", class: "btn small" }, "Apri");
-      bt.onclick = () => vaiAPannello(x.pannello);
-      box.append(el("div", { class: "card" },
-        el("div", { class: "row" }, el("b", {}, x.titolo), el("span", { class: "tag" }, x.gravita)),
-        el("p", { class: "muted", style: "margin:4px 0" }, x.dettaglio + " · " + x.quantita),
-        bt));
-    });
+    box.append(tabellaGC([
+      { t: "Gravità", v: (x) => etichettaGC(x.gravita, x.gravita === "alta" ? "rosso" : x.gravita === "media" ? "giallo" : "neutro") },
+      { t: "Alert", forte: true, v: (x) => x.titolo },
+      { t: "Dettaglio", v: (x) => x.dettaglio },
+      { t: "Quantità", n: true, v: (x) => x.quantita },
+      { t: "Azione", az: true, v: (x) => pulsanteGC("Apri", () => vaiAPannello(x.pannello), "btn small") },
+    ], righe.sort((a, b) => (ordine[a.gravita] ?? 9) - (ordine[b.gravita] ?? 9)), { classe: (x) => x.gravita === "alta" ? "rosso" : x.gravita === "media" ? "giallo" : "" }));
   }
 
   // ── Corrispettivi e righe acquisti (sola lettura) ──
