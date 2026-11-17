@@ -137,6 +137,14 @@ PDF che sono solo immagini. Il connettore Drive li legge con il riconoscimento d
 - 49: Valerio, gennaio 2024: la busta di fine rapporto ha netto zero perché la voce «Prestito» di 7.950,84 € è stata recuperata in busta. Confermi che va contata come restituzione del prestito nel prospetto dei prestiti (e nelle domande per la commercialista)?
 - 50: Valerio e Vincenzo non hanno buste paga da gennaio ad aprile 2026 (nelle email dello studio paghe non compaiono; ricompaiono da maggio 2026) ma in quei mesi ci sono bonifici a loro nome. Erano senza busta? Se esiste, mandami il PDF o dimmi di chiederlo allo studio; se non c'è, dimmi come contare quei mesi.
 
+## B&B e colazioni (17/11/2026) — promemoria 52-56
+Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). Nel database i numeri sono 52-56.
+- 52: avvisi al bar quando un albergatore crea QR o ordina (nel vecchio: Telegram). Li vuoi? Su quale canale (Telegram, WhatsApp, email)? Per Telegram o WhatsApp serve un tuo accesso.
+- 53: servizio al tavolo per camera con maggiorazione (nel vecchio c'era). La vuoi? Quanto costa e chi la paga (l'albergo dal credito o l'ospite al banco)?
+- 54: (1) sospendere una struttura senza cancellarla (niente nuovi QR né letture): la vuoi? (2) fattura o scontrino della ricarica: la regola è in attesa della commercialista (buono multiuso o monouso?); appena risponde costruisco l'elenco «fatture da emettere».
+- 55: allergie e intolleranze per camera, come nota dell'albergatore. La vuoi, e deve vederla il banco alla lettura del QR?
+- 56: link per le recensioni: mi dai il link «Scrivi una recensione» della scheda Google? Lo metti in B&B › Impostazioni. Gli inviti per WhatsApp (con consenso dell'ospite) del vecchio gestionale: li vuoi?
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
