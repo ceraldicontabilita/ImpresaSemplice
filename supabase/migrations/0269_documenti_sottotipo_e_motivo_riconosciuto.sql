@@ -1,4 +1,4 @@
--- 0267: colonna «sottotipo» sui documenti, riempita leggendo il contenuto (documenti_testo), 17/11/2026.
+-- 0269: colonna «sottotipo» sui documenti, riempita leggendo il contenuto (documenti_testo), 17/11/2026.
 -- Prima: 7.314 documenti avevano motivo «conservato con testo e riferimenti: tipo da riconoscere» (categoria già data dal contenuto
 -- con classifica_testo, ma nessun tipo preciso). Ora ogni lettore (banca, riscossione, tributi locali, verbali, dichiarazioni)
 -- scrive il sottotipo letto nel testo e, se lo riconosce, il motivo diventa «tipo riconosciuto dal contenuto: <sottotipo>».

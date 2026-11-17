@@ -871,3 +871,11 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Provato in Chromium a 390 e 1100 px con dati finti: 5 pagine con tabella + le altre 7 della sezione, Menu, Indietro, nessun errore della pagina, nessuno scorrimento orizzontale. **Non provato con i dati veri dopo l'accesso** e non provato a 840 px.
 - **Non ancora fatto**: Fatture estere, Fornitori, Listini fornitori, Archivio documenti, Atti amministrativi e Scheda protocollo hanno la nuova cornice (barra, pillole, titolo) ma il contenuto è ancora quello di prima (elenchi a righe, schede); le altre 20 sezioni hanno la cornice ma non le tabelle; azioni dentro la riga e tastierino numerico nei campi numerici da verificare pagina per pagina.
 
+
+## Fornitori esclusi senza prodotti da associare (17/11/2026)
+- Migrazione `0267`: la vista `lotti_fornitori_elenco` non mostra prodotti da associare né esempi per i fornitori «Non è merce»; `lotti_associa` rifiuta i prodotti di un fornitore non di merce. La pagina Associa › Fornitori scrive solo «Non è merce: i suoi prodotti non entrano nella coda».
+- Correzione di un mio numero: i prodotti da associare sono 5.621 (104 fornitori di merce), non 10.679: gli altri 4.830 sono di 386 fornitori esclusi.
+
+## Associazioni dei prodotti in fattura ai nomi nostri applicate (17/11/2026)
+- Migrazione `0268`, su conferma del titolare: 151 prodotti in fattura associati a 22 nomi nostri (uova, ricotta, semola, zucchero, strutto, margarina, olio di semi, sale fino, pelati, mascarpone, parmigiano, vanillina ecc.). Ingredienti di ricetta valorizzati: 491 → 978; «senza prezzo»: 700 → 265. Coda da associare: 5.470 prodotti dei fornitori di merce.
+- Ricette con costo completo: 2 su 236. Prossimo ostacolo: 165 ingredienti con unità incompatibile (ricetta in g, prezzo a pezzo o viceversa).
