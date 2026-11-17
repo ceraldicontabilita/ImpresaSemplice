@@ -839,3 +839,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Migrazione `0261`: colonne `nome_nostro_id`, `nome_nostro_stato` (proposto/confermato), `prezzo_base`, `unita_base`, `base_nota` su `listini_righe`; funzione `listino_collega`; vista `listini_elenco` allargata.
 - 25 righe di listino (19 ingredienti) proposte con un criterio prudente: solo ingredienti chiari, mai prodotti finiti con l'ingrediente nel nome. Il collegamento resta una proposta fino alla conferma del titolare dalla pagina Listini fornitori.
 - Costo delle ricette: se manca il prezzo di fattura si usa la media dei prezzi di listino collegati, segnata «ok da listino». Effetto oggi: 6 ingredienti valorizzati in più.
+
+## Nomi nostri nuovi e ingredienti di ricetta (17/11/2026)
+- Migrazione `0262`: 31 nomi nostri nuovi; 678 ingredienti di ricetta agganciati (44 con un nome già esistente, 634 alle varianti scritte). Ingredienti senza nome nostro: 1.198 → 520; «senza prezzo»: 85 → 700 (ora serve associare i prodotti in fattura).
+- Preparata, non applicata, `supabase/migrazioni_in_attesa/0263`: 194 prodotti in fattura da associare a 24 nomi, in attesa della conferma del titolare.
