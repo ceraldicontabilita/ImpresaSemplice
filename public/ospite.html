@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14181f">
+<title>La tua colazione</title>
+<style>
+  :root { --sfondo:#f6f7f9; --carta:#ffffff; --testo:#14181f; --tenue:#5b6472; --linea:#dde1e7; --acc:#14181f; --acc-testo:#ffffff; --ok:#1c7c4a; --avv:#a15c00; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-tema="chiaro"]) { --sfondo:#0f1216; --carta:#181d24; --testo:#eef1f5; --tenue:#9aa4b2; --linea:#2a313b; --acc:#eef1f5; --acc-testo:#0f1216; --ok:#4cc38a; --avv:#e0a24a; --err:#ff8a80; } }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; background:var(--sfondo); color:var(--testo); font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:480px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.3rem; margin:.2rem 0 .1rem; }
+  .tenue { color:var(--tenue); font-size:.95rem; }
+  .carta { background:var(--carta); border:1px solid var(--linea); border-radius:14px; padding:16px; margin:12px 0; }
+  .qr { text-align:center; } .qr svg { width:min(78vw,300px); height:auto; background:#fff; padding:8px; border-radius:10px; }
+  .grande { font-size:1.15rem; font-weight:700; }
+  .msg { padding:12px; border-radius:10px; margin:10px 0; border:1px solid var(--linea); background:var(--carta); }
+  .msg.ok { border-color:var(--ok); color:var(--ok); } .msg.avv { border-color:var(--avv); color:var(--avv); } .msg.err { border-color:var(--err); color:var(--err); }
+  a.bottone, button { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; padding:0 16px; border-radius:10px; border:1px solid var(--acc); background:var(--acc); color:var(--acc-testo); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; margin-top:10px; }
+  ul { margin:.4rem 0 0; padding-left:1.1rem; } li { margin:.3rem 0; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titolo">La tua colazione</h1>
+  <p class="tenue" id="sotto"></p>
+  <div id="stato" class="tenue">Carico il tuo buono…</div>
+
+  <section id="v-valido" hidden>
+    <div class="carta qr"><div id="qr"></div><p class="tenue" style="margin:.6rem 0 0">Mostra questo QR al banco del bar. Si usa una sola volta e non scade.</p></div>
+    <div class="carta"><div class="tenue">La tua colazione</div><div class="grande" id="scelta">–</div></div>
+    <div class="carta" id="allergeni-box" hidden><div class="grande">Allergeni</div><div id="allergeni"></div></div>
+  </section>
+
+  <section id="v-usato" hidden>
+    <div class="msg ok"><b>Colazione consegnata.</b> Buona giornata!</div>
+    <div class="carta" id="recensione" hidden>
+      <div class="grande">Ti è piaciuta?</div>
+      <p class="tenue" style="margin:.3rem 0 0">Una recensione ci aiuta molto. È facoltativa.</p>
+      <a id="rec-link" class="bottone" href="#" target="_blank" rel="noopener noreferrer">Scrivi una recensione</a>
+    </div>
+  </section>
+
+  <section id="v-annullato" hidden>
+    <div class="msg avv"><b>Questo buono è stato annullato.</b> Chiedi alla reception della tua struttura.</div>
+  </section>
+
+  <section id="v-nonvalido" hidden>
+    <div class="msg err"><b>Buono non trovato.</b> Controlla il link o chiedi alla reception.</div>
+  </section>
+
+  <p class="tenue" style="margin-top:1.5rem">In caso di allergie o intolleranze avvisa sempre il personale del bar prima di consumare.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(() => {
+  const URL_DB = "https://qswbzkfyphpzivjogthe.supabase.co", CHIAVE = "sb_publishable_8HozqKCYGdsUh2ai1Euk8g_QvlqG2ir";
+  const $ = (id) => document.getElementById(id);
+  const codice = (new URLSearchParams(location.search).get("c") || "").trim();
+  const mostra = (v) => { ["v-valido", "v-usato", "v-annullato", "v-nonvalido"].forEach((x) => { $(x).hidden = x !== v; }); $("stato").hidden = true; };
+
+  function allergeni(d) {
+    const nomi = (cod) => (cod || []).map((c) => (d.allergeni_nomi.find((x) => x.codice === c) || { nome: c }).nome);
+    const box = $("allergeni"); box.replaceChildren();
+    (d.prodotti || []).forEach((p) => {
+      const riga = document.createElement("div"); riga.style.margin = ".5rem 0";
+      const t = document.createElement("b"); t.textContent = p.nome; riga.append(t);
+      const x = document.createElement("div"); x.className = "tenue";
+      if (!p.allergeni_confermati) x.textContent = "Allergeni da confermare: chiedi al personale del bar.";
+      else {
+        const a = nomi(p.allergeni), tr = nomi(p.tracce);
+        x.textContent = (a.length ? "Contiene: " + a.join(", ") + "." : "Nessun allergene dichiarato.") + (tr.length ? " Possibili tracce: " + tr.join(", ") + "." : "");
+      }
+      riga.append(x); box.append(riga);
+    });
+    $("allergeni-box").hidden = !(d.prodotti || []).length;
+  }
+
+  async function carica() {
+    if (!/^[A-Za-z0-9]{8,20}$/.test(codice.replace(/^BBQ:/i, ""))) { mostra("v-nonvalido"); return; }
+    try {
+      const r = await fetch(URL_DB + "/rest/v1/rpc/bb_ospite_apri", { method: "POST", headers: { apikey: CHIAVE, Authorization: "Bearer " + CHIAVE, "Content-Type": "application/json" }, body: JSON.stringify({ p_codice: codice }) });
+      if (!r.ok) throw new Error("errore " + r.status);
+      const d = await r.json();
+      if (d.esito !== "ok") { mostra("v-nonvalido"); return; }
+      $("sotto").textContent = d.struttura + " · camera " + d.camera;
+      if (d.stato === "valido") {
+        const q = qrcode(0, "M"); q.addData("BBQ:" + d.codice); q.make(); $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+        $("scelta").textContent = d.scelta || "Colazione del menu della tua struttura";
+        allergeni(d); mostra("v-valido");
+      } else if (d.stato === "usato") {
+        const l = String(d.recensioni_link || "");
+        $("recensione").hidden = !/^https:\/\//.test(l);
+        if (/^https:\/\//.test(l)) $("rec-link").href = l;
+        mostra("v-usato");
+      } else mostra("v-annullato");
+    } catch { $("stato").hidden = false; $("stato").textContent = "Non riesco a collegarmi. Riprova tra poco."; }
+  }
+  carica();
+})();
+</script>
+</body>
+</html>
