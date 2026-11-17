@@ -879,3 +879,9 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## Associazioni dei prodotti in fattura ai nomi nostri applicate (17/11/2026)
 - Migrazione `0268`, su conferma del titolare: 151 prodotti in fattura associati a 22 nomi nostri (uova, ricotta, semola, zucchero, strutto, margarina, olio di semi, sale fino, pelati, mascarpone, parmigiano, vanillina ecc.). Ingredienti di ricetta valorizzati: 491 → 978; «senza prezzo»: 700 → 265. Coda da associare: 5.470 prodotti dei fornitori di merce.
 - Ricette con costo completo: 2 su 236. Prossimo ostacolo: 165 ingredienti con unità incompatibile (ricetta in g, prezzo a pezzo o viceversa).
+
+## Esclusioni Lotti/magazzino, righe non prodotto e catalogo Acquaviva (17/11/2026)
+- `0274`: scheda Fornitore con «Escludi da Lotti» e «Escludi dal magazzino» separati, motivo, data e storico (`fornitori_esclusioni_storico`); `magazzino_lotti` salta i fornitori esclusi dal magazzino. Modello: il vecchio `esclude_magazzino` per partita IVA (solo logica, nessun codice incollato).
+- `0275`, `0276`, `0278`: funzione `lotti_non_prodotto`; 3.045 articoli (spese, sconti, detersivi, attrezzature, minuteria, bibite e liquori) esclusi dalla coda; i nuovi nascono già esclusi. Coda da associare: 5.621 → 3.403. Reversibile, nessuna cancellazione.
+- `0277`: 28 prodotti «AQV …» di Vandemoortele associati a 28 nomi nostri leggibili del catalogo 2026.
+
