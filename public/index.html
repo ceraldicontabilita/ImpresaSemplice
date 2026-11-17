@@ -614,6 +614,16 @@
       <label>Cerca nella descrizione<input id="ra-cerca" type="search" placeholder="es. farina"></label>
       <div id="ra-box"></div>
     </div>
+    <div id="p-listini" hidden>
+      <p class="msg">Prezzi <b>indicativi</b> dai listini dei fornitori (catalogo bar di luglio 2026 e listino Acquaviva 2026), IVA esclusa. <b>Non sono prezzi pagati</b>: il prezzo pagato resta quello della fattura. Da confermare con i listini originali.</p>
+      <div class="row">
+        <label>Fornitore<select id="li-forn"></select></label>
+        <label>Categoria<select id="li-cat"></select></label>
+      </div>
+      <label>Cerca<input id="li-cerca" type="search" placeholder="es. peroni, farina, CC-0155"></label>
+      <label class="ck"><input id="li-conf" type="checkbox"> Confronta i fornitori: solo prodotti presenti in più listini</label>
+      <div id="li-box"></div>
+    </div>
     <div id="p-archiviodoc" hidden>
       <p class="muted">Tutti i documenti acquisiti (sola lettura). La presenza di un file non dimostra che sia stato pagato.</p>
       <label>Cerca per nome o categoria<input id="ad-cerca" type="search" placeholder="es. F24"></label>
@@ -4288,6 +4298,7 @@
       { id: "righeacquisti", nome: "Righe acquisti", pannello: "righeacquisti" },
       { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" },
       { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
+      { id: "listini", nome: "Listini fornitori", pannello: "listini" },
       { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") },
       { id: "atti", nome: "Atti amministrativi", pannello: "atti" },
@@ -4431,7 +4442,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     avviso("");
     const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
@@ -4450,6 +4461,7 @@
     else if (s.pannello === "alert") caricaAlert();
     else if (s.pannello === "corrispettivi") caricaCorrispettivi();
     else if (s.pannello === "righeacquisti") caricaRigheAcquisti();
+    else if (s.pannello === "listini") caricaListini();
     else if (s.pannello === "archiviodoc") caricaArchivioDoc();
     else if (s.pannello === "atti") caricaAtti();
     else if (s.pannello === "protocollo") caricaProtocollo();
@@ -4622,6 +4634,63 @@
     sel.forEach((x) => box.append(el("div", { class: "row" },
       el("span", {}, x.descrizione + " · " + (x.quantita ?? "") + " " + (x.unita_misura || "") + " · IVA " + (x.aliquota_iva ?? "–") + "%"),
       el("b", {}, soldi(x.prezzo_totale)))));
+  }
+
+  // ── Listini dei fornitori (sola lettura): vista listini_elenco, migrazioni 0253-0260. Prezzi indicativi, non pagati. ──
+  let liTutti = [];
+  const prezzoListino = (v) => v === null || v === undefined ? "—" : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + " €";
+  async function caricaListini() {
+    const box = $("li-box"); box.textContent = "Carico…";
+    const r = await db.from("listini_elenco").select("id,fornitore,fornitore_key,partita_iva,data_listino,codice,descrizione,prezzo,unita_ordine,categoria,sottocategoria,iva_pct").order("descrizione").limit(3000);
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    liTutti = r.data || [];
+    const fs = $("li-forn"), prima = fs.value; fs.replaceChildren(el("option", { value: "" }, "Tutti i fornitori"));
+    const per = new Map(); liTutti.forEach((x) => per.set(x.fornitore_key, { n: x.fornitore, c: ((per.get(x.fornitore_key) || {}).c || 0) + 1 }));
+    [...per.entries()].sort((a, b) => a[1].n.localeCompare(b[1].n)).forEach(([k, v]) => fs.append(el("option", { value: k }, v.n + " (" + v.c + ")")));
+    if ([...fs.options].some((o) => o.value === prima)) fs.value = prima;
+    const cs = $("li-cat"), primaC = cs.value; cs.replaceChildren(el("option", { value: "" }, "Tutte le categorie"));
+    [...new Set(liTutti.map((x) => x.categoria).filter(Boolean))].sort().forEach((c) => cs.append(el("option", { value: c }, c)));
+    if ([...cs.options].some((o) => o.value === primaC)) cs.value = primaC;
+    if (!$("li-cerca").dataset.legato) {
+      $("li-cerca").dataset.legato = "1";
+      $("li-cerca").addEventListener("input", disegnaListini); fs.addEventListener("change", disegnaListini); cs.addEventListener("change", disegnaListini); $("li-conf").addEventListener("change", disegnaListini);
+    }
+    disegnaListini();
+  }
+  function disegnaListini() {
+    const box = $("li-box"); box.textContent = "";
+    const q = $("li-cerca").value.trim().toLowerCase(), fk = $("li-forn").value, cat = $("li-cat").value, conf = $("li-conf").checked;
+    const base = liTutti.filter((x) => (!cat || x.categoria === cat) && (!q || (String(x.descrizione || "") + " " + String(x.codice || "")).toLowerCase().includes(q)));
+    if (conf) {
+      // Confronto: stesso codice del catalogo in più listini. Il confronto vale solo se l'unità d'ordine è la stessa.
+      const gr = new Map(); base.forEach((x) => { if (x.codice) { if (!gr.has(x.codice)) gr.set(x.codice, []); gr.get(x.codice).push(x); } });
+      const gruppi = [...gr.values()].filter((g) => new Set(g.map((x) => x.fornitore_key)).size > 1 && (!fk || g.some((x) => x.fornitore_key === fk)))
+        .map((g) => { const pr = g.map((x) => Number(x.prezzo)).filter((v) => v > 0); const min = Math.min(...pr), max = Math.max(...pr); return { g, min, max, spread: min > 0 ? (max - min) / min : 0, stessaUnita: new Set(g.map((x) => x.unita_ordine || "")).size === 1 }; })
+        .sort((a, b) => b.spread - a.spread);
+      if (!gruppi.length) { box.append(el("p", { class: "muted" }, "Nessun prodotto presente in più listini con questa ricerca.")); return; }
+      box.append(el("p", { class: "muted" }, gruppi.length + " prodotti presenti in più listini, dal più diverso al più simile. Se le unità d'ordine non coincidono il confronto non è attendibile."));
+      gruppi.slice(0, 80).forEach(({ g, min, max, spread, stessaUnita }) => {
+        const c = el("div", { class: "card" });
+        c.append(el("b", {}, g[0].descrizione), el("div", { class: "muted" }, g[0].codice + (stessaUnita ? "" : " · unità d'ordine diverse")));
+        if (stessaUnita) c.append(el("span", { class: "tag " + (spread > 0.15 ? "giallo" : "info") }, "differenza " + Math.round(spread * 100) + "% tra il più basso e il più alto"));
+        else c.append(el("span", { class: "tag giallo" }, "confronto non attendibile"));
+        [...g].sort((a, b) => Number(a.prezzo) - Number(b.prezzo)).forEach((x) => {
+          const piuBasso = stessaUnita && Number(x.prezzo) === min && max > min;
+          c.append(el("div", { class: "kv" }, el("span", {}, x.fornitore + (x.unita_ordine ? " · " + x.unita_ordine : "")), el("b", {}, prezzoListino(x.prezzo) + (piuBasso ? " ✓ più basso" : ""))));
+        });
+        box.append(c);
+      });
+      if (gruppi.length > 80) box.append(el("p", { class: "muted" }, "Mostrati 80 prodotti su " + gruppi.length + ": restringi la ricerca."));
+      return;
+    }
+    const sel = base.filter((x) => !fk || x.fornitore_key === fk);
+    if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga con questa scelta.")); return; }
+    box.append(el("p", { class: "muted" }, sel.length + " righe" + (sel.length > 150 ? ": mostrate le prime 150, restringi la ricerca." : ".")));
+    sel.slice(0, 150).forEach((x) => {
+      const t = el("span", { class: "f" }, x.descrizione); if (x.categoria) t.append(el("span", { class: "tag neutro" }, x.categoria));
+      box.append(el("div", { class: "inv" }, t, el("span", { class: "a" }, prezzoListino(x.prezzo)),
+        el("span", { class: "m" }, [x.fornitore, x.codice, x.unita_ordine ? "ordine " + x.unita_ordine : "", x.iva_pct ? "IVA " + x.iva_pct + "%" : ""].filter(Boolean).join(" · ")), el("span", { class: "m", style: "text-align:right" }, x.data_listino ? "listino del " + data(x.data_listino) : "listino 2026")));
+    });
   }
 
   // ── Archivio documenti e atti amministrativi (sola lettura) ──

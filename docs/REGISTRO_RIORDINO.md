@@ -824,3 +824,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Applicate anche `0257`-`0259`: tutti i 16 listini sono nel database (999 righe), verificati per riga contro l'originale.
 - Pagina Ricette: blocchi «Costo e margine» e «Valori nutrizionali». Grafica salvia/crema, carattere Plus Jakarta Sans in `public/fonts/`.
 - Registro dei tributi del 27/10/2026 (xlsx del titolare) guardato: superato dai nostri dati; resta l'idea del calendario dei mesi attesi (1001 dal 2020; marzo e aprile 2020 non sono nel database, da chiedere alla commercialista).
+
+## Pagina Listini fornitori (17/11/2026)
+- Nuova scheda «Listini fornitori» in Fatture e documenti: 999 righe di 16 listini, filtri per fornitore, categoria e testo; modalità «Confronta i fornitori» per i prodotti con lo stesso codice del catalogo in più listini (confronto segnato non attendibile se le unità d'ordine sono diverse). Sola lettura; prezzi indicativi, non pagati.
+- Migrazione `0260`: il prezzo Acquaviva/Vandemoortele è per pezzo o per kg (non per cartone), corretta la fonte.
