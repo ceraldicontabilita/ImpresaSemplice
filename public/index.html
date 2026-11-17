@@ -567,6 +567,12 @@
       <div id="pr-lista"></div>
       <p class="muted">Un solo prodotto per Menu, Lotti, B&amp;B e Cassa. Quelli che produciamo nascono dalla ricetta e ne prendono ingredienti e allergeni proposti; bibite e caffè si inseriscono qui. Senza prezzo banco la vendita al banco è bloccata; senza prezzo tavolo il prodotto non compare ai clienti.</p>
     </div>
+    <div id="p-costiacq" hidden>
+      <p class="msg">Prodotti <b>acquistati</b> da Acquaviva/Vandemoortele: costo di <b>un pezzo</b> = ultimo prezzo di fattura al kg × grammi del pezzo. Il margine è sul prezzo al banco e <b>non è l'utile netto</b> (mancano personale, affitto, imposte). Gli abbinamenti ai prodotti del banco sono da confermare.</p>
+      <label>Mostra<select id="ca-filtro"><option value="tutti">Tutti i prodotti acquistati</option><option value="banco">Solo quelli collegati al banco (con margine)</option><option value="controllo">Prezzo da controllare</option></select></label>
+      <label>Cerca<input id="ca-cerca" type="search" placeholder="es. cornetto, sfogliatella"></label>
+      <div id="ca-box"></div>
+    </div>
     <div id="p-ricette" hidden>
       <div class="row">
         <input id="ri-cerca" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta">
@@ -5020,6 +5026,7 @@
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
       { id: "ricette", nome: "Ricette", pannello: "ricette" },
+      { id: "costiacq", nome: "Costi acquistati", pannello: "costiacq" },
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
@@ -5155,11 +5162,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
@@ -5373,6 +5380,35 @@
   // ── Listini dei fornitori (sola lettura): vista listini_elenco, migrazioni 0253-0260. Prezzi indicativi, non pagati. ──
   let liTutti = [], liNomi = [];
   const prezzoListino = (v) => v === null || v === undefined ? "—" : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + " €";
+  // Costi dei prodotti acquistati e rivenduti (vista prodotti_acquistati_costi, migrazioni 0277, 0287, 0291)
+  let caTutti = [];
+  async function caricaCostiAcquistati() {
+    const box = $("ca-box"); box.textContent = "Carico…";
+    const r = await db.from("prodotti_acquistati_costi").select("*").order("nome_nostro").limit(500);
+    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
+    caTutti = r.data || [];
+    if (!$("ca-cerca").dataset.legato) { $("ca-cerca").dataset.legato = "1"; $("ca-cerca").addEventListener("input", disegnaCostiAcquistati); $("ca-filtro").addEventListener("change", disegnaCostiAcquistati); }
+    disegnaCostiAcquistati();
+  }
+  function disegnaCostiAcquistati() {
+    const box = $("ca-box"); box.textContent = "";
+    const q = norm2($("ca-cerca").value.trim()), fl = $("ca-filtro").value;
+    const vis = caTutti.filter((x) => (!q || norm2(x.nome_nostro + " " + (x.prodotto || "")).includes(q)) && (fl === "tutti" || (fl === "banco" ? x.collegato_al_banco : x.prezzo_da_controllare)));
+    const conPrezzo = caTutti.filter((x) => x.costo_pezzo !== null && !x.prezzo_da_controllare);
+    box.append(cifreGC([["Prodotti acquistati", String(caTutti.length)], ["Con costo a pezzo", String(conPrezzo.length)], ["Collegati al banco", String(caTutti.filter((x) => x.collegato_al_banco).length)], ["Prezzo da controllare", String(caTutti.filter((x) => x.prezzo_da_controllare).length)]]));
+    if (!vis.length) { box.append(el("p", { class: "muted" }, "Nessun prodotto con questa scelta.")); return; }
+    const e2 = (v) => v === null || v === undefined ? "" : new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(Number(v));
+    box.append(tabellaGC([
+      { t: "Prodotto acquistato", forte: true, v: (x) => x.nome_nostro },
+      { t: "Peso pezzo", n: true, v: (x) => x.grammi_pezzo ? prNum(x.grammi_pezzo) + " g" : "" },
+      { t: "Prezzo al kg", n: true, v: (x) => x.prezzo_kg === null ? "" : e2(x.prezzo_kg) + (x.prezzo_da_controllare ? " ⚠" : "") },
+      { t: "Costo a pezzo", n: true, v: (x) => x.prezzo_da_controllare ? "da controllare" : (x.costo_pezzo === null ? "nessun prezzo" : e2(x.costo_pezzo)) },
+      { t: "Prodotto del banco", v: (x) => x.prodotto || "" },
+      { t: "Prezzo banco", n: true, v: (x) => e2(x.prezzo_banco) },
+      { t: "Margine", n: true, v: (x) => x.margine_pct === null || x.prezzo_da_controllare ? "" : e2(x.margine_eur) + " (" + prNum(x.margine_pct) + "%)" },
+      { t: "Prezzo del", v: (x) => x.prezzo_del ? data(x.prezzo_del) : "" },
+    ], vis));
+  }
   async function caricaListini() {
     const box = $("li-box"); box.textContent = "Carico…";
     const r = await db.from("listini_elenco").select("id,fornitore,fornitore_key,partita_iva,data_listino,codice,descrizione,prezzo,unita_ordine,categoria,sottocategoria,iva_pct,nome_nostro_id,nome_nostro,nome_nostro_stato,prezzo_base,unita_base,base_nota").order("descrizione").limit(3000);
