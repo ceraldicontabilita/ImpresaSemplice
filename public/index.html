@@ -338,7 +338,9 @@
   table.gc>tbody>tr>td{padding:12px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle;overflow-wrap:anywhere}
   table.gc>tbody>tr:last-child>td{border-bottom:0}
   table.gc>tbody>tr:hover>td{background:var(--accent-soft)}
-  table.gc th.n,table.gc>tbody>tr>td.n{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  table.gc th.n{text-align:right;white-space:nowrap}
+  table.gc>tbody>tr>td.n{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  table.gc>tbody>tr>td.n::before{font-family:var(--font)}
   table.gc>tbody>tr>td.n b{font-weight:700}
   table.gc>tbody>tr>td .tag{margin:0}
   table.gc>tbody>tr.clic{cursor:pointer}
@@ -372,6 +374,17 @@
     table.gc>tbody>tr>td.az::before{margin-right:auto}
   }
   table.gc>tbody>tr[hidden]{display:none!important}
+  /* Rifinitura: caratteri non piccoli, niente colore chiaro su fondo chiaro, moduli non troppo larghi su schermo grande */
+  ::placeholder{color:#6b7669}
+  input:disabled,select:disabled{color:#6b7669}
+  .tag{font-size:.78rem}
+  th{font-size:.78rem}
+  table.al th{font-size:.78rem}
+  .ced-chip.nonf{color:#4a5258;font-size:.78rem}
+  main{padding-bottom:88px}
+  body.larga .card>input:not([type=checkbox]):not([type=radio]),body.larga .card>select,body.larga .card>textarea{max-width:640px}
+  .gc-tw button,.gc-tw .btn{min-height:44px}
+  .gc-tw input,.gc-tw select{min-height:44px;font-size:1rem}
 </style>
 </head>
 <body>
@@ -2275,7 +2288,7 @@
   }
   function formPunto(rg, pt) {
     const campi = {}; const f = el("div", { style: "margin:6px 0" });
-    const add = (k, et, v, tipo) => { const i = el("input", { type: tipo || "text", value: v === null || v === undefined ? "" : String(v), autocomplete: "off", "aria-label": et }); campi[k] = i; f.append(el("label", { style: "margin:6px 0 2px" }, et), i); };
+    const add = (k, et, v, tipo) => { const i = el("input", { type: tipo || "text", value: v === null || v === undefined ? "" : String(v), autocomplete: "off", "aria-label": et }); if (/^Soglia/.test(et)) i.setAttribute("inputmode", "decimal"); campi[k] = i; f.append(el("label", { style: "margin:6px 0 2px" }, et), i); };
     add("nome", "Nome del punto (es. Frigo 1)", pt && pt.nome); add("sede", "Sede o area", pt && pt.sede); add("frequenza", "Frequenza (es. ogni giorno, ogni consegna)", pt && pt.frequenza);
     const m = misuraPunto(pt || { registro: rg.codice });
     if (m === "temperatura") { add("soglia_min", "Soglia minima (°C), se documentata", pt && pt.soglia_min, "text"); add("soglia_max", "Soglia massima (°C), se documentata", pt && pt.soglia_max, "text"); add("soglia_fonte", "Fonte della soglia (obbligatoria per avere un esito)", pt && pt.soglia_fonte); }
@@ -4575,7 +4588,7 @@
   const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   let sezioneAperta = null;
   // Sezioni con tabelle a colonne: la pagina si allarga (su telefono e tablet resta a una colonna)
-  const SEZIONI_LARGHE = ["s2"];
+  const SEZIONI_LARGHE = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s14", "s15", "s18", "s19"];
   // Cronologia delle schede aperte, per il pulsante «Indietro» della barra in alto
   const pila = [];
   // ── Impaginazione del vecchio sito: scheda del titolo (area, titolo, regola della pagina) ──
