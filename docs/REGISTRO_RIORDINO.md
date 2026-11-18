@@ -937,4 +937,5 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0311`-`0312`: `descr_senza_lotto()` e `prezzo_confronto()`: i codici di lotto delle fatture della frutta non sono più letti come litri. Prezzi assurdi sotto 0,05 €/l: 31 → 4 (non alimentari).
 - `0313`: il lotto fuori dal nome dell'articolo (`nome_senza_lotto`, `lotto_da_descrizione`, `lotti_chiave` esteso, vista `fatture_righe_nome_lotto`); 48 articoli doppi uniti (`articoli_fornitore_unione`), associazioni salve (2.122 associati), nomi puliti; descrizioni con lotto da 225 a 1.
 - `0314`: chiusa la falla di riservatezza (9 viste e 16 tabelle leggibili senza accesso). Provato con i ruoli anon e autorizzato.
+- Sito: tasto «Password dimenticata» e schermata «nuova password» nella pagina di accesso (richiesta del titolare, che non ricordava la password). Nessuna modifica al database.
 

@@ -430,7 +430,7 @@
 
   <!-- ACCESSO -->
   <section id="v-accesso" hidden>
-    <div class="card">
+    <div class="card" id="c-accesso">
       <h1>Entra</h1>
       <form id="f-accesso">
         <label for="email">Email</label>
@@ -440,9 +440,20 @@
         <div class="row" style="margin-top:14px">
           <button type="submit" id="b-entra">Entra</button>
           <button type="button" id="b-registra" class="sec">Prima volta: crea l'accesso</button>
+          <button type="button" id="b-dimenticata" class="sec">Password dimenticata</button>
         </div>
       </form>
       <p class="muted">La prima volta scrivete email e una password a vostra scelta (almeno 8 caratteri) e toccate «Prima volta». Arriva un'email di conferma: toccate il link, poi tornate qui ed entrate. Legge i dati solo un indirizzo ammesso.</p>
+    </div>
+    <div class="card" id="c-nuova-pw" hidden>
+      <h1>Scegliete la nuova password</h1>
+      <form id="f-nuova-pw">
+        <label for="pw-nuova">Nuova password (almeno 8 caratteri)</label>
+        <input id="pw-nuova" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="pw-nuova2">Scrivetela ancora</label>
+        <input id="pw-nuova2" type="password" autocomplete="new-password" minlength="8" required>
+        <div class="row" style="margin-top:14px"><button type="submit" id="b-salva-pw">Salva la nuova password</button></div>
+      </form>
     </div>
   </section>
 
@@ -1242,6 +1253,7 @@
   const $ = (id) => document.getElementById(id);
   const avviso = (testo, ok) => { const a = $("avviso"); a.textContent = testo || ""; a.hidden = !testo; a.className = "msg" + (ok ? " ok" : ""); };
   if (!window.supabase) { avviso("La pagina non è riuscita a caricarsi del tutto. Ricaricate."); return; }
+  let inRecupero = /type=recovery/.test(location.hash + location.search); // link «password dimenticata» arrivato per email
   const db = window.supabase.createClient(URL_DB, CHIAVE_PUBBLICA);
 
   const euro = (v) => v === null || v === undefined ? "non indicato"
@@ -5790,7 +5802,34 @@
     else avviso("Vi ho mandato un'email di conferma. Toccate il link, poi tornate qui ed entrate.", true);
   });
 
-  db.auth.onAuthStateChange((_evento, sessione) => {
+  $("b-dimenticata").addEventListener("click", async () => {
+    avviso("");
+    const mail = $("email").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { avviso("Scrivete prima l'email nella casella, poi toccate «Password dimenticata»."); return; }
+    $("b-dimenticata").disabled = true;
+    const { error } = await db.auth.resetPasswordForEmail(mail, { redirectTo: location.origin });
+    $("b-dimenticata").disabled = false;
+    if (error) avviso("Non sono riuscito a mandare l'email: " + error.message);
+    else avviso("Se l'email è quella dell'accesso, vi è arrivato un link: toccatelo per scegliere la nuova password. Controllate anche la posta indesiderata.", true);
+  });
+  $("f-nuova-pw").addEventListener("submit", async (e) => {
+    e.preventDefault(); avviso("");
+    if ($("pw-nuova").value !== $("pw-nuova2").value) { avviso("Le due password non sono uguali. Riscrivetele."); return; }
+    $("b-salva-pw").disabled = true;
+    const { error } = await db.auth.updateUser({ password: $("pw-nuova").value });
+    $("b-salva-pw").disabled = false;
+    if (error) { avviso("Password non cambiata: " + error.message); return; }
+    inRecupero = false; $("c-nuova-pw").hidden = true; $("c-accesso").hidden = false; $("f-nuova-pw").reset();
+    history.replaceState(null, "", location.pathname);
+    avviso("Password cambiata. Siete dentro.", true);
+    mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "stanze"); sezione("s1"); } }, 0);
+  });
+
+  db.auth.onAuthStateChange((evento, sessione) => {
+    if (inRecupero && (evento === "PASSWORD_RECOVERY" || sessione)) {
+      mostra("v-accesso"); $("c-accesso").hidden = true; $("c-nuova-pw").hidden = false; $("esci").hidden = true;
+      return;
+    }
     if (sessione) { mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "stanze"); sezione("s1"); } }, 0); }
     else mostra("v-accesso");
   });
