@@ -568,6 +568,7 @@
   .tag.giallo{background:var(--warning-soft);color:var(--warning)}
   .tag.rosso{background:var(--danger-soft);color:var(--danger)}
   .tag.fatto{background:var(--success-soft);color:var(--success)}
+  .prezzo-migliore{background:var(--success-soft);color:var(--success);border:1px solid var(--success);border-radius:6px;padding:.15rem .45rem;white-space:nowrap}
   .tag.neutro{background:var(--bg-alt);color:var(--muted)}
   .msg{border:1px solid var(--border);border-left:3px solid var(--warning);padding:11px 14px;border-radius:6px;background:var(--warning-soft);color:var(--warning);font-size:.92rem;font-weight:400}
   .msg.ok{border-left-color:var(--success);background:var(--success-soft);color:var(--success)}
@@ -988,11 +989,6 @@
       <label>Cerca<input id="li-cerca" type="search" placeholder="es. peroni, farina, CC-0155"></label>
       <label class="ck"><input id="li-conf" type="checkbox"> Confronta i fornitori: solo prodotti presenti in più listini</label>
       <div id="li-box"></div>
-    </div>
-    <div id="p-archiviodoc" hidden>
-      <p class="muted">Tutti i documenti acquisiti (sola lettura). La presenza di un file non dimostra che sia stato pagato.</p>
-      <label>Cerca per nome o categoria<input id="ad-cerca" type="search" placeholder="es. F24"></label>
-      <div id="ad-box"></div>
     </div>
     <div id="p-atti" hidden>
       <p class="muted">Comunicazioni, avvisi e atti degli enti (sola lettura).</p>
@@ -5219,7 +5215,6 @@
       { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" },
       { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
       { id: "listini", nome: "Listini fornitori", pannello: "listini" },
-      { id: "archiviodoc", nome: "Archivio documenti", pannello: "archiviodoc" },
       { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") },
       { id: "atti", nome: "Atti amministrativi", pannello: "atti" },
       { id: "protocollo", nome: "Scheda protocollo", pannello: "protocollo" },
@@ -5442,7 +5437,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "archiviodoc", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
@@ -5463,7 +5458,6 @@
     else if (s.pannello === "corrispettivi") caricaCorrispettivi();
     else if (s.pannello === "righeacquisti") caricaRigheAcquisti();
     else if (s.pannello === "listini") caricaListini();
-    else if (s.pannello === "archiviodoc") caricaArchivioDoc();
     else if (s.pannello === "atti") caricaAtti();
     else if (s.pannello === "protocollo") caricaProtocollo();
     else if (s.pannello === "emesse") caricaEmesse();
@@ -5736,6 +5730,14 @@
     }
     const sel = base.filter((x) => !fk || x.fornitore_key === fk);
     if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga con questa scelta.")); return; }
+    // Prezzo migliore: il più basso tra i fornitori dello stesso prodotto (stesso codice del catalogo e stessa unità d'ordine),
+    // calcolato su tutti i listini e non solo sulle righe filtrate. Si segna solo se i fornitori sono almeno due e i prezzi diversi.
+    const chiaveConfronto = (x) => x.codice ? x.codice + "|" + (x.unita_ordine || "") : null;
+    const perProdotto = new Map();
+    liTutti.forEach((x) => { const k = chiaveConfronto(x), v = Number(x.prezzo); if (!k || !(v > 0)) return;
+      const g = perProdotto.get(k) || { min: v, max: v, forn: new Set() }; g.min = Math.min(g.min, v); g.max = Math.max(g.max, v); g.forn.add(x.fornitore_key); perProdotto.set(k, g); });
+    const migliore = new Map(); perProdotto.forEach((g, k) => { if (g.forn.size > 1 && g.max > g.min) migliore.set(k, g.min); });
+    if (migliore.size) box.append(el("p", { class: "muted" }, el("b", { class: "prezzo-migliore" }, "In verde"), " il prezzo più basso tra i fornitori dello stesso prodotto (stesso codice e stessa unità d'ordine)."));
     box.append(el("p", { class: "muted" }, sel.length + " righe" + (sel.length > 150 ? ": mostrate le prime 150, restringi la ricerca." : ".")));
     box.append(tabellaGC([
       { t: "Prodotto", forte: true, v: (x) => { const t = el("span", {}, x.descrizione);
@@ -5746,7 +5748,8 @@
       { t: "Codice", v: (x) => x.codice || "" },
       { t: "Ordine", v: (x) => [x.unita_ordine ? "ordine " + x.unita_ordine : "", x.iva_pct ? "IVA " + x.iva_pct + "%" : ""].filter(Boolean).join(" · ") },
       { t: "Listino", v: (x) => x.data_listino ? data(x.data_listino) : "2026" },
-      { t: "Prezzo", n: true, v: (x) => el("b", {}, prezzoListino(x.prezzo)) },
+      { t: "Prezzo", n: true, v: (x) => { const m = migliore.get(chiaveConfronto(x));
+        return m !== undefined && Number(x.prezzo) === m ? el("b", { class: "prezzo-migliore", title: "Prezzo più basso tra i fornitori di questo prodotto" }, prezzoListino(x.prezzo)) : el("b", {}, prezzoListino(x.prezzo)); } },
     ], sel.slice(0, 150), { dettaglio: (x, det) => dettaglioListino(x, det) }));
   }
   // Dettaglio di una riga: collegamento al nome nostro (proposta o scelta del titolare) e prezzo base per unità (kg, l, pz) usato dalle ricette.
@@ -5772,29 +5775,7 @@
     if (x.nome_nostro_id) { const b2 = el("button", { type: "button", class: "small sec" }, "Togli il collegamento"); b2.style.marginTop = ".6rem"; b2.addEventListener("click", () => salva(null, "confermato")); det.append(b2); }
   }
 
-  // ── Archivio documenti e atti amministrativi (sola lettura) ──
-  let adTutti = [];
-  async function caricaArchivioDoc() {
-    const box = $("ad-box"); box.textContent = "Carico…";
-    const r = await db.from("documenti").select("nome_file,tipo,categoria,esito_lettura,anno_riferimento,creato_il").order("creato_il", { ascending: false }).limit(500);
-    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
-    adTutti = r.data || [];
-    if (!$("ad-cerca").dataset.legato) { $("ad-cerca").dataset.legato = "1"; $("ad-cerca").oninput = disegnaArchivioDoc; }
-    disegnaArchivioDoc();
-  }
-  function disegnaArchivioDoc() {
-    const box = $("ad-box"); box.textContent = "";
-    const q = $("ad-cerca").value.trim().toLowerCase();
-    const sel = adTutti.filter((x) => !q || (String(x.nome_file || "") + " " + String(x.categoria || "")).toLowerCase().includes(q));
-    box.append(el("p", { class: "muted" }, "Mostrati " + sel.length + " di " + adTutti.length + " (ultimi 500)."));
-    if (!sel.length) return;
-    box.append(tabellaGC([
-      { t: "Documento", forte: true, v: (x) => x.nome_file || "(senza nome)" },
-      { t: "Categoria", v: (x) => x.categoria ? etichettaGC(x.categoria, "neutro") : etichettaGC("senza categoria", "giallo") },
-      { t: "Esito lettura", v: (x) => x.esito_lettura || "" },
-      { t: "Anno", n: true, v: (x) => x.anno_riferimento ?? "" },
-    ], sel));
-  }
+  // ── Atti amministrativi (sola lettura) ──
   async function caricaAtti() {
     const box = $("at-box"); box.textContent = "Carico…";
     const r = await db.from("avvisi").select("tipo,per,testo,scadenza,stato,chiuso_il").order("scadenza", { ascending: true, nullsFirst: false }).limit(300);
