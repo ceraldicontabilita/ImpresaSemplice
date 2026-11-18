@@ -987,3 +987,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Salvata `drive-pdf-prova` nel deposito (solo sul database fino a oggi).
 - Rami già assorbiti in `main` (da cancellare a mano): charming-lamport, loving-hopper, new-session-g7goxp, relaxed-carson, worktree-agent.
 
+## Risposte del titolare sulle ricette (18/11/2026, sera)
+- `0340` (numero alto di proposito: un'altra sessione usa `0318`-`0329` per i lettori dei documenti, non ancora nel deposito): acqua di rubinetto senza costo confermata; «Torta di pasta Margherita» da kg a grammi (4 righe); «Via Col Vento» da 1000 a 1 litro di acqua; 16 pesi medi confermati in `nomi_nostri_conversioni` (8 restano da confermare).
+- Effetto: stato «quantità da controllare» da 4 righe a 0; ingredienti «ok» 1.466 → 1.470; ricette con costo completo sempre 55 su 236 (alla Margherita manca la fecola senza nome nostro, a Via Col Vento la farina e la crema pasticcera).
+- Farina 00 o 0: il titolare ha detto «dipende dalla ricetta»; promemoria 59 riscritto con l'elenco delle 23 righe. Promemoria 57 riscritto con i soli pesi rimasti. Promemoria aperti: 50.
