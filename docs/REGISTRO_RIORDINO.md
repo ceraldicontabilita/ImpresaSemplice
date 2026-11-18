@@ -932,4 +932,5 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0308`: stato «quantità da controllare» (kg o l oltre 30), prezzo corretto dell'olio di semi (`nomi_nostri_prezzo_corretto`, 1,68 €/l), correzioni della vaniglia. Trovate controllando i costi più alti prima di fidarsi dei numeri.
 - `0309`: promemoria 59.
 - Effetto: ingredienti «ok» 1.192 → 1.437; ricette con costo completo 15 → 52 su 236. Controllo: costi per dose plausibili (sfogliatella frolla mignon 0,36 € a pezzo). Scheda ricetta (`public/index.html`): due avvisi nuovi, solo sintassi controllata.
+- `0310`: conversioni sicure (latte, oli, mela, pacco di pasta, ananas, coda d'aragosta, succo di limone), controllo sui prezzi sotto 0,05 €/l (codice del lotto letto come litri nelle fatture della frutta), 4 ingredienti agganciati per errore tolti. «Unità incompatibile» 83 → 45; ricette con costo completo 52 → 56.
 
