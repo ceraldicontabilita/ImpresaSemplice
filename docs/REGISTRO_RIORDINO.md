@@ -980,3 +980,10 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Controllo di sicurezza di banco, magazzino e B&B: nessuna correzione necessaria (funzioni solo da service_role o con controllo `ammesso()`, PIN cifrati con blocco dei tentativi). Tre punti deboli minori annotati nel passaggio di consegne. Sito vero: impresasemplice.onrender.com (il dominio .online non è collegato).
 - Controllo delle funzioni con codice o token (banco, albergatore, magazzino, ricariche e rimborsi): sistema solido. `0316`: token di sessione del magazzino cifrati (sha256). Quattro punti minori annotati nel passaggio di consegne (IBAN nel codice, lavagna pubblica per scelta, nessun limite alle richieste di ricarica, blocco globale del tablet).
 
+## Revisione del codice della sessione e unione dei rami (18/11/2026)
+- Unita a `main` la pull request #23 dell'altra sessione (lettori «Da verificare» e INPS `0291`-`0292`, lettore F24 con codice a barre `0293`, grafica del pacchetto GestionaleCloud): conflitti risolti nei due documenti e nel file `0293` (presa la versione dell'altra sessione, che già include la correzione `0293b`). Provato che il tasto «Password dimenticata» funziona con la nuova grafica.
+- Confronto con md5 dei file di migrazione della sessione contro il database: tutti uguali. Recuperati `0291b` e `0292b`.
+- `0317`: tolta la rete di sicurezza sui prezzi sotto 0,05 €/l dalla vista dei costi; commenti sulle funzioni del lotto.
+- Salvata `drive-pdf-prova` nel deposito (solo sul database fino a oggi).
+- Rami già assorbiti in `main` (da cancellare a mano): charming-lamport, loving-hopper, new-session-g7goxp, relaxed-carson, worktree-agent.
+
