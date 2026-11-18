@@ -145,6 +145,18 @@ Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). 
 - 55: allergie e intolleranze per camera, come nota dell'albergatore. La vuoi, e deve vederla il banco alla lettura del QR?
 - 56: link per le recensioni: mi dai il link «Scrivi una recensione» della scheda Google? Lo metti in B&B › Impostazioni. Gli inviti per WhatsApp (con consenso dell'ospite) del vecchio gestionale: li vuoi?
 
+## Ricette: pesi medi (17/11/2026) — promemoria 57
+- Per il costo delle ricette ho usato pesi medi da confermare: uovo 55 g, tuorlo 20 g, limone 120 g, carota 80 g, cipolla 150 g, peperone 200 g, lime 70 g, ciliegia candita 5 g, bustina di vanillina 0,5 g; panna 1 kg al litro, olio extravergine 0,915, passata 1,05, maionese 0,95, margarina 0,92 (tabella `nomi_nostri_conversioni`). Confermi o dai i tuoi pesi?
+- Prezzi in fattura da sistemare prima di convertire: aglio, mirtilli e olio di semi (prezzo sbagliato), bucatini e pasta mista (prezzo a pacco senza peso), gocce di cioccolato (prezzo di un altro prodotto).
+
+## Coda Lotti (18/11/2026) — promemoria 58
+- Associati 1.458 prodotti della coda ai nomi nostri con regole sul testo della fattura (tabella `lotti_regole_associazione`, gruppi 1-5) ed esclusi 122 righe che non sono cibo (carta, stampi, vino, DDT). Restano **23 prodotti** che il testo non chiarisce: additivi da pasticceria con nome di marca (Svelto, Vigor, Sprint, Biesse+, Multi Tech, Trial-S, Sicao S 10, Chirico Granpastiera, Morellina), Elixir Fal, preparati dolci Sweet Drink, Halta spray, Valeria, Spicchio Moravia, cotolette agli spinaci, ciccioli, misto salumi e formaggi, una riga «Aromi» e una con testo illeggibile. Che cosa sono, o vanno esclusi?
+- Nomi generici («Formaggi vari», «Aromi e essenze», «Cornetti e dolci da colazione surgelati», «Prodotti confezionati da rivendita»…): vanno bene per i lotti, non per il costo preciso. Quali vuoi separare?
+- Miraglia S.r.l. (olive e capperi) è ora ammesso: «merce» e dentro il magazzino.
+
+## Ricette: nomi precisi (18/11/2026) — promemoria 59
+- Le ricette con costo completo sono ora 52 su 236. Tre decisioni: (1) l'acqua di rubinetto senza costo (acqua minerale, di rose e di fiori d'arancio no): va bene? (2) «Torta di pasta Margherita»: 250 kg di burro, 750 kg di zucchero, 300 kg di semola; «Via Col Vento»: 1000 litri di acqua. Errori di battitura? Quali quantità giuste? (3) «farina» (16 righe) e «farina di grano tenero» (7 righe): 00 o 0? Corretto il prezzo dell'olio di semi (bidone da 25 l: 1,68 €/l, non 42).
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.

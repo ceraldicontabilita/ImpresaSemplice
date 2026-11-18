@@ -910,3 +910,32 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - 17/11/2026, pagina «Le stanze» (solo sito, nessuna migrazione): nuova pagina di partenza `#/s1/stanze` in `public/index.html`. Cinque stanze (Contabilità, Personale, Laboratorio, Menu, B&B), ognuna con cosa aspetta oggi e i bottoni per le pagine già costruite. Legge solo viste già usate altrove (`fatture_da_pagare`, `banca_proposte_collegamento`, `fatture_pagamento_controllo`, `dipendenti_elenco`, `ordini_carrello`, `lavagna_magazzino`); non scrive nulla. Dopo l'accesso, senza indirizzo, si apre questa pagina; nel Menu c'è la voce «Casa: le stanze». Provata a 320, 390, 840 e 1280 px con dati finti: nessuno scorrimento laterale, bottoni di almeno 44 px.
 - `0291` e pagina «Costi acquistati» (HACCP e Lotti): costo a pezzo dei 28 prodotti Acquaviva/Vandemoortele e margine dei 7 collegati al banco.
 - `0292`: ultimi 4 fornitori di sole bevande segnati «Non è merce»; accise, cauzioni, omaggi e storni tra le spese.
+
+## Conversioni di unità nei costi delle ricette (17/11/2026, notte)
+- Verifica dello stato con le query della sezione 7 del passaggio di consegne: tutto come atteso (coda Drive 0, 1.684 correzioni, 15 fasce e 1 delega, 136 codici, 0 tributi locali strani, 7 verbali e 9 bonifici di conciliazione, 13 pagamenti da confermare). Promemoria aperti 47 prima di questo lavoro (non 41: sono arrivati i 51-56).
+- `0294`: tabella `nomi_nostri_conversioni` (14 nomi nostri, pesi medi da confermare) e vista `ricette_ingredienti_costo` con conversione g ↔ l e g ↔ pz solo sul prezzo di fattura; colonne nuove `convertito` e `conversione_nota`. Ingredienti «unità incompatibile» 165 → 88; ricette con costo completo 2 → 8 su 236. Avviso nella scheda ricetta (`public/index.html`, solo sintassi controllata, non provata nel browser con i dati veri).
+- `0295`: promemoria 57 (pesi medi da confermare e prezzi di fattura da sistemare).
+- Trovato: la migrazione `0293` (lettore del codice a barre F24) è applicata sul database ma manca nel deposito.
+- Controllo a campione delle esclusioni automatiche di Lotti: 80 articoli casuali su 3.640 (`articoli_fornitore`, `deciso_da` «esclusione automatica …»), nessun falso positivo. Nessuna modifica al database.
+
+## Coda Lotti e Miraglia ammesso (18/11/2026)
+- `0296`: fornitore **Miraglia S.r.l.** (olive e capperi, P.IVA 05956621212) ammesso su richiesta del titolare: «merce» per Lotti e dentro il magazzino; i suoi 7 articoli (6 in coda, 1 escluso per errore come «bicchiere») sono tornati in coda. La regola `lotti_non_prodotto` non esclude più come monouso i prodotti con olive o capperi nel nome.
+- `0297`-`0301` (gruppi 1-5 della tabella `lotti_regole_associazione`): 1.458 prodotti della coda associati ai nomi nostri e 122 righe escluse (carta, stampi, pirottini, vino, DDT, righe generiche di fattura). Gruppo 1 pasticceria (Saima e simili: 368 + 24), gruppo 2 alimentari comuni e pasticceria Rondinella (211 + 48), gruppo 3 Fiorentino, Fazzari, Cozzolino, Domori (224 + 16), gruppo 4 Acquaviva, salumi e formaggi, ME.PA., frutta, carne, pane, caffè (436 + 30), gruppo 5 ultimi (227 + 4).
+- `0302`-`0303`: correzioni dopo un controllo a campione di 70 associazioni (3 errori e uva fresca finita in «Uvetta»).
+- `0304`-`0305`: promemoria 58 (23 prodotti non chiari e nomi generici). Coda da associare: 1.604 → 23.
+- Effetto: ingredienti di ricetta «ok» 1.060 → 1.192, «senza prezzo» 260 → 135, ricette con costo completo 8 → 15.
+- Da fare: nomi nostri precisi per gli ingredienti più usati; confermare con il titolare le famiglie generiche; il costo preciso di una ricetta non si calcola con un nome generico.
+
+## Nomi nostri precisi per gli ingredienti delle ricette (18/11/2026)
+- `0306`: 75 regole sul testo dell'ingrediente (`ricette_regole_nome_nostro`): ingredienti senza nome nostro 391 → 143; 18 nomi nuovi; divisi in nomi precisi i gruppi di fattura cioccolato (fondente, bianco, al latte), provolone, scamorza, cream cheese.
+- `0307`: acqua di rubinetto senza costo (`nomi_nostri_senza_costo`); tuorli e albumi pastorizzati sotto «Tuorlo» e «Albumi», un albume = 33 g.
+- `0308`: stato «quantità da controllare» (kg o l oltre 30), prezzo corretto dell'olio di semi (`nomi_nostri_prezzo_corretto`, 1,68 €/l), correzioni della vaniglia. Trovate controllando i costi più alti prima di fidarsi dei numeri.
+- `0309`: promemoria 59.
+- Effetto: ingredienti «ok» 1.192 → 1.437; ricette con costo completo 15 → 52 su 236. Controllo: costi per dose plausibili (sfogliatella frolla mignon 0,36 € a pezzo). Scheda ricetta (`public/index.html`): due avvisi nuovi, solo sintassi controllata.
+- `0310`: conversioni sicure (latte, oli, mela, pacco di pasta, ananas, coda d'aragosta, succo di limone), controllo sui prezzi sotto 0,05 €/l (codice del lotto letto come litri nelle fatture della frutta), 4 ingredienti agganciati per errore tolti. «Unità incompatibile» 83 → 45; ricette con costo completo 52 → 56.
+- `0293`-`0293b` (lettore F24 con codice a barre) recuperate nel deposito dal testo registrato sul database, verificate con md5.
+- `0311`-`0312`: `descr_senza_lotto()` e `prezzo_confronto()`: i codici di lotto delle fatture della frutta non sono più letti come litri. Prezzi assurdi sotto 0,05 €/l: 31 → 4 (non alimentari).
+- `0313`: il lotto fuori dal nome dell'articolo (`nome_senza_lotto`, `lotto_da_descrizione`, `lotti_chiave` esteso, vista `fatture_righe_nome_lotto`); 48 articoli doppi uniti (`articoli_fornitore_unione`), associazioni salve (2.122 associati), nomi puliti; descrizioni con lotto da 225 a 1.
+- `0314`: chiusa la falla di riservatezza (9 viste e 16 tabelle leggibili senza accesso). Provato con i ruoli anon e autorizzato.
+- Sito: tasto «Password dimenticata» e schermata «nuova password» nella pagina di accesso (richiesta del titolare, che non ricordava la password). Nessuna modifica al database.
+
