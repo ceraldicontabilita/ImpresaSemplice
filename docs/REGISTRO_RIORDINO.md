@@ -933,4 +933,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0309`: promemoria 59.
 - Effetto: ingredienti «ok» 1.192 → 1.437; ricette con costo completo 15 → 52 su 236. Controllo: costi per dose plausibili (sfogliatella frolla mignon 0,36 € a pezzo). Scheda ricetta (`public/index.html`): due avvisi nuovi, solo sintassi controllata.
 - `0310`: conversioni sicure (latte, oli, mela, pacco di pasta, ananas, coda d'aragosta, succo di limone), controllo sui prezzi sotto 0,05 €/l (codice del lotto letto come litri nelle fatture della frutta), 4 ingredienti agganciati per errore tolti. «Unità incompatibile» 83 → 45; ricette con costo completo 52 → 56.
+- `0293`-`0293b` (lettore F24 con codice a barre) recuperate nel deposito dal testo registrato sul database, verificate con md5.
+- `0311`-`0312`: `descr_senza_lotto()` e `prezzo_confronto()`: i codici di lotto delle fatture della frutta non sono più letti come litri. Prezzi assurdi sotto 0,05 €/l: 31 → 4 (non alimentari).
 
