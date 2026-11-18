@@ -938,4 +938,5 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0313`: il lotto fuori dal nome dell'articolo (`nome_senza_lotto`, `lotto_da_descrizione`, `lotti_chiave` esteso, vista `fatture_righe_nome_lotto`); 48 articoli doppi uniti (`articoli_fornitore_unione`), associazioni salve (2.122 associati), nomi puliti; descrizioni con lotto da 225 a 1.
 - `0314`: chiusa la falla di riservatezza (9 viste e 16 tabelle leggibili senza accesso). Provato con i ruoli anon e autorizzato.
 - Sito: tasto «Password dimenticata» e schermata «nuova password» nella pagina di accesso (richiesta del titolare, che non ricordava la password). Nessuna modifica al database.
+- `0315`: guardia di accesso su 23 funzioni che si potevano chiamare senza accesso (prima nota, avvisi imposte, caricamenti e letture di carte, POS, SumUp, PayPal, Satispay, fatture estere). Provate con anon, utente non autorizzato e utente autorizzato.
 
