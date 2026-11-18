@@ -1,0 +1,72 @@
+-- 0325: regole del motore di riconoscimento (lotto 2b): coda delle aree Auto e noleggio, Copia di cortesia, INPS regolarita contributiva,
+-- Ordini e preventivi, Personale - contratti. 18/11/2026. Regole per famiglia e regole larghe ma vere (descrivono davvero il contenuto).
+-- Solo inserimenti. Nessuna parola di cancellazione.
+
+insert into public.regole_riconoscimento (categoria, ordine, pattern, sottotipo, data_re, periodo_re)
+select v.* from (values
+ -- Auto e noleggio
+ ('Auto e noleggio', 100, $r$Oggetto: Cod\.Cli(ente)?$r$, 'noleggio: comunicazione al cliente (codice cliente)', $r$Napoli, (\d{2}/\d{2}/\d{4}) Oggetto$r$, null),
+ ('Auto e noleggio', 105, $r$Modulo di identificazione del titolare effettivo$r$, 'modulo di identificazione del titolare effettivo (antiriciclaggio)', null, null),
+ ('Auto e noleggio', 110, $r$contratto quadro di locazione a lungo termine|Accordo quadro di locazione a lungo termine$r$, 'noleggio: contratto quadro di locazione a lungo termine', null, null),
+ ('Auto e noleggio', 115, $r$SDD - AUTORIZZAZIONE PERMANENTE DI ADDEBITO|SEPA DIRECT DEBIT CORE - MANDATO$r$, 'noleggio: mandato di addebito SEPA', null, null),
+ ('Auto e noleggio', 120, $r$Allegato D - Diffida ad aggancio/regolarizzazione RID/SDD$r$, 'noleggio: diffida di regolarizzazione dell''addebito RID/SDD', null, null),
+ ('Auto e noleggio', 125, $r$Ufficio Claims|APERTURA SINISTRO$r$, 'noleggio: sinistro (richiesta o comunicazione)', null, null),
+ ('Auto e noleggio', 130, $r$^POLIZZA \d+|POLIZZA \d{6,}$r$, 'polizza assicurativa del veicolo a noleggio', null, null),
+ ('Auto e noleggio', 135, $r$Verbale di consegna Dati cliente|VERBALE DI RESTITUZIONE DI VEICOLO|LEGENDA Verbale di Restituzione$r$, 'noleggio: verbale di consegna o di restituzione del veicolo', null, null),
+ ('Auto e noleggio', 140, $r$QUESTIONARIO KYC$r$, 'questionario KYC (noleggio)', null, null),
+ ('Auto e noleggio', 145, $r$INFORMATIVA SULLA PROTEZIONE DEI DATI PERSONALI|Il Titolare del trattamento è$r$, 'informativa sulla protezione dei dati personali (noleggio)', null, null),
+ ('Auto e noleggio', 150, $r$TASSA AUTOMOBILISTICA|MODALITÀ DI GESTIONE DELLE FORMALITÀ$r$, 'noleggio: modulo di scelta (tassa automobilistica e formalità)', null, null),
+ ('Auto e noleggio', 155, $r$Buoni Carburante|Ticket Fuel$r$, 'buoni carburante (Ticket Fuel)', null, null),
+ ('Auto e noleggio', 160, $r$GAZZETTA UFFICIALE Serie generale$r$, 'normativa (Gazzetta Ufficiale)', null, null),
+ ('Auto e noleggio', 165, $r$^Costi chilometrici al$r$, 'noleggio: costi chilometrici del veicolo', $r$^Costi chilometrici al (\d{2}-\d{2}-\d{4})$r$, null),
+ ('Auto e noleggio', 170, $r$Docusign Envelope ID|^Certificato di completamento ID busta$r$, 'noleggio: documento firmato con DocuSign', null, null),
+ ('Auto e noleggio', 175, $r$Attestato di Noleggio$r$, 'attestato di noleggio', null, null),
+ ('Auto e noleggio', 180, $r$^TESTIMONIANZA Il sottoscritto$r$, 'testimonianza (modulo)', null, null),
+ ('Auto e noleggio', 185, $r$GUIDA ALLA RACCOLTA DEI DOCUMENTI$r$, 'noleggio: guida ai documenti richiesti', null, null),
+ ('Auto e noleggio', 190, $r$^Indice allegati PEC Leasys$r$, 'noleggio: indice degli allegati PEC (Leasys)', null, null),
+ ('Auto e noleggio', 195, $r$facendo seguito alle nuove normative stabilite dalla Banc$r$, 'noleggio: comunicazione sull''addebito RID/SDD (nuove normative)', null, null),
+ ('Auto e noleggio', 200, $r$My Ayvens|Ayvens$r$, 'noleggio: comunicazione Ayvens', null, null),
+ ('Auto e noleggio', 205, $r$RICEVUTA DI LOCAZIONE|ALD Automotive|ALD AUTOMOTIVE$r$, 'noleggio: documento ALD Automotive', null, null),
+ ('Auto e noleggio', 210, $r$Arval Service Lease$r$, 'noleggio: documento Arval', null, null),
+ ('Auto e noleggio', 215, $r$Leasys|LEASYS$r$, 'noleggio: documento Leasys', null, null),
+ ('Auto e noleggio', 220, $r$LeasePlan$r$, 'noleggio: documento LeasePlan', null, null),
+ ('Auto e noleggio', 225, $r$^Roma, li \d{2}/\d{2}/\d{4} CERALDI GROUP SRL Codice Cliente|^Ris_\d+ Spett|^RIS_\d+ Spett|^\d{6,} Spett\.le CERALDI GROUP S\.R\.L\. .* Roma, \d{2}/\d{2}/\d{4}$r$, 'noleggio: lettera al cliente', $r$Roma, (?:li )?(\d{2}/\d{2}/\d{4})$r$, null),
+ ('Auto e noleggio', 230, $r$^[ .\-]{40,}$r$, 'testo illeggibile (da leggere come immagine)', null, null),
+ -- Copia di cortesia
+ ('Copia di cortesia', 80, $r$SOCIETA. ITALIANA DEGLI AUTORI ED EDITORI \(S\.I\.A\.E\.\) Fattura$r$, 'fattura SIAE (copia di cortesia)', null, null),
+ ('Copia di cortesia', 85, $r$^Page \d+ of \d+ Receipt Invoice number \w+ Date paid .*Replit$r$, 'ricevuta di pagamento Replit (abbonamento)', null, null),
+ ('Copia di cortesia', 90, $r$^Copia della fattura elettronica XML$r$, 'fattura elettronica (copia della fattura XML)', null, null),
+ ('Copia di cortesia', 95, $r$^RICEVUTA N° \d+ RICEVUTA DI PAGAMENTO/RIMBORSO$r$, 'ricevuta di pagamento o di rimborso', null, null),
+ ('Copia di cortesia', 99, $r$Kuwait Petroleum Italia|ARUBA SPA|Stabium Srl|TIC TAC S\.r\.l\.|HG-MS\.NET|PARTENOVA|AVELLANA TD GROUP|DF BALDASSARRE|FATTURA RIEPILOGATIVA$r$, 'fattura di un fornitore (copia di cortesia)', null, null),
+ ('Copia di cortesia', 900, $r$P\.? ?IVA|Partita I\.?V\.?A|FATTURA|Fattura|fattura$r$, 'fattura o documento del fornitore (copia di cortesia)', null, null),
+ -- INPS - regolarita contributiva (coda: edilizia e pratiche)
+ ('INPS - regolarità contributiva', 80, $r$Pratica edilizia|SPORTELLO UNICO EDILIZIA|Sportello Unico Attività Produttive$r$, 'pratica edilizia o SUAP (Comune di Napoli)', null, null),
+ ('INPS - regolarità contributiva', 85, $r$CERTIFICA MANAGEMENT SRL$r$, 'certificazione: mandato o modulo (Certifica Management)', null, null),
+ ('INPS - regolarità contributiva', 90, $r$CODICE CONCESSIONE RNA|CUP: B\w+ CODICE CONCESSIONE$r$, 'Ministero dello Sviluppo Economico: concessione di aiuti (RNA)', null, null),
+ ('INPS - regolarità contributiva', 95, $r$^Fascicolo Elettronico Richiesta del$r$, 'INPS: fascicolo elettronico (richiesta)', $r$Richiesta del (\d{2}/\d{2}/\d{4})$r$, null),
+ -- Ordini e preventivi (coda)
+ ('Ordini e preventivi', 100, $r$MODULO DI ATTIVAZIONE TICKET RESTAURANT$r$, 'modulo di attivazione Ticket Restaurant', null, null),
+ ('Ordini e preventivi', 110, $r$Condizioni generali di vendita$r$, 'condizioni generali di vendita (fornitore)', null, null),
+ ('Ordini e preventivi', 120, $r$(?i)armadi refrigerati|forno elettrico|forni pasticceria|diffusori lineari|robocream|modular electric oven|^MODULAR |PROGRESS PIZZA$r$, 'scheda tecnica o catalogo di attrezzature', null, null),
+ ('Ordini e preventivi', 800, $r$(?i)listino$r$, 'listino prezzi di un fornitore', null, null),
+ ('Ordini e preventivi', 810, $r$(?i)catalogo|cod\. articolo|codice articolo$r$, 'catalogo o elenco prodotti di un fornitore', null, null),
+ ('Ordini e preventivi', 820, $r$(?i)preventivo|offerta$r$, 'preventivo o offerta di un fornitore', null, null),
+ ('Ordini e preventivi', 830, $r$(?i)ordine|carta di credito$r$, 'ordine o conferma d''ordine', null, null),
+ -- Personale - contratti (coda)
+ ('Personale - contratti', 100, $r$PIAZZA NAZIONALE.{0,60} EGR\. SIG|EGR\. SIG\.?RA? .{0,40}Oggetto$r$, 'lettera al dipendente (comunicazione del datore di lavoro)', $r$NAPOLI,? (\d{2}/\d{2}/\d{4})$r$, null),
+ ('Personale - contratti', 110, $r$^DATI DICHIARATI Modello [CD]G\d+U$r$, 'dati dichiarati di un modello dichiarativo (CGU/DGU)', null, null),
+ ('Personale - contratti', 115, $r$^DENOMINAZIONE CERALDI GROUP SRL CODICE FISCALE Periodo d.imposta \d{4}$r$, 'dichiarazione fiscale: quadri del periodo d''imposta', null, $r$Periodo d.imposta (\d{4})$r$),
+ ('Personale - contratti', 120, $r$^ ?CONTRATTO INDIVIDUALE DI LAVORO$r$, 'contratto individuale di lavoro', null, null),
+ ('Personale - contratti', 125, $r$CONTRATTO di APPRENDISTATO$r$, 'contratto di apprendistato', null, null),
+ ('Personale - contratti', 130, $r$^ ?Lettera di revoca scritta al Dipendente$r$, 'lettera di revoca al dipendente', null, null),
+ ('Personale - contratti', 135, $r$^ ?Lettera di richiamo scritta al Dipendente$r$, 'lettera di richiamo al dipendente', null, null),
+ ('Personale - contratti', 140, $r$^ ?PROROGA CONTRATTO DI LAVORO$r$, 'proroga del contratto di lavoro', null, null),
+ ('Personale - contratti', 145, $r$^Allegato tecnico \d+ Allegato Tecnico Modalità di calcolo del costo orario$r$, 'allegato tecnico: costo orario retributivo (progetto)', null, null),
+ ('Personale - contratti', 150, $r$^Comunicazione per l.applicazione degli incentivi per l.assunzione$r$, 'comunicazione per gli incentivi all''assunzione', null, null),
+ ('Personale - contratti', 155, $r$Commercialista -Revisore Contabile$r$, 'lettera del commercialista', null, null),
+ ('Personale - contratti', 160, $r$Normo\.ai$r$, 'newsletter (Normo.ai)', null, null),
+ ('Personale - contratti', 165, $r$Enel Energia - Mercato libero dell.energia$r$, 'bolletta Enel Energia', null, null),
+ ('Personale - contratti', 170, $r$^VERBALE DI ACCORDO$r$, 'verbale di accordo (modello)', null, null),
+ ('Personale - contratti', 175, $r$^CERALDI (VALERIO|VINCENZO) PIAZZA NAZIONALE.* SPETT\.LE CERALDI GR$r$, 'lettera di un socio alla società', null, null)
+) as v(categoria, ordine, pattern, sottotipo, data_re, periodo_re)
+where not exists (select 1 from public.regole_riconoscimento x where x.categoria = v.categoria and x.pattern = v.pattern);
