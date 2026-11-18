@@ -155,9 +155,8 @@ Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). 
 - Nomi generici («Formaggi vari», «Aromi e essenze», «Cornetti e dolci da colazione surgelati», «Prodotti confezionati da rivendita»…): vanno bene per i lotti, non per il costo preciso. Quali vuoi separare?
 - Miraglia S.r.l. (olive e capperi) è ora ammesso: «merce» e dentro il magazzino.
 
-## Ricette: farina 00 o 0 (18/11/2026) — promemoria 59
-- **Risposte del titolare il 18/11/2026** (`0340`): acqua di rubinetto senza costo, sì; «Torta di pasta Margherita» in grammi (750 g zucchero, 300 g semola, 300 g fecola, 250 g burro); «Via Col Vento» 1 litro di acqua.
-- Resta la farina: **dipende dalla ricetta**. 23 righe con scritto solo «farina» o «farina di grano tenero»: savoiardi, caprese cioccolato, cornetto sfoglia (vuoto, piccolo, crema), crumble, frolla al cacao (2 righe), frolla alla vaniglia, genoise, krapfen, lingue di gatto, marzapane, melanzane fritta involtino, panettone di Milano, pasta sciù, paste ghiacciate al fondente, pizza parigina, prussiana mignon, strudel al cioccolato, tartelletta chiboust, vesuvio, Via Col Vento. Per ognuna: 00, 0 o manitoba? Nelle fatture ci sono 00 (Di Martino, Divella, Caputo rinforzata) e 0 (Caputo Nuvola, Caputo 0 manitoba).
+## Ricette: farina 00 o 0 (18/11/2026) — promemoria 59, CHIUSO
+- Chiuso il 18/11/2026 (`0340`, `0341`): acqua di rubinetto senza costo; Margherita in grammi; Via Col Vento 1 litro; farina 0 per cornetto sfoglia, krapfen, panettone di Milano, pizza parigina e vesuvio, farina 00 per le altre 16 righe.
 
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
