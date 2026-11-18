@@ -939,4 +939,4 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0314`: chiusa la falla di riservatezza (9 viste e 16 tabelle leggibili senza accesso). Provato con i ruoli anon e autorizzato.
 - Sito: tasto «Password dimenticata» e schermata «nuova password» nella pagina di accesso (richiesta del titolare, che non ricordava la password). Nessuna modifica al database.
 - `0315`: guardia di accesso su 23 funzioni che si potevano chiamare senza accesso (prima nota, avvisi imposte, caricamenti e letture di carte, POS, SumUp, PayPal, Satispay, fatture estere). Provate con anon, utente non autorizzato e utente autorizzato.
-
+- Controllo di sicurezza di banco, magazzino e B&B: nessuna correzione necessaria (funzioni solo da service_role o con controllo `ammesso()`, PIN cifrati con blocco dei tentativi). Tre punti deboli minori annotati nel passaggio di consegne. Sito vero: impresasemplice.onrender.com (il dominio .online non è collegato).
