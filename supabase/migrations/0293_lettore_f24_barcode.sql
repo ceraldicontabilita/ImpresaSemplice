@@ -1,6 +1,11 @@
--- 0293: lettore dei modelli F24 con codice a barre B… (compilati, NON quietanze), letti dal contenuto dei PDF.
--- Applicata sul database il 17/11/2026 da un'altra chat; qui salvata il 18/11/2026 dal testo registrato in supabase_migrations.schema_migrations
--- (verificata con l'impronta md5 delle funzioni).
+-- 0293: LETTORE dei modelli F24 con codice a barre «B…» (categoria «F24»). 17/11/2026.
+-- Sono modelli F24 compilati (stampe del commercialista), NON quietanze: il testo e solo la riga del codice a barre e le righe tributo.
+-- Legge il TESTO dei documenti (documenti_testo), MAI il nome del file. Una riga per documento in «f24_barcode_letti»,
+-- le righe tributo in «f24_barcode_righe» (gia usata per i candidati dei 770: qui si completano le sezioni INPS e INAIL e i documenti mai letti).
+-- Controllo di quadratura: saldo scritto nel codice a barre = somma debiti - somma crediti delle righe lette.
+-- Campo non trovato = NULL. Per ogni documento chiama public.imposta_sottotipo. Rieseguibile. Nessuna parola di cancellazione.
+-- Le funzioni lv_importo e lv_data vengono dalla migrazione 0289.
+
 create or replace function public.f24_barcode_leggi(p_testo text) returns jsonb language plpgsql immutable set search_path = '' as $$
 declare
   s text := regexp_replace(coalesce(p_testo, ''), '\s+', ' ', 'g');
@@ -24,7 +29,7 @@ begin
       m := regexp_match(tok, '^REGIONI (\d{2}) (\d{4}) (?:(\d{4}) )?(\d{4}) ' || amt || ' ' || amt || '$');
       if m is not null then v_sez := 'REGIONI'; v_ente := m[1]; v_cod := m[2]; v_rata := m[3]; v_anno := m[4]::int; v_deb := public.lv_importo(m[5]); v_cre := public.lv_importo(m[6]); end if;
     elsif tok ~ '^IMU/TRIB\.LOCALI ' then
-      m := regexp_match(tok, '^IMU/TRIB\.LOCALI (\w{4}) (\w{4}) (?:- \| - \| - \| - \| \d+ \| [0-9.,]+ )?(?:(\d{4}) )?(\d{4}) ' || amt || ' ' || amt || '$');
+      m := regexp_match(tok, '^IMU/TRIB\.LOCALI (\w{2,4}) (\w{4}) (?:[X-] \| [X-] \| [X-] \| [X-] \| \d+ \| \d+[.,]\d{2} )?(?:(\d{4}) )?(\d{4}) ' || amt || ' ' || amt || '$');
       if m is not null then v_sez := 'TRIB.LOCALI'; v_ente := m[1]; v_cod := m[2]; v_rata := m[3]; v_anno := m[4]::int; v_deb := public.lv_importo(m[5]); v_cre := public.lv_importo(m[6]); end if;
     elsif tok ~ '^INPS ' then
       m := regexp_match(tok, '^INPS (\d{4}) (\w{2,5}) (\S+) (\d{2})/(\d{4})(?: \d{2}/\d{4})? ' || amt || ' ' || amt || '$');
