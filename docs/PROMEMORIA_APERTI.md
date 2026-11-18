@@ -157,6 +157,9 @@ Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). 
 ## Ricette: nomi precisi (18/11/2026) — promemoria 59
 - Le ricette con costo completo sono ora 52 su 236. Tre decisioni: (1) l'acqua di rubinetto senza costo (acqua minerale, di rose e di fiori d'arancio no): va bene? (2) «Torta di pasta Margherita»: 250 kg di burro, 750 kg di zucchero, 300 kg di semola; «Via Col Vento»: 1000 litri di acqua. Errori di battitura? Quali quantità giuste? (3) «farina» (16 righe) e «farina di grano tenero» (7 righe): 00 o 0? Corretto il prezzo dell'olio di semi (bidone da 25 l: 1,68 €/l, non 42).
 
+## Pagamenti dal conto SumUp (18/11/2026) — promemoria 60
+- Ho letto 39 ricevute di bonifico inviate dal conto SumUp, dal 06/08/2026 al 06/11/2026: 19 sono stipendi (circa 22.400 €) e 20 sono altri pagamenti (circa 33.000 €: fornitori e un rimborso di finanziamento al titolare). Non sono negli estratti conto della banca e non sono nel partitario degli stipendi. Domande: (1) dall'agosto 2026 paghi anche dal conto SumUp? (2) Vuoi che registri i 19 bonifici di stipendio nel partitario, uno per uno, con il riferimento della ricevuta SumUp? (3) I 20 altri pagamenti vanno agganciati alle fatture dei fornitori e il rimborso al titolare tra i finanziamenti dei soci?
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
