@@ -994,3 +994,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0341`: farina ricetta per ricetta, proposta confermata dal titolare: farina 0 su 7 righe (cornetto sfoglia vuoto, piccolo e crema, krapfen, panettone di Milano, pizza parigina, vesuvio), farina 00 su 16. Effetto: ingredienti «ok» 1.470 → 1.493, «senza nome nostro» 147 → 124, ricette con costo completo 55 → 65 su 236. Promemoria 59 chiuso: aperti 49.
 - File «INTEGRAZIONE_CANONICI_V13» e «Ricette_allergeni_valori»: solo confronto di lettura con il database, nessuna scrittura; il titolare ha poi messo da parte Lotti e ricette. Numeri del confronto nel passaggio di consegne, sezione 6 punto 0.
 - Stipendi, stampe di controllo: controllo di sola lettura su 97 cedolini; netto uguale al definitivo dove esiste (84), i 2 diversi erano già corretti; restano solo i 13 provvisori di ottobre 2026. Nessuna modifica al database.
+
+## Fornitori: contatti dalle fatture XML, listini e pagina tolta (18/11/2026, sera)
+- `0342`: lettore dei contatti del fornitore dalla fattura XML (solo campi vuoti), agganciato a `carica_fattura_xml`; avviso `fornitore_da_completare` per i fornitori nuovi; coda e avvio per rileggere gli XML da Drive. `0343`: correzione (il lettore si fermava quando trovava un dato). `0344`: coda con una fattura per fornitore.
+- Funzione di servizio `fornitori-contatti` (nuova, nel deposito). Rilettura fatta: 463 fornitori, 140 con almeno un dato nuovo (88 telefoni, 90 email, 14 PEC, 55 IBAN). Nessun dato esistente sovrascritto.
+- Sito: prezzo migliore in verde nei Listini fornitori; tolta la pagina Archivio documenti. Provato in un browser con dati finti.
