@@ -917,3 +917,12 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0295`: promemoria 57 (pesi medi da confermare e prezzi di fattura da sistemare).
 - Trovato: la migrazione `0293` (lettore del codice a barre F24) è applicata sul database ma manca nel deposito.
 - Controllo a campione delle esclusioni automatiche di Lotti: 80 articoli casuali su 3.640 (`articoli_fornitore`, `deciso_da` «esclusione automatica …»), nessun falso positivo. Nessuna modifica al database.
+
+## Coda Lotti e Miraglia ammesso (18/11/2026)
+- `0296`: fornitore **Miraglia S.r.l.** (olive e capperi, P.IVA 05956621212) ammesso su richiesta del titolare: «merce» per Lotti e dentro il magazzino; i suoi 7 articoli (6 in coda, 1 escluso per errore come «bicchiere») sono tornati in coda. La regola `lotti_non_prodotto` non esclude più come monouso i prodotti con olive o capperi nel nome.
+- `0297`-`0301` (gruppi 1-5 della tabella `lotti_regole_associazione`): 1.458 prodotti della coda associati ai nomi nostri e 122 righe escluse (carta, stampi, pirottini, vino, DDT, righe generiche di fattura). Gruppo 1 pasticceria (Saima e simili: 368 + 24), gruppo 2 alimentari comuni e pasticceria Rondinella (211 + 48), gruppo 3 Fiorentino, Fazzari, Cozzolino, Domori (224 + 16), gruppo 4 Acquaviva, salumi e formaggi, ME.PA., frutta, carne, pane, caffè (436 + 30), gruppo 5 ultimi (227 + 4).
+- `0302`-`0303`: correzioni dopo un controllo a campione di 70 associazioni (3 errori e uva fresca finita in «Uvetta»).
+- `0304`-`0305`: promemoria 58 (23 prodotti non chiari e nomi generici). Coda da associare: 1.604 → 23.
+- Effetto: ingredienti di ricetta «ok» 1.060 → 1.192, «senza prezzo» 260 → 135, ricette con costo completo 8 → 15.
+- Da fare: nomi nostri precisi per gli ingredienti più usati; confermare con il titolare le famiglie generiche; il costo preciso di una ricetta non si calcola con un nome generico.
+
