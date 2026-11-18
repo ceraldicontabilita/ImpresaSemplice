@@ -926,3 +926,10 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Effetto: ingredienti di ricetta «ok» 1.060 → 1.192, «senza prezzo» 260 → 135, ricette con costo completo 8 → 15.
 - Da fare: nomi nostri precisi per gli ingredienti più usati; confermare con il titolare le famiglie generiche; il costo preciso di una ricetta non si calcola con un nome generico.
 
+## Nomi nostri precisi per gli ingredienti delle ricette (18/11/2026)
+- `0306`: 75 regole sul testo dell'ingrediente (`ricette_regole_nome_nostro`): ingredienti senza nome nostro 391 → 143; 18 nomi nuovi; divisi in nomi precisi i gruppi di fattura cioccolato (fondente, bianco, al latte), provolone, scamorza, cream cheese.
+- `0307`: acqua di rubinetto senza costo (`nomi_nostri_senza_costo`); tuorli e albumi pastorizzati sotto «Tuorlo» e «Albumi», un albume = 33 g.
+- `0308`: stato «quantità da controllare» (kg o l oltre 30), prezzo corretto dell'olio di semi (`nomi_nostri_prezzo_corretto`, 1,68 €/l), correzioni della vaniglia. Trovate controllando i costi più alti prima di fidarsi dei numeri.
+- `0309`: promemoria 59.
+- Effetto: ingredienti «ok» 1.192 → 1.437; ricette con costo completo 15 → 52 su 236. Controllo: costi per dose plausibili (sfogliatella frolla mignon 0,36 € a pezzo). Scheda ricetta (`public/index.html`): due avvisi nuovi, solo sintassi controllata.
+

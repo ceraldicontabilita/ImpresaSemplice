@@ -1,0 +1,6 @@
+-- 0309: domanda per il titolare dopo i nomi nostri precisi delle ricette (0306-0308): acqua senza costo, quantità da controllare, farina 00 o 0.
+insert into public.promemoria_titolare (da_riproporre_il, argomento, dettaglio, stato)
+select date '2026-11-24', 'Ricette: nomi precisi, acqua senza costo e quantità da controllare',
+  'Ho dato un nome nostro preciso a molti ingredienti delle ricette (burro, cioccolato fondente/bianco/al latte, prosciutto, albumi, tuorli, provolone, mandorle, ecc.) e ho diviso in nomi precisi alcuni gruppi di fatture: le ricette con costo completo sono ora 52 su 236. Tre decisioni: 1) l''acqua di rubinetto è segnata senza costo (acqua minerale, di rose e di fiori d''arancio no): va bene? 2) Nella «Torta di pasta Margherita» le quantità sono 250 kg di burro, 750 kg di zucchero e 300 kg di semola, e in «Via Col Vento» 1000 litri di acqua: sono errori di battitura? Quali sono le quantità giuste? 3) «farina» e «farina di grano tenero» nelle ricette: sono 00 o 0? (16 e 7 righe). Corretto anche il prezzo dell''olio di semi (bidone da 25 litri: 1,68 euro al litro, non 42).',
+  'aperto'
+where not exists (select 1 from public.promemoria_titolare where argomento = 'Ricette: nomi precisi, acqua senza costo e quantità da controllare');

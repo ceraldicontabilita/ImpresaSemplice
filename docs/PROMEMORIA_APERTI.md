@@ -154,6 +154,9 @@ Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). 
 - Nomi generici («Formaggi vari», «Aromi e essenze», «Cornetti e dolci da colazione surgelati», «Prodotti confezionati da rivendita»…): vanno bene per i lotti, non per il costo preciso. Quali vuoi separare?
 - Miraglia S.r.l. (olive e capperi) è ora ammesso: «merce» e dentro il magazzino.
 
+## Ricette: nomi precisi (18/11/2026) — promemoria 59
+- Le ricette con costo completo sono ora 52 su 236. Tre decisioni: (1) l'acqua di rubinetto senza costo (acqua minerale, di rose e di fiori d'arancio no): va bene? (2) «Torta di pasta Margherita»: 250 kg di burro, 750 kg di zucchero, 300 kg di semola; «Via Col Vento»: 1000 litri di acqua. Errori di battitura? Quali quantità giuste? (3) «farina» (16 righe) e «farina di grano tenero» (7 righe): 00 o 0? Corretto il prezzo dell'olio di semi (bidone da 25 l: 1,68 €/l, non 42).
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.

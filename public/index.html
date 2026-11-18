@@ -4914,6 +4914,10 @@
       if (m.pezzi_per_dose === null) manca.push("mancano i pezzi per dose");
       if (!m.completo) c.append(el("p", { class: "msg" }, "Il costo non conta: " + (manca.join(", ") || "alcuni dati") + ". Il margine è sovrastimato. Per completarlo: dare un «nome nostro» agli ingredienti e farli comparire in una fattura."));
       c.append(el("p", { class: "muted" }, "Il margine non è l'utile netto: contano solo le materie prime, dall'ultimo prezzo di acquisto."));
+      const nAcqua = (ri.data || []).filter((x) => x.fonte_prezzo === "senza costo").length;
+      if (nAcqua) c.append(el("p", { class: "msg info" }, nAcqua + (nAcqua === 1 ? " ingrediente è acqua di rubinetto" : " ingredienti sono acqua di rubinetto") + ": costo zero."));
+      const nDaControllare = (ri.data || []).filter((x) => x.stato === "quantità da controllare").length;
+      if (nDaControllare) c.append(el("p", { class: "msg" }, nDaControllare + (nDaControllare === 1 ? " quantità sembra sbagliata" : " quantità sembrano sbagliate") + " (oltre 30 kg o litri): il costo non conta finché non viene corretta."));
       const mancanti = (ri.data || []).filter((x) => !String(x.stato).startsWith("ok"));
       const nListino = (ri.data || []).filter((x) => x.stato === "ok da listino").length;
       if (nListino) c.append(el("p", { class: "msg info" }, nListino + (nListino === 1 ? " ingrediente usa" : " ingredienti usano") + " un prezzo di listino (indicativo) perché manca quello di fattura."));
