@@ -1184,3 +1184,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - 2 modelli della società già nella cartella giusta: solo rinominati.
 - **Fermi**: 2 modelli di Michele Ceraldi nella sua cartella personale (già tra i file personali); 2 modelli del 2004 in «F24 pregressi» senza data di versamento letta: quello da 1.211,45 € ha lo stesso importo della quietanza del 04/08/2004 (probabile doppione), quello da 2.446,24 € (tributo 6033) non ha una quietanza corrispondente.
 - Da segnalare a chi cura i lettori F24: il modello del tributo 7085 ha saldo letto 1,62 € mentre nel testo c'è «162,»; e 109 modelli su 298 hanno la scadenza non letta (nel nome compare «scadenza non letta»).
+
+## I 109 modelli F24 «con la scadenza non letta» (19/11/2026, sera)
+- Controllati i testi: **la scadenza non è scritta nel documento**. In nessuno dei 109 c'è «Da presentare entro il…» né la parola «scadenza»: sono moduli F24 senza quella riga (94 moduli ordinari, 9 dell'intermediario, 6 semplificati). Non è un errore del lettore e la scadenza non è stata inventata.
+- In 9 modelli c'è una data in testa (per esempio 03/02/2016 su sei modelli diversi): è la data di stampa, non la scadenza; è finita nel nome come «stampato il».
+- `0405`: vista `censimento_nomi_f24_modelli_proposta` e funzione `censimento_nomi_f24_modelli()` (dentro `censimento_giro`). Il nome dei 105 modelli rinominabili ora dice «F24 modello senza scadenza scritta - rif. anni - tributi codici - saldo» (dati da `f24_modelli_righe`). 5 non hanno codici tributo letti; gli altri 4 dei 109 stanno in cartelle dove il nome non si tocca.
