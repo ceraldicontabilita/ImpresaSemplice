@@ -220,3 +220,6 @@ Bonifici 9.781,51 €; fatture della targa 11.685,00 €. Domande aperte: (1) ad
 Aggiornamento del 19/11/2026 (sera) al promemoria 48: il titolare ha detto di spostare i file personali e gli atti legali. Fatto (122 file personali, 36 atti legali in «07 Società/Atti legali e contenzioso»). Resta aperto solo il punto 2: i verbali intestati ad Antonietta sono dell'azienda o personali?
 
 Aggiornamento del 19/11/2026 (sera) al promemoria 48, punto 2: chiuso. Decide la targa: DW730ZF e DW203YV sono veicoli personali. Restano 13 solleciti del Comune intestati ad Antonietta senza targa letta, lasciati in «Verbali e sanzioni».
+
+## Mutui: cosa manca nei documenti (19/11/2026, promemoria DB, migrazione 0416)
+(1) mutuo 7629783 (50.000 € erogati il 25/07/2024): niente contratto né piano, 24 rate in banca fino al 25/07/2026, una sola quietanza: finito con luglio 2026? (2) mutuo 5217466: rata 60 del 24/02/2026 e rate 1–2 del 2021 solo in banca: chiuso? (3) mutuo 4851906: mancano le quietanze di dicembre 2023, settembre e ottobre 2026; (4) il mutuo BNL (700.000 €, estinto il 26/02/2021) è stato sostituito dal 5217466 (surroga del 24/02/2021)?; (5) cespiti: nessun documento li elenca.

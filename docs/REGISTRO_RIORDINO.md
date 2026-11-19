@@ -1228,3 +1228,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0412`: tabella `veicoli_personali` (targa, nota). 13 verbali e avvisi con quelle targhe passati a «File personali - altri intestatari» e spostati in «95 File personali» (giudizi in `categorie_correzioni`).
 - Non toccati: 12 quietanze della banca con quelle targhe (restano tra i bonifici, perché sono lette tra i movimenti bancari) e 13 solleciti del Comune intestati ad Antonietta senza targa letta (restano in «Verbali e sanzioni»: senza targa non si può decidere).
 - Promemoria 48: punto 2 chiuso.
+
+## Mutui letti dai PDF (19/11/2026, sera)
+- `0413`: tabelle e funzione `mutui_leggi()` (125 quietanze, 5 piani, 11 rendiconti). `0414`: mutuo BNL e viste. `0415`: rate collegate all'addebito in banca. `0416`: addebiti in banca, dati del mutuo 7629783 dagli accrediti, promemoria.
+- Pagina «Mutui e finanziamenti» (`#/s4/beni`) al posto del segnaposto «Beni, mutui e noleggi». Nessun file spostato o rinominato.

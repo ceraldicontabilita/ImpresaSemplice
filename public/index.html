@@ -1525,6 +1525,11 @@
       <p class="muted">I pagamenti fatti con PagoPA (multe del Comune, cartelle e altro), letti dalle ricevute: attestazione di pagamento, email di riepilogo e ricevute della banca. Più documenti dello stesso pagamento si contano una volta. I pagamenti di persone (per esempio la mensa scolastica) sono segnati e non entrano nei totali dell'azienda.</p>
       <div id="pp-corpo"></div>
     </div>
+    <div id="p-mutui" hidden>
+      <p class="muted">I mutui letti dentro i PDF della banca: piani di ammortamento, quietanze di ogni rata, rendiconti di fine anno. Ogni rata è confrontata con l'addebito trovato nell'estratto conto. Una cella vuota vuol dire che il documento non lo scrive. Non ci sono i cespiti: nessun documento letto li elenca.</p>
+      <div class="tabs" id="mu-tabs" role="group" aria-label="Viste dei mutui"></div>
+      <div id="mu-corpo"></div>
+    </div>
     <div id="p-veicoli" hidden>
       <p class="muted">I veicoli che compaiono nei verbali letti, con tutti i documenti che citano la targa (contratti, lettere del noleggiatore, assicurazioni, cartelle). Non c'è un elenco ufficiale dei veicoli: una targa entra qui se è in un verbale o in un contratto letto. Noleggiatore, modello, durata e canone sono scritti solo quando il documento li riporta; il conducente non è in nessun documento letto.</p>
       <div class="tabs" id="vv-tabs" role="group" aria-label="Viste dei veicoli"></div>
@@ -5330,6 +5335,75 @@
     sa.addEventListener("change", vai); ss.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
+  /* MUTUI (19/11/2026): finanziamenti, rata per rata, rendiconti e documenti, letti dai PDF della banca */
+  const MU_VISTE = [["fin", "Finanziamenti"], ["rate", "Rata per rata"], ["rend", "Rendiconti annuali"], ["doc", "Documenti"]];
+  let muVista = "fin", muFin = [], muRate = [], muRend = [], muDoc = [], muAdd = [], muSel = "";
+  async function caricaMutui() {
+    avviso("");
+    const [a, b, c, d, e] = await Promise.all([db.from("mutui_elenco").select("*").order("data_stipula", { ascending: false, nullsFirst: false }).limit(50),
+      tutteLePagine(() => db.from("mutui_rate_elenco").select("*").order("chiave").order("fase").order("rata_n")), db.from("mutui_rendiconti").select("*").order("data_rendiconto").limit(200),
+      tutteLePagine(() => db.from("mutui_documenti_elenco").select("*").order("nome_file")), tutteLePagine(() => db.from("mutui_addebiti_banca").select("*").order("scadenza"))]);
+    const err = a.error || b.error || c.error || d.error || e.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    muFin = a.data || []; muRate = b.data || []; muRend = c.data || []; muDoc = d.data || []; muAdd = e.data || []; disegnaMutui();
+  }
+  function disegnaMutui() {
+    skTabs("mu-tabs", MU_VISTE, muVista, (k) => { muVista = k; }, disegnaMutui); const box = $("mu-corpo"); box.replaceChildren();
+    if (!muFin.length) { box.append(el("p", { class: "muted" }, "Nessun mutuo letto nei documenti.")); return; }
+    const nome = (c) => { const f = muFin.find((y) => y.chiave === c); return f ? (f.numero || c) + (f.tipo ? " · " + f.tipo : "") : c; };
+    const oggi = new Date().toISOString().slice(0, 10), dr = (id) => muDoc.find((y) => y.documento_id === id) || {};
+    if (muVista === "fin") {
+      const somma = (k) => muFin.reduce((t, x) => t + Number(x[k] || 0), 0);
+      box.append(cifreGC([["Finanziamenti", String(muFin.length)], ["Rate addebitate in banca", String(somma("n_addebiti_banca"))], ["Addebitato in banca", euro(somma("totale_addebiti_banca"))], ["Interessi (quietanze)", euro(somma("interessi_pagati"))]]));
+      box.append(tabellaGC([
+        { t: "Finanziamento", forte: true, v: (x) => x.numero || x.chiave }, { t: "Tipo", v: (x) => x.tipo || "" },
+        { t: "Importo", n: true, v: (x) => (x.importo_accordato == null ? "" : euro(x.importo_accordato)) }, { t: "Tasso", n: true, v: (x) => (x.tasso == null ? "" : String(Number(x.tasso)).replace(".", ",") + " %") },
+        { t: "Dal", v: (x) => (x.data_stipula ? data(x.data_stipula) : "") }, { t: "Fino al", v: (x) => (x.data_scadenza ? data(x.data_scadenza) : "") },
+        { t: "Addebitato in banca", n: true, v: (x) => (x.totale_addebiti_banca == null ? "" : euro(x.totale_addebiti_banca) + " (" + x.n_addebiti_banca + " rate)") },
+        { t: "Debito residuo (ultima quietanza)", n: true, v: (x) => (x.debito_residuo == null ? "" : euro(x.debito_residuo) + " al " + data(x.ultimo_addebito)) },
+        { t: "Stato", v: (x) => (x.estinto_il ? etichettaGC("estinto il " + data(x.estinto_il), "neutro") : !x.rate_nel_piano ? etichettaGC(x.n_addebiti_banca ? "piano non letto, rate solo in banca" : "piano non letto", "giallo") : x.rate_scadute_senza_addebito > 0 ? etichettaGC(x.rate_scadute_senza_addebito + " rate senza addebito", "rosso") : etichettaGC("rate scadute tutte addebitate", "fatto")) },
+      ], muFin, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.nota || "Nessuna nota."),
+        el("p", { class: "muted" }, [x.garanzia ? "garanzia: " + x.garanzia : "", x.capitale_pagato != null ? "capitale delle quietanze " + euro(x.capitale_pagato) : "", x.interessi_pagati != null ? "interessi delle quietanze " + euro(x.interessi_pagati) : "", x.spese_pagate != null ? "spese incasso rata " + euro(x.spese_pagate) : "", x.n_quietanze ? x.n_quietanze + " quietanze lette per " + euro(x.totale_pagato) : "", x.rate_nel_piano ? x.rate_nel_piano + " rate nel piano" : "", x.rate_scadute_senza_quietanza ? x.rate_scadute_senza_quietanza + " rate scadute senza quietanza nell'archivio (" + (x.rate_scadute_senza_addebito || 0) + " anche senza addebito in banca)" : "", x.n_rendiconti ? x.n_rendiconti + " rendiconti annuali" : ""].filter(Boolean).join(" · ") || "Nessun dettaglio letto."))); } }));
+      return;
+    }
+    if (muVista === "rate") {
+      const combos = [...new Set(muRate.map((x) => x.chiave + "|" + x.fase)), ...muFin.filter((f) => !muRate.some((x) => x.chiave === f.chiave) && muAdd.some((q) => q.chiave === f.chiave)).map((f) => f.chiave + "|addebiti")];
+      if (!combos.length) { box.append(el("p", { class: "muted" }, "Nessuna rata letta.")); return; }
+      if (!combos.includes(muSel)) muSel = combos[0];
+      const sel = el("select", { "aria-label": "Finanziamento" }, ...combos.map((c) => { const [k, f] = c.split("|"); return el("option", { value: c }, nome(k) + " · " + f); }));
+      sel.value = muSel; box.append(skFiltro(["Finanziamento", sel])); const out = el("div", {}); box.append(out);
+      const vai = () => { muSel = sel.value; out.replaceChildren(); const [k, f] = muSel.split("|");
+        if (f === "addebiti") {
+          const q = muAdd.filter((y) => y.chiave === k);
+          out.append(el("p", { class: "muted" }, "Per questo finanziamento non c'è un piano letto: sono elencati gli addebiti trovati nell'estratto conto («MUTUO N.1788 … RATA …»). Capitale, interessi e debito residuo ci sono solo dove esiste la quietanza."));
+          out.append(cifreGC([["Addebiti in banca", String(q.length)], ["Totale addebitato", euro(q.reduce((t, y) => t + Number(y.banca_importo || 0), 0))], ["Con quietanza", String(q.filter((y) => y.quietanza_id).length)]]));
+          out.append(tabellaGC([{ t: "Scadenza", forte: true, v: (y) => (y.scadenza ? data(y.scadenza) : "") }, { t: "Addebitato", n: true, v: (y) => euro(y.banca_importo) + " il " + data(y.banca_data) }, { t: "Rata", n: true, v: (y) => (y.rata_n == null ? "" : y.rata_n) }, { t: "Capitale", n: true, v: (y) => (y.capitale == null ? "" : euro(y.capitale)) }, { t: "Interessi", n: true, v: (y) => (y.interessi == null ? "" : euro(y.interessi)) }, { t: "Debito residuo", n: true, v: (y) => (y.debito_residuo == null ? "" : euro(y.debito_residuo)) }, { t: "Quietanza", v: (y) => (y.quietanza_id ? etichettaGC("letta", "fatto") : etichettaGC("manca", "giallo")) }, { t: "Originale", az: true, v: (y) => skOriginale(y, "Apri quietanza") }], q));
+          return; }
+        const r = muRate.filter((y) => y.chiave === k && y.fase === f), pagate = r.filter((y) => y.quietanza_id || y.banca_id).length, scadute = r.filter((y) => y.scadenza <= oggi), senza = scadute.filter((y) => !y.quietanza_id && !y.banca_id).length;
+        out.append(cifreGC([["Rate nel piano", String(r.length)], ["Scadute", String(scadute.length)], ["Con addebito o quietanza", String(pagate)], ["Scadute senza nulla", String(senza)]]));
+        out.append(tabellaGC([
+          { t: "N.", forte: true, v: (y) => y.rata_n }, { t: "Scadenza", v: (y) => (y.scadenza ? data(y.scadenza) : "") }, { t: "Rata", n: true, v: (y) => euro(y.importo) },
+          { t: "Capitale", n: true, v: (y) => (y.capitale == null ? "" : euro(y.capitale)) }, { t: "Interessi", n: true, v: (y) => (y.interessi == null ? "" : euro(y.interessi)) },
+          { t: "In banca", n: true, v: (y) => (y.banca_id ? euro(y.banca_importo) + " il " + data(y.banca_data) : "") },
+          { t: "Esito", v: (y) => (y.quietanza_id && y.banca_id ? etichettaGC("addebitata", "fatto") : y.banca_id ? etichettaGC("solo in banca", "info") : y.quietanza_id ? etichettaGC("solo quietanza", "giallo") : y.scadenza > oggi ? etichettaGC("da pagare", "neutro") : etichettaGC("nessun addebito trovato", "rosso")) },
+          { t: "Originale", az: true, v: (y) => (y.drive_id ? skOriginale(y, "Apri quietanza") : "") },
+        ], r)); };
+      sel.addEventListener("change", vai); vai(); return;
+    }
+    if (muVista === "rend") {
+      if (!muRend.length) { box.append(el("p", { class: "muted" }, "Nessun rendiconto letto.")); return; }
+      box.append(el("p", { class: "muted" }, "Il rendiconto di fine anno è il documento che la banca dà per dedurre gli interessi: capitale all'inizio e alla fine dell'anno, interessi dell'anno, tasso applicato."));
+      box.append(tabellaGC([
+        { t: "Finanziamento", forte: true, v: (x) => nome(x.chiave) }, { t: "Al", v: (x) => (x.data_rendiconto ? data(x.data_rendiconto) : "") },
+        { t: "Capitale iniziale", n: true, v: (x) => (x.capitale_iniziale == null ? "" : euro(x.capitale_iniziale)) }, { t: "Capitale finale", n: true, v: (x) => (x.capitale_finale == null ? "" : euro(x.capitale_finale)) },
+        { t: "Interessi dell'anno", n: true, v: (x) => (x.interessi == null ? "non scritti" : euro(x.interessi)) }, { t: "Tasso", n: true, v: (x) => (x.tasso == null ? "" : String(Number(x.tasso)).replace(".", ",") + " %") },
+        { t: "Originale", az: true, v: (x) => skOriginale(dr(x.documento_id), "Apri rendiconto") },
+      ], muRend.slice().reverse()));
+      return;
+    }
+    box.append(tabellaGC([{ t: "Documento", forte: true, v: (x) => x.nome_file }, { t: "Tipo letto", v: (x) => x.sottotipo || "" }, { t: "Anno", v: (x) => x.anno_riferimento || "" }, { t: "Originale", az: true, v: (x) => skOriginale(x) }], muDoc.slice(0, 400)));
+    if (muDoc.length > 400) box.append(el("p", { class: "muted" }, "Mostrati i primi 400 documenti di " + muDoc.length + "."));
+  }
+
   /* VEICOLI E NOLEGGI (19/11/2026): fascicolo per targa e multe per veicolo */
   const VV_VISTE = [["fascicoli", "Fascicoli"], ["contratti", "Contratti e offerte"], ["costi", "Multe per veicolo"]], VV_MAP = { "fascicoli-noleggio": "fascicoli", "costi-dei-noleggi": "costi" };
   let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [], vvContratti = [], vvOfferte = [], vvRic = [], vvFat = [], vvPag = [];
@@ -7640,7 +7714,7 @@
       { id: "controllomese", nome: "Controllo mensile", pannello: "controllomese" },
       { id: "dividendi", nome: "Dividendi ai soci", pannello: "soci" }, { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
       { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Registrazioni.", "Da costruire.") },
-      { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") } ] },
+      { id: "beni", nome: "Mutui e finanziamenti", pannello: "mutui" } ] },
     { id: "s5", nome: "Tributi e cartelle", schede: [
       { id: "tributi", nome: "Tributi", pannello: "tributi" },
       { id: "avvisi", nome: "Avvisi e cartelle", pannello: "cartelle" },
@@ -7866,11 +7940,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
