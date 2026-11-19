@@ -1296,3 +1296,6 @@ Richiesta del titolare: «correggi il lettore dei modelli che scambia le copie p
 
 ## POS: Nexi e Pagobancomat (19/11/2026, notte)
 - `0428`: tabella `incassi_pos_storici`, `ricalcola_incassi_pos()` esteso a Nexi e Pagobancomat (gen. 2023 – nov. 2024), vista `coerenza_pos_giornaliera` con le colonne `nexi` e `pagobancomat`. Giorni da verificare da 807 a 410. Nessun file toccato.
+
+## Archivio Dolce (19/11/2026, notte)
+- `public/archivio_dolce.json` (copia identica del pacchetto, 429.959 byte), pagina `#/s14/archivio-dolce`, migrazione `0429` (tabella `ricette_archivio_collegamenti` e due funzioni). Il router degli indirizzi accetta un terzo pezzo. Nessun dato operativo toccato.
