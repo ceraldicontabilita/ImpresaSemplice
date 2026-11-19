@@ -1021,3 +1021,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0345`: per i tributi senza dichiarazione la fonte è il modello F24 della commercialista; «Manca la fonte originaria» da 440 a 221. Il fascicolo non chiede più al titolare di cercarlo.
 - Tutte le pagine: i paragrafi grigi lunghi e la legenda dei colori stanno dietro il tasto «Come si legge» (un solo tasto per pagina). F24: tolti i totali telematici/sportello, la colonna Protocollo (ora nel dettaglio) e «N righe».
 - Posta: `posta-leggi` mai eseguita e senza cron (vedi HANDOFF).
+
+## Menu: niente ingredienti, righe che spariscono (19/11/2026)
+- Vetrina Menu e pannello «Prezzi»: non mostrano più i prodotti `nascosto` (basi e preparazioni: pasta frolla, creme, bagne, impasti, salse; 273 in tutto). La pagina Prodotti li mette sotto il filtro «Nascosti (basi, non in menu)». La carta pubblica già li escludeva.
+- Vetrina Menu: elenca solo i prodotti a cui manca un prezzo; appena si salva, la riga sparisce (nel pannello «Prezzi» sparisce se non rientra più nel filtro scelto). Solo sito, nessuna migrazione.

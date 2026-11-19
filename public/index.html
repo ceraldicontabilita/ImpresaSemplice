@@ -787,7 +787,7 @@
       </div>
       <div class="row">
         <input id="pr-cerca" type="search" placeholder="Cerca prodotto o codice" aria-label="Cerca prodotto">
-        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">Tutti</option><option value="dc">Da completare</option><option value="ricetta">Li produciamo (da ricetta)</option><option value="diretto">Non li produciamo</option></select>
+        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">Tutti</option><option value="dc">Da completare</option><option value="ricetta">Li produciamo (da ricetta)</option><option value="diretto">Non li produciamo</option><option value="nascosti">Nascosti (basi, non in menu)</option></select>
       </div>
       <div class="row" style="margin:8px 0">
         <button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
@@ -1156,7 +1156,7 @@
         <div><span>Manca il tavolo</span><b id="vt-mt">–</b></div>
         <div><span>Senza foto</span><b id="vt-sf">–</b></div>
       </div>
-      <p class="muted">Ciò che i clienti vedranno nel Menu, con quello che manca a ogni prodotto. I prezzi si inseriscono e si cambiano qui sotto: un prezzo lasciato vuoto resta «non deciso».</p>
+      <p class="muted">Prodotti del Menu a cui manca un prezzo. Scrivi il prezzo e tocca «Salva i prezzi»: la riga sparisce. Un prezzo lasciato vuoto resta «non deciso». Basi e ingredienti non compaiono.</p>
       <div id="lista-vt"></div>
     </div>
     <div id="p-magazzino" hidden>
@@ -4030,7 +4030,7 @@
     $("prezzi-pannello").hidden = false; document.body.style.overflow = "hidden";
     if (typeof cerca === "string") $("prezzi-cerca").value = cerca;
     $("prezzi-avviso").hidden = true;
-    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).order("nome").limit(3000);
+    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("nome").limit(3000);
     if (r.error) { $("prezzi-avviso").hidden = false; $("prezzi-avviso").textContent = "Lettura non riuscita: " + r.error.message; return; }
     prezziDati = r.data || []; disegnaPrezzi();
   }
@@ -4040,7 +4040,8 @@
       && (f === "tutti" || (f === "senza" && x.senza_prezzo) || (f === "tavolo" && x.manca_tavolo) || (f === "banco" && x.manca_banco)));
     if (!prezziDati.length) l.append(el("p", { class: "muted" }, "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti."));
     else if (!vis.length) l.append(el("p", { class: "muted" }, "Nessun prodotto con questa ricerca."));
-    vis.slice(0, 60).forEach((x) => l.append(rigaPrezzi(x, (n) => { Object.assign(x, n); })));
+    const resta = (x) => f === "tutti" || (f === "senza" && x.senza_prezzo) || (f === "tavolo" && x.manca_tavolo) || (f === "banco" && x.manca_banco);
+    vis.slice(0, 60).forEach((x) => { const riga = rigaPrezzi(x, (n) => { Object.assign(x, n); if (!resta(x)) setTimeout(() => riga.remove(), 700); }); l.append(riga); });
     if (vis.length > 60) l.append(el("p", { class: "muted" }, "Altri " + (vis.length - 60) + " prodotti: restringi la ricerca."));
   }
   function chiudiPrezzi() { $("prezzi-pannello").hidden = true; document.body.style.overflow = ""; const att = document.querySelector("#schede .on"); if (att) att.click(); }
@@ -4050,21 +4051,28 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("prezzi-pannello").hidden) chiudiPrezzi(); });
 
   // ── Lotti · Vetrina Menu ──
+  // Vetrina Menu: solo ciò che i clienti vedono (niente basi e ingredienti, «nascosto») e solo i prodotti a cui manca un prezzo:
+  // quando il prezzo è salvato la riga sparisce (richiesta del titolare, 19/11/2026), così non si scorre sempre la stessa lista.
+  const manca_prezzo = (x) => x.senza_prezzo || x.manca_tavolo || x.manca_banco;
   async function caricaVetrina() {
     avviso("");
-    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).order("categoria", { nullsFirst: false }).order("nome").limit(3000);
+    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("categoria", { nullsFirst: false }).order("nome").limit(3000);
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const d = r.data || [];
-    $("vt-n").textContent = d.length; $("vt-sp").textContent = d.filter((x) => x.senza_prezzo).length; $("vt-mt").textContent = d.filter((x) => x.manca_tavolo).length; $("vt-sf").textContent = d.filter((x) => x.senza_foto).length;
+    const conta = () => { $("vt-n").textContent = d.length; $("vt-sp").textContent = d.filter((x) => x.senza_prezzo).length; $("vt-mt").textContent = d.filter((x) => x.manca_tavolo).length; $("vt-sf").textContent = d.filter((x) => x.senza_foto).length; };
+    conta();
     const l = $("lista-vt"); l.replaceChildren();
-    if (!d.length) l.append(el("p", { class: "muted" }, "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti o da una ricetta."));
-    d.forEach((x) => {
-      const riga = rigaPrezzi(x);
-      const problemi = [x.senza_prezzo ? "Nessun prezzo" : null, x.manca_tavolo ? "Prezzo tavolo da definire" : null, x.manca_banco ? "Prezzo banco da definire" : null,
-        x.senza_descrizione ? "Senza descrizione" : null, x.senza_foto ? "Senza foto" : null, x.allergeni_da_confermare ? "Allergeni da confermare" : null].filter(Boolean);
+    const vuoto = () => { if (!l.querySelector(".riga-prezzi")) l.replaceChildren(el("p", { class: "muted" }, d.length ? "Tutti i prezzi del Menu sono inseriti." : "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti o da una ricetta.")); };
+    d.filter(manca_prezzo).forEach((x) => {
+      const riga = rigaPrezzi(x, (n) => {
+        Object.assign(x, n); conta();
+        if (!manca_prezzo(x)) setTimeout(() => { riga.remove(); vuoto(); }, 700);
+      });
+      const problemi = [x.senza_prezzo ? "Nessun prezzo" : null, x.manca_tavolo ? "Prezzo tavolo da definire" : null, x.manca_banco ? "Prezzo banco da definire" : null].filter(Boolean);
       if (problemi.length) riga.append(el("div", { class: "esito", style: "color:var(--warn)" }, problemi.join(" · ")));
       l.append(riga);
     });
+    vuoto();
   }
 
   // ── Lotti · Magazzino (FIFO) ──
@@ -4993,10 +5001,12 @@
   }
   function disegnaProdotti() {
     const q = $("pr-cerca").value.trim().toLowerCase(), f = $("pr-filtro").value;
-    $("pr-n").textContent = prodotti.length; $("pr-dc").textContent = prodotti.filter((x) => (x.da_completare || []).length).length;
+    const inMenu = prodotti.filter((x) => x.visibilita !== "nascosto");
+    $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => (x.da_completare || []).length).length;
     const l = $("pr-lista"); l.replaceChildren();
     const vis = prodotti.filter((x) => (!q || x.nome.toLowerCase().includes(q) || x.codice.toLowerCase().includes(q))
-      && (f === "tutti" || (f === "dc" ? (x.da_completare || []).length : x.origine === f)));
+      && (f === "nascosti" ? x.visibilita === "nascosto" : x.visibilita !== "nascosto")
+      && (f === "tutti" || f === "nascosti" || (f === "dc" ? (x.da_completare || []).length : x.origine === f)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
     l.append(tabellaGC([
