@@ -1352,3 +1352,8 @@ Richiesta del titolare: «sposta la PEC personale di Valerio nei file personali�
 - Categoria da «TARI» a «File personali - altri intestatari»; riga in `categorie_correzioni`; nome dal contenuto; spostata da «04 Tributi e contributi/TARI» a «95 File personali/Ceraldi Valerio».
 - La riga in `letture_tributi_locali` resta (sottotipo `pec_tari`): chi fa i conti della TARI della società deve saltarla.
 
+## Verbali: pagamenti dalle quietanze lette (19/11/2026, migrazione 0442)
+- `verbali_esito` unisce `verbali_pagamenti` (snapshot di `0169`) e le quietanze eseguite di `verbali_letti` (`0288`). Nessun dato cancellato, colonne invariate.
+- Verbali senza pagamento: 30 → 29 (B25121382028 pagato 34,90 € il 15/05/2025). Vista nuova `verbali_senza_pagamento` con il motivo (veicolo personale / senza notifica / nessuna prova).
+- Bonifici al Comune di Napoli con importo uguale: già assegnati ad altri verbali, non collegati ai 29. Bollettino 37,00 € del 10/03/2021 lasciato non collegato (6 verbali GA304TA ugualmente da 37,00 €).
+- Pagina Verbali dei noleggi: cifra «Su veicoli personali» e riga «Perché non c'è pagamento» nel dettaglio.

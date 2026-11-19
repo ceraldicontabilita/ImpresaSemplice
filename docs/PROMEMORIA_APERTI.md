@@ -238,3 +238,9 @@ Aggiunta del 19/11/2026 (sera) al promemoria 68: 251 documenti che stavano tra i
 - **Domanda: sono stati pagati? Se no, il Comune può averli mandati alla riscossione.**
 - Attenzione: nella pagina Tributi le righe TARI 2016 e 2017 dicono «Pagato» perché il pagato è più alto di questo residuo. Non vuol dire che il residuo sia stato pagato.
 
+## Verbali: 29 senza pagamento trovato (19/11/2026, promemoria DB, migrazione 0442)
+- Uno dei 30 era pagato (B25121382028, 34,90 €, 15/05/2025): ora è riconosciuto.
+- Per i 29 non c'è quietanza, ricevuta o bonifico con il numero del verbale. 10 sono su targhe personali.
+- Un bollettino di 37,00 € del 10/03/2021 potrebbe essere uno dei 6 verbali 2020 di GA304TA: non scelto, tutti uguali.
+- **Domanda: i verbali 2020-2022 (GA304TA, GA308TA, FR788JG, GE911SC Cellole) sono stati pagati in altro modo (bollettino a mano, autista)?** Senza prova resta «nessun pagamento trovato», non «non pagato».
+
