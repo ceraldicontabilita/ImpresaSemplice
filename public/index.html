@@ -163,6 +163,15 @@
   .hr-scelte{display:flex;gap:6px;flex-wrap:wrap}
   .hr-scelte button{background:var(--card);color:var(--accent);border-color:var(--line-strong);box-shadow:none}
   .hr-scelte button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  /* ── HR: Fascicolo paghe ── */
+  .fp-filtri{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}
+  .fp-filtri > div{flex:1 1 140px;min-width:0}
+  .fp-filtri input,.fp-filtri select{min-width:0}
+  .fp-filtri > div:first-child{flex:1 1 100%}
+  a.btn.sec{background:var(--card);color:var(--accent);border-color:var(--line-strong);box-shadow:none}
+  .fp-filtri label{display:block;font-weight:600;font-size:1rem;margin-bottom:4px}
+  .fp-filtri button,.fp-corpo button.fp-b{min-height:48px;font-size:1rem}
+  .fp-dett p{margin:4px 0;font-size:1rem}
   /* Impaginazione a card: navigazione e ogni pagina stanno dentro una card; i bottoni sono centrati */
   button,a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center}
   .tabs{justify-content:center;flex-wrap:wrap;overflow-x:visible}
@@ -1364,6 +1373,18 @@
       <div class="hr-tot" id="hr-tot"></div>
       <div id="dp-lista"></div>
       <datalist id="hr-ruoli"></datalist>
+    </div>
+    <div id="p-fascpaghe" hidden>
+      <p class="muted">Un solo calcolo per tutte le schede. Dovuto = netto del cedolino più l'acconto trattenuto in busta; pagato = bonifici che sono stipendio (prestiti, utili e conciliazioni restano fuori e si vedono in «Pagamenti effettuati»). Si parte dai cedolini del 2023 (più dicembre 2022 per Vincenzo e Valerio Ceraldi).</p>
+      <div class="fp-filtri">
+        <div><label for="fp-dip">Persona</label><select id="fp-dip"></select></div>
+        <div><label for="fp-dal">Dal mese</label><input type="month" id="fp-dal"></div>
+        <div><label for="fp-al">Al mese</label><input type="month" id="fp-al"></div>
+        <button type="button" class="sec" id="fp-azzera">Tutto il periodo</button>
+      </div>
+      <div class="tabs" id="fp-tabs" role="group" aria-label="Viste del fascicolo"></div>
+      <div id="fp-cifre"></div>
+      <div id="fp-corpo" class="fp-corpo"></div>
     </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
@@ -3356,6 +3377,168 @@
   }
   $("hr-cerca").addEventListener("input", disegnaAnagrafica);
   $("hr-nuovo").addEventListener("click", () => { hrNuovoAperto = !hrNuovoAperto; disegnaFormNuovo(); if (hrNuovoAperto) $("hr-form-nuovo").scrollIntoView({ block: "nearest" }); });
+  // ── HR: Fascicolo paghe ──
+  // Un solo calcolo: tutte le viste leggono le stesse due liste (vista paghe_cedolini e vista paghe_pagamenti) con gli stessi filtri.
+  const FP_VISTE = [["saldi", "Saldi dipendenti"], ["partitario", "Partitario mensile"], ["cedolini", "Cedolini"], ["pagamenti", "Pagamenti effettuati"], ["cercare", "Documenti da cercare"], ["chiarire", "Bonifici da chiarire"]];
+  let fpCed = [], fpPag = [], fpVista = "saldi", fpEsclusi = false, fpLimite = 150;
+  const fpYm = (x) => x.anno + "-" + String(x.mese).padStart(2, "0");
+  const fpTipo = (x) => (x.tipo_cedolino === "tredicesima" ? "13ª" : x.tipo_cedolino === "quattordicesima" ? "14ª" : "mensile");
+  const fpTondo = (v) => Math.round(v * 100) / 100;
+  const fpSomma = (arr, k) => fpTondo(arr.reduce((t, x) => t + Number(x[k] || 0), 0));
+  const fpLink = (id, testo) => el("a", { class: "btn small sec", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view" }, testo);
+  const fpFiltri = () => ({ dip: $("fp-dip").value, dal: $("fp-dal").value, al: $("fp-al").value });
+  const fpDentro = (ym, f) => (!f.dal || ym >= f.dal) && (!f.al || ym <= f.al);
+  const fpCedF = (f) => fpCed.filter((x) => (!f.dip || x.dipendente === f.dip) && fpDentro(fpYm(x), f));
+  const fpPagF = (f, quali) => fpPag.filter((x) => (!f.dip || x.dipendente === f.dip) && fpDentro(String(x.data).slice(0, 7), f) && (quali === "tutti" || (quali === "esclusi") === !!x.escluso));
+  async function caricaFascPaghe() {
+    avviso("");
+    const [a, b] = await Promise.all([
+      tutteLePagine(() => db.from("paghe_cedolini").select("*").order("anno").order("mese").order("partitario_id")),
+      tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data").order("partitario_id")),
+    ]);
+    if (a.error || b.error) { avviso("Lettura non riuscita: " + (a.error || b.error).message); return; }
+    fpCed = a.data; fpPag = b.data;
+    const sel = $("fp-dip"), prima = sel.value; sel.replaceChildren(el("option", { value: "" }, "Tutte le persone"));
+    [...new Set([...fpCed.map((x) => x.dipendente), ...fpPag.map((x) => x.dipendente)])].sort().forEach((n) => sel.append(el("option", { value: n }, n)));
+    if (prima && [...sel.options].some((o) => o.value === prima)) sel.value = prima;
+    disegnaFascPaghe();
+  }
+  function disegnaFascPaghe() {
+    const t = $("fp-tabs"); t.replaceChildren();
+    FP_VISTE.forEach(([k, nome]) => { const b = el("button", { type: "button", class: k === fpVista ? "on" : "" }, nome); b.addEventListener("click", () => { fpVista = k; fpLimite = 150; disegnaFascPaghe(); }); t.append(b); });
+    const f = fpFiltri(), box = $("fp-corpo"); box.replaceChildren(); $("fp-cifre").replaceChildren();
+    ({ saldi: fpSaldi, partitario: fpPartitario, cedolini: fpCedolini, pagamenti: fpPagamenti, cercare: fpCercare, chiarire: fpChiarire })[fpVista](f, box);
+  }
+  const fpApri = (nome, vista) => { $("fp-dip").value = nome; fpVista = vista; fpLimite = 150; disegnaFascPaghe(); window.scrollTo({ top: 0 }); };
+  // tabella con «Mostra altri» quando le righe sono tante
+  function fpTabella(colonne, righe, opz = {}) {
+    const w = el("div", {}); const mostra = righe.slice(0, fpLimite);
+    w.append(tabellaGC(colonne, mostra, opz));
+    if (righe.length > mostra.length) { const b = el("button", { type: "button", class: "sec fp-b" }, "Mostra altri (" + (righe.length - mostra.length) + ")"); b.addEventListener("click", () => { fpLimite += 150; disegnaFascPaghe(); }); w.append(b); }
+    return w;
+  }
+  const fpEtichettaResiduo = (r) => (r > 0.5 ? etichettaGC("Da pagare " + euro(r), "giallo") : r < -0.5 ? etichettaGC("Pagato in più " + euro(-r), "info") : etichettaGC("Pareggio", "fatto"));
+
+  function fpSaldi(f, box) {
+    const ced = fpCedF(f), pag = fpPagF(f, "stipendi"), esc = fpPagF(f, "esclusi");
+    const nomi = [...new Set([...ced.map((x) => x.dipendente), ...pag.map((x) => x.dipendente)])].sort();
+    const righe = nomi.map((n) => { const c = ced.filter((x) => x.dipendente === n), p = pag.filter((x) => x.dipendente === n); const dov = fpSomma(c, "dovuto"), pg = fpSomma(p, "importo");
+      return { n, nc: c.length, dov, pg, res: fpTondo(dov - pg), conf: p.filter((x) => x.certezza === "da confermare").length, esc: esc.filter((x) => x.dipendente === n).length }; });
+    $("fp-cifre").append(cifreGC([["Dovuto", euro(fpSomma(righe, "dov"))], ["Pagato", euro(fpSomma(righe, "pg"))], ["Residuo", euro(fpSomma(righe, "res"))]]));
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Niente nel periodo scelto.")); return; }
+    box.append(fpTabella([
+      { t: "Persona", forte: true, v: (x) => x.n },
+      { t: "Cedolini", n: true, v: (x) => x.nc },
+      { t: "Dovuto", n: true, v: (x) => euro(x.dov) },
+      { t: "Pagato", n: true, v: (x) => euro(x.pg) },
+      { t: "Residuo", v: (x) => fpEtichettaResiduo(x.res) },
+      { t: "Da verificare", v: (x) => { const w = el("span", {}); if (x.conf) w.append(etichettaGC(x.conf + (x.conf === 1 ? " bonifico da confermare" : " bonifici da confermare"), "giallo")); if (x.esc) w.append(etichettaGC(x.esc + (x.esc === 1 ? " non stipendio escluso" : " non stipendi esclusi"), "neutro")); return w.childNodes.length ? w : "—"; } },
+      { t: "Scheda", az: true, v: (x) => pulsanteGC("Partitario", () => fpApri(x.n, "partitario"), "small sec") },
+    ], righe, { clic: (x) => fpApri(x.n, "partitario") }));
+  }
+
+  function fpPartitario(f, box) {
+    if (!f.dip) {
+      box.append(el("p", { class: "muted" }, "Scegli una persona per vedere la scheda mese per mese."));
+      const nomi = [...new Set(fpCedF(f).map((x) => x.dipendente))].sort(); const w = el("div", { class: "row" });
+      nomi.forEach((n) => w.append(pulsanteGC(n, () => fpApri(n, "partitario"), "sec")));
+      box.append(w); return;
+    }
+    const ced = fpCedF(f), pag = fpPagF(f, "stipendi"), mesi = new Map();
+    const get = (ym) => { if (!mesi.has(ym)) mesi.set(ym, { ym, c: [], p: [] }); return mesi.get(ym); };
+    ced.forEach((x) => get(fpYm(x)).c.push(x)); pag.forEach((x) => get(String(x.data).slice(0, 7)).p.push(x));
+    const ord = [...mesi.values()].sort((a, b) => (a.ym < b.ym ? -1 : 1)); let cum = 0;
+    ord.forEach((m) => { m.dov = fpSomma(m.c, "dovuto"); m.pg = fpSomma(m.p, "importo"); cum = fpTondo(cum + m.dov - m.pg); m.cum = cum; });
+    $("fp-cifre").append(cifreGC([["Dovuto", euro(fpSomma(ord, "dov"))], ["Pagato", euro(fpSomma(ord, "pg"))], ["Residuo", euro(cum)]]));
+    if (!ord.length) { box.append(el("p", { class: "muted" }, "Niente nel periodo scelto.")); return; }
+    box.append(fpTabella([
+      { t: "Mese", forte: true, v: (m) => nomeMese(m.ym + "-01") },
+      { t: "Cedolino (dovuto)", n: true, v: (m) => (m.c.length ? euro(m.dov) : "—") },
+      { t: "Pagato", n: true, v: (m) => (m.p.length ? euro(m.pg) : "—") },
+      { t: "Residuo da pagare", v: (m) => fpEtichettaResiduo(m.cum) },
+    ], ord.slice().reverse(), { dettaglio: (m, td) => {
+      td.replaceChildren(); const d = el("div", { class: "fp-dett" });
+      m.c.forEach((x) => d.append(el("p", {}, "Cedolino " + fpTipo(x) + ": netto " + euro(x.netto) + (Number(x.recupero_acconto) ? " + acconto trattenuto " + euro(x.recupero_acconto) : "") + " = dovuto " + euro(x.dovuto) + " ", x.drive_id ? fpLink(x.drive_id, "Apri cedolino") : etichettaGC("PDF non trovato", "giallo"))));
+      m.p.forEach((x) => d.append(el("p", {}, data(String(x.data).slice(0, 10)) + ": bonifico " + euro(x.importo) + " — " + fpEstremi(x) + " ", fpProva(x))));
+      if (!m.c.length) d.append(el("p", { class: "muted" }, "Nessun cedolino in questo mese."));
+      td.append(d); } }));
+  }
+
+  function fpCedolini(f, box) {
+    const ced = fpCedF(f).slice().sort((a, b) => (fpYm(a) < fpYm(b) ? 1 : fpYm(a) > fpYm(b) ? -1 : a.dipendente < b.dipendente ? -1 : 1));
+    $("fp-cifre").append(cifreGC([["Cedolini", String(ced.length)], ["Dovuto", euro(fpSomma(ced, "dovuto"))]]));
+    if (!ced.length) { box.append(el("p", { class: "muted" }, "Nessun cedolino nel periodo scelto.")); return; }
+    box.append(fpTabella([
+      { t: "Competenza", forte: true, v: (x) => nomeMese(fpYm(x) + "-01") + (fpTipo(x) === "mensile" ? "" : " · " + fpTipo(x)) },
+      ...(f.dip ? [] : [{ t: "Persona", v: (x) => x.dipendente }]),
+      { t: "Netto", n: true, v: (x) => euro(x.netto) },
+      { t: "Acconto trattenuto", n: true, v: (x) => (Number(x.recupero_acconto) ? euro(x.recupero_acconto) : "—") },
+      { t: "Dovuto", n: true, v: (x) => euro(x.dovuto) },
+      { t: "Originale", az: true, v: (x) => (x.drive_id ? fpLink(x.drive_id, "Apri cedolino") : etichettaGC("PDF non trovato", "giallo")) },
+    ], ced));
+  }
+
+  const fpEstremi = (x) => [x.riferimento, x.causale, x.mov_descrizione ? String(x.mov_descrizione).slice(0, 90) : null, !x.riferimento && !x.causale && !x.mov_descrizione ? x.fonti : null].filter(Boolean).join(" · ") || "—";
+  function fpProva(x) {
+    if (x.prova_drive_id) return fpLink(x.prova_drive_id, x.prova_tipo === "ricevuta del bonifico" ? "Apri ricevuta" : "Apri estratto");
+    if (x.fonti) return etichettaGC("Fonte: " + String(x.fonti).slice(0, 60), "info");
+    return etichettaGC("Prova mancante", "giallo");
+  }
+  async function fpScrivi(fn, args) {
+    const { error } = await db.rpc(fn, args); if (error) { avviso("Non salvato: " + error.message); return; }
+    await caricaFascPaghe();
+  }
+  function fpAzioni(x) {
+    const w = el("span", {});
+    if (x.certezza === "da confermare" && !x.escluso) w.append(pulsanteGC("È giusto", () => { if (confirm("Confermi che questo bonifico di " + euro(x.importo) + " è lo stipendio di " + x.dipendente + "?")) fpScrivi("pagamento_stipendio_conferma", { p_id: x.partitario_id }); }, "small"), " ");
+    if (x.escluso) w.append(pulsanteGC("Rimetti negli stipendi", () => { if (confirm("Rimettere questo pagamento di " + euro(x.importo) + " tra gli stipendi di " + x.dipendente + "?")) fpScrivi("pagamento_stipendio_stato", { p_id: x.partitario_id, p_escluso: false, p_motivo: null }); }, "small sec"));
+    else w.append(pulsanteGC("Non è stipendio", () => { const m = prompt("Perché non è stipendio? (per esempio: prestito, utili)", "prestito"); if (m === null) return; fpScrivi("pagamento_stipendio_stato", { p_id: x.partitario_id, p_escluso: true, p_motivo: m }); }, "small sec"));
+    return w;
+  }
+  const fpColonnePag = (conPersona) => [
+    { t: "Data", forte: true, v: (x) => data(String(x.data).slice(0, 10)) },
+    ...(conPersona ? [{ t: "Persona", v: (x) => x.dipendente }] : []),
+    { t: "Importo", n: true, v: (x) => euro(x.importo) },
+    { t: "Estremi", v: (x) => fpEstremi(x) },
+    { t: "Cedolino collegato", v: () => el("span", { class: "hr-vuoto" }, "—") },
+    { t: "Prova del pagamento", v: (x) => fpProva(x) },
+    { t: "Stato", v: (x) => (x.escluso ? etichettaGC("Non stipendio: " + String(x.motivo_esclusione || "").slice(0, 70), "rosso") : x.certezza === "da confermare" ? etichettaGC("Da confermare", "giallo") : etichettaGC("Stipendio", "fatto")) },
+    { t: "Azioni", az: true, v: (x) => fpAzioni(x) },
+  ];
+  function fpPagamenti(f, box) {
+    const lista = fpPagF(f, fpEsclusi ? "tutti" : "stipendi").slice().sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+    const stip = lista.filter((x) => !x.escluso);
+    $("fp-cifre").append(cifreGC([["Bonifici stipendio", String(stip.length)], ["Importo", euro(fpSomma(stip, "importo"))]]));
+    const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
+    cb.checked = fpEsclusi; cb.addEventListener("change", () => { fpEsclusi = cb.checked; fpLimite = 150; disegnaFascPaghe(); });
+    lab.append(cb, "Mostra anche i non stipendi (prestiti, utili, conciliazioni)"); box.append(lab);
+    if (!lista.length) { box.append(el("p", { class: "muted" }, "Nessun pagamento nel periodo scelto.")); return; }
+    box.append(fpTabella(fpColonnePag(!f.dip), lista, { classe: (x) => (x.escluso ? "giallo" : "") }));
+  }
+
+  function fpCercare(f, box) {
+    const senza = fpPagF(f, "stipendi").filter((x) => !x.prova_drive_id && !x.fonti).sort((a, b) => (a.data < b.data ? 1 : -1));
+    const soloFonte = fpPagF(f, "stipendi").filter((x) => !x.prova_drive_id && x.fonti).length;
+    const senzaPdf = fpCedF(f).filter((x) => !x.drive_id);
+    $("fp-cifre").append(cifreGC([["Prove di pagamento mancanti", String(senza.length)], ["Cedolini senza PDF", String(senzaPdf.length)]]));
+    if (soloFonte) box.append(el("p", { class: "muted" }, soloFonte + (soloFonte === 1 ? " pagamento ha" : " pagamenti hanno") + " una fonte scritta (per esempio il resoconto SumUp) ma non un file su Drive: non " + (soloFonte === 1 ? "è contato" : "sono contati") + " qui."));
+    if (!senza.length && !senzaPdf.length) { box.append(el("p", { class: "muted" }, "Niente da cercare nel periodo scelto.")); return; }
+    const righe = [...senzaPdf.map((x) => ({ p: x.dipendente, cosa: "PDF del cedolino " + fpTipo(x) + " di " + nomeMese(fpYm(x) + "-01"), dett: "Netto " + euro(x.netto), ord: fpYm(x) + "-31" })),
+      ...senza.map((x) => ({ p: x.dipendente, cosa: "Prova del bonifico (ricevuta o estratto conto)", dett: data(String(x.data).slice(0, 10)) + " · " + euro(x.importo), ord: String(x.data).slice(0, 10) }))].sort((a, b) => (a.ord < b.ord ? 1 : -1));
+    box.append(fpTabella([{ t: "Persona", forte: true, v: (x) => x.p }, { t: "Cosa manca", v: (x) => x.cosa }, { t: "Dettaglio", v: (x) => x.dett }], righe));
+  }
+
+  function fpChiarire(f, box) {
+    const dubbi = fpPagF(f, "stipendi").filter((x) => x.certezza === "da confermare");
+    const grandi = fpPagF(f, "esclusi").filter((x) => /da confermare/i.test(x.motivo_esclusione || ""));
+    const lista = [...dubbi, ...grandi].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+    $("fp-cifre").append(cifreGC([["Da chiarire", String(lista.length)], ["Importo", euro(fpSomma(lista, "importo"))]]));
+    if (!lista.length) { box.append(el("p", { class: "muted" }, "Nessun bonifico da chiarire nel periodo scelto.")); return; }
+    box.append(fpTabella(fpColonnePag(!f.dip).filter((c) => c.t !== "Cedolino collegato"), lista, { classe: (x) => (x.escluso ? "giallo" : "") }));
+  }
+  $("fp-dip").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
+  $("fp-dal").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); }); $("fp-al").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
+  $("fp-azzera").addEventListener("click", () => { $("fp-dal").value = ""; $("fp-al").value = ""; $("fp-dip").value = ""; fpLimite = 150; disegnaFascPaghe(); });
   async function caricaLavMag() {
     avviso("");
     const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000)]);
@@ -5521,7 +5704,7 @@
       { id: "timbrature", nome: "Timbrature", vuota: VUOTA("Timbrature", "Sede con raggio ammesso, timbrature del giorno, riepilogo ore del mese.", "Timbrature dei collaboratori.", "Da costruire (passo 5).") },
       { id: "missioni", nome: "Missioni", vuota: VUOTA("Missioni", "Elenco delle missioni e nuova missione.", "Inserite dal titolare.", "Da costruire (passo 5).") } ] },
     { id: "s12", nome: "Collaboratori e paghe: retribuzioni", tutte: true, schede: [
-      { id: "fascicolo-paghe", nome: "Fascicolo paghe", vuota: VUOTA("Fascicolo paghe", "Un solo calcolo con sei viste e gli stessi filtri (persona, dal mese, al mese): saldi, partitario mensile, cedolini, pagamenti effettuati, documenti da cercare, bonifici da chiarire.", "Cedolini, partitario stipendi (1.937 movimenti) e bonifici già letti.", "Da costruire (passo 2).") },
+      { id: "fascicolo-paghe", nome: "Fascicolo paghe", pannello: "fascpaghe" },
       { id: "cedolini", nome: "Paghe (netti)", pannello: "cedolini" },
       { id: "tredicesima", nome: "13ª e 14ª", vuota: VUOTA("13ª e 14ª", "Per anno e per collaboratore.", "Cedolini di tipo tredicesima già letti.", "Da costruire (passo 6).") },
       { id: "tfr", nome: "TFR", vuota: VUOTA("TFR", "Situazione, acconti già dati e simulazione.", "Cedolini e documenti TFR già archiviati.", "Da costruire (passo 6).") },
@@ -5698,11 +5881,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
