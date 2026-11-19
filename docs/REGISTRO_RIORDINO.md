@@ -1025,3 +1025,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## Menu: niente ingredienti, righe che spariscono (19/11/2026)
 - Vetrina Menu e pannello «Prezzi»: non mostrano più i prodotti `nascosto` (basi e preparazioni: pasta frolla, creme, bagne, impasti, salse; 273 in tutto). La pagina Prodotti li mette sotto il filtro «Nascosti (basi, non in menu)». La carta pubblica già li escludeva.
 - Vetrina Menu: elenca solo i prodotti a cui manca un prezzo; appena si salva, la riga sparisce (nel pannello «Prezzi» sparisce se non rientra più nel filtro scelto). Solo sito, nessuna migrazione.
+
+## PayPal, SumUp e corrispettivi (19/11/2026)
+- `0346`: le fatture pagate con PayPal si collegano da sole alla banca (primo caso: Aruba 36,48 €). La pagina «Da collegare» lo fa all'apertura.
+- SumUp e PayPal sincronizzati a mano (cron spenti): SumUp fino al 18/11, PayPal fino al 16/11.
+- Corrispettivi RT fermi al 05/10/2026: nessun processo li scarica; serve decidere la fonte con il titolare.
