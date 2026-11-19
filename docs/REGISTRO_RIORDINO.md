@@ -1326,3 +1326,12 @@ Richiesta del titolare: «guarda le 15 righe con il pagato doppio del dovuto». 
 - Controllo in banca non possibile: i movimenti in archivio partono da ottobre 2017 e per gennaio e luglio 2019 non c'è il movimento con quegli importi (estratti BNL 2019 mancanti).
 - Nessuna modifica alla vista: solo il promemoria.
 
+## 19/11/2026 (notte) - Pagina Tributi: il dovuto delle rateazioni (`0436`)
+Richiesta del titolare: «correggi il dovuto delle rateazioni nella pagina Tributi».
+- Causa: per i tributi senza 770, se più modelli hanno lo stesso importo la vista `tributi_dovuto_versato` prendeva come dovuto una rata sola.
+- Regola nuova: se gli F24 che pagano quel tributo e quel periodo sono **almeno 3** e l'importo medio per F24 è uguale (entro l'1%) all'importo di un modello, è una rateazione e il dovuto è il totale delle rate pagate. Con 2 soli pagamenti uguali la regola non scatta: potrebbe essere un doppione vero.
+- Righe corrette (5): 9001 anno 2012 (1.528,23 → 30.564,65, 20 rate); 9001 anno 2013 (887,47 → 17.749,40, 20 rate); INPS RC01 periodo 2015 (4.265,00 → 35.330,00, 23 rate); 3812 anno 2019 (562,24 → 2.248,96, 4 rate); INPS RC01 febbraio 2022 (721,00 → 3.601,00, 5 rate). Altre 2 righe prendono la regola ma erano già giuste (2001 del 2020, 2002 del 2023).
+- Controllo: stesse 1.705 righe, stessi stati, pagato invariato; le righe con il pagato doppio del dovuto scendono da 59 a 54.
+- **Non corretto**: TARI 3944 del 2016 e del 2017. Hanno rate di importo diverso e un solo modello in archivio: il dovuto vero non si ricava dai documenti letti.
+- Limite: il dovuto di una rateazione è quello delle rate **pagate**; le rate ancora da pagare non si vedono finché non c'è il piano della rateazione.
+
