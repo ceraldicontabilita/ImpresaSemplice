@@ -35,3 +35,5 @@ Nel sito: Vetrina Menu (prezzi e «da completare»), Prodotti (allergeni, foto),
 
 ## Prossimi passi
 Le pagine dello scheletro con dati nel database nuovo sono state portate nel sito. Restano le pagine senza dati (Bilancio, Cespiti, Budget, Mutui, Dati ISA, Piano dei conti…): serve prima leggere i documenti. Restano anche B&B (tabelle vuote: servono le strutture) e HACCP (registri vuoti: li compila il titolare).
+
+**Fatte il 19/11/2026 (sera)**: Mutui (`#/s4/beni`), Archivio (`#/s2/archivio`), Controlli e consulente (`#/s9/controlli-e-consulente`). Restano segnaposto: Utenti e accessi, Collegamenti, Sistema, Previsioni, Auto e conducenti, Vecchie voci fiscali.

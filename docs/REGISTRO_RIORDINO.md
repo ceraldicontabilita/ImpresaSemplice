@@ -1242,3 +1242,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - **3 F24 dal Cassetto fiscale con il testo cifrato**: ogni carattere vale 288 meno il suo codice (per esempio «Ü¿¬¿æ» = «Data:»). Nel testo in archivio però mancano gli zeri (il carattere dello zero viene scartato dall'estrazione), quindi vanno riletti dal PDF. Sono F24 singoli, non elenchi: restano dove sono, segnati nel tipo. Stesso cifrario nel pagamento CBILL.
 - Nomi: vista `censimento_nomi_presenze_proposta` e funzione `censimento_nomi_presenze()`: 584 fogli presenze si chiamano «Presenze 2025-04 - COGNOME NOME (stampa di controllo | foglio del Libro unico)».
 - `censimento_approva_spostamenti()` non approva più da sola gli spostamenti fuori da «99 Copie da eliminare» (aveva ripreso i 2 modelli F24 del 2004 lasciati fermi: fermati prima dello spostamento).
+
+## Archivio e Controlli e consulente (19/11/2026, notte)
+- `0418`: viste `archivio_elenco`, `archivio_tipi`, `archivio_anni`, `controlli_coerenza`, `richieste_documenti` e funzione `archivio_cerca_testo`. `0419`: lettura dei promemoria per gli ammessi. Nessun documento spostato, rinominato o riclassificato: l'Archivio mostra il tipo già letto.
