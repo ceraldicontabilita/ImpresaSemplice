@@ -1161,3 +1161,9 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Controllo: per i 123 file già in «Quietanze/anno» l'anno letto coincide con la cartella. 213 documenti hanno cambiato cartella nel censimento; 9 file sono stati spostati (8 F24 con codice a barre da «Varie» a «Quietanze/anno», 1 elenco del Cassetto da «90 Da classificare»); 193 hanno preso il nome dal contenuto.
 - Restano: 2 ricevute di annullamento in «90 Da classificare» (senza conferma dal testo), e gli F24 senza tipo letto (68 in «Quietanze», 14 in «Modelli»), lasciati dove sono.
 - Corretto anche un difetto: un file già approvato non rientrava in coda se la sua cartella giusta cambiava dopo; ora la funzione riapre l'approvazione.
+
+## Mappa precisa per «Riscossione e cartelle» (19/11/2026)
+- `0395`: vista `censimento_cartelle_riscossione_proposta` e funzione `censimento_cartelle_riscossione()`. L'anno della cartella viene dalla lettura dell'atto (`letture_riscossione`): anno dell'atto; se manca, anno della data dell'atto; se manca, anno della notifica; se non c'è niente, «senza anno». È la stessa regola con cui erano già stati messi i 39 file per anno (nessuno cambia).
+- Nuova funzione `censimento_giro()`: un solo giro (censimento, mappe precise di F24 e riscossione, nomi ricchi, nomi delle CU); il cron `censimento-contenuto` chiama solo questa.
+- 334 documenti: 287 da spostare (272 dalla cartella madre, 15 da «senza anno» a un anno), di cui 276 con il contenuto confermato, approvati e spostati (rinominati nello stesso passaggio). Prova su 3 file controllata su Drive prima di approvare gli altri.
+- Restano fermi 11 documenti: 6 dove il testo fa pensare a un verbale e non a una cartella, 5 senza conferma dal testo: da leggere uno a uno. 33 documenti non hanno nessuna data letta e vanno in «senza anno».
