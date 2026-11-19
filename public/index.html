@@ -1387,6 +1387,15 @@
       <div id="fp-cifre"></div>
       <div id="fp-corpo" class="fp-corpo"></div>
     </div>
+    <div id="p-docpers" hidden>
+      <p class="muted">I documenti di ogni collaboratore, raggruppati per tipo, con il link all'originale su Drive. Il legame con la persona si legge dentro il documento (codice fiscale), mai dal titolo del file: i documenti di più persone (Libro unico, prospetti) compaiono per ognuna. Quelli senza nessun codice fiscale stanno sotto «Documenti senza persona».</p>
+      <div class="fp-filtri">
+        <div><label for="dc-persona">Persona</label><select id="dc-persona"></select></div>
+        <div><label for="dc-cerca">Cerca nei documenti</label><input id="dc-cerca" type="search" placeholder="Per esempio un anno o un mese" autocomplete="off"></div>
+      </div>
+      <div id="dc-cifre"></div>
+      <div id="dc-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -3344,7 +3353,7 @@
       riga("Orario", d.orario);
       riga("Cedolini letti", ced ? ced.n + (ced.ultimo ? ", ultimo mensile " + String(ced.ultimo % 100).padStart(2, "0") + "/" + Math.floor(ced.ultimo / 100) : "") : "");
       box.append(dl, el("div", { class: "hr-az" },
-        pulsanteGC("Cedolini e netti", () => vaiA("s12/cedolini"), ""), pulsanteGC("Documenti personali", () => vaiA("s11/documenti-personali"), "sec"), pulsanteGC("Chiudi", chiudi, "sec")));
+        pulsanteGC("Cedolini e netti", () => vaiA("s12/cedolini"), ""), pulsanteGC("Documenti personali", () => { dcScelta = d.id; vaiA("s11/documenti-personali"); }, "sec"), pulsanteGC("Chiudi", chiudi, "sec")));
     } else if (modo === "modifica") {
       const ruolo = el("input", { type: "text", list: "hr-ruoli", autocomplete: "off", value: d.ruolo || "", "aria-label": "Ruolo" });
       const cf = el("input", { type: "text", autocomplete: "off", maxlength: "16", value: d.codice_fiscale || "", "aria-label": "Codice fiscale" });
@@ -3540,6 +3549,57 @@
   $("fp-dip").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
   $("fp-dal").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); }); $("fp-al").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
   $("fp-azzera").addEventListener("click", () => { $("fp-dal").value = ""; $("fp-al").value = ""; $("fp-dip").value = ""; fpLimite = 150; disegnaFascPaghe(); });
+  // ── HR: Documenti personali ──
+  // Legame documento → persona letto dentro i documenti (vista documenti_personali, migrazioni 0364-0366). Mai dal titolo del file.
+  const DC_GRUPPI = ["Cedolini", "Bonifici", "CU", "Contratti", "Comunicazioni obbligatorie (Unilav)", "Dimissioni e dichiarazioni", "Formazione e attestati", "Fogli presenze", "Comunicazioni INPS", "Prospetti paghe e Libro unico", "TFR", "Curriculum", "Altri documenti"];
+  let dcScelta = "", dcRighe = [], dcAperti = new Set(), dcLimite = 100;
+  async function caricaDocPers() {
+    avviso("");
+    const r = await db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500);
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    const sel = $("dc-persona"); sel.replaceChildren(el("option", { value: "" }, "Scegli una persona"));
+    const gruppo = (titolo, lista) => { if (!lista.length) return; const g = el("optgroup", { label: titolo }); lista.forEach((x) => g.append(el("option", { value: x.id }, x.nominativo))); sel.append(g); };
+    gruppo("In forza", (r.data || []).filter((x) => x.attivo)); gruppo("Cessati", (r.data || []).filter((x) => !x.attivo));
+    sel.append(el("option", { value: "__nessuna__" }, "Documenti senza persona"));
+    if (dcScelta) sel.value = dcScelta;
+    await caricaDocPersona();
+  }
+  async function caricaDocPersona() {
+    dcScelta = $("dc-persona").value; dcRighe = []; dcAperti = new Set(); dcLimite = 100;
+    if (!dcScelta) { disegnaDocPers(); return; }
+    $("dc-corpo").textContent = "Carico…";
+    const q = dcScelta === "__nessuna__"
+      ? await tutteLePagine(() => db.from("documenti_senza_persona").select("*").order("anno_riferimento", { ascending: false, nullsFirst: false }).order("creato_il", { ascending: false }).order("documento_id"))
+      : await tutteLePagine(() => db.from("documenti_personali").select("*").eq("dipendente_id", dcScelta).order("ordine", { ascending: false, nullsFirst: false }).order("documento_id"));
+    if (q.error) { $("dc-corpo").textContent = ""; avviso("Lettura non riuscita: " + q.error.message); return; }
+    dcRighe = dcScelta === "__nessuna__" ? q.data.map((x) => ({ ...x, gruppo: (x.categoria || "").replace(/^Personale - /, "") || "Altri documenti", periodo: x.anno_riferimento ? String(x.anno_riferimento) : "", multipla: false })) : q.data;
+    disegnaDocPers();
+  }
+  function disegnaDocPers() {
+    const box = $("dc-corpo"); box.replaceChildren(); $("dc-cifre").replaceChildren();
+    if (!dcScelta) { box.append(el("p", { class: "muted" }, "Scegli una persona per vedere i suoi documenti.")); return; }
+    const t = $("dc-cerca").value.trim().toLowerCase();
+    const righe = dcRighe.filter((x) => !t || [x.periodo, x.nome_file, x.gruppo].filter(Boolean).join(" ").toLowerCase().includes(t));
+    const gruppi = new Map(); righe.forEach((x) => { if (!gruppi.has(x.gruppo)) gruppi.set(x.gruppo, []); gruppi.get(x.gruppo).push(x); });
+    const nomi = [...gruppi.keys()].sort((a, b) => { const i = DC_GRUPPI.indexOf(a), j = DC_GRUPPI.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || (a < b ? -1 : 1); });
+    $("dc-cifre").append(cifreGC([["Documenti", String(righe.length)], ["Tipi", String(nomi.length)]]));
+    if (!righe.length) { box.append(el("p", { class: "muted" }, t ? "Nessun documento con questa ricerca." : "Nessun documento per questa persona.")); return; }
+    nomi.forEach((g) => {
+      const lista = gruppi.get(g), d = el("details", { class: "card" });
+      if (dcAperti.has(g) || t) d.open = true;
+      d.addEventListener("toggle", () => { if (d.open) dcAperti.add(g); else dcAperti.delete(g); });
+      d.append(el("summary", { style: "font-weight:700;font-size:1.05rem;min-height:44px;display:flex;align-items:center;cursor:pointer" }, g + " (" + lista.length + ")"));
+      d.append(tabellaGC([
+        { t: "Periodo", forte: true, v: (x) => x.periodo || "—" },
+        { t: "Documento", v: (x) => String(x.nome_file || "").slice(0, 70) },
+        { t: "Note", v: (x) => (x.multipla ? etichettaGC("Contiene più persone", "info") : "") },
+        { t: "Originale", az: true, v: (x) => (x.drive_id ? fpLink(x.drive_id, "Apri originale") : etichettaGC("Non su Drive", "giallo")) },
+      ], lista.slice(0, dcLimite)));
+      if (lista.length > dcLimite) { const b = el("button", { type: "button", class: "sec fp-b" }, "Mostra altri (" + (lista.length - dcLimite) + ")"); b.addEventListener("click", () => { dcLimite += 100; dcAperti.add(g); disegnaDocPers(); }); d.append(b); }
+      box.append(d);
+    });
+  }
+  $("dc-persona").addEventListener("change", caricaDocPersona); $("dc-cerca").addEventListener("input", disegnaDocPers);
   async function caricaLavMag() {
     avviso("");
     const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000)]);
@@ -5697,7 +5757,7 @@
       { id: "sistema", nome: "Sistema", vuota: VUOTA("Sistema", "Letture in corso, controlli di coerenza, manutenzione.", "Database.", "Da costruire.") } ] },
     { id: "s11", nome: "Collaboratori e paghe: persone", tutte: true, schede: [
       { id: "anagrafica", nome: "Anagrafica", pannello: "dipendenti" },
-      { id: "documenti-personali", nome: "Documenti personali", vuota: VUOTA("Documenti personali", "Per ogni collaboratore i documenti raggruppati per tipo (cedolini, bonifici, CU, comunicazioni obbligatorie, contratti, dimissioni, attestati HACCP, fogli presenze, comunicazioni INPS), con il link all'originale su Drive.", "I PDF già archiviati su Drive (1.372 file «Personale»), collegati alla persona leggendo il codice fiscale dentro il documento.", "Da costruire (passo 3).") },
+      { id: "documenti-personali", nome: "Documenti personali", pannello: "docpers" },
       { id: "contratti", nome: "Assunzione e contratti", vuota: VUOTA("Assunzione e contratti", "Dati del rapporto: contratto collettivo, livello, mansione, ore settimanali, paga, inizio e fine, 13ª e 14ª; contratto da modello.", "Comunicazioni obbligatorie (UNILAV) e contratti già archiviati.", "Da costruire (passo 7).") },
       { id: "presenze", nome: "Foglio presenze", vuota: VUOTA("Foglio presenze", "Griglia mensile persona per giorno con presente, assente, ferie, permesso, malattia, ROL, chiuso e le altre voci; confronto con il foglio del consulente.", "Fogli presenze già archiviati su Drive (365 file) e timbrature.", "Da costruire (passo 4).") },
       { id: "turni", nome: "Turni", vuota: VUOTA("Turni", "Vista settimanale, configurazione dei turni, sostituzioni e «genera settimana».", "Inseriti dal titolare.", "Da costruire (passo 4).") },
@@ -5882,11 +5942,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
