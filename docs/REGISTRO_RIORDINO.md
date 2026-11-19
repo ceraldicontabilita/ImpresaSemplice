@@ -1385,3 +1385,11 @@ Richiesta del titolare: «cerca se i 5 F24 TARI sono finiti in riscossione».
 - **Traccia utile**: PEC del Comune del 29/04/2025 «RE: Richiesta posizione codice contribuente 1917342» (ufficio TARI). In archivio c'è solo la busta XML della PEC, non la risposta. È il documento che dice se ci sono annualità non pagate. Promemoria 76 aggiornato.
 - Limite: l'assenza in archivio non prova che il debito non sia stato mandato in riscossione.
 
+## 19/11/2026 (notte) - TARI 2014-2018: trovata la risposta del Comune, promemoria 76 chiuso (`0447`)
+Richiesta del titolare: «cerca la PEC del 29/04/2025 nella casella Gmail».
+- Trovata nella casella Gmail della società (messaggio del 29/04/2025 ore 15:21, «POSTA CERTIFICATA: RE: Richiesta posizione codice contribuente 1917342»). Scaricato e aperto il messaggio originale dentro la busta.
+- **Testo del Comune di Napoli, ufficio TARI, firmato dalla Dirigente**: «in allegato il saldo 2024 dovuto. I pagamenti delle precedenti annualità sono regolari».
+- Era la risposta alla richiesta di estratto conto mandata dalla società il 17/01/2025. Allegato: avviso di pagamento TARI saldo 2024, prot. 201932/116305 del 04/03/2025 (già in archivio, 6 pagine).
+- Conseguenze: promemoria 76 **chiuso**; i 5 F24 del Comune del 2019 (TARI 2014-2018, 5.811,00 €) segnati `f24_modelli.non_da_pagare` con il motivo. Nella pagina Tributi la TARI 2014 e 2015 non risultano più «Da pagare».
+- Non fatto: la PEC intera non è stata caricata su Drive (in archivio resta la busta); il contenuto è scritto nel sottotipo del documento e in questo registro. Non si sa se i 5 F24 siano stati pagati o annullati dal Comune: si sa solo che il Comune considera regolari quegli anni.
+
