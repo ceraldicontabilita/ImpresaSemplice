@@ -720,14 +720,14 @@
         <select id="tr-anno" aria-label="Anno"></select>
         <select id="tr-stato" aria-label="Stato"></select>
       </div>
-      <input id="tr-cerca" type="search" placeholder="Cerca codice o parola (es. 3944, TARI, ritenute)" aria-label="Cerca codice tributo o parola della descrizione">
+      <input id="tr-cerca" type="search" placeholder="Cerca codice o parola" aria-label="Cerca codice tributo o parola della descrizione">
       <div class="tot">
-        <div><span>Dovuto (770 o modello F24)</span><b id="tr-dovuto">–</b></div>
-        <div><span>Pagato con quietanza</span><b id="tr-pagato">–</b></div>
-        <div><span>Righe</span><b id="tr-n">–</b></div>
+        <div><span>Dovuto</span><b id="tr-dovuto">–</b></div>
+        <div><span>Pagato</span><b id="tr-pagato">–</b></div>
         <div><span>Da guardare</span><b id="tr-guardare">–</b></div>
       </div>
-      <p class="muted">Una riga per codice tributo e periodo. Il dovuto viene dal 770; se la dichiarazione non c'è ancora, dal modello F24 del commercialista, segnato «provvisorio». Il pagamento lo prova solo la quietanza. «Non trovato in archivio» non vuol dire non pagato: manca la quietanza, da cercare sul Cassetto fiscale. Toccate una riga per vedere il calcolo e le fonti.</p>
+      <div class="row"><button type="button" id="tr-aiuto-b" class="small sec">Come si legge</button></div>
+      <p class="muted" id="tr-aiuto" hidden>Una riga per codice tributo e periodo. Il dovuto viene dal 770; se la dichiarazione non c'è ancora, dal modello F24 del commercialista, segnato «provvisorio». Il pagamento lo prova solo la quietanza. «Non trovato in archivio» non vuol dire non pagato: manca la quietanza, da cercare sul Cassetto fiscale. Toccate una riga per vedere il calcolo e le fonti.</p>
       <div id="tr-lista"></div>
     </div>
     <div id="p-770" hidden>
@@ -4356,6 +4356,9 @@
   const COLORE_STATO = { "Pagato (quietanza)": "info", "Pagato in ritardo": "giallo", "Pagato con ravvedimento": "giallo", "Da pagare": "giallo",
     "Scaduto da verificare": "rosso", "Non trovato in archivio": "rosso", "Credito in compensazione": "info" };
   const STATI_DA_GUARDARE = ["Scaduto da verificare", "Non trovato in archivio", "Da pagare"];
+  // Pagina Tributi semplice (richiesta del titolare, 19/11/2026): un solo stato per riga, in poche parole; il resto sta nel dettaglio e dietro «Altri dettagli».
+  const STATO_BREVE = { "Pagato (quietanza)": "Pagato", "Pagato in ritardo": "In ritardo", "Pagato con ravvedimento": "Ravveduto", "Da pagare": "Da pagare",
+    "Scaduto da verificare": "Scaduto", "Non trovato in archivio": "Senza quietanza", "Credito in compensazione": "Credito" };
   const daGuardare = (x) => Boolean(x.anomalia) || STATI_DA_GUARDARE.includes(x.stato);
   const ESITO_OK = "Corretto, controllato e pagato";
   const ESITO_OK_ATTESA = "Corretto e pagato: dichiarazione non ancora dovuta";
@@ -4393,7 +4396,7 @@
     if ([...sel.options].some((o) => o.value === prima)) sel.value = prima;
     const st = $("tr-stato"); const primaSt = st.value; st.replaceChildren();
     st.append(el("option", { value: "" }, "Tutti gli stati"), el("option", { value: "guardare" }, "Da guardare"), el("option", { value: "fascicolo" }, "Fascicolo da completare"));
-    [...new Set(tributi.map((x) => x.stato))].sort().forEach((s) => st.append(el("option", { value: s }, s)));
+    [...new Set(tributi.map((x) => x.stato))].sort().forEach((s) => st.append(el("option", { value: s }, STATO_BREVE[s] || s)));
     if ([...st.options].some((o) => o.value === primaSt)) st.value = primaSt;
     disegnaTributi();
   }
@@ -4481,7 +4484,7 @@
     }
     box.append(c);
   }
-  function dettaglioTributo(x, box) {
+  function dettaglioTributoCompleto(x, box) {
     const t = el("table", { style: "width:100%" }); box.replaceChildren(t);
     const dc = descrizioneCodice(x.codice);
     if (dc) box.prepend(el("p", { style: "margin:.2rem 0 .5rem" }, "Che cosa è: " + dc.replace(/\.$/, "") + "."));
@@ -4511,6 +4514,20 @@
     if (note.length) box.append(el("p", { class: "muted" }, note.join(" ")));
     bloccoFascicolo(x, box);
   }
+  function dettaglioTributo(x, box) {
+    box.replaceChildren();
+    const t = el("table", { style: "width:100%" }); box.append(t);
+    rigaCalcolo(t, "Dovuto", x.dovuto === null ? "manca" : euro(x.dovuto));
+    rigaCalcolo(t, "Pagato", x.pagato === null ? "nessuna quietanza" : euro(x.pagato), null, x.pagato === null ? null : (dove) => mostraQuietanze(x, dove));
+    if (x.residuo !== null && x.stato !== "Credito in compensazione") rigaCalcolo(t, "Residuo", euro(x.residuo));
+    if (x.scadenza) rigaCalcolo(t, "Scadenza", data(x.scadenza));
+    // Il resto (che cosa è il codice, fonti, calcoli, fascicolo, ravvedimento) sta dietro il tasto; si apre da solo se la riga richiede un'azione.
+    const altro = el("div", { hidden: "" });
+    const apri = (aperto) => { altro.hidden = !aperto; b.textContent = aperto ? "Nascondi i dettagli" : "Altri dettagli"; if (aperto && !altro.childNodes.length) dettaglioTributoCompleto(x, altro); };
+    const b = pulsanteGC("Altri dettagli", () => apri(altro.hidden), "small sec");
+    box.append(el("div", { class: "row" }, b), altro);
+    if (daGuardare(x) || fascicoloAperto(x)) apri(true);
+  }
   function disegnaTributi() {
     const a = $("tr-anno").value, st = $("tr-stato").value, q = $("tr-cerca").value.trim().toLowerCase();
     const anno = tributi.filter((x) => String(x.anno === null ? "" : x.anno) === a);
@@ -4519,32 +4536,28 @@
     const somma = (campo) => { const v = righe.filter((x) => x[campo] !== null); return v.length ? euro(v.reduce((s, x) => s + Number(x[campo]), 0)) : "manca"; };
     $("tr-dovuto").textContent = somma("dovuto");
     $("tr-pagato").textContent = somma("pagato");
-    $("tr-n").textContent = righe.length;
     $("tr-guardare").textContent = righe.filter(daGuardare).length;
     const l = $("tr-lista"); l.replaceChildren();
     if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna riga per questa scelta."));
     if (!righe.length) return;
     const coloreT = (x) => x.anomalia ? "rosso" : COLORE_STATO[x.stato] || "";
     l.append(tabellaGC([
-      { t: "Codice e periodo", forte: true, v: (x) => { const t = el("div", {}, (x.codice ? "Codice " + x.codice : x.sezione) + " · " + periodoTributo(x));
+      { t: "Codice e periodo", forte: true, v: (x) => { const t = el("div", {}, (x.codice ? "Codice " + x.codice : x.sezione) + " · " + periodoTributo(x) + (x.natura !== "tributo" ? " · " + x.natura : ""));
         const dc = descrizioneCodice(x.codice);
-        if (dc) t.append(el("div", { class: "muted", style: "font-weight:400;font-size:.9rem" }, dc.length > 110 ? dc.slice(0, 107).trimEnd() + "…" : dc));
+        if (dc) t.append(el("div", { class: "muted", style: "font-weight:400;font-size:.9rem" }, dc.length > 40 ? dc.slice(0, 38).trimEnd() + "…" : dc));
         return t; } },
-      { t: "Stato", v: (x) => { const t = el("span", {}); t.append(etichettaGC(x.stato, COLORE_STATO[x.stato] || "neutro"));
-        if (x.natura !== "tributo") t.append(etichettaGC(x.natura, "info"));
-        if (x.fasc && x.fasc.natura === "tributo") t.append(etichettaGC(x.fasc.esito, esitoBuono(x.fasc.esito) ? "info" : /inferiore|Manca la fonte|Manca la quietanza/.test(x.fasc.esito) ? "rosso" : "giallo"));
-        if (x.dovuto_provvisorio) t.append(etichettaGC("dovuto provvisorio", "giallo"));
-        if (x.modello_diverso_dal_770) t.append(etichettaGC("modello diverso dal 770", "giallo"));
-        if (x.anomalia) t.append(etichettaGC(x.anomalia, "rosso"));
-        return t; } },
+      { t: "Stato", v: (x) => x.anomalia ? etichettaGC("Da guardare", "rosso")
+        : fascicoloAperto(x) ? etichettaGC(x.fasc.esito, /inferiore|Manca la fonte|Manca la quietanza/.test(x.fasc.esito) ? "rosso" : "giallo")
+        : etichettaGC(STATO_BREVE[x.stato] || x.stato, COLORE_STATO[x.stato] || "neutro") },
       { t: "Dovuto", n: true, v: (x) => x.stato === "Credito in compensazione" ? "" : x.natura === "tributo" ? (x.dovuto === null ? "manca" : euro(x.dovuto)) : "" },
       { t: "Pagato", n: true, v: (x) => x.stato === "Credito in compensazione" ? "credito " + euro(x.compensato) : el("b", {}, x.pagato === null ? "nessuna quietanza" : euro(x.pagato)) },
-      { t: "Residuo", n: true, v: (x) => x.residuo !== null && x.stato !== "Credito in compensazione" ? (x.stato === "Non trovato in archivio" ? "senza quietanza " : "") + euro(x.residuo) : "" },
+      { t: "Residuo", n: true, v: (x) => x.residuo !== null && x.stato !== "Credito in compensazione" ? euro(x.residuo) : "" },
     ], righe, { classe: (x) => { const c = coloreT(x); return c === "rosso" || c === "giallo" ? c : ""; }, dettaglio: (x, det) => dettaglioTributo(x, det) }));
   }
   $("tr-anno").addEventListener("change", disegnaTributi);
   $("tr-stato").addEventListener("change", disegnaTributi);
   $("tr-cerca").addEventListener("input", disegnaTributi);
+  $("tr-aiuto-b").addEventListener("click", () => { const a = $("tr-aiuto"); a.hidden = !a.hidden; $("tr-aiuto-b").textContent = a.hidden ? "Come si legge" : "Nascondi"; });
 
   // ── 770 ───────────────────────────────────────────────────────────────────
   let dich770 = [];

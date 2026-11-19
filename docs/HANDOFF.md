@@ -86,7 +86,7 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 - **Il connettore Supabase**: una query con più istruzioni mostra solo l'ultimo risultato; le tabelle temporanee non restano tra una chiamata e l'altra; le query oltre 60 secondi vanno in timeout (spezzarle o creare una tabella di appoggio).
 - **File caricati dal titolare**: aprirli in una cartella nuova e vuota, tenere gli script altrove, Python con `-I`.
 
-- **Meno dati sulle pagine (titolare, 19/11/2026)**: «troppa confusione». Un dato si mostra una volta sola: niente due colonne per la stessa cosa (esempio: nella Coerenza POS c'è una sola colonna «POS», il totale; la divisione Numia / SumUp è stata tolta). Quando si costruisce o si cambia una pagina, togliere i dati doppi o di dettaglio che non servono a decidere; il dettaglio resta nel database.
+- **Meno dati sulle pagine (titolare, 19/11/2026)**: «troppa confusione». Un dato si mostra una volta sola: niente due colonne per la stessa cosa (esempio: nella Coerenza POS c'è una sola colonna «POS», il totale; la divisione Numia / SumUp è stata tolta). Quando si costruisce o si cambia una pagina, togliere i dati doppi o di dettaglio che non servono a decidere; il dettaglio resta nel database. Le spiegazioni non stanno in vista: vanno dietro un tasto («Come si legge», «Altri dettagli»). Esempi fatti: Coerenza POS e Tributi (19/11/2026). **Da fare con lo stesso criterio**: le altre pagine (F24, 770 e dichiarazioni, Cedolini, Associa, Fatture, ecc.), una per volta, su indicazione del titolare con la schermata.
 
 ### Regole degli stipendi (date dal titolare, da non cambiare)
 - **Dovuto del mese = netto stampato sul cedolino + acconto trattenuto in busta** (voce 000306 «Recupero acconto»).
