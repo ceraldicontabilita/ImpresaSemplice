@@ -3,7 +3,7 @@
 // Non etichetta, non sposta e non cancella nulla. I messaggi già letti si ricordano in posta_letti.
 // Accesso: utente ammesso (JWT + ammesso()) oppure la chiave del giro (header x-chiave = impostazioni.chiave_giro), per il cron quotidiano.
 // Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili).
-// Versione 3 (19/11/2026): carica su Drive con l'autorizzazione dell'account del titolare (funzione google-autorizza, token in impostazioni.google_refresh_token);
+// Versione 4 (19/11/2026): carica su Drive a nome del titolare con un programma Apps Script (impostazioni.drive_script_url) o con l'autorizzazione OAuth (google-autorizza);
 // l'account di servizio non ha spazio su Drive (403 «Service Accounts do not have storage quota»). Senza autorizzazione non fa nulla (risposta «non_configurato»).
 // Pubblicata con verify_jwt = false: l'accesso è controllato qui dentro.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -128,19 +128,32 @@ function allegati(raw: string, out: Allegato[] = []): Allegato[] {
 }
 
 // ── Drive: caricamento nella cartella 00 DA LEGGERE con l'autorizzazione del titolare ──
-// Token con l'autorizzazione dell'account del titolare (funzione google-autorizza): è l'unico modo di creare file su Drive,
-// perché l'account di servizio non ha spazio. Ritorna null se l'autorizzazione non c'è ancora.
-async function tokenTitolare(): Promise<string | null> {
-  const rt = (await db("impostazioni?chiave=eq.google_refresh_token&select=valore"))?.[0]?.valore;
+// Come si crea un file su Drive (l'account di servizio non ha spazio e non può crearne: 403 «Service Accounts do not have storage quota»):
+//  1) piccolo programma Google Apps Script del titolare (impostazioni.drive_script_url + drive_script_token): crea il file a nome del titolare;
+//  2) in alternativa l'autorizzazione OAuth del titolare (funzione google-autorizza, impostazioni.google_refresh_token).
+// Se non c'è né l'una né l'altra, la posta non parte.
+type Destinazione = { tipo: "script"; url: string; token: string } | { tipo: "oauth"; token: string };
+async function destinazioneDrive(): Promise<Destinazione | null> {
+  const imp = async (c: string): Promise<string> => (await db(`impostazioni?chiave=eq.${c}&select=valore`))?.[0]?.valore ?? "";
+  const url = await imp("drive_script_url"), tk = await imp("drive_script_token");
+  if (url && tk) return { tipo: "script", url, token: tk };
+  const rt = await imp("google_refresh_token");
   const id = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), segr = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET");
   if (!rt || !id || !segr) return null;
   const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: rt, client_id: id, client_secret: segr }) });
   const j = await r.json();
   if (!j.access_token) throw new Error(`Google ha rifiutato l'autorizzazione del titolare: ${j.error ?? r.status}. Rifare il collegamento (google-autorizza).`);
-  return j.access_token;
+  return { tipo: "oauth", token: j.access_token };
 }
-async function caricaSuDrive(token: string, cartella: string, nome: string, tipo: string, bytes: Uint8Array) {
+async function caricaSuDrive(dest: Destinazione, cartella: string, nome: string, tipo: string, bytes: Uint8Array) {
+  if (dest.tipo === "script") {
+    let b = ""; for (let i = 0; i < bytes.length; i += 0x8000) b += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const r = await fetch(dest.url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ token: dest.token, cartella, nome, tipo, base64: btoa(b) }) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) throw new Error(`Drive (script): ${String(j.errore ?? r.status).slice(0, 160)}`);
+    return String(j.id ?? "");
+  }
   const confine = "conf" + crypto.randomUUID().replace(/-/g, "");
   const meta = JSON.stringify({ name: nome, parents: [cartella] });
   const testa = new TextEncoder().encode(`--${confine}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${confine}\r\nContent-Type: ${tipo}\r\n\r\n`);
@@ -148,7 +161,7 @@ async function caricaSuDrive(token: string, cartella: string, nome: string, tipo
   const corpo = new Uint8Array(testa.length + bytes.length + coda.length);
   corpo.set(testa, 0); corpo.set(bytes, testa.length); corpo.set(coda, testa.length + bytes.length);
   const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true", { method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": `multipart/related; boundary=${confine}` }, body: corpo });
+    headers: { Authorization: `Bearer ${dest.token}`, "Content-Type": `multipart/related; boundary=${confine}` }, body: corpo });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`Drive ${r.status}: ${String(j?.error?.message ?? "").slice(0, 160)}`);
   return j.id as string;
@@ -164,8 +177,8 @@ Deno.serve(async (req: Request) => {
   const esito = { messaggi_nuovi: 0, allegati_caricati: 0, gia_letti: 0, errori: [] as string[] };
   let imap: Imap | null = null;
   try {
-    const token = await tokenTitolare();
-    if (!token) return risposta({ esito: "non_configurato", messaggio: "manca l'autorizzazione a Google Drive con l'account del titolare (funzione google-autorizza)" });
+    const dest = await destinazioneDrive();
+    if (!dest) return risposta({ esito: "non_configurato", messaggio: "manca il collegamento a Google Drive con l'account del titolare (programma Apps Script o google-autorizza)" });
     const utente = await segreto("EMAIL_SMTP_USER"), chiave = await segreto("EMAIL_SMTP_PASS");
     if (!utente || !chiave) return risposta({ esito: "non_configurato", messaggio: "manca l'accesso alla posta nel Vault" });
     const cartella = (await db("impostazioni?chiave=eq.cartella_da_leggere&select=valore"))[0]?.valore;
@@ -203,7 +216,7 @@ Deno.serve(async (req: Request) => {
           const dataIso = isNaN(data.getTime()) ? "senza-data" : data.toISOString().slice(0, 10);
           const trovati = allegati(raw);
           for (const a of trovati) {
-            await caricaSuDrive(token, cartella, `${dataIso}_${pulisci(m.email)}_${pulisci(a.nome)}`, a.tipo.split(";")[0], a.bytes);
+            await caricaSuDrive(dest, cartella, `${dataIso}_${pulisci(m.email)}_${pulisci(a.nome)}`, a.tipo.split(";")[0], a.bytes);
             esito.allegati_caricati++;
           }
           await db("posta_letti", { method: "POST", body: JSON.stringify({ message_id: idMsg, mittente: m.email, allegati: trovati.length }) }, "return=minimal");
