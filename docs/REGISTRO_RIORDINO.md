@@ -1275,3 +1275,5 @@ Richiesta del titolare: «rileggi dal PDF i 3 F24 con il testo cifrato».
 - Nome dal contenuto («F24 copia per chi versa 2019-12-20 - saldo 2.738,28 EUR - stampa dal Cassetto del 2024-05-13 […].pdf») e spostamento da «F24/Elenchi Cassetto fiscale» a «F24/Quietanze/2019», approvati.
 - Non fatto: il testo in archivio (`documenti_testo`) è rimasto quello cifrato; il lettore automatico `carica_f24_sportello` non decifra da solo (3 file in tutto, non serviva).
 
+## Bonifici: codice MB riletto (19/11/2026, notte)
+- `0424`: codice MB delle ricevute riletto con tre forme (prima della data, dopo «RIF. INTERNO», dopo «DATA gg/mm/aaaa»); 251 codici recuperati; collegamenti movimento ↔ ricevuta rifatti. `0425`: vista `bonifici_probabili` e controllo «Bonifici» in tre righe. Nessun file spostato.
