@@ -1093,3 +1093,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0373`: modelli di contratto dai documenti del titolare e vista `rapporti_dettaglio`.
 - `0374`: tabelle `portale_sessioni` e `portale_pin_errori`, funzioni `portale_*` (solo dalla funzione di servizio) e funzione `portale` (PIN → sessione di 30 minuti, dati, timbra, richiesta, documento da Drive in sola lettura). Pagina pubblica `/portale.html` e pannello HR › Portale collaboratori.
 - Prova SQL annullata (nessun dato scritto): PIN giusto e sbagliato, dati, timbratura senza posizione, doppio tocco ignorato, richiesta, documento altrui rifiutato, sessione chiusa, chiamata come «anon» rifiutata. Pagina provata con Chromium a 390 e 840 px con dati finti.
+
+## Scheletro: pagine ERP con dati nel database nuovo (19/11/2026)
+- Confronto di tutte le 262 pagine dello scheletro con il sito: `docs/CONFRONTO_SCHELETRO.md`.
+- `0375`: viste con il link all'originale per INPS, verbali e PayPal; regola di lettura per `lipe_periodi`. Pagine nuove: IVA, INPS, Verbali dei noleggi, PayPal, Dividendi ai soci (solo lettura). Provate con Chromium a 390 e 840 px con dati finti; nessun dato scritto.

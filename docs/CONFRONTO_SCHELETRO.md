@@ -1,0 +1,38 @@
+# Scheletro (zip del 17/11/2026) e sito nuovo: cosa funziona già, cosa manca
+
+Aggiornato il 19/11/2026. Fonte: `documentazione/pagine.csv` e `mappa-pagine.json` dello zip `GestionaleCloud_Scheletro_HTML_CSS_2026-11-17` (262 pagine: ERP 95, HR 37, Lotti 93, Menu 14, B&B 23). Lo scheletro è solo grafica e catalogo: dice quali pagine c'erano nel vecchio gestionale e che campi e pulsanti avevano (`facts` nel JSON). La logica e i dati stanno nel database nuovo, letti dai PDF originali: non si copia dal vecchio gestionale.
+
+Regola di lavoro: una pagina dello scheletro si costruisce qui solo se nel database nuovo c'è il dato letto da un originale. Senza dato resta «Da costruire» (segnaposto nel menu), mai con cifre inventate.
+
+## HR (37 pagine): finite
+Vedi `docs/HANDOFF.md`. Restano segnaposto in «archivio salari e controlli» le 13 pagine di diagnostica e riconciliazione bancaria (sezione `s22`).
+
+## ERP (95 pagine)
+**Già nel sito**: Dashboard, Da fare, Alert, Inserisci, Importa, Fatture, Fatture estere (+ verifica), Fatture emesse, Righe acquisti, Corrispettivi, Fornitori, Listini, Atti amministrativi, Scheda protocollo, Posta in arrivo, Prima nota, Verifica prima nota, Conti, Da collegare, Riconciliazione banca, Cassa, Coerenza POS, Assegni, Da pagare, Finanziaria, Controllo mensile, Analitiche, Tributi, F24 (con scheda), 770 e dichiarazioni, Cedolini.
+**Fatte il 19/11/2026 (migrazione 0375, solo lettura)**: IVA (LIPE mese per mese + credito per anno), INPS (versato per anno, diffide e inviti, tutte le comunicazioni), Verbali dei noleggi (esito pagamento), PayPal (movimenti dell'estratto), Dividendi ai soci (movimenti e finanziamenti).
+**Segnaposto con dati già nel database (da fare per primi)**
+| Pagina dello scheletro | Dati disponibili |
+| --- | --- |
+| Avvisi e cartelle, Riscossione, Agenzia Riscossione (erp-073/083/092/093) | `avvisi`, `atti_riscossione`, `letture_riscossione`, `letture_tributi_locali` |
+| Bonifici, Distinta bonifici, Archivio bonifici (erp-036/066) | `ricevute_bonifico_mb`, `elenco_bonifici_titolare`, `bonifici_excel_abbinamenti` |
+| Regole banca (erp-062) | `regole_riconoscimento` |
+| Riconciliazione stipendi e documenti (erp-034/035) | `relazione_stipendi`, `conciliazioni_pagamenti`, `partitario_stipendi` |
+| Noleggi: Auto e conducenti, Costi, Fascicoli (erp-010/012/063/075) | `verbali_*`, `assicurazioni_pagamenti`; manca l'elenco veicoli (non è nelle fonti lette) |
+| Archivio documenti (erp-041) | `documenti`, `drive_inventario` (grande: serve paginazione sul server) |
+| Dilazioni e diffide INPS (erp-081/082/090) | in parte già nella pagina INPS (tabs «Diffide e inviti»); le dilazioni vanno lette dai PDF |
+| PagoPA (erp-050) | `verbali_letti` (avvisi PagoPA), `pagamenti_riferimenti` |
+| Utenti, Sistema, Collegamenti (erp-052/055/094) | `utenti_ammessi`, `impostazioni`, stato letture |
+**Senza dato nel database nuovo** (restano segnaposto finché non si leggono i documenti): Bilancio, Piano dei conti, Libro giornale, Cespiti, Budget, Mutui, Chiusura esercizio, Dati ISA, Utile obiettivo, Previsioni acquisti, Calendario fiscale (scadenze), Learning machine, Agenti AI, Telegram, OpenAPI, Pianificazione.
+
+## Lotti e HACCP (93 pagine)
+Nel sito: Magazzino, Ricette, Costi acquistati, Produzione, Ordini (richieste, comparatore, scorte), Lavagna (con tablet), Libro allergeni, HACCP, Lotti e archivio, Smaltimenti, Etichette, Fornitori e dizionario. Le tabelle HACCP (`haccp_*`, `lotti`, `produzioni`, `magazzino_movimenti`, `ordini*`) sono vuote: le pagine funzionano ma mostrano «niente da mostrare» finché il titolare non inserisce i registri. Pagine dello scheletro che mancano del tutto: cataloghi fornitori (Acquaviva, Saima, Mepa, Irca, Alfa: `articoli_fornitore` ha 10.944 righe, pronto), Confronto prezzi, Storico ordini, Carrello, Ordini hotel, Frigoriferi/Collaudi/Stampanti, Merce ferma, Manuale e Guida.
+
+## Menu (14 pagine) e B&B (23 pagine)
+Nel sito: Vetrina, Prodotti, Carta e QR, area titolare e albergatore del B&B, pagina ospite, banco. Tabelle B&B vuote (nessuna struttura inserita). Mancano: Privacy e Cookie, Da completare, Ordini del locale (c'è `menu_ordini`, 1 riga), Immagini dei prodotti.
+
+## Ordine proposto per i prossimi passi (si parte solo dopo il «Sì» del titolare)
+1. ERP: Avvisi e cartelle / Riscossione.
+2. ERP: Bonifici, Distinta bonifici, Regole banca.
+3. ERP: Riconciliazione stipendi e documenti.
+4. Lotti: cataloghi fornitori e Confronto prezzi.
+5. Menu: Privacy, Cookie, Da completare, Ordini del locale.

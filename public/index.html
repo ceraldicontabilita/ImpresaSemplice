@@ -1511,6 +1511,29 @@
       <p class="muted">Il portale dei collaboratori è una pagina a parte: con il PIN personale (quello dell'Anagrafica) ognuno vede solo i suoi turni, le sue timbrature, i suoi cedolini e documenti, e chiede ferie o permessi. Qui vedi l'indirizzo da dare, chi può entrare e che cosa arriva dal portale.</p>
       <div id="po-corpo"></div>
     </div>
+    <div id="p-iva" hidden>
+      <p class="muted">L'IVA letta dalle comunicazioni LIPE e dalle dichiarazioni già in archivio: mese per mese i righi VP (IVA esigibile, detratta, da versare o a credito), il credito che si porta avanti e gli F24 di versamento. Nessun importo è ricalcolato dalle fatture: ogni cifra viene dal documento, con il link all'originale nelle note del mese.</p>
+      <div class="tabs" id="iv-tabs" role="group" aria-label="Viste dell'IVA"></div>
+      <div id="iv-corpo"></div>
+    </div>
+    <div id="p-inps" hidden>
+      <p class="muted">I contributi INPS letti dai documenti dell'archivio: quanto è stato versato per anno (cassetto previdenziale e F24), le diffide, gli inviti a regolarizzare e tutte le altre comunicazioni. Ogni riga apre l'originale su Drive.</p>
+      <div class="tabs" id="ip-tabs" role="group" aria-label="Viste dell'INPS"></div>
+      <div id="ip-corpo"></div>
+    </div>
+    <div id="p-verbali" hidden>
+      <p class="muted">I verbali (multe) dei veicoli a noleggio, letti dai PDF: importi a 5 giorni, a 60 giorni e a ruolo, pagamenti trovati nella banca e nelle quietanze, e l'esito. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che nell'archivio non c'è la quietanza.</p>
+      <div id="vb-corpo"></div>
+    </div>
+    <div id="p-paypal" hidden>
+      <p class="muted">I movimenti dell'estratto PayPal letti dall'archivio: versamenti con carta, bonifici sul conto PayPal, pagamenti ai fornitori esteri e rimborsi. Servono a collegare le fatture estere pagate con PayPal.</p>
+      <div id="pp-corpo"></div>
+    </div>
+    <div id="p-soci" hidden>
+      <p class="muted">I movimenti tra la società e i soci già letti dalla banca e dai documenti: finanziamenti, rimborsi, prestiti personali e distribuzione di utili. Cifre prese dai movimenti, nessuna quota stimata.</p>
+      <div class="tabs" id="so-tabs" role="group" aria-label="Viste dei soci"></div>
+      <div id="so-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -4357,6 +4380,213 @@
   // Dati: vista rapporti_dettaglio (cedolino più recente e contratto archiviato), modelli: tabella contratti_modelli (testo dei contratti del titolare, migrazione 0373).
   const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
   let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
+  /* PAGINE DELLO SCHELETRO COLLEGATE AL DATABASE NUOVO (19/11/2026): IVA, INPS, Verbali dei noleggi, PayPal, Soci */
+  const skFiltro = (...campi) => el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => el("div", {}, el("label", {}, etichetta), ctl)));
+  const skOpzioni = (valori, tutti) => [el("option", { value: "" }, tutti), ...valori.map((v) => el("option", { value: v }, v))];
+  const skOriginale = (r, testo = "Apri originale") => (r.drive_id ? fpLink(r.drive_id, testo) : "");
+  const skTabs = (idTabs, viste, corrente, imposta, ridisegna) => { const t = $(idTabs); t.replaceChildren(); viste.forEach(([k, n]) => { const b = el("button", { type: "button", class: k === corrente ? "on" : "" }, n); b.addEventListener("click", () => { imposta(k); ridisegna(); }); t.append(b); }); };
+
+  // IVA
+  const IV_VISTE = [["mesi", "Mesi (LIPE)"], ["credito", "Credito per anno"]];
+  let ivVista = "mesi", ivAnno = "", ivLipe = [], ivVers = [], ivCatena = [];
+  async function caricaIva() {
+    avviso("");
+    const [l, v, c] = await Promise.all([db.from("lipe_periodi").select("*").order("anno", { ascending: false }).order("mese", { ascending: false }).limit(500), db.from("iva_liquidazioni_versamenti").select("*").limit(500), db.from("iva_credito_catena").select("*").order("periodo_imposta").limit(100)]);
+    const err = l.error || v.error || c.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    ivLipe = l.data || []; ivVers = v.data || []; ivCatena = c.data || []; disegnaIva();
+  }
+  function disegnaIva() {
+    skTabs("iv-tabs", IV_VISTE, ivVista, (k) => { ivVista = k; }, disegnaIva);
+    const box = $("iv-corpo"); box.replaceChildren(); (ivVista === "mesi" ? ivMesi : ivCredito)(box);
+  }
+  const ivMeseNome = (x) => MESI[x.mese - 1] + " " + x.anno;
+  function ivMesi(box) {
+    const anni = [...new Set(ivLipe.map((x) => String(x.anno)))].sort().reverse(); if (!ivAnno || !anni.includes(ivAnno)) ivAnno = anni[0] || "";
+    const sa = el("select", { "aria-label": "Anno" }, ...anni.map((a) => el("option", { value: a }, a))); sa.value = ivAnno;
+    const righe = ivLipe.filter((x) => String(x.anno) === ivAnno).sort((a, b) => a.mese - b.mese);
+    const ver = (x) => ivVers.find((y) => y.anno === x.anno && y.mese === x.mese) || {};
+    const ultimo = righe[righe.length - 1];
+    box.append(skFiltro(["Anno", sa]));
+    sa.addEventListener("change", () => { ivAnno = sa.value; disegnaIva(); });
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna LIPE letta per questo anno.")); return; }
+    box.append(cifreGC([["Ultimo mese letto", ivMeseNome(ultimo)], ["Credito residuo calcolato", euro(ultimo.credito_residuo_calcolato)], ["IVA da versare calcolata", euro(ultimo.da_versare_calcolato)], ["Mesi con versioni discordanti", String(righe.filter((x) => x.discordanti).length)]]));
+    box.append(tabellaGC([
+      { t: "Mese", forte: true, v: (x) => ivMeseNome(x) },
+      { t: "IVA esigibile", n: true, v: (x) => euro(x.vp4_iva_esigibile) },
+      { t: "IVA detratta", n: true, v: (x) => euro(x.vp5_iva_detratta) },
+      { t: "Importo VP14", n: true, v: (x) => euro(x.vp14_iva_da_versare_o_credito) },
+      { t: "Segno", v: (x) => { const e = x.esito_segno || ""; return e.startsWith("a credito") ? etichettaGC("a credito", "fatto") : e.startsWith("a debito") ? etichettaGC("da versare", "rosso") : etichettaGC((x.segno === "a credito" ? "a credito" : "da versare") + " (non verificato)", "giallo"); } },
+      { t: "Esito", v: (x) => { const e = x.esito_segno || ""; return etichettaGC(e.startsWith("incerto") ? "incerto" : e ? "verificato" : "non verificato", e.startsWith("incerto") ? "giallo" : e ? "fatto" : "neutro"); } },
+      { t: "F24 di versamento", v: (x) => (ver(x).f24_data ? data(ver(x).f24_data) + " · " + euro(ver(x).f24_importo) : "nessuno in archivio") },
+    ], righe, { dettaglio: (x, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" }); const v = ver(x);
+      d.append(el("p", {}, "Operazioni attive (VP2) " + euro(x.vp2_operazioni_attive) + " · passive (VP3) " + euro(x.vp3_operazioni_passive) + " · IVA dovuta o a credito del mese (VP6) " + euro(x.vp6_iva_dovuta_o_credito) + "."));
+      if (x.esito_segno) d.append(el("p", {}, x.esito_segno + ".")); if (v.lipe_data_invio) d.append(el("p", {}, "LIPE inviata il " + data(v.lipe_data_invio) + (x.versioni > 1 ? " (" + x.versioni + " versioni in archivio" + (x.discordanti ? ", discordanti" : "") + ")" : "") + "."));
+      if (v.nota) d.append(el("p", {}, v.nota)); td.append(d); } }));
+  }
+  function ivCredito(box) {
+    box.append(el("p", { class: "muted" }, "Il credito IVA anno per anno, dalle dichiarazioni annuali: il credito che arriva dall'anno prima (VL8), quello usato in F24 (codice 6099) e quello che resta (VX2). Dove il PDF non si legge, le cifre restano vuote."));
+    box.append(tabellaGC([
+      { t: "Anno d'imposta", forte: true, v: (x) => x.periodo_imposta },
+      { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "valida" ? "fatto" : x.stato === "sostituita" ? "neutro" : "giallo") },
+      { t: "Credito dall'anno prima", n: true, v: (x) => (x.vl8_credito_anno_precedente === null ? "—" : euro(x.vl8_credito_anno_precedente)) },
+      { t: "IVA a debito", n: true, v: (x) => (x.vl1_iva_debito === null ? "—" : euro(x.vl1_iva_debito)) },
+      { t: "IVA detraibile", n: true, v: (x) => (x.vl2_iva_detraibile === null ? "—" : euro(x.vl2_iva_detraibile)) },
+      { t: "Credito che resta (VX2)", n: true, v: (x) => (x.vx2_credito_risultante === null ? "—" : euro(x.vx2_credito_risultante)) },
+      { t: "Usato in F24 (6099)", n: true, v: (x) => (x.f24_6099_compensato === null ? "—" : euro(x.f24_6099_compensato)) },
+      { t: "Differenza", n: true, v: (x) => { const d = x.differenza_f24_credito === null ? null : Number(x.differenza_f24_credito); return d === null ? "—" : d === 0 ? "nessuna" : etichettaGC(euro(d), "giallo"); } },
+    ], ivCatena, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.nota || "Nessuna nota."), x.identificativo ? el("p", { class: "muted" }, "Trasmissione " + x.identificativo + (x.data_invio ? " del " + data(x.data_invio) : "") + ".") : "")); } }));
+  }
+
+  // INPS
+  const IP_VISTE = [["versato", "Versato per anno"], ["diffide", "Diffide e inviti"], ["tutte", "Tutte le comunicazioni"]];
+  let ipVista = "versato", ipRiep = [], ipDocF24 = [], ipCom = [], ipTipo = "", ipCerca = "";
+  const IP_DILIGENTI = ["diffida INPS", "invito a regolarizzare (regolarità contributiva)", "comunicazione di pagamento su avviso di addebito", "nota di rettifica denuncia mensile (DM10)", "assegno ordinario FIS: reiezione"];
+  async function caricaInps() {
+    avviso("");
+    const [r, f, c] = await Promise.all([db.from("inps_f24_riepilogo_annuo").select("*").order("anno", { ascending: false }).limit(200), db.from("inps_f24_documenti_elenco").select("*").limit(200), tutteLePagine(() => db.from("inps_comunicazioni_elenco").select("*").order("data_documento", { ascending: false, nullsFirst: false }))]);
+    const err = r.error || f.error || c.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    ipRiep = r.data || []; ipDocF24 = f.data || []; ipCom = c.data || []; disegnaInps();
+  }
+  function disegnaInps() { skTabs("ip-tabs", IP_VISTE, ipVista, (k) => { ipVista = k; }, disegnaInps); const box = $("ip-corpo"); box.replaceChildren(); ({ versato: ipVersato, diffide: ipDiffide, tutte: ipTutte })[ipVista](box); }
+  function ipVersato(box) {
+    const tot = ipRiep.reduce((t, x) => t + Number(x.importo_pagato || 0), 0);
+    box.append(cifreGC([["Versato in totale (cassetto)", euro(tot)], ["Anni letti", String(ipRiep.length)]]));
+    if (!ipRiep.length) { box.append(el("p", { class: "muted" }, "Nessun riepilogo annuo letto.")); return; }
+    const doc = (x) => ipDocF24.find((d) => d.documento_id === x.documento_id) || {};
+    box.append(tabellaGC([
+      { t: "Anno", forte: true, v: (x) => x.anno },
+      { t: "Gestione", v: (x) => x.gestione || "" },
+      { t: "Matricola", v: (x) => x.matricola || "" },
+      { t: "Versato", n: true, v: (x) => euro(x.importo_pagato) },
+      { t: "Originale", az: true, v: (x) => skOriginale(doc(x), "Apri elenco F24") },
+    ], ipRiep));
+    box.append(el("p", { class: "muted" }, "Cifre del riepilogo annuo F24 del cassetto previdenziale INPS: sono i versamenti dell'azienda per anno, non quanto era dovuto."));
+  }
+  function ipRigheCom(box, righe) {
+    box.append(tabellaGC([
+      { t: "Data", v: (x) => (x.data_documento ? data(x.data_documento) : "") },
+      { t: "Tipo", forte: true, v: (x) => x.sottotipo },
+      { t: "Oggetto", v: (x) => x.oggetto || x.periodo || "" },
+      { t: "Importo", n: true, v: (x) => (x.importo === null ? "" : euro(x.importo)) },
+      { t: "Scadenza", v: (x) => (x.scadenza ? data(x.scadenza) : "") },
+      { t: "Esito", v: (x) => x.esito || x.stato || "" },
+      { t: "Originale", az: true, v: (x) => skOriginale(x) },
+    ], righe, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.protocollo ? "Protocollo " + x.protocollo : "", x.numero ? "numero " + x.numero : "", x.canale ? "canale " + x.canale : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."), x.note ? el("p", {}, x.note) : "")); } }));
+  }
+  function ipDiffide(box) {
+    const righe = ipCom.filter((x) => IP_DILIGENTI.includes(x.sottotipo));
+    box.append(cifreGC([["Comunicazioni da guardare", String(righe.length)], ["Importi indicati", euro(righe.reduce((t, x) => t + Number(x.importo || 0), 0))]]));
+    box.append(el("p", { class: "muted" }, "Diffide, inviti a regolarizzare la posizione contributiva, avvisi di addebito, note di rettifica DM10 e reiezioni FIS. Ogni riga apre il documento."));
+    ipRigheCom(box, righe);
+  }
+  function ipTutte(box) {
+    const tipi = [...new Set(ipCom.map((x) => x.sottotipo))].sort(), st = el("select", { "aria-label": "Tipo" }, ...skOpzioni(tipi, "Tutti i tipi")), ce = el("input", { type: "search", placeholder: "Cerca nell'oggetto", autocomplete: "off", "aria-label": "Cerca" });
+    st.value = ipTipo; ce.value = ipCerca; box.append(skFiltro(["Tipo", st], ["Cerca", ce]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { ipTipo = st.value; ipCerca = ce.value; out.replaceChildren(); const q = ipCerca.trim().toLowerCase(); const r = ipCom.filter((x) => (!ipTipo || x.sottotipo === ipTipo) && (!q || ((x.oggetto || "") + " " + (x.periodo || "") + " " + (x.protocollo || "")).toLowerCase().includes(q)));
+      out.append(el("p", { class: "muted" }, r.length + " comunicazioni" + (r.length > 300 ? " (le prime 300)" : ""))); ipRigheCom(out, r.slice(0, 300)); };
+    st.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+
+  // VERBALI DEI NOLEGGI
+  let vbRighe = [], vbEsito = "", vbCerca = "";
+  async function caricaVerbali() {
+    avviso(""); const r = await tutteLePagine(() => db.from("verbali_elenco").select("*").order("data_violazione", { ascending: false, nullsFirst: false }));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } vbRighe = r.data || []; disegnaVerbali();
+  }
+  const vbTag = (e) => etichettaGC(e.startsWith("ok") ? "pagato" : e.startsWith("ritardo") ? "differenza da pagare" : e === "nessun pagamento trovato" ? "nessun pagamento trovato" : e, e.startsWith("ok") ? "fatto" : e.startsWith("ritardo") ? "rosso" : "giallo");
+  function disegnaVerbali() {
+    const box = $("vb-corpo"); box.replaceChildren();
+    const esiti = [...new Set(vbRighe.map((x) => x.esito))].sort(), se = el("select", { "aria-label": "Esito" }, ...skOpzioni(esiti, "Tutti gli esiti")), ce = el("input", { type: "search", placeholder: "Numero o targa", autocomplete: "off", "aria-label": "Cerca" });
+    se.value = vbEsito; ce.value = vbCerca; box.append(skFiltro(["Esito", se], ["Cerca", ce]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { vbEsito = se.value; vbCerca = ce.value; out.replaceChildren(); const q = vbCerca.trim().toLowerCase();
+      const r = vbRighe.filter((x) => (!vbEsito || x.esito === vbEsito) && (!q || ((x.numero || "") + " " + (x.targa || "")).toLowerCase().includes(q)));
+      const aperti = r.filter((x) => !x.esito.startsWith("ok"));
+      out.append(cifreGC([["Verbali", String(r.length)], ["Da controllare", String(aperti.length)], ["Importo a 5 giorni dei da controllare", euro(aperti.reduce((t, x) => t + Number(x.importo_5gg || 0), 0))], ["Differenze da pagare", euro(r.reduce((t, x) => t + Math.max(Number(x.differenza || 0), 0), 0))]]));
+      out.append(tabellaGC([
+        { t: "Verbale", forte: true, v: (x) => x.numero },
+        { t: "Targa", v: (x) => x.targa || "" },
+        { t: "Violazione", v: (x) => (x.data_violazione ? data(x.data_violazione) : "") },
+        { t: "5 giorni", n: true, v: (x) => (x.importo_5gg === null ? "" : euro(x.importo_5gg)) },
+        { t: "60 giorni", n: true, v: (x) => (x.importo_60gg === null ? "" : euro(x.importo_60gg)) },
+        { t: "Pagato", n: true, v: (x) => (Number(x.pagato || 0) ? euro(x.pagato) : "") },
+        { t: "Esito", v: (x) => vbTag(x.esito) },
+        { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri verbale") },
+      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.ente ? "Ente: " + x.ente : "", x.articolo ? "articolo " + x.articolo : "", x.intestatario ? "intestatario " + x.intestatario : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
+        el("p", {}, "Notificato " + (x.data_notifica ? data(x.data_notifica) : "—") + " · a ruolo " + (x.importo_ruolo === null ? "—" : euro(x.importo_ruolo)) + " · pagamenti trovati: " + x.n_pagamenti + (x.prima_data ? " (dal " + data(x.prima_data) + " al " + data(x.ultima_data) + ", " + x.giorni + " giorni dalla notifica)" : "") + (x.differenza && Number(x.differenza) ? " · differenza " + euro(x.differenza) : "") + "."))); } })); };
+    se.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+
+  // PAYPAL
+  let ppRighe = [], ppAnno = "", ppTipo = "", ppCerca = "";
+  async function caricaPaypal() {
+    avviso(""); const r = await tutteLePagine(() => db.from("paypal_elenco").select("*").order("data", { ascending: false }).order("transaction_id"));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } ppRighe = r.data || []; disegnaPaypal();
+  }
+  function disegnaPaypal() {
+    const box = $("pp-corpo"); box.replaceChildren();
+    const anni = [...new Set(ppRighe.map((x) => x.data.slice(0, 4)))].sort().reverse(), tipi = [...new Set(ppRighe.map((x) => x.tipo))].sort();
+    const sa = el("select", { "aria-label": "Anno" }, ...skOpzioni(anni, "Tutti gli anni")), st = el("select", { "aria-label": "Tipo" }, ...skOpzioni(tipi, "Tutti i tipi")), ce = el("input", { type: "search", placeholder: "Controparte o email", autocomplete: "off", "aria-label": "Cerca" });
+    sa.value = ppAnno; st.value = ppTipo; ce.value = ppCerca; box.append(skFiltro(["Anno", sa], ["Tipo", st], ["Cerca", ce]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { ppAnno = sa.value; ppTipo = st.value; ppCerca = ce.value; out.replaceChildren(); const q = ppCerca.trim().toLowerCase();
+      const r = ppRighe.filter((x) => (!ppAnno || x.data.startsWith(ppAnno)) && (!ppTipo || x.tipo === ppTipo) && (!q || ((x.controparte || "") + " " + (x.email || "")).toLowerCase().includes(q)));
+      const somma = (f) => r.filter(f).reduce((t, x) => t + Number(x.netto || 0), 0);
+      out.append(cifreGC([["Movimenti", String(r.length)], ["Entrate (netto)", euro(somma((x) => Number(x.netto) > 0))], ["Uscite (netto)", euro(somma((x) => Number(x.netto) < 0))], ["Tariffe", euro(r.reduce((t, x) => t + Number(x.tariffa || 0), 0))]]));
+      out.append(el("p", { class: "muted" }, r.length > 300 ? "Mostro i primi 300 movimenti: restringi con i filtri." : "Tutti i movimenti scelti."));
+      out.append(tabellaGC([
+        { t: "Data", v: (x) => data(x.data) },
+        { t: "Controparte", forte: true, v: (x) => x.controparte || "" },
+        { t: "Tipo", v: (x) => x.tipo },
+        { t: "Lordo", n: true, v: (x) => euro(x.lordo) },
+        { t: "Tariffa", n: true, v: (x) => (Number(x.tariffa || 0) ? euro(x.tariffa) : "") },
+        { t: "Netto", n: true, v: (x) => euro(x.netto) },
+        { t: "Banca", v: (x) => (x.movimento_banca_id ? etichettaGC("collegato", "fatto") : "") },
+        { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri estratto") },
+      ], r.slice(0, 300), { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, "Codice transazione " + x.transaction_id + (x.email ? " · " + x.email : "") + (x.valuta && x.valuta !== "EUR" ? " · valuta " + x.valuta : "") + "."))); } })); };
+    sa.addEventListener("change", vai); st.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+
+  // SOCI (dividendi, finanziamenti, prestiti)
+  const SO_VISTE = [["movimenti", "Movimenti dei soci"], ["finanziamenti", "Finanziamenti e rimborsi"]];
+  let soVista = "movimenti", soMov = [], soFin = [];
+  const SO_NOMI = { distribuzione_utili: "Distribuzione di utili", finanziamento_socio: "Finanziamento dal socio", prestito_personale: "Prestito personale al socio", rimborso_finanziamento: "Rimborso del finanziamento", rimborso_prestito: "Rimborso del prestito" };
+  async function caricaSoci() {
+    avviso(""); const [m, f] = await Promise.all([db.from("movimenti_soci").select("*").order("data", { ascending: false, nullsFirst: false }).limit(1000), db.from("finanziamenti_soci").select("*").order("data", { ascending: false }).limit(1000)]);
+    const err = m.error || f.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } soMov = m.data || []; soFin = f.data || []; disegnaSoci();
+  }
+  function disegnaSoci() { skTabs("so-tabs", SO_VISTE, soVista, (k) => { soVista = k; }, disegnaSoci); const box = $("so-corpo"); box.replaceChildren(); (soVista === "movimenti" ? soMovimenti : soFinanziamenti)(box); }
+  function soMovimenti(box) {
+    const per = new Map(); soMov.forEach((x) => { const k = x.socio + "|" + x.categoria; per.set(k, (per.get(k) || 0) + Number(x.importo || 0)); });
+    box.append(cifreGC([["Utili distribuiti", euro(soMov.filter((x) => x.categoria === "distribuzione_utili").reduce((t, x) => t + Number(x.importo), 0))], ["Finanziamenti dai soci", euro(soMov.filter((x) => x.categoria === "finanziamento_socio").reduce((t, x) => t + Number(x.importo), 0))], ["Prestiti personali ai soci", euro(soMov.filter((x) => x.categoria === "prestito_personale").reduce((t, x) => t + Number(x.importo), 0))]]));
+    box.append(tabellaGC([
+      { t: "Data", v: (x) => (x.data ? data(x.data) : "senza data") },
+      { t: "Socio", forte: true, v: (x) => x.socio },
+      { t: "Cosa", v: (x) => SO_NOMI[x.categoria] || x.categoria },
+      { t: "Causale", v: (x) => x.causale || "" },
+      { t: "Importo", n: true, v: (x) => euro(x.importo) },
+    ], soMov, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.periodo ? "Periodo " + x.periodo : "", x.fonte ? "fonte: " + x.fonte : "", x.nota || ""].filter(Boolean).join(" · ") || "Nessun altro dato."))); } }));
+    box.append(el("p", { class: "muted" }, "Dove la data non è stata trovata nel documento il movimento è mostrato «senza data»: non ne ho scritta una."));
+  }
+  function soFinanziamenti(box) {
+    const soci = [...new Set(soFin.map((x) => x.socio))].sort();
+    box.append(tabellaGC([
+      { t: "Socio", forte: true, v: (s) => s },
+      { t: "Versato alla società", n: true, v: (s) => euro(soFin.filter((x) => x.socio === s && x.direzione === "finanziamento_da_socio").reduce((t, x) => t + Number(x.importo), 0)) },
+      { t: "Restituito", n: true, v: (s) => euro(soFin.filter((x) => x.socio === s && x.direzione === "rimborso_a_socio").reduce((t, x) => t + Number(x.importo), 0)) },
+      { t: "Ancora da restituire", n: true, v: (s) => el("b", {}, euro(soFin.filter((x) => x.socio === s).reduce((t, x) => t + (x.direzione === "finanziamento_da_socio" ? 1 : -1) * Number(x.importo), 0))) },
+    ], soci));
+    box.append(el("h3", {}, "Movimenti"));
+    box.append(tabellaGC([
+      { t: "Data", v: (x) => data(x.data) },
+      { t: "Socio", forte: true, v: (x) => x.socio },
+      { t: "Direzione", v: (x) => (x.direzione === "finanziamento_da_socio" ? "dal socio alla società" : "dalla società al socio") },
+      { t: "Importo", n: true, v: (x) => euro(x.importo) },
+      { t: "Riferimento", v: (x) => x.riferimento || "" },
+    ], soFin));
+  }
+
   /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
   async function caricaHrPortale() {
     avviso("");
@@ -6595,12 +6825,12 @@
       { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" },
       { id: "assegni", nome: "Assegni", pannello: "assegni" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
-      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", vuota: VUOTA("Riconciliazione: stipendi", "Confronta quanto dovuto al collaboratore con bonifici e addebiti bancari, conservando persona, periodo e quote.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", vuota: VUOTA("Riconciliazione: documenti", "Ricevute e documenti di pagamento da associare alla banca, con il movimento e l'obbligo pagato.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "bonifici", nome: "Bonifici", vuota: VUOTA("Bonifici", "Bonifici effettuati e ricevuti, collegati a fatture, stipendi e movimenti bancari.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "distinta-bonifici", nome: "Distinta bonifici", vuota: VUOTA("Distinta bonifici", "Distinta dei bonifici da disporre, con importi, beneficiari e stato.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "pagopa", nome: "PagoPA", vuota: VUOTA("PagoPA", "Avvisi PagoPA e ricevute pagate, collegati ai verbali e alle cartelle.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "paypal", nome: "PayPal", vuota: VUOTA("PayPal", "Incassi e pagamenti PayPal, collegati alle vendite e ai movimenti.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "regole-banca", nome: "Regole banca", vuota: VUOTA("Regole banca", "Regole per riconoscere causali ricorrenti e assegnare conto e categoria.", "Movimenti bancari e documenti collegati.", "Da costruire.") } ] },
+      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", vuota: VUOTA("Riconciliazione: stipendi", "Confronta quanto dovuto al collaboratore con bonifici e addebiti bancari, conservando persona, periodo e quote.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", vuota: VUOTA("Riconciliazione: documenti", "Ricevute e documenti di pagamento da associare alla banca, con il movimento e l'obbligo pagato.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "bonifici", nome: "Bonifici", vuota: VUOTA("Bonifici", "Bonifici effettuati e ricevuti, collegati a fatture, stipendi e movimenti bancari.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "distinta-bonifici", nome: "Distinta bonifici", vuota: VUOTA("Distinta bonifici", "Distinta dei bonifici da disporre, con importi, beneficiari e stato.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "pagopa", nome: "PagoPA", vuota: VUOTA("PagoPA", "Avvisi PagoPA e ricevute pagate, collegati ai verbali e alle cartelle.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", vuota: VUOTA("Regole banca", "Regole per riconoscere causali ricorrenti e assegnare conto e categoria.", "Movimenti bancari e documenti collegati.", "Da costruire.") } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
       { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
       { id: "finanziaria", nome: "Finanziaria", pannello: "finanziaria" },
       { id: "controllomese", nome: "Controllo mensile", pannello: "controllomese" },
-      { id: "dividendi", nome: "Dividendi ai soci", vuota: VUOTA("Dividendi ai soci", "Per ogni socio: delibera di distribuzione (scritta dal titolare), bonifici del netto, F24 1035 della ritenuta, registrazione del verbale. Il fascicolo indica se il versamento è fatto, mancante o diverso, e cosa chiedere al titolare. Il calcolo entra solo dopo la conferma scritta del commercialista.", "Estratto ufficiale della banca, ricevute dei bonifici, quietanze F24 archiviate, delibera del titolare.", "Da costruire.") }, { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
+      { id: "dividendi", nome: "Dividendi ai soci", pannello: "soci" }, { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
       { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Registrazioni.", "Da costruire.") },
       { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") } ] },
     { id: "s5", nome: "Tributi e cartelle", schede: [
@@ -6609,14 +6839,14 @@
     { id: "s6", nome: "Altre pagine fiscali", schede: [
       { id: "f24", nome: "F24", pannello: "f24" },
       { id: "770", nome: "770 e dichiarazioni", pannello: "770" },
-      { id: "iva", nome: "IVA", vuota: VUOTA("IVA", "LIPE del commercialista periodo per periodo, l'IVA da versare (6001-6012) e le fatture che sembrano mancare.", "LIPE e fatture.", "Da costruire.") },
-      { id: "inps", nome: "INPS", vuota: VUOTA("INPS", "Diffide, dilazioni e contributi versati.", "PDF INPS e F24.", "Da costruire.") } ] },
+      { id: "iva", nome: "IVA", pannello: "iva" },
+      { id: "inps", nome: "INPS", pannello: "inps" } ] },
     { id: "s7", nome: "Vecchie voci fiscali", schede: [
       { id: "vecchie-voci-fiscali", nome: "Vecchie voci fiscali", vuota: VUOTA("Vecchie voci fiscali", "Le voci fiscali del vecchio gestionale, da portare nella struttura nuova.", "Vecchio gestionale, sola lettura.", "Da costruire.") } ] },
     { id: "s8", nome: "Noleggi e veicoli", schede: [
       { id: "fascicoli-noleggio", nome: "Fascicoli noleggio", vuota: VUOTA("Fascicoli noleggio", "Un fascicolo per ogni veicolo: contratto, driver, date e documenti.", "Da costruire", "Da costruire.") },
       { id: "auto-e-conducenti", nome: "Auto e conducenti", vuota: VUOTA("Auto e conducenti", "Chi guidava quale auto e in quale periodo, con le fonti.", "Da costruire", "Da costruire.") },
-      { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", vuota: VUOTA("Verbali dei noleggi", "Verbali delle auto a noleggio, pagamenti e dati conducente.", "Da costruire", "Da costruire.") },
+      { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", pannello: "verbali" },
       { id: "costi-dei-noleggi", nome: "Costi dei noleggi", vuota: VUOTA("Costi dei noleggi", "Canoni, servizi, danni e costi per veicolo e per periodo.", "Da costruire", "Da costruire.") } ] },
     { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
       { id: "controlli-e-consulente", nome: "Controlli e consulente", vuota: VUOTA("Controlli e consulente", "Verifiche di coerenza, pagamenti da controllare e richieste al commercialista.", "Da costruire", "Da costruire.") } ] },
@@ -6825,11 +7055,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
