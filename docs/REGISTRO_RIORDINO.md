@@ -1398,3 +1398,11 @@ Richiesta del titolare: «cerca la PEC del 29/04/2025 nella casella Gmail».
 - SDD 02/11/2026 di 1.131,68 €: 12,20 € collegati alla fattura 202611517398; 1.119,48 € = un canone di mese non identificato.
 - Bozza a Fides aggiornata (non inviata).
 
+## 19/11/2026 (notte) - PEC del Comune sulla TARI caricata su Drive
+Richiesta del titolare: «carica la PEC intera su Drive».
+- Caricati in «04 Tributi e contributi/TARI» due file, con il nome scritto dal contenuto:
+  - il **messaggio originale** della PEC del 29/04/2025 (`.eml`, 1,3 MB, con firma e allegati: l'avviso del saldo 2024 e i due allegati della richiesta della società del 17/01/2025), id Drive `1otmYnPPdjkqlmv8yQMjfd11vNA-UM1hC`;
+  - una **stampa in PDF del testo** (una pagina, per leggerla dal telefono e perché il gestionale legge i PDF), id Drive `1P1ph3A2yVTRFu-p1lWgjx0nA5-xEeEBH`. Il testo è ricopiato dal messaggio originale: la stampa lo dice in fondo.
+- Nessuna modifica al database: i due file entrano nell'archivio con il normale giro dell'inventario di Drive.
+- Attenzione: il `.eml` contiene anche la copia di un documento d'identità (era allegato alla richiesta della società). Resta nella cartella TARI della società.
+
