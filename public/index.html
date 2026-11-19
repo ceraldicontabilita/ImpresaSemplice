@@ -1059,6 +1059,7 @@
       <p class="muted">Mittenti da cui arrivano documenti importanti. La posta si legge solo da questi mittenti, in sola lettura: nessun messaggio viene modificato.</p>
       <button type="button" id="po-leggi" class="btn primary">Leggi la posta adesso</button>
       <p id="po-esito" class="muted"></p>
+      <div id="po-stato"></div>
       <div id="po-box"></div>
     </div>
     <div id="p-finanziaria" hidden>
@@ -6405,6 +6406,32 @@
     ], righe));
   }
 
+  // Stato della lettura della posta (funzione posta_stato): quanti messaggi mancano, quando finisce, cosa è bloccato.
+  const POSTA_STATO = { "-1": "in lavorazione", "-2": "da riprovare", "-3": "bloccato" };
+  async function caricaPostaStato() {
+    const box = $("po-stato"); box.replaceChildren();
+    const r = await db.rpc("posta_stato");
+    if (r.error) { box.append(el("p", { class: "muted" }, "Stato della lettura non disponibile: " + r.error.message)); return; }
+    const d = r.data || {}, num0 = (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("it-IT"));
+    const ora = (iso) => (iso ? new Date(iso).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
+    const storico = d.fase !== "giornaliera";
+    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, storico ? "Lettura di tutto lo storico" : "Lettura giornaliera"),
+      cifreGC([["Messaggi che mancano", num0(d.rimasti)], ["Messaggi trovati", num0(d.trovati)], ["Letti finora", num0(d.messaggi_letti)], ["Allegati caricati", num0(d.allegati_caricati)]]),
+      el("p", {}, storico && d.rimasti > 0 ? (d.ore_alla_fine ? "Al ritmo di " + num0(d.ultima_ora) + " messaggi all'ora finisce fra circa " + (d.ore_alla_fine < 1.5 ? "1 ora" : Math.round(d.ore_alla_fine) + " ore") + "." : "Appena parte il prossimo giro si calcola quando finisce.")
+        : storico && d.storico_completato_il ? "Storico finito il " + ora(d.storico_completato_il) + "." : storico ? "Il conteggio dei messaggi non è ancora completo." : "Ogni giro rilegge gli ultimi 2 giorni."),
+      el("p", { class: "muted" }, "Ultimo giro: " + ora(d.ultimo_giro) + " · cartella: " + (d.casella || "—") + " · in sola lettura.")));
+    const note = [];
+    if (d.in_lavorazione) note.push(d.in_lavorazione + " in lavorazione");
+    if (d.da_riprovare) note.push(d.da_riprovare + " da riprovare");
+    if (d.bloccati) note.push(d.bloccati + (d.bloccati === 1 ? " bloccato" : " bloccati"));
+    if (d.da_leggere_in_drive) note.push(d.da_leggere_in_drive + " file ancora in «00 DA LEGGERE»");
+    if (storico) box.append(el("div", { class: d.pronta_giornaliera ? "msg ok" : "msg" }, d.pronta_giornaliera ? "Lo storico è finito e tutto è letto e catalogato: si può passare alla lettura giornaliera (lo decide il titolare)." : "La lettura giornaliera non può partire ancora" + (note.length ? ": " + note.join(", ") + "." : (d.rimasti > 0 ? ": mancano ancora messaggi." : "."))));
+    if ((d.problemi || []).length) box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Messaggi con problemi"), tabellaGC([
+      { t: "Mittente", forte: true, v: (x) => x.mittente },
+      { t: "Stato", v: (x) => etichettaGC(POSTA_STATO[String(x.stato)] || String(x.stato), x.stato === -3 ? "rosso" : "giallo") },
+      { t: "Ultimo tentativo", v: (x) => ora(x.letto_il) },
+    ], d.problemi)));
+  }
   // ── Posta in arrivo: mittenti attendibili (sola lettura) ──
   let poLegato = false;
   async function caricaPosta() {
@@ -6419,6 +6446,7 @@
         b.disabled = false;
       };
     }
+    caricaPostaStato();
     const box = $("po-box"); box.textContent = "Carico…";
     const r = await db.from("mittenti_attendibili").select("email,tipo,descrizione,canale,destinazione,attivo").eq("attivo", true).order("tipo");
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }

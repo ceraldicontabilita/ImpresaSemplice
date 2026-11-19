@@ -1068,3 +1068,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Stato a ogni giro in `impostazioni`: `posta_fase`, `posta_casella`, `posta_trovati`, `posta_rimasti`, `posta_bloccati`, `posta_ultimo_giro`; a fine storico `posta_storico_completato_il`. Primo giro (06:50 UTC): 835 trovati, 27 letti, 808 rimasti, 0 bloccati.
 - La lettura giornaliera (ultimi 2 giorni) parte solo mettendo `posta_fase = giornaliera`: lo decide il titolare quando lo storico è acquisito e catalogato.
 - Nessuna modifica allo schema del database. Regola cambiata dal titolare: ImpresaSemplice si costruisce da qualunque chat (la chat «Ricostruzione IMPRESASEMPLICE» è satura).
+
+## Posta: stato visibile e ritmo doppio (19/11/2026)
+- `0363`: funzione `posta_stato()` e riquadro «Lettura di tutto lo storico» nella pagina «Posta in arrivo» (messaggi che mancano, fine stimata, problemi). Cron `posta-leggi` da ogni 10 a ogni 5 minuti (da 18 a 36 messaggi l'ora, ~22 ore per gli 781 rimasti). Casella sempre in sola lettura.
+
