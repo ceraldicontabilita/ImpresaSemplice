@@ -190,3 +190,9 @@ Supabase ha già l'account di servizio di Google, ma quell'account può solo leg
 3) «Distribuisci › Nuova distribuzione › App web»: «Esegui come: Me», «Chi ha accesso: Chiunque». Tocca «Distribuisci», «Autorizza l'accesso» e scegli l'account (se dice «app non verificata»: Avanzate › Vai al progetto).
 4) Copia l'indirizzo dell'«App web» (finisce con /exec) e mandalo a Claude in chat: lo inserisce nel gestionale.
 Dopo il passo 4 la posta parte da sola ogni 30 minuti. In alternativa, più lunga: autorizzazione OAuth con la funzione google-autorizza (vedi docs/HANDOFF.md).
+
+## Tre PDF da guardare a mano (19/11/2026) — promemoria 65
+1) Fac-simile INAIL del 12/02/2026 (studio Ferrantini): 159,18 euro, ditta 18506582, intestato a CERALDI ANTONIETTA. È della società o è personale? Se della società va in «Tributi e contributi», se personale in «File personali».
+2) «F24 sig ceraldi M.pdf» (Marotta, 19/06/2026): solo immagine, da guardare a mano.
+3) «DOC261112.pdf» (Ferrantini, 26/11/2012): solo immagine, da guardare a mano.
+

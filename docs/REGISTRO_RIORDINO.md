@@ -1048,3 +1048,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## Dichiarazioni già in archivio (19/11/2026)
 - Cartella delle dichiarazioni controllata sul contenuto: 35 PDF già nel gestionale; 4 LIPE doppie; IVA 2023 identica a due altre copie su Drive. Nessun file spostato.
 - `0354`: le dichiarazioni presenti contano come fonte dei tributi (221 → 142 «Manca la fonte originaria»). `0355`: promemoria 63 corretto.
+
+## Ricontrollo PDF senza categoria e modelli F24 (19/11/2026)
+- `0358`: UNICO 2003 (secondo file) in «Dichiarazioni fiscali»; due F24 IMU di CERALDI MICHELE tra i file personali; correzioni in `categorie_correzioni`; promemoria 65 per fac-simile INAIL e due PDF solo immagine.
+- `0359`: più modelli F24 con gli stessi codici e lo stesso mese: vale il più recente (a parità di scadenza, l'importo maggiore); vince comunque il modello con la quietanza. Pagine dello stesso PDF sommate. Discordanze 20 → 7 (restano le rate senza mese).
+
