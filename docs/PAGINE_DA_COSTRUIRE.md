@@ -422,7 +422,7 @@ Fonte: `documentazione/pagine.csv` dello zip «GestionaleCloud Scheletro HTML/CS
 | ID | Pagina dello scheletro | Stato nel nuovo sito |
 | --- | --- | --- |
 | hr-096, hr-120 | Anagrafica, Dipendenti | fatta: HR › Anagrafica |
-| hr-097 | Assunzione & Contratti | **da costruire** (segnaposto HR › Assunzione e contratti, passo 7) |
+| hr-097 | Assunzione & Contratti | fatta: HR › Assunzione e contratti (rapporti letti dai documenti, modelli, genera contratto) |
 | hr-098, hr-125 | Documenti, Documenti individuali | fatta: HR › Documenti personali |
 | hr-099 | Presenze | fatta: HR › Foglio presenze |
 | hr-100 | Turni | fatta: HR › Turni |
