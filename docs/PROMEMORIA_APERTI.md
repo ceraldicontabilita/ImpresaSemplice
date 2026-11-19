@@ -266,3 +266,10 @@ Aggiunta del 19/11/2026 (sera) al promemoria 68: 251 documenti che stavano tra i
 - **Domande: (1) invio la bozza a Leasys/Fides (cc avvocato Limone)? (2) i canoni di luglio-novembre (3 da pagare, 3.358,44 €) sono dovuti, o l'avvocato ha trattato altro?**
 
 Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo controllo», domanda 1: il titolare ha detto di lasciare la bozza così. La bozza a Fides (cc avvocato Limone) resta nelle bozze di Gmail, non inviata. Resta aperta la domanda 2 (canoni di luglio-novembre dovuti?).
+
+## 81 - Da scaricare dal Cassetto fiscale: i 4 F24 della TARI 2015 (19/11/2026)
+- Non sono in archivio e non sono nella posta. Il gestionale non può entrare nel Cassetto fiscale: servono SPID o CIE del titolare.
+- **Come fare**: Agenzia delle Entrate › area riservata › Cassetto fiscale › Versamenti › Modello F24; anni 2015 e 2016; aprire il dettaglio e salvare il PDF di questi versamenti: circa 03/11/2015 = 581,00 €; circa 05/01/2016 = 578,00 €; circa 08/03/2016 = 578,00 €; circa 20/04/2016 = 578,00 € (le date sono quelle della contabilità: il pagamento può essere di qualche giorno prima).
+- Poi caricare i 4 PDF su Drive in «00 DA LEGGERE»: il gestionale li legge da solo.
+- Non è urgente: per il Comune il 2015 è in regola.
+
