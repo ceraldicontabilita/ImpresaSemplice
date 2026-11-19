@@ -244,3 +244,9 @@ Aggiunta del 19/11/2026 (sera) al promemoria 68: 251 documenti che stavano tra i
 - Un bollettino di 37,00 € del 10/03/2021 potrebbe essere uno dei 6 verbali 2020 di GA304TA: non scelto, tutti uguali.
 - **Domanda: i verbali 2020-2022 (GA304TA, GA308TA, FR788JG, GE911SC Cellole) sono stati pagati in altro modo (bollettino a mano, autista)?** Senza prova resta «nessun pagamento trovato», non «non pagato».
 
+## Fatture da collegare alla banca: 57 aperte (19/11/2026, promemoria DB, migrazione 0443)
+- Chiuse 6: ARVAL (somma di 2 fatture) e 4 con differenza di centesimi.
+- **Domanda 1: i fornitori «misto» con contanti in fattura (Kimbo, Siro, Sud Ingrosso, Top Spina, Rondinella, Cilatte, ME.PA, Big Food) sono pagati in cassa?**
+- **Domanda 2: come sono stati pagati Vandemoortele (9 fatture), Scaramuzza, Saima, Ciervo FPR 8/26, Marotta, Divise & Divise, Monals (2.900 su 5.800), Gelinova (2.000 su 2.864,32)?** Nessun movimento in banca con quei nomi o importi.
+- Differenze piccole su fatture pagate in parte: Europa 23 (4,92 e 23,94), Siro 14,09, Big Food 16,88, Scaramuzza 122,12 e 25,38, Vandemoortele 58,71, Leroy Merlin 42,75, Rondinella 58,00.
+
