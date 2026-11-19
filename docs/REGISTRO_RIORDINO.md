@@ -1202,3 +1202,9 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Risultato: 1.881 ricevute Banco BPM, nessuna vuota, nessuna con indirizzo, IBAN o codici dentro; 113 bonifici online, nessuno vuoto. I nomi dei file dei bonifici sono stati ricalcolati.
 - Restano limiti del PDF: parole spezzate dall'andata a capo («AMAZO N», «GE STI») e nomi ripetuti due volte.
 - **Notato**: 260 ricevute sono di conti personali (214 del conto 5459 di Ceraldi Vincenzo, 46 del conto 5471 di Ceraldi Valerio) e stanno tra i bonifici della società; altre 10 sono del conto 5691, di cui non è stato letto l'intestatario. Da decidere con il promemoria 48.
+
+## Ricevute dei conti personali nei file personali (titolare, 19/11/2026, sera)
+- Il titolare ha chiesto di spostare nei file personali le 260 ricevute di bonifico dei conti personali.
+- `0408`: funzione `censimento_cartelle_ricevute_personali()` (dentro `censimento_giro`): le ricevute Banco BPM dei conti 5459 e 5471 vanno in «95 File personali/Ceraldi Vincenzo» (214) e «95 File personali/Ceraldi Valerio» (46), cartelle nuove create dal programma.
+- **La categoria nel database non cambia** («Banca - bonifici e contabili»): le ricevute restano lette in `banca_documenti_letti` e 46 sono prove dei pagamenti degli stipendi (`pagamenti_riferimenti`); cambia solo la cartella del file su Drive, il collegamento al PDF resta lo stesso.
+- Le 10 ricevute del conto 5691 restano tra i bonifici: l'intestatario non è stato letto.
