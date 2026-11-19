@@ -859,8 +859,7 @@
       <select id="mese-coerenza" aria-label="Mese"></select>
       <div class="tot">
         <div><span>Elettronico (XML)</span><b id="co-xml">–</b></div>
-        <div><span>POS NUMIA</span><b id="co-numia">–</b></div>
-        <div><span>POS SumUp</span><b id="co-sumup">–</b></div>
+        <div><span>POS</span><b id="co-pos">–</b></div>
         <div><span>Giorni da verificare</span><b id="co-da-verificare">–</b></div>
       </div>
       <p id="co-nota" class="muted"></p>
@@ -1882,7 +1881,6 @@
       { t: "Giorno", forte: true, v: (g) => { const t = el("span", {}, data(g.data)); if (fatto(g)) t.append(etichettaGC("controllato", "info")); return t; } },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
       { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
-      { t: "NUMIA / SumUp", n: true, v: (g) => euro(g.numia) + " / " + euro(g.sumup) },
       { t: "Differenza", n: true, v: (g) => el("b", {}, euro(g.differenza)) },
       { t: "Motivo", v: (g) => g.motivo || "" },
       { t: "Nota", v: (g) => { const k = String(g.data), c = coerenzaControlli.get(k);
@@ -1928,8 +1926,7 @@
     const somma = (k) => giorni.reduce((s, x) => s + Number(x[k] || 0), 0);
     const daVerificare = giorni.filter((x) => x.esito === "da_verificare").length;
     $("co-xml").textContent = euro(somma("xml_elettronico"));
-    $("co-numia").textContent = euro(somma("numia"));
-    $("co-sumup").textContent = euro(somma("sumup"));
+    $("co-pos").textContent = euro(somma("pos_totale"));
     $("co-da-verificare").textContent = daVerificare + " di " + giorni.length;
     $("co-nota").textContent = giorni.filter((x) => x.esito === "fonte_bancaria_mancante").length
       ? "Dopo l'ultimo estratto bancario letto i giorni non hanno ancora un dato POS: non sono zero."
@@ -1943,7 +1940,6 @@
         return etichettaGC(testo + (verificato ? " · controllato" : ""), verificato ? "info" : colore || "fatto"); } },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
       { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
-      { t: "NUMIA / SumUp", n: true, v: (g) => euro(g.numia) + " / " + euro(g.sumup) },
       { t: "Differenza", n: true, v: (g) => g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? euro(g.differenza) : "" },
       { t: "Motivo", v: (g) => g.motivo || "" },
     ], giorni, { classe: (g) => (ESITO_COERENZA[g.esito] || [])[1] === "rosso" ? "rosso" : "" }));
