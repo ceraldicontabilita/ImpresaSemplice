@@ -1302,3 +1302,16 @@ Richiesta del titolare: «correggi il lettore dei modelli che scambia le copie p
 
 ## Modello 770: secondo passaggio di ricerca dell'F24 (19/11/2026, notte)
 - `0430`: `controllo_770` (somma per singolo F24, stesso importo con periodo diverso, colonna `f24_metodo`) e `dichiarazioni_770_elenco`; `0431`: controllo in `controlli_coerenza`; `0432`: promemoria. Pagina 770: colore giallo per «F24 con periodo diverso» e metodo nella colonna F24. Nessun file toccato.
+
+## 19/11/2026 (notte) - Pagina Tributi: contano come pagati anche gli F24 allo sportello (`0433`)
+Richiesta del titolare: «fai contare come pagati anche gli F24 allo sportello nella pagina Tributi».
+- Prima la vista `tributi_dovuto_versato` contava solo le quietanze dell'Agenzia, che in archivio partono dal 2020. Gli F24 pagati in banca dal 2004 al 2019 non contavano.
+- Ora conta anche gli F24 «allo sportello (copia per chi versa)» della società: non personali, non segnati in `f24_copie`, una volta sola.
+- **Doppioni**: lo stesso F24 è spesso in archivio in più stampe, e a volte una riga è letta con un codice o un anno diverso (8906/8902, anno 2021/2022). Per questo due F24 sono lo stesso pagamento se hanno stesso giorno, stesso saldo, stessi totali e stessi importi delle righe; se c'è la quietanza dell'Agenzia vale quella. Il primo tentativo (confronto anche dei codici) contava due volte agosto, settembre e novembre 2022: corretto prima di chiudere.
+- La rata scritta «00 / 03 2006» (con gli spazi) ora viene letta: le addizionali pagate allo sportello vanno nel mese giusto.
+- **Prima e dopo**: righe 1.272 → 1.705; pagato 931.312,79 → 1.689.276,45; «Non trovato in archivio» 277 → 51; «Da pagare» 61 → 34; «Scaduto da verificare» 74 → 45. Dal 2023 in poi non cambia niente. Nessuna riga ha il pagato diminuito.
+- **Da guardare**: 15 righe nuove dove il pagato è il doppio o più del dovuto, con protocolli di banca diversi (RC01 2015/1, 9001 2012, 3944 2016 e 2017, 3812 2019, 3848 dicembre 2018 e altre): possono essere pagamenti doppi veri, rate, o periodi letti male. Non toccate.
+- Limite accettato: due F24 diversi pagati lo stesso giorno con gli stessi identici importi (per esempio due rate uguali) verrebbero contati una volta sola.
+- Rimasta sul database la tabella `_prova_tdv_prima` (fotografia della vista prima della modifica, creata per il confronto): non serve più, non l'ho tolta perché dal connettore non si cancella.
+- La pagina non è stata aperta nel browser: controlli fatti sul database.
+
