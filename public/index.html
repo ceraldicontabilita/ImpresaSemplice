@@ -1010,6 +1010,9 @@
       <h3 style="margin:1rem 0 .4rem">Fornitori senza metodo di pagamento</h3>
       <p class="muted">Il metodo non si deduce dalla fattura: lo sceglie il titolare. «Cassa» = pagata in contanti, «Banca» = ogni pagamento tracciato (bonifico, assegno, carta, PayPal), «Misto» = si decide fattura per fattura.</p>
       <div id="lista-cl-metodi"></div>
+      <h3 style="margin:1rem 0 .4rem">Fatture senza movimento: perché</h3>
+      <p class="muted">Per ogni fattura ancora aperta, il motivo per cui in banca non c'è il pagamento. «Non trovato» non vuol dire «non pagato»: può essere in contanti, con carta o non ancora scaduta.</p>
+      <div id="lista-cl-perche"></div>
     </div>
     <div id="p-assegni" hidden>
       <div class="tot">
@@ -2313,18 +2316,19 @@
     const { error } = await db.rpc("banca_collega", { p_movimento: movimento, p_fattura: fattura, p_motivo: motivo });
     return error;
   }
-  let propCollegare = [], fattureCollegare = [];
+  let propCollegare = [], fattureCollegare = [], perCollegare = [], clClasse = "";
   async function caricaCollegare() {
     avviso("");
     // Prima collega da solo ciò che PayPal prova (fattura = pagamento PayPal = addebito in banca): il titolare non deve controllare.
     await db.rpc("banca_collega_paypal").then((r) => r, () => null);
-    const [pr, fa] = await Promise.all([
+    const [pr, fa, pe] = await Promise.all([
       db.from("banca_proposte_collegamento").select("*").order("data_fattura", { ascending: false }).limit(2000),
       db.from("fatture_pagamento_controllo").select("id,soggetto_id,denominazione,partita_iva,dovuto,stato").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo"]).limit(2000),
+      db.from("fatture_da_collegare_dettaglio").select("*").order("data", { ascending: false }).limit(500),
     ]);
     const errore = pr.error || fa.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
-    propCollegare = pr.data || []; fattureCollegare = fa.data || [];
+    propCollegare = pr.data || []; fattureCollegare = fa.data || []; perCollegare = pe.error ? [] : (pe.data || []);
     disegnaCollegare();
   }
   function tabellaProposte(lista, testo) {
@@ -2397,6 +2401,22 @@
         return w; } },
     ], [...fornitori.values()]));
     if (!fornitori.size) lm.append(el("p", { class: "muted" }, "Tutti i fornitori hanno un metodo."));
+    const lp = $("lista-cl-perche"); lp.replaceChildren();
+    const NOME_CL = { non_ancora_scaduta: "Non ancora scaduta", contanti_in_fattura: "Contanti in fattura", bonifico_non_trovato: "Bonifico non trovato", addebito_non_trovato: "Addebito non trovato", assegno_non_trovato: "Assegno non trovato", carta: "Carta di pagamento", parziale: "Pagata in parte", senza_modalita: "Senza modalità" };
+    if (!perCollegare.length) { lp.append(el("p", { class: "muted" }, "Nessuna fattura aperta.")); return; }
+    const classi = [...new Set(perCollegare.map((x) => x.classe))], sc = el("select", { "aria-label": "Motivo" }, el("option", { value: "" }, "Tutti i motivi"), ...classi.map((c) => el("option", { value: c }, (NOME_CL[c] || c) + " (" + perCollegare.filter((x) => x.classe === c).length + ")")));
+    sc.value = clClasse; const fuori = el("div", {});
+    const mostra = () => { clClasse = sc.value; fuori.replaceChildren(); const r = perCollegare.filter((x) => !clClasse || x.classe === clClasse);
+      fuori.append(cifreGC([["Fatture", String(r.length)], ["Importo che manca", euro(r.reduce((t, x) => t + Number(x.resta || 0), 0))]]));
+      fuori.append(tabellaGC([
+        { t: "Fornitore e fattura", forte: true, v: (x) => x.denominazione + " · " + x.numero },
+        { t: "Data", v: (x) => data(x.data) },
+        { t: "Scadenza", v: (x) => (x.scadenza ? data(x.scadenza) : "—") },
+        { t: "Come si paga", v: (x) => x.modalita_nome || "non indicato" },
+        { t: "Manca", n: true, v: (x) => el("b", {}, euro(x.resta)) },
+        { t: "Motivo", v: (x) => etichettaGC(NOME_CL[x.classe] || x.classe, x.classe === "non_ancora_scaduta" ? "neutro" : x.classe === "parziale" ? "rosso" : "giallo") },
+      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.perche))); } })); };
+    sc.addEventListener("change", mostra); lp.append(skFiltro(["Motivo", sc]), fuori); mostra();
   }
 
   // ── Produzione: anteprima (dosi, scarichi FIFO, scadenza), registrazione con lotto P…, storico e annullamento con storno ──

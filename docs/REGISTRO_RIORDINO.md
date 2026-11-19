@@ -1357,3 +1357,10 @@ Richiesta del titolare: «sposta la PEC personale di Valerio nei file personali�
 - Verbali senza pagamento: 30 → 29 (B25121382028 pagato 34,90 € il 15/05/2025). Vista nuova `verbali_senza_pagamento` con il motivo (veicolo personale / senza notifica / nessuna prova).
 - Bonifici al Comune di Napoli con importo uguale: già assegnati ad altri verbali, non collegati ai 29. Bollettino 37,00 € del 10/03/2021 lasciato non collegato (6 verbali GA304TA ugualmente da 37,00 €).
 - Pagina Verbali dei noleggi: cifra «Su veicoli personali» e riga «Perché non c'è pagamento» nel dettaglio.
+
+## Fatture da collegare alla banca: 63 → 57 (19/11/2026, migrazione 0443)
+- Collegate a mano ragionata 2 fatture ARVAL a un solo addebito (somma esatta 995,81 €). Nessuna cancellazione.
+- Stato nuovo `pagata_differenza_minima` (residuo fino a 0,10 €) in `fatture_pagamento_controllo`: 4 fatture.
+- Vista `fatture_da_collegare_dettaglio` e sezione «Fatture senza movimento: perché» nella pagina Da collegare.
+- Restano 57: 9 non ancora scadute, 13 contanti in fattura, 11 parziali, 11 bonifico non trovato, 6 addebito non trovato, 3 carta, 3 senza modalità, 1 assegno. Domande nei promemoria.
+
