@@ -1,12 +1,19 @@
 // Posta in arrivo: legge la casella in SOLA LETTURA (IMAP, EXAMINE) e prende solo i messaggi
 // dei mittenti attivi in mittenti_attendibili. Scarica gli allegati PDF e XML e li mette in «00 DA LEGGERE».
 // Non etichetta, non sposta e non cancella nulla. I messaggi già letti si ricordano in posta_letti.
-// Accesso: utente ammesso (JWT + ammesso()) oppure la chiave del giro (header x-chiave = impostazioni.chiave_giro), per il cron quotidiano.
+// Accesso: utente ammesso (JWT + ammesso()) oppure la chiave del giro (header x-chiave = impostazioni.chiave_giro), per il cron.
 // Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili).
+// Versione 7 (19/11/2026, indicazione del titolare): fase «storico» = TUTTA la posta dei mittenti attendibili,
+//   tutte le cartelle (cartella Gmail «Tutti i messaggi», che non contiene Cestino e Spam) e tutti gli anni;
+//   fase «giornaliera» (impostazioni.posta_fase = giornaliera) = solo gli ultimi 2 giorni. La fase la cambia il titolare
+//   quando lo storico è acquisito e catalogato: la funzione scrive solo posta_storico_completato_il.
+//   A ogni giro scrive in impostazioni: posta_trovati, posta_rimasti, posta_bloccati, posta_ultimo_giro, posta_casella.
+//   Gli identificativi dei messaggi si leggono a blocchi (prima uno per volta) e posta_letti si legge a pagine (oltre 1000 righe).
+//   Un messaggio rimasto «in lavorazione» (-1) da più di 20 minuti si riprova una volta sola (-3); se resta -3 è bloccato.
 // Versione 6 (19/11/2026): un messaggio con errore di caricamento su Drive resta «da riprovare» (allegati = -2).
 // Versione 5 (19/11/2026): buffer IMAP a raddoppio, tre messaggi per volta, messaggio segnato «in lavorazione» prima di leggerlo.
 // Versione 4 (19/11/2026): carica su Drive a nome del titolare con un programma Apps Script (impostazioni.drive_script_url) o con l'autorizzazione OAuth (google-autorizza);
-// l'account di servizio non ha spazio su Drive (403 «Service Accounts do not have storage quota»). Senza autorizzazione non fa nulla (risposta «non_configurato»).
+// l'account di servizio non ha spazio su Drive (403 «Service Accounts do not have storage quota»). Senza collegamento non fa nulla (risposta «non_configurato»).
 // Pubblicata con verify_jwt = false: l'accesso è controllato qui dentro.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -16,7 +23,10 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const ORIGINE = "https://impresasemplice.onrender.com";
 const CORS = { "Access-Control-Allow-Origin": ORIGINE, "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-chiave", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
 const MAX_MESSAGGI = 3; // pochi messaggi per volta: il cron riparte ogni 10 minuti
-const DAL = "01-Jan-2026"; // dal 2026 in avanti (regola 10)
+const BLOCCO_ID = 250; // identificativi letti per comando
+const GIORNI_RIPASSO = 2; // fase giornaliera
+const MESI = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dataImap = (d: Date) => `${d.getUTCDate()}-${MESI[d.getUTCMonth()]}-${d.getUTCFullYear()}`;
 
 const risposta = (obj: unknown, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -28,6 +38,14 @@ async function db(path: string, init: RequestInit = {}, prefer?: string) {
   const testo = await r.text();
   if (!r.ok) throw new Error(`database ${r.status}: ${testo.slice(0, 200)}`);
   return testo ? JSON.parse(testo) : null;
+}
+
+async function impostazione(c: string): Promise<string> {
+  return (await db(`impostazioni?chiave=eq.${c}&select=valore`))?.[0]?.valore ?? "";
+}
+async function salvaImpostazioni(valori: Record<string, string>) {
+  const righe = Object.entries(valori).map(([chiave, valore]) => ({ chiave, valore }));
+  await db("impostazioni", { method: "POST", body: JSON.stringify(righe) }, "resolution=merge-duplicates,return=minimal");
 }
 
 async function segreto(nome: string): Promise<string | undefined> {
@@ -96,6 +114,21 @@ class Imap {
 
 const quota = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
+// Cartella Gmail con tutti i messaggi (attributo \All): tutte le etichette, senza Cestino e Spam. Se non c'è, resta INBOX.
+async function apriCasella(imap: Imap): Promise<string> {
+  let casella = "INBOX";
+  try {
+    const elenco = await imap.comando('LIST "" "*"');
+    for (const r of elenco.righe) {
+      const m = r.testo.match(/^\* LIST \(([^)]*)\) (?:"[^"]*"|NIL) (.+)$/);
+      if (m && /\\All\b/i.test(m[1])) { casella = r.letterale ? quota(new TextDecoder().decode(r.letterale)) : m[2]; break; }
+    }
+  } catch { /* resta INBOX */ }
+  try { await imap.comando(`EXAMINE ${casella}`); } // sola lettura
+  catch (e) { if (casella === "INBOX") throw e; casella = "INBOX"; await imap.comando("EXAMINE INBOX"); }
+  return casella;
+}
+
 // ── MIME: estrae gli allegati PDF/XML ──
 function intestazioni(testo: string): Record<string, string> {
   const out: Record<string, string> = {}; let ultima = "";
@@ -139,10 +172,9 @@ function allegati(raw: string, out: Allegato[] = []): Allegato[] {
 // Se non c'è né l'una né l'altra, la posta non parte.
 type Destinazione = { tipo: "script"; url: string; token: string } | { tipo: "oauth"; token: string };
 async function destinazioneDrive(): Promise<Destinazione | null> {
-  const imp = async (c: string): Promise<string> => (await db(`impostazioni?chiave=eq.${c}&select=valore`))?.[0]?.valore ?? "";
-  const url = await imp("drive_script_url"), tk = await imp("drive_script_token");
+  const url = await impostazione("drive_script_url"), tk = await impostazione("drive_script_token");
   if (url && tk) return { tipo: "script", url, token: tk };
-  const rt = await imp("google_refresh_token");
+  const rt = await impostazione("google_refresh_token");
   const id = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), segr = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET");
   if (!rt || !id || !segr) return null;
   const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -174,6 +206,18 @@ async function caricaSuDrive(dest: Destinazione, cartella: string, nome: string,
 
 const pulisci = (s: string) => s.replace(/[^A-Za-z0-9@._-]+/g, "_").slice(0, 80);
 
+// posta_letti a pagine: senza, oltre le 1000 righe i messaggi già letti verrebbero riletti.
+type Letto = { message_id: string; allegati: number; letto_il: string };
+async function tuttiILetti(): Promise<Map<string, Letto>> {
+  const out = new Map<string, Letto>();
+  for (let da = 0; ; da += 1000) {
+    const righe: Letto[] = await db(`posta_letti?select=message_id,allegati,letto_il&order=message_id&limit=1000&offset=${da}`);
+    for (const r of righe) out.set(r.message_id, r);
+    if (righe.length < 1000) break;
+  }
+  return out;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return risposta({ errore: "usare POST" }, 405);
@@ -186,57 +230,91 @@ Deno.serve(async (req: Request) => {
     if (!dest) return risposta({ esito: "non_configurato", messaggio: "manca il collegamento a Google Drive con l'account del titolare (programma Apps Script o google-autorizza)" });
     const utente = await segreto("EMAIL_SMTP_USER"), chiave = await segreto("EMAIL_SMTP_PASS");
     if (!utente || !chiave) return risposta({ esito: "non_configurato", messaggio: "manca l'accesso alla posta nel Vault" });
-    const cartella = (await db("impostazioni?chiave=eq.cartella_da_leggere&select=valore"))[0]?.valore;
+    const cartella = await impostazione("cartella_da_leggere");
     if (!cartella) return risposta({ esito: "non_configurato", messaggio: "cartella 00 DA LEGGERE non impostata" });
+    const fase = (await impostazione("posta_fase")) === "giornaliera" ? "giornaliera" : "storico";
     const mittenti: { email: string }[] = await db("mittenti_attendibili?select=email&attivo=eq.true");
-    // allegati: numero = letto; -1 = in lavorazione (se resta così la funzione si era fermata: non si riprova); -2 = errore di caricamento, da riprovare.
-    const gia: { message_id: string; allegati: number }[] = await db("posta_letti?select=message_id,allegati");
-    const visti = new Set(gia.filter((x) => x.allegati !== -2).map((x) => x.message_id));
+    // allegati: numero = letto; -1 = in lavorazione; -3 = in lavorazione al secondo tentativo (se resta così è bloccato: non si riprova più);
+    // -2 = errore di caricamento, da riprovare.
+    const letti = await tuttiILetti();
 
     imap = new Imap(); await imap.apri("imap.gmail.com", 993);
     await imap.comando(`LOGIN ${quota(utente)} ${quota(chiave)}`);
-    await imap.comando("EXAMINE INBOX"); // sola lettura
+    const casella = await apriCasella(imap);
 
+    // 1) Elenco: per ogni mittente tutti i messaggi (fase storico) o quelli degli ultimi giorni (fase giornaliera).
+    const criterio = fase === "giornaliera" ? ` SINCE ${dataImap(new Date(Date.now() - GIORNI_RIPASSO * 86_400_000))}` : "";
+    type Voce = { uid: string; mittente: string; id: string; secondo: boolean };
+    const daLeggere: Voce[] = [];
     const uidVisti = new Set<string>();
-    let contati = 0;
+    let trovati = 0, bloccati = 0, inLavorazione = 0, conteggioCompleto = true;
     for (const m of mittenti) {
-      if (contati >= MAX_MESSAGGI || Date.now() - inizio > 110_000) break;
-      const cerca = await imap.comando(`UID SEARCH FROM ${quota(m.email)} SINCE ${DAL}`);
-      const riga = cerca.righe.find((r) => r.testo.startsWith("* SEARCH"));
-      const uids = (riga?.testo.replace("* SEARCH", "").trim().split(/\s+/) ?? []).filter(Boolean);
-      for (const uid of uids) {
-        if (uidVisti.has(uid) || contati >= MAX_MESSAGGI) continue;
-        uidVisti.add(uid);
-        let idCorrente: string | null = null;
-        try {
-          const testa = await imap.comando(`UID FETCH ${uid} BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]`);
-          const idRiga = testa.righe.find((r) => r.letterale);
-          const idMsg = idRiga ? (new TextDecoder().decode(idRiga.letterale!).match(/Message-ID:\s*(<[^>]+>)/i)?.[1] ?? `uid-${uid}`) : `uid-${uid}`;
-          if (visti.has(idMsg)) { esito.gia_letti++; continue; }
-          contati++; idCorrente = idMsg;
-          // Segno subito il messaggio come «in lavorazione» (allegati = -1): se la funzione si ferma per un limite di risorse, non lo riprova all'infinito.
-          await db("posta_letti", { method: "POST", body: JSON.stringify({ message_id: idMsg, mittente: m.email, allegati: -1 }) }, "resolution=merge-duplicates,return=minimal");
-          const corpo = await imap.comando(`UID FETCH ${uid} BODY.PEEK[]`);
-          const parte = corpo.righe.find((r) => r.letterale);
-          const raw = parte ? new TextDecoder("latin1").decode(parte.letterale!) : "";
-          const fine = raw.indexOf("\r\n\r\n");
-          const intest = intestazioni(fine >= 0 ? raw.slice(0, fine) : raw);
-          const data = new Date(intest["date"] ?? "");
-          const dataIso = isNaN(data.getTime()) ? "senza-data" : data.toISOString().slice(0, 10);
-          const trovati = allegati(raw);
-          for (const a of trovati) {
-            await caricaSuDrive(dest, cartella, `${dataIso}_${pulisci(m.email)}_${pulisci(a.nome)}`, a.tipo.split(";")[0], a.bytes);
-            esito.allegati_caricati++;
-          }
-          await db("posta_letti?message_id=eq." + encodeURIComponent(idMsg), { method: "PATCH", body: JSON.stringify({ allegati: trovati.length }) }, "return=minimal");
-          visti.add(idMsg); esito.messaggi_nuovi++;
-        } catch (e) {
-          esito.errori.push(`uid ${uid}: ${(e as Error).message.slice(0, 140)}`);
-          if (idCorrente) { try { await db("posta_letti?message_id=eq." + encodeURIComponent(idCorrente), { method: "PATCH", body: JSON.stringify({ allegati: -2 }) }, "return=minimal"); } catch { /* */ } }
+      if (Date.now() - inizio > 60_000) { conteggioCompleto = false; break; }
+      const cerca = await imap.comando(`UID SEARCH FROM ${quota(m.email)}${criterio}`);
+      const uids = cerca.righe.filter((r) => r.testo.startsWith("* SEARCH"))
+        .flatMap((r) => r.testo.replace("* SEARCH", "").trim().split(/\s+/)).filter((u) => u && !uidVisti.has(u));
+      for (const u of uids) uidVisti.add(u);
+      trovati += uids.length;
+      for (let i = 0; i < uids.length; i += BLOCCO_ID) {
+        const blocco = uids.slice(i, i + BLOCCO_ID);
+        const ids = new Map<string, string>();
+        const teste = await imap.comando(`UID FETCH ${blocco.join(",")} BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]`);
+        for (let k = 0; k < teste.righe.length; k++) {
+          const r = teste.righe[k]; if (!r.letterale) continue;
+          const u = r.testo.match(/UID (\d+)/)?.[1] ?? teste.righe[k + 1]?.testo.match(/UID (\d+)/)?.[1];
+          if (!u) continue;
+          const id = new TextDecoder().decode(r.letterale).match(/Message-ID:\s*(<[^>]+>)/i)?.[1];
+          if (id) ids.set(u, id);
+        }
+        for (const u of blocco) {
+          const id = ids.get(u) ?? `uid-${u}`;
+          const s = letti.get(id);
+          if (!s || s.allegati === -2) daLeggere.push({ uid: u, mittente: m.email, id, secondo: false });
+          else if (s.allegati === -1 && Date.now() - Date.parse(s.letto_il) > 20 * 60_000) daLeggere.push({ uid: u, mittente: m.email, id, secondo: true });
+          else if (s.allegati === -1) inLavorazione++;
+          else if (s.allegati === -3) bloccati++;
+          else esito.gia_letti++;
         }
       }
     }
-    return risposta({ esito: "ok", ...esito, nota: "sola lettura: nessun messaggio modificato" });
+
+    // 2) Lettura: pochi messaggi per giro.
+    let lavorati = 0;
+    for (const v of daLeggere) {
+      if (lavorati >= MAX_MESSAGGI || Date.now() - inizio > 110_000) break;
+      lavorati++;
+      try {
+        // Segno subito il messaggio come «in lavorazione»: se la funzione si ferma per un limite di risorse, non lo riprova all'infinito.
+        await db("posta_letti", { method: "POST", body: JSON.stringify({ message_id: v.id, mittente: v.mittente, allegati: v.secondo ? -3 : -1 }) }, "resolution=merge-duplicates,return=minimal");
+        const corpo = await imap.comando(`UID FETCH ${v.uid} BODY.PEEK[]`);
+        const parte = corpo.righe.find((r) => r.letterale);
+        const raw = parte ? new TextDecoder("latin1").decode(parte.letterale!) : "";
+        const fine = raw.indexOf("\r\n\r\n");
+        const intest = intestazioni(fine >= 0 ? raw.slice(0, fine) : raw);
+        const data = new Date(intest["date"] ?? "");
+        const dataIso = isNaN(data.getTime()) ? "senza-data" : data.toISOString().slice(0, 10);
+        const trovatiAll = allegati(raw);
+        for (const a of trovatiAll) {
+          await caricaSuDrive(dest, cartella, `${dataIso}_${pulisci(v.mittente)}_${pulisci(a.nome)}`, a.tipo.split(";")[0], a.bytes);
+          esito.allegati_caricati++;
+        }
+        await db("posta_letti?message_id=eq." + encodeURIComponent(v.id), { method: "PATCH", body: JSON.stringify({ allegati: trovatiAll.length }) }, "return=minimal");
+        esito.messaggi_nuovi++;
+      } catch (e) {
+        esito.errori.push(`uid ${v.uid}: ${(e as Error).message.slice(0, 140)}`);
+        try { await db("posta_letti?message_id=eq." + encodeURIComponent(v.id), { method: "PATCH", body: JSON.stringify({ allegati: -2 }) }, "return=minimal"); } catch { /* */ }
+      }
+    }
+
+    // 3) Stato della lettura, per la pagina e per sapere quando lo storico è finito.
+    const rimasti = daLeggere.length - esito.messaggi_nuovi + inLavorazione;
+    const stato: Record<string, string> = {
+      posta_fase: fase, posta_casella: casella, posta_trovati: String(trovati), posta_rimasti: String(rimasti),
+      posta_bloccati: String(bloccati), posta_conteggio_completo: conteggioCompleto ? "si" : "no", posta_ultimo_giro: new Date().toISOString(),
+    };
+    if (fase === "storico" && conteggioCompleto && rimasti === 0 && !(await impostazione("posta_storico_completato_il"))) stato.posta_storico_completato_il = new Date().toISOString();
+    await salvaImpostazioni(stato);
+    return risposta({ esito: "ok", fase, casella, trovati, rimasti, bloccati, conteggio_completo: conteggioCompleto, ...esito, nota: "sola lettura: nessun messaggio modificato" });
   } catch (e) {
     return risposta({ esito: "errore", messaggio: (e as Error).message.slice(0, 200), ...esito }, 500);
   } finally {
