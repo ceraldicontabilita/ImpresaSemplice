@@ -1057,3 +1057,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Menu HR con tutte le voci (le pagine non ancora costruite dicono cosa conterranno). Pagina Anagrafica con elenco, filtri, nuovo collaboratore, modifica, cessazione, riattiva, PIN e fascicolo. Migrazione `0361`.
 - Il contratto si legge dalle comunicazioni obbligatorie; ruolo e altri dati mancanti restano vuoti. Contratto scaduto senza proroga: segnalato «da verificare» (Guarino).
 
+## HR passo 2: Fascicolo paghe (19/11/2026)
+- Pagina con sei viste e tre filtri comuni; stesso calcolo per tutte (viste `paghe_cedolini` e `paghe_pagamenti`, migrazione `0362`). Azioni: «È giusto» (conferma bonifico), «Non è stipendio» e «Rimetti negli stipendi» (registrate in `riassegnazioni_pagamenti`).
+- Provata con Chromium a 390 e 840 px con dati finti; nessuna scrittura in produzione. Controllo dei numeri sul database: dovuto di ogni persona uguale al dovuto del partitario già approvato.
+
