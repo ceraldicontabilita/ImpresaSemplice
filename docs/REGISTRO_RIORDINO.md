@@ -1294,3 +1294,5 @@ Richiesta del titolare: «correggi il lettore dei modelli che scambia le copie p
 - Controllo su tutti i 394 modelli: solo i 6 già segnati `non_da_pagare` erano copie pagate; nessun altro.
 - Prove: copia pagata → «F24 già pagato, non è un modello: già letto»; due modelli veri → «già letto»; nessuna riga nuova (394 modelli, 982 F24).
 
+## POS: Nexi e Pagobancomat (19/11/2026, notte)
+- `0428`: tabella `incassi_pos_storici`, `ricalcola_incassi_pos()` esteso a Nexi e Pagobancomat (gen. 2023 – nov. 2024), vista `coerenza_pos_giornaliera` con le colonne `nexi` e `pagobancomat`. Giorni da verificare da 807 a 410. Nessun file toccato.
