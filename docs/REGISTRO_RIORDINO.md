@@ -1053,3 +1053,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0358`: UNICO 2003 (secondo file) in «Dichiarazioni fiscali»; due F24 IMU di CERALDI MICHELE tra i file personali; correzioni in `categorie_correzioni`; promemoria 65 per fac-simile INAIL e due PDF solo immagine.
 - `0359`: più modelli F24 con gli stessi codici e lo stesso mese: vale il più recente (a parità di scadenza, l'importo maggiore); vince comunque il modello con la quietanza. Pagine dello stesso PDF sommate. Discordanze 20 → 7 (restano le rate senza mese).
 
+## HR passo 1: Anagrafica (19/11/2026)
+- Menu HR con tutte le voci (le pagine non ancora costruite dicono cosa conterranno). Pagina Anagrafica con elenco, filtri, nuovo collaboratore, modifica, cessazione, riattiva, PIN e fascicolo. Migrazione `0361`.
+- Il contratto si legge dalle comunicazioni obbligatorie; ruolo e altri dati mancanti restano vuoti. Contratto scaduto senza proroga: segnalato «da verificare» (Guarino).
+
