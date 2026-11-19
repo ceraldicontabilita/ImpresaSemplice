@@ -1326,3 +1326,5 @@ Richiesta del titolare: «guarda le 15 righe con il pagato doppio del dovuto». 
 - Controllo in banca non possibile: i movimenti in archivio partono da ottobre 2017 e per gennaio e luglio 2019 non c'è il movimento con quegli importi (estratti BNL 2019 mancanti).
 - Nessuna modifica alla vista: solo il promemoria.
 
+## Carnet e assegni (19/11/2026, notte)
+- `0436`: tabelle `assegni_carnet`, `assegni_storico`, `assegni_riconciliazioni`, colonne nuove in `assegni`, trigger dello storico e funzioni del ciclo di vita. `0437`: viste (registro, riepilogo, saldo progressivo, prima nota provvisoria, candidati, salti, serie rilevate) e archivio privato `assegni`. `0438`: foto del carnet e compilazione di un assegno già visto in banca. 566 schede «rilevato da banca» create con `assegni_rileva_da_banca()`. Nessun documento spostato, nessuna cancellazione.
