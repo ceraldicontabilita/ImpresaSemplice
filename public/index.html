@@ -740,6 +740,18 @@
   .ard-dialog .prov{font-size:.82rem;color:var(--muted);line-height:1.6;font-family:system-ui,sans-serif;word-break:break-all}
   .ard-dialog .coll{display:flex;flex-wrap:wrap;gap:6px}.ard-dialog .coll button{min-height:38px;padding:0 12px;border:1px solid var(--sage);border-radius:99px;color:var(--sage);background:transparent;cursor:pointer;font:inherit}
   .ard-dialog .op{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:6px}.ard-dialog .op button{min-height:38px;margin:4px 6px 0 0;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer;font:inherit}
+
+  /* CARNET E ASSEGNI (19/11/2026) */
+  dialog.as-dialog{width:min(960px,calc(100% - 16px));max-height:92vh;padding:0;border:1px solid #d6d6d6;border-radius:14px}
+  dialog.as-dialog::backdrop{background:rgba(20,20,20,.5)}
+  .as-dialog .as-testa{position:sticky;top:0;background:#fff;padding:12px 14px;border-bottom:1px solid #e3e3e3;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;z-index:2}
+  .as-dialog .as-corpo{padding:12px 14px;display:grid;gap:14px}
+  .as-dialog h3{margin:0 0 6px;font-size:1rem}
+  .as-azioni{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .as-azioni button,.as-azioni label.btn{min-height:40px}
+  .as-avviso{padding:8px 10px;border-radius:10px;background:#fff4d6;border:1px solid #e9c46a}
+  .as-form{display:grid;grid-template-columns:1fr;gap:6px}.as-form label{font-size:.82rem;color:#666;display:block}
+  @media(min-width:640px){.as-form{grid-template-columns:1fr 1fr}.as-form .tutta{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -1590,6 +1602,16 @@
     </div>
     <div id="p-archiviodolce" hidden>
       <div id="ard-corpo"></div>
+    </div>
+    <div id="p-assegnicarnet" hidden>
+      <p class="muted">I carnet di assegni dei conti dell'azienda. Un assegno compilato o fotografato prova l'emissione, non l'addebito: la banca è l'unica prova. I numeri non si cancellano e non si riusano.</p>
+      <div id="cn-corpo"></div>
+    </div>
+    <div id="p-assegniregistro" hidden>
+      <p class="muted">Tutti gli assegni, dal modulo libero a quello riconciliato in banca. «Rilevato da banca» vuol dire che c'è solo l'addebito nell'estratto conto: foto, beneficiario e fattura vanno recuperati, non sono inventati.</p>
+      <div class="tabs" id="rg-tabs" role="group" aria-label="Viste del registro assegni"></div>
+      <div id="rg-corpo"></div>
+      <dialog class="as-dialog" id="rg-dialog" aria-label="Scheda assegno"></dialog>
     </div>
     <div id="p-mutui" hidden>
       <p class="muted">I mutui letti dentro i PDF della banca: piani di ammortamento, quietanze di ogni rata, rendiconti di fine anno. Ogni rata è confrontata con l'addebito trovato nell'estratto conto. Una cella vuota vuol dire che il documento non lo scrive. Non ci sono i cespiti: nessun documento letto li elenca.</p>
@@ -5485,6 +5507,189 @@
       coDomande, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "")); } }));
   }
 
+  /* CARNET E ASSEGNI (19/11/2026): carnet, registro, prima nota provvisoria; ciclo di vita completo con storico */
+  const AS_STATI = { disponibile: ["Disponibile", "neutro"], compilato: ["Compilato", "info"], documento_mancante: ["Documento mancante", "giallo"], emesso: ["Emesso", "info"], associato_a_fattura: ["Associato a fattura", "info"], parzialmente_assegnato: ["Parzialmente assegnato", "info"], provvisorio: ["Provvisorio", "info"], in_attesa_banca: ["Emesso — attesa banca", "giallo"], candidato_bancario: ["Candidato bancario", "giallo"], da_verificare: ["Da verificare", "rosso"], pagato_riconciliato: ["Pagato e riconciliato", "fatto"], annullato: ["Annullato", "neutro"], scaduto: ["Scaduto", "rosso"], respinto: ["Respinto", "rosso"], stornato: ["Stornato", "rosso"], sostituito: ["Sostituito", "neutro"], archiviato: ["Archiviato", "neutro"] };
+  const asStato = (s) => { const x = AS_STATI[s] || [s, "neutro"]; return etichettaGC(x[0], x[1]); };
+  const asNumero = (v) => (v === null || v === undefined ? "" : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €");
+  let asConti = [], asCarnet = [], asSerie = [], asSalti = [], asReg = [], asProv = [], asTab = "registro", asFiltro = { carnet: "", stato: "", testo: "", numero: "", esatto: "", min: "", max: "", fattura: "", anno: "", senzaFoto: false, senzaFattura: false, attesa: false, verificare: false, annullati: false }, asVisibili = 150, asApertoId = "";
+  async function asCaricaFoto(file, cartella) {
+    const ext = ((file.name.split(".").pop() || "jpg") + "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg", percorso = cartella + "/" + Date.now() + "." + ext;
+    const r = await db.storage.from("assegni").upload(percorso, file, { upsert: false, contentType: file.type || undefined }); if (r.error) throw r.error; return percorso;
+  }
+  async function asApriFoto(percorso) { const r = await db.storage.from("assegni").createSignedUrl(percorso, 300); if (r.error) { avviso("Foto non aperta: " + r.error.message); return; } window.open(r.data.signedUrl, "_blank", "noopener"); }
+  const asErrore = (e) => avviso("Non fatto: " + ((e && e.message) || e));
+  const asPulsante = (testo, fn, classe = "sec small", titolo = "") => { const b = el("button", { type: "button", class: classe, title: titolo || testo }, testo); b.addEventListener("click", async () => { b.disabled = true; try { await fn(); } catch (e) { asErrore(e); } b.disabled = false; }); return b; };
+
+  /* ---- Carnet ---- */
+  async function caricaCarnet() {
+    avviso(""); const [a, b, c, d] = await Promise.all([db.from("conti").select("id,banca,iban").limit(20), db.from("assegni_carnet_riepilogo").select("*").order("data_apertura", { ascending: false }).limit(200),
+      db.from("assegni_serie_rilevate").select("*").order("al", { ascending: false }).limit(100), db.from("assegni_salti").select("*").limit(500)]);
+    const err = a.error || b.error || c.error || d.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    asConti = a.data || []; asCarnet = b.data || []; asSerie = c.data || []; asSalti = d.data || []; disegnaCarnet();
+  }
+  const asContoNome = (id) => { const c = asConti.find((x) => x.id === id); return c ? (c.banca || "") + " …" + String(c.iban || "").slice(-6) : ""; };
+  function disegnaCarnet() {
+    const box = $("cn-corpo"); box.replaceChildren(); const somma = (k) => asCarnet.reduce((t, x) => t + Number(x[k] || 0), 0);
+    box.append(cifreGC([["Carnet", String(asCarnet.length)], ["Moduli disponibili", String(somma("disponibili"))], ["Disposto (attesa banca)", asNumero(somma("disposto"))], ["Addebitato e riconciliato", asNumero(somma("addebitato"))], ["Aperto", String(somma("aperti")) + " · " + asNumero(somma("aperto_importo"))]]));
+    const f = el("div", { class: "as-form" }), campo = (t, i, tutta) => el("div", tutta ? { class: "tutta" } : {}, el("label", {}, t), i);
+    const sc = el("select", { id: "cn-conto", "aria-label": "Conto" }, ...asConti.map((c) => el("option", { value: c.id }, asContoNome(c.id)))); const q5462 = asConti.find((c) => String(c.iban || "").endsWith("005462")); if (q5462) sc.value = q5462.id;
+    const inNome = el("input", { type: "text", id: "cn-nome", placeholder: "Nome o codice del carnet" }), inPre = el("input", { type: "text", id: "cn-prefisso", placeholder: "Prefisso o serie (facoltativo)" }), inPrimo = el("input", { type: "text", id: "cn-primo", inputmode: "numeric", placeholder: "Primo numero, con gli zeri" }),
+      inQ = el("input", { type: "number", id: "cn-quanti", min: "1", max: "500", placeholder: "Quanti moduli" }), inUlt = el("input", { type: "text", id: "cn-ultimo", inputmode: "numeric", placeholder: "oppure ultimo numero" }), inData = el("input", { type: "date", id: "cn-data", value: hrOggi() }), inNota = el("input", { type: "text", id: "cn-nota", placeholder: "Nota (facoltativa)" });
+    f.append(campo("Conto", sc), campo("Nome o codice", inNome), campo("Prefisso / serie", inPre), campo("Primo numero (con gli zeri)", inPrimo), campo("Quantità dei moduli", inQ), campo("oppure ultimo numero", inUlt), campo("Data di apertura", inData), campo("Nota", inNota));
+    const crea = asPulsante("Crea il carnet e genera gli assegni", async () => {
+      if (!inNome.value.trim() || !inPrimo.value.trim()) { avviso("Servono il nome e il primo numero."); return; }
+      const r = await db.rpc("assegni_carnet_crea", { p_conto: sc.value, p_nome: inNome.value.trim(), p_prefisso: inPre.value.trim(), p_primo: inPrimo.value.trim(), p_quantita: inQ.value ? Number(inQ.value) : null, p_ultimo: inUlt.value.trim() || null, p_apertura: inData.value || null, p_nota: inNota.value.trim() || null });
+      if (r.error) { asErrore(r.error); return; } avviso("Carnet creato."); await caricaCarnet();
+    }, "small", "Genera in sequenza tutti i numeri, conservando prefisso e zeri iniziali");
+    box.append(el("h3", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea));
+    box.append(el("h3", {}, "Carnet"));
+    if (!asCarnet.length) box.append(el("p", { class: "muted" }, "Nessun carnet ancora. Crea il primo qui sopra oppure parti da una serie vista in banca (più sotto)."));
+    else box.append(tabellaGC([
+      { t: "Carnet", forte: true, v: (x) => x.nome }, { t: "Conto", v: (x) => asContoNome(x.conto_id) }, { t: "Numeri", v: (x) => x.primo_numero + " – " + x.ultimo_numero },
+      { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "attivo" ? "fatto" : x.stato === "sospeso" ? "giallo" : "neutro") },
+      { t: "Disponibili", n: true, v: (x) => x.disponibili }, { t: "Emessi", n: true, v: (x) => x.emessi }, { t: "Riconciliati", n: true, v: (x) => x.riconciliati }, { t: "Annullati", n: true, v: (x) => x.annullati },
+      { t: "Disposto", n: true, v: (x) => asNumero(x.disposto) }, { t: "Addebitato", n: true, v: (x) => asNumero(x.addebitato) },
+    ], asCarnet, { dettaglio: (x, td) => {
+      td.replaceChildren(); const dett = el("div", { class: "fp-dett" }), box2 = el("div", {});
+      dett.append(cifreGC([["Moduli", x.moduli_presenti + " di " + x.quantita + (Number(x.moduli_mancanti) ? " (mancano " + x.moduli_mancanti + ")" : "")], ["Compilati", String(x.compilati) + " · " + asNumero(x.totale_compilato)], ["Disposto", asNumero(x.disposto)], ["Addebitato", asNumero(x.addebitato)], ["Annullato", asNumero(x.annullato)], ["Stornato / respinto", String(x.stornati_respinti) + " · " + asNumero(x.stornato)], ["Aperto", String(x.aperti) + " · " + asNumero(x.aperto_importo)], ["Residuo fatture collegate", asNumero(x.residuo_fatture_collegate)]]));
+      dett.append(el("p", { class: "muted" }, "Disposto = emessi e non ancora trovati in banca. Addebitato = presenti nell'estratto conto. Stornato = addebiti poi riaccreditati o revocati. Aperto = richiedono ancora prova bancaria o associazione. Aperto il " + (x.data_apertura ? data(x.data_apertura) : "data non indicata") + "."));
+      const az = el("div", { class: "as-azioni" });
+      az.append(asPulsante("Vedi gli assegni", async () => { asFiltro.carnet = x.carnet_id; ricorda("scheda_s3", "registro-assegni"); sezione("s3"); }, "sec small", "Apre il registro filtrato su questo carnet"));
+      if (x.stato === "attivo") az.append(asPulsante("Sospendi", async () => { const r = await db.rpc("assegni_carnet_stato", { p_carnet: x.carnet_id, p_stato: "sospeso" }); if (r.error) throw r.error; await caricaCarnet(); }, "sec small", "Impedisce nuove emissioni senza cancellare nulla"));
+      if (x.stato === "sospeso") az.append(asPulsante("Riattiva", async () => { const r = await db.rpc("assegni_carnet_stato", { p_carnet: x.carnet_id, p_stato: "attivo" }); if (r.error) throw r.error; await caricaCarnet(); }));
+      if (x.stato !== "archiviato") az.append(asPulsante("Archivia", async () => { const r = await db.rpc("assegni_carnet_stato", { p_carnet: x.carnet_id, p_stato: "archiviato" }); if (r.error) throw r.error; await caricaCarnet(); }, "sec small", "Lo tiene consultabile quando è esaurito"));
+      az.append(asPulsante("Annulla il carnet", async () => { if (!confirm("Annullare il carnet? È ammesso solo se nessun assegno è stato emesso.")) return; const m = prompt("Motivo dell'annullamento:") || ""; if (!m.trim()) return; const r = await db.rpc("assegni_carnet_stato", { p_carnet: x.carnet_id, p_stato: "annullato", p_motivo: m }); if (r.error) throw r.error; await caricaCarnet(); }));
+      az.append(asPulsante("Stampa registro", async () => { const r = await db.from("assegni_registro").select("numero,stato_ciclo,beneficiario,importo,data_emissione,fatture,fatture_banca").eq("carnet_id", x.carnet_id).order("numero").limit(600); if (r.error) throw r.error; asStampa("Registro del carnet " + x.nome, r.data || []); }));
+      az.append(asPulsante("Trova numeri mancanti", async () => { const s = asSalti.filter((y) => y.carnet_id === x.carnet_id); box2.replaceChildren(s.length ? tabellaGC([{ t: "Numero", forte: true, v: (y) => y.numero }, { t: "Segnalazione", v: (y) => y.segnalazione }], s) : el("p", { class: "muted" }, "Nessun salto: la sequenza è regolare.")); }));
+      const cop = el("label", { class: "btn small sec" }, "Foto della copertina", el("input", { type: "file", accept: "image/*,application/pdf", hidden: true }));
+      cop.querySelector("input").addEventListener("change", async (e) => { const fl = e.target.files[0]; if (!fl) return; try { const pc = await asCaricaFoto(fl, "carnet/" + x.carnet_id); const r = await db.rpc("assegni_carnet_foto", { p_carnet: x.carnet_id, p_dove: "copertina", p_percorso: pc }); if (r.error) throw r.error; avviso("Foto salvata."); await caricaCarnet(); } catch (er) { asErrore(er); } });
+      az.append(cop); if (x.foto_copertina) az.append(asPulsante("Apri la copertina", async () => asApriFoto(x.foto_copertina)));
+      dett.append(az, box2); td.append(dett);
+    } }));
+    box.append(el("h3", {}, "Numeri visti in banca"), el("p", { class: "muted" }, "Gruppi di numeri vicini trovati nell'estratto conto. Servono a ricostruire i carnet storici: «Prepara il carnet» riempie il modulo qui sopra, tu controlli e confermi. Nessun carnet viene creato da solo."));
+    if (!asSerie.length) box.append(el("p", { class: "muted" }, "Nessun numero visto solo in banca."));
+    else box.append(tabellaGC([{ t: "Dal numero", forte: true, v: (x) => x.primo }, { t: "Al numero", v: (x) => x.ultimo }, { t: "In banca", n: true, v: (x) => x.assegni_in_banca }, { t: "Moduli nella serie", n: true, v: (x) => x.moduli_nella_serie }, { t: "Dal", v: (x) => (x.dal ? data(x.dal) : "") }, { t: "Al", v: (x) => (x.al ? data(x.al) : "") }, { t: "Totale", n: true, v: (x) => asNumero(x.totale) }, { t: "Carnet", v: (x) => (x.in_carnet ? etichettaGC("già in un carnet", "fatto") : etichettaGC("senza carnet", "giallo")) },
+      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Prepara il carnet", async () => { inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo preparato: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
+  }
+  function asStampa(titolo, righe) {
+    const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa: consenti i popup."); return; }
+    const esc = (v) => String(v ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    w.document.write("<!doctype html><meta charset='utf-8'><title>" + esc(titolo) + "</title><body style='font:13px system-ui;margin:20px'><h2>" + esc(titolo) + "</h2><table border='1' cellspacing='0' cellpadding='4' style='border-collapse:collapse;width:100%'><tr><th>Numero</th><th>Stato</th><th>Beneficiario</th><th>Importo</th><th>Emissione</th><th>Fattura</th></tr>" + righe.map((r) => "<tr><td>" + esc(r.numero) + "</td><td>" + esc((AS_STATI[r.stato_ciclo] || [r.stato_ciclo])[0]) + "</td><td>" + esc(r.beneficiario || "") + "</td><td style='text-align:right'>" + esc(r.importo == null ? "" : Number(r.importo).toFixed(2)) + "</td><td>" + esc(r.data_emissione || "") + "</td><td>" + esc(r.fatture || r.fatture_banca || "") + "</td></tr>").join("") + "</table>");
+    w.document.close(); w.focus(); w.print();
+  }
+
+  /* ---- Registro assegni ---- */
+  async function caricaRegAssegni() {
+    avviso(""); const [a, b, c, d] = await Promise.all([tutteLePagine(() => db.from("assegni_registro").select("*").order("numero", { ascending: false })), tutteLePagine(() => db.from("assegni_prima_nota_provvisoria").select("*").order("data_emissione", { ascending: false })),
+      db.from("assegni_carnet_riepilogo").select("carnet_id,nome").limit(200), db.from("conti").select("id,banca,iban").limit(20)]);
+    const err = a.error || b.error || c.error || d.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    asReg = a.data || []; asProv = b.data || []; asCarnet = c.data || []; asConti = d.data || []; asVisibili = 150; disegnaRegAssegni();
+  }
+  function asFiltra(r) {
+    const f = asFiltro, q = f.testo.trim().toLowerCase(), num = f.numero.replace(/\D/g, ""), fa = f.fattura.trim().toLowerCase(), imp = Number(r.importo);
+    const anno = r.data_emissione || r.data_addebito || r.data_compilazione;
+    return (!f.carnet || (f.carnet === "senza" ? !r.carnet_id : r.carnet_id === f.carnet)) && (!f.stato || r.stato_ciclo === f.stato) && (!q || ((r.beneficiario || "") + " " + (r.fornitore || "")).toLowerCase().includes(q))
+      && (num.length < 3 || r.numero.includes(num)) && (!f.esatto || (r.importo != null && Math.abs(imp - Number(String(f.esatto).replace(",", "."))) < 0.005)) && (!f.min || (r.importo != null && imp >= Number(String(f.min).replace(",", "."))))
+      && (!f.max || (r.importo != null && imp <= Number(String(f.max).replace(",", ".")))) && (!fa || ((r.fatture || "") + " " + (r.fatture_banca || "")).toLowerCase().includes(fa))
+      && (!f.anno || !anno || String(anno).startsWith(f.anno)) && (!f.senzaFoto || !r.foto_presente) && (!f.senzaFattura || !(r.fatture || r.fatture_banca))
+      && (!f.attesa || r.stato_bancario === "in attesa banca") && (!f.verificare || r.stato_ciclo === "da_verificare") && (!f.annullati || ["annullato", "respinto", "stornato"].includes(r.stato_ciclo));
+  }
+  function disegnaRegAssegni() {
+    skTabs("rg-tabs", [["registro", "Registro"], ["provvisoria", "Prima nota provvisoria"]], asTab, (k) => { asTab = k; }, disegnaRegAssegni); const box = $("rg-corpo"); box.replaceChildren();
+    if (asTab === "provvisoria") {
+      const tot = asProv.reduce((t, x) => t + Number(x.importo || 0), 0);
+      box.append(cifreGC([["Assegni disposti", String(asProv.length)], ["Totale disposto", asNumero(tot)], ["Senza foto", String(asProv.filter((x) => !x.foto_presente).length)]]));
+      box.append(el("p", { class: "muted" }, "Impegni già disposti e non ancora trovati in banca. Questa pagina non cambia il saldo reale della banca: la Prima nota banca nasce solo quando il prelievo è nell'estratto conto."));
+      if (!asProv.length) { box.append(el("p", { class: "muted" }, "Nessun assegno disposto in attesa della banca.")); return; }
+      box.append(tabellaGC([{ t: "Numero", forte: true, v: (x) => x.numero }, { t: "Emissione", v: (x) => (x.data_emissione ? data(x.data_emissione) : "") }, { t: "Beneficiario", v: (x) => x.beneficiario || "" }, { t: "Importo", n: true, v: (x) => asNumero(x.importo) }, { t: "Fattura / rata", v: (x) => x.fatture || "non associato" },
+        { t: "Foto", v: (x) => (x.foto_presente ? etichettaGC("presente", "fatto") : etichettaGC("mancante", "giallo")) }, { t: "Stato", v: (x) => asStato(x.stato_ciclo) }, { t: "Giorni", n: true, v: (x) => x.giorni_da_emissione }, { t: "Prova bancaria", v: (x) => (x.prova_bancaria === "candidata" ? etichettaGC("candidata", "giallo") : etichettaGC("mancante", "neutro")) }], asProv, { clic: (x) => asApriScheda(x.id) })); return;
+    }
+    const f = asFiltro, inp = (id, ph, k) => { const i = el("input", { type: "search", id, placeholder: ph, "aria-label": ph, autocomplete: "off" }); i.value = f[k]; i.addEventListener("input", () => { f[k] = i.value; asVisibili = 150; aggiornaListaRegistro(); }); return i; };
+    const sc = el("select", { "aria-label": "Carnet" }, el("option", { value: "" }, "Tutti i carnet"), el("option", { value: "senza" }, "Senza carnet (visti in banca)"), ...asCarnet.map((c) => el("option", { value: c.carnet_id }, c.nome))); sc.value = f.carnet; sc.addEventListener("change", () => { f.carnet = sc.value; asVisibili = 150; aggiornaListaRegistro(); });
+    const ss = el("select", { "aria-label": "Stato" }, el("option", { value: "" }, "Tutti gli stati"), ...Object.keys(AS_STATI).map((k) => el("option", { value: k }, AS_STATI[k][0]))); ss.value = f.stato; ss.addEventListener("change", () => { f.stato = ss.value; asVisibili = 150; aggiornaListaRegistro(); });
+    const anni = [...new Set(asReg.map((r) => (r.data_emissione || r.data_addebito || r.data_compilazione || "").slice(0, 4)).filter(Boolean))].sort().reverse(); const sa = el("select", { "aria-label": "Anno" }, el("option", { value: "" }, "Tutti gli anni"), ...anni.map((a) => el("option", { value: a }, a))); sa.value = f.anno; sa.addEventListener("change", () => { f.anno = sa.value; asVisibili = 150; aggiornaListaRegistro(); });
+    const cb = (t, k) => { const i = el("input", { type: "checkbox" }); i.checked = f[k]; i.addEventListener("change", () => { f[k] = i.checked; asVisibili = 150; aggiornaListaRegistro(); }); return el("label", { style: "display:inline-flex;gap:4px;align-items:center;margin-right:10px" }, i, t); };
+    box.append(skFiltro(["Carnet", sc], ["Stato", ss], ["Anno", sa], ["Numero (da 3 cifre)", inp("rg-num", "Numero assegno", "numero")], ["Beneficiario o fornitore", inp("rg-testo", "Beneficiario o fornitore", "testo")], ["Fattura", inp("rg-fatt", "Numero fattura", "fattura")], ["Importo esatto", inp("rg-esatto", "Importo esatto", "esatto")], ["Minimo", inp("rg-min", "Importo minimo", "min")], ["Massimo", inp("rg-max", "Importo massimo", "max")]));
+    box.append(el("div", { style: "margin:6px 0" }, cb("Solo senza foto", "senzaFoto"), cb("Solo senza fattura", "senzaFattura"), cb("Solo in attesa banca", "attesa"), cb("Solo da verificare", "verificare"), cb("Solo annullati, respinti o stornati", "annullati")));
+    const az = el("button", { type: "button", class: "sec small" }, "Azzera i filtri"); az.addEventListener("click", () => { Object.assign(asFiltro, { carnet: "", stato: "", testo: "", numero: "", esatto: "", min: "", max: "", fattura: "", anno: "", senzaFoto: false, senzaFattura: false, attesa: false, verificare: false, annullati: false }); disegnaRegAssegni(); }); box.append(az);
+    box.append(el("div", { id: "rg-lista" })); aggiornaListaRegistro();
+  }
+  function aggiornaListaRegistro() {
+    const l = $("rg-lista"); if (!l) return; l.replaceChildren(); const r = asReg.filter(asFiltra), vis = r.slice(0, asVisibili);
+    const tot = r.reduce((t, x) => t + Number(x.importo || 0), 0);
+    l.append(cifreGC([["Assegni", String(r.length)], ["Totale", asNumero(tot)], ["Senza foto", String(r.filter((x) => !x.foto_presente).length)], ["In attesa banca", String(r.filter((x) => x.stato_bancario === "in attesa banca").length)], ["Da verificare", String(r.filter((x) => x.stato_ciclo === "da_verificare").length)]]));
+    if (!r.length) { l.append(el("p", { class: "muted" }, "Nessun assegno con questi filtri.")); return; }
+    l.append(tabellaGC([
+      { t: "Numero", forte: true, v: (x) => x.numero }, { t: "Carnet", v: (x) => x.carnet || "—" }, { t: "Compilato", v: (x) => (x.data_compilazione ? data(x.data_compilazione) : "") }, { t: "Emesso", v: (x) => (x.data_emissione ? data(x.data_emissione) : "") },
+      { t: "Beneficiario", v: (x) => x.beneficiario || (x.origine === "banca" ? "da recuperare" : "") }, { t: "Importo", n: true, v: (x) => asNumero(x.importo) }, { t: "Causale", v: (x) => x.causale || "" }, { t: "Fornitore", v: (x) => x.fornitore || "" },
+      { t: "Fattura / rata", v: (x) => ((x.fatture || x.fatture_banca || "") + (x.residuo_fattura != null ? " · residuo " + asNumero(x.residuo_fattura) : "")) || "non associato" },
+      { t: "Foto", v: (x) => (x.foto_presente ? etichettaGC("presente", "fatto") : etichettaGC("mancante", "giallo")) }, { t: "Stato", v: (x) => asStato(x.stato_ciclo) }, { t: "Banca", v: (x) => x.stato_bancario }, { t: "Addebito", v: (x) => (x.data_addebito ? data(x.data_addebito) : "") },
+      { t: "Sostituzione", v: (x) => (x.sostituisce_numero ? "sostituisce " + x.sostituisce_numero : x.sostituito_da_numero ? "sostituito da " + x.sostituito_da_numero : "") },
+      { t: "Azioni", az: true, v: (x) => asPulsante("Apri la scheda", async () => asApriScheda(x.id), "small", "Compila, foto, fattura, annulla, storna, storico") },
+    ], vis, { clic: (x) => asApriScheda(x.id) }));
+    if (vis.length < r.length) { const b = el("button", { type: "button", class: "sec" }, "Mostra altri (" + (r.length - vis.length) + ")"); b.addEventListener("click", () => { asVisibili += 150; aggiornaListaRegistro(); }); l.append(b); }
+  }
+  async function asApriScheda(id) {
+    const dlg = $("rg-dialog"); asApertoId = id; const rr = await db.from("assegni_registro").select("*").eq("id", id).maybeSingle(); if (rr.error || !rr.data) { avviso("Assegno non trovato."); return; } const x = rr.data;
+    const [st, af, ca, rc] = await Promise.all([db.from("assegni_storico").select("*").eq("assegno_id", id).order("quando", { ascending: false }).limit(200), db.from("assegni_fatture").select("fattura_id,importo,fatture(numero,data,totale)").eq("assegno_id", id).limit(50),
+      db.from("assegni_candidati_banca").select("*").eq("assegno_id", id).limit(20), db.from("assegni_riconciliazioni").select("*").eq("assegno_id", id).limit(20)]);
+    dlg.replaceChildren(); const ricarica = async () => { await caricaRegAssegni(); await asApriScheda(id); };
+    const chiudi = el("button", { type: "button", class: "sec small" }, "Chiudi"); chiudi.addEventListener("click", () => dlg.close());
+    dlg.append(el("div", { class: "as-testa" }, el("div", {}, el("b", {}, "Assegno " + x.numero), " ", asStato(x.stato_ciclo), el("div", { class: "muted" }, [x.carnet ? "carnet " + x.carnet : "senza carnet", x.conto ? "conto …" + x.conto : "", x.origine === "banca" ? "rilevato da banca" : ""].filter(Boolean).join(" · "))), chiudi));
+    const corpo = el("div", { class: "as-corpo" }); dlg.append(corpo);
+    if (x.stato_ciclo === "documento_mancante") corpo.append(el("div", { class: "as-avviso" }, "Documento mancante: manca la foto del fronte. L'assegno è salvato ma resta da completare."));
+    if (x.origine === "banca") corpo.append(el("div", { class: "as-avviso" }, "Assegno rilevato da banca — documento da recuperare. Numero e importo vengono dall'estratto conto; beneficiario, foto e fattura non sono noti e non sono inventati."));
+    corpo.append(cifreGC([["Importo", asNumero(x.importo)], ["Quota assegnata a fatture", asNumero(x.quota_assegnata)], ["Residuo fattura", x.residuo_fattura == null ? "—" : asNumero(x.residuo_fattura)], ["Giorni dall'emissione", x.giorni_da_emissione == null ? "—" : String(x.giorni_da_emissione)]]));
+    const sb = el("section", {}, el("h3", {}, "Banca"));
+    if (x.movimento_id) sb.append(el("p", {}, "Addebito del " + (x.data_addebito ? data(x.data_addebito) : "?") + ": " + (x.movimento_descrizione || "movimento " + x.movimento_id)));
+    else sb.append(el("p", { class: "muted" }, "Nessun addebito in banca: l'assegno emesso resta «in attesa banca». La foto prova l'emissione, non il pagamento."));
+    (ca.data || []).forEach((c) => { const riga = el("div", { class: "as-azioni" }, el("span", {}, "Candidato: " + data(c.data) + " · " + asNumero(c.importo) + " · " + c.descrizione)); riga.append(asPulsante("Conferma questa riga", async () => { if (!confirm("Confermare che questo prelievo è l'assegno " + x.numero + "?")) return; const r = await db.rpc("assegno_conferma_riconciliazione", { p_id: id, p_movimento: c.movimento_id }); if (r.error) throw r.error; await ricarica(); })); sb.append(riga); });
+    (rc.data || []).filter((c) => c.esito === "ambiguo").forEach((c) => sb.append(el("p", { class: "muted" }, "Numero trovato in banca ma da verificare: " + (c.nota || ""))));
+    corpo.append(sb);
+    const modificabile = !["annullato", "stornato", "respinto", "sostituito", "archiviato", "scaduto"].includes(x.stato_ciclo); const sf = el("section", {}, el("h3", {}, x.importo == null ? "Compila ed emetti" : "Modifica"));
+    if (modificabile) {
+      const f = el("div", { class: "as-form" }), campo = (t, i, tutta) => el("div", tutta ? { class: "tutta" } : {}, el("label", {}, t), i), val = (v) => (v == null ? "" : v);
+      const dC = el("input", { type: "date", value: val(x.data_compilazione) || hrOggi() }), dE = el("input", { type: "date", value: val(x.data_emissione) }), im = el("input", { type: "text", inputmode: "decimal", value: x.importo == null ? "" : String(x.importo).replace(".", ",") }), be = el("input", { type: "text", value: val(x.beneficiario) }), ce = el("input", { type: "text", value: val(x.causale) }), no = el("input", { type: "text", value: val(x.nota) });
+      f.append(campo("Data di compilazione", dC), campo("Data di emissione", dE), campo("Importo esatto", im), campo("Beneficiario", be), campo("Causale", ce, true), campo("Note", no, true));
+      const riconc = x.stato_ciclo === "pagato_riconciliato";
+      sf.append(f); if (riconc) sf.append(el("p", { class: "muted" }, "Assegno già riconciliato: i dati originali non si sovrascrivono. Ogni correzione crea una rettifica con motivo; se cambia l'importo la riconciliazione torna «Da verificare»."));
+      sf.append(el("div", { class: "as-azioni" }, asPulsante(riconc ? "Registra la rettifica" : "Salva", async () => {
+        const imp = Number(String(im.value).replace(",", "."));
+        if (riconc) {
+          const m = prompt("Motivo della rettifica:") || ""; if (!m.trim()) return; const campi = [["importo", im.value.replace(",", "."), x.importo == null ? "" : String(x.importo)], ["beneficiario", be.value, x.beneficiario || ""], ["causale", ce.value, x.causale || ""], ["nota", no.value, x.nota || ""]];
+          for (const [k, v, old] of campi) if (String(v) !== String(old) && String(v) !== "") { const r = await db.rpc("assegno_rettifica", { p_id: id, p_campo: k, p_valore: String(v), p_motivo: m }); if (r.error) throw r.error; }
+        } else { const r = await db.rpc("assegno_emetti", { p_id: id, p_data_compilazione: dC.value || null, p_data_emissione: dE.value || null, p_importo: imp, p_beneficiario: be.value, p_causale: ce.value || null, p_soggetto: x.soggetto_id || null, p_nota: no.value || null }); if (r.error) throw r.error; }
+        await ricarica();
+      }, "small", "Importo al centesimo; senza data di emissione resta «compilato»")));
+    } else sf.append(el("p", { class: "muted" }, "Assegno «" + (AS_STATI[x.stato_ciclo] || [x.stato_ciclo])[0] + "»: niente modifiche."));
+    corpo.append(sf);
+    const sfo = el("section", {}, el("h3", {}, "Foto (fronte e retro)")), az = el("div", { class: "as-azioni" });
+    [["fronte", x.foto_fronte], ["retro", x.foto_retro]].forEach(([lato, pc]) => {
+      const lb = el("label", { class: "btn small sec" }, pc ? "Sostituisci la foto del " + lato : "Carica la foto del " + lato, el("input", { type: "file", accept: "image/*,application/pdf", hidden: true }));
+      lb.querySelector("input").addEventListener("change", async (e) => { const fl = e.target.files[0]; if (!fl) return; try { const p2 = await asCaricaFoto(fl, "assegni/" + id); const r = await db.rpc("assegno_foto", { p_id: id, p_lato: lato, p_percorso: p2 }); if (r.error) throw r.error; await ricarica(); } catch (er) { asErrore(er); } });
+      az.append(lb); if (pc) az.append(asPulsante("Apri il " + lato, async () => asApriFoto(pc)));
+    });
+    sfo.append(az); corpo.append(sfo);
+    const sfa = el("section", {}, el("h3", {}, "Fattura o rata")); const leg = af.data || [];
+    leg.forEach((l) => { const riga = el("div", { class: "as-azioni" }, el("span", {}, "Fattura " + ((l.fatture || {}).numero || "") + " del " + (((l.fatture || {}).data) ? data(l.fatture.data) : "") + " · totale " + asNumero((l.fatture || {}).totale) + " · quota " + asNumero(l.importo)));
+      if (x.stato_ciclo !== "pagato_riconciliato") riga.append(asPulsante("Togli", async () => { const m = prompt("Motivo:") || ""; if (!m.trim()) return; const r = await db.rpc("assegno_dissocia_fattura", { p_id: id, p_fattura: l.fattura_id, p_motivo: m }); if (r.error) throw r.error; await ricarica(); })); sfa.append(riga); });
+    if (!leg.length) sfa.append(el("p", { class: "muted" }, x.fatture_banca ? "Fattura collegata dalla banca: " + x.fatture_banca : "Nessuna fattura associata."));
+    if (x.soggetto_id && x.importo != null && modificabile) {
+      const cand = el("div", {}); const b = asPulsante("Mostra le fatture del fornitore", async () => { const r = await db.from("fatture").select("id,numero,data,totale").eq("soggetto_id", x.soggetto_id).order("data", { ascending: false }).limit(40); if (r.error) throw r.error; cand.replaceChildren(tabellaGC([{ t: "Fattura", forte: true, v: (y) => y.numero }, { t: "Data", v: (y) => data(y.data) }, { t: "Totale", n: true, v: (y) => asNumero(y.totale) }, { t: "", az: true, v: (y) => asPulsante("Associa", async () => { const q = prompt("Quota di questo assegno per la fattura " + y.numero + " (vuoto = tutto il possibile):", ""); const rr2 = await db.rpc("assegno_associa_fattura", { p_id: id, p_fattura: y.id, p_quota: q ? Number(String(q).replace(",", ".")) : null }); if (rr2.error) throw rr2.error; await ricarica(); }) }], r.data || [])); });
+      sfa.append(el("div", { class: "as-azioni" }, b), cand);
+    } else if (modificabile) sfa.append(el("p", { class: "muted" }, "Per associare una fattura servono l'importo e il fornitore."));
+    corpo.append(sfa);
+    const sz = el("section", {}, el("h3", {}, "Azioni")), az2 = el("div", { class: "as-azioni" });
+    if (!["pagato_riconciliato", "annullato", "stornato", "respinto"].includes(x.stato_ciclo) && !x.movimento_id) az2.append(asPulsante("Annulla l'assegno", async () => { const m = prompt("Motivo dell'annullamento (il numero resta consumato):") || ""; if (!m.trim()) return; const r = await db.rpc("assegno_annulla", { p_id: id, p_motivo: m }); if (r.error) throw r.error; await ricarica(); }));
+    if (x.stato_ciclo === "pagato_riconciliato") { az2.append(asPulsante("Storna", async () => { const m = prompt("Motivo dello storno:") || ""; if (!m.trim()) return; const r = await db.rpc("assegno_storna", { p_id: id, p_motivo: m, p_movimento_storno: null, p_respinto: false }); if (r.error) throw r.error; await ricarica(); }), asPulsante("Segna respinto", async () => { const m = prompt("Motivo (assegno respinto):") || ""; if (!m.trim()) return; const r = await db.rpc("assegno_storna", { p_id: id, p_motivo: m, p_movimento_storno: null, p_respinto: true }); if (r.error) throw r.error; await ricarica(); })); }
+    if (["annullato", "stornato", "respinto", "scaduto"].includes(x.stato_ciclo) && !x.sostituito_da_numero) az2.append(asPulsante("Crea sostitutivo", async () => { const l = await db.from("assegni").select("id,numero").eq("stato_ciclo", "disponibile").order("numero").limit(30); if (l.error) throw l.error; const lista = l.data || []; if (!lista.length) { avviso("Non ci sono moduli liberi: crea o apri un carnet."); return; } const n = prompt("Numero del modulo sostitutivo (liberi: " + lista.slice(0, 10).map((y) => y.numero).join(", ") + "…):", lista[0].numero) || ""; const t = lista.find((y) => y.numero === n.trim()); if (!t) { avviso("Numero non libero."); return; } const r = await db.rpc("assegno_sostituisci", { p_vecchio: id, p_nuovo: t.id }); if (r.error) throw r.error; await ricarica(); }));
+    if (x.fatture || x.fatture_banca) az2.append(asPulsante("Vedi le fatture", async () => { dlg.close(); ricorda("scheda_s2", "fatture"); sezione("s2"); }, "sec small", "Apre l'elenco delle fatture"));
+    sz.append(az2); corpo.append(sz);
+    const ss2 = el("section", {}, el("h3", {}, "Storico")); const h = st.data || [];
+    ss2.append(h.length ? tabellaGC([{ t: "Quando", v: (y) => new Date(y.quando).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) }, { t: "Chi", v: (y) => y.utente }, { t: "Cosa", v: (y) => y.azione + (y.campo ? " · " + y.campo : "") }, { t: "Prima", v: (y) => y.prima || "" }, { t: "Dopo", v: (y) => y.dopo || "" }, { t: "Motivo", v: (y) => [y.motivo, y.effetto].filter(Boolean).join(" — ") }], h) : el("p", { class: "muted" }, "Nessuna modifica registrata."));
+    corpo.append(ss2); if (!dlg.open) dlg.showModal();
+  }
+
   /* ARCHIVIO DOLCE (19/11/2026): ricettario sorgente immutabile (public/archivio_dolce.json, 217 ricette + 32 preparazioni base) */
   let adDati = null, adItems = [], adPerId = new Map(), adColl = [], adOper = [], adCostruito = false, adAperto = "";
   const ad = { q: "", scope: "recipe", fonte: "", tipo: "", ord: "number", visibili: 30, tema: "chiaro" };
@@ -8074,6 +8279,8 @@
       { id: "cassa", nome: "Cassa", pannello: "cassa" },
       { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" },
       { id: "assegni", nome: "Assegni", pannello: "assegni" },
+      { id: "carnet", nome: "Carnet", pannello: "assegnicarnet" },
+      { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
       { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", vuota: VUOTA("PagoPA", "Avvisi PagoPA e ricevute pagate, collegati ai verbali e alle cartelle.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
@@ -8311,11 +8518,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
