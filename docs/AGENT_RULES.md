@@ -1809,6 +1809,7 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 - Interfaccia: importi a mano con tastierino numerico; a una mano (toccare i valori proposti invece di digitare); un solo modello grafico per ERP, Lotti, Menu, HR, B&B; Salva/Indietro sempre in vista; caratteri non piccoli; niente chiaro su chiaro; testate compatte. (`AGENT_RULES.md` dice che nei campi semplici si salva senza bottone: va armonizzato.)
 - Nessun dato di esempio nel database. Copiare struttura e ragionamento del vecchio gestionale, ma sul database pulito: dal vecchio non si copiano dati. Unica deroga del 13/11: le anagrafiche dei dipendenti come dato statico, i successivi da Drive (non vale per i PIN). Vedi `docs/VECCHIO_GESTIONALE_IMPORTAZIONI.md`.
 - Decisioni del 13/11: la chiusura serale del banco si fa anche dai tablet, con la scelta «invenduto»; gli operatori usano anche le pagine di produzione dal tablet con PIN personale.
+- **Prima di chiedere al titolare (19/11/2026)**: se due documenti della stessa persona non tornano (ore, paga, fogli doppi), controlla prima nei dati già letti se è cambiato il rapporto: assunzione, cessazione, trasformazione, orario. La domanda si fa solo se i dati non bastano.
 
 ## Contabilità e banca
 - Doppi pagamenti (fattura, cedolino, F24, verbale pagati due volte): segnalarli e ricordare di chiedere il rimborso; se il rimborso si trova, chiudere la segnalazione e confermare lo storno.
