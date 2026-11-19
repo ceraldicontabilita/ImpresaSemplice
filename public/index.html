@@ -1624,6 +1624,14 @@
       <p class="muted">Le auto con verbali. I documenti dicono a chi è intestato il verbale, non chi guidava: il conducente lo scrivi tu, con il periodo e la fonte. Nessun nome è inventato.</p>
       <div id="cd-corpo"></div>
     </div>
+    <div id="p-imphaccp" hidden>
+      <p class="muted">Cosa c'è già e cosa manca per far funzionare HACCP, scorte e ricette. Sola lettura: ogni voce rimanda alla pagina dove si sistema.</p>
+      <div id="ih-corpo"></div>
+    </div>
+    <div id="p-homerep" hidden>
+      <p class="muted">Pagina di partenza per i tablet dei reparti: i numeri di oggi e i pulsanti grandi verso le pagine di lavoro.</p>
+      <div id="hr-corpo"></div>
+    </div>
     <div id="p-mutui" hidden>
       <p class="muted">I mutui letti dentro i PDF della banca: piani di ammortamento, quietanze di ogni rata, rendiconti di fine anno. Ogni rata è confrontata con l'addebito trovato nell'estratto conto. Una cella vuota vuol dire che il documento non lo scrive. Non ci sono i cespiti: nessun documento letto li elenca.</p>
       <div class="tabs" id="mu-tabs" role="group" aria-label="Viste dei mutui"></div>
@@ -5787,6 +5795,42 @@
     td.replaceChildren(dov);
   }
 
+  /* IMPOSTAZIONI HACCP e HOME REPARTI (19/11/2026): conteggi veri dalla vista lotti_haccp_stato, nessun dato inventato */
+  const LH_STATO = { ok: ["In regola", "fatto"], attenzione: ["Da fare", "giallo"] };
+  async function caricaLottiHaccp(pagina, boxId) {
+    avviso(""); const box = $(boxId); box.replaceChildren();
+    const r = await db.from("lotti_haccp_stato").select("*").eq("pagina", pagina).order("ordine");
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return null; }
+    return { box, righe: r.data || [] };
+  }
+  async function caricaImpHaccp() {
+    const d = await caricaLottiHaccp("impostazioni", "ih-corpo"); if (!d) return;
+    const { box, righe } = d;
+    box.append(cifreGC([["Voci", String(righe.length)], ["Da fare", String(righe.filter((x) => x.stato === "attenzione").length)]]));
+    [...new Set(righe.map((x) => x.area))].forEach((a) => {
+      box.append(el("h3", { style: "margin:1rem 0 .4rem" }, a));
+      box.append(tabellaGC([
+        { t: "Voce", forte: true, v: (x) => x.voce },
+        { t: "Quanti", n: true, v: (x) => el("b", {}, String(x.valore)) },
+        { t: "Stato", v: (x) => etichettaGC(LH_STATO[x.stato][0], LH_STATO[x.stato][1]) },
+        { t: "Pagina", az: true, v: (x) => hcLink("Apri ›", x.vai) },
+      ], righe.filter((x) => x.area === a), { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, x.nota || "Nessuna nota."))); } }));
+    });
+  }
+  async function caricaHomeReparti() {
+    const d = await caricaLottiHaccp("home", "hr-corpo"); if (!d) return;
+    const { box, righe } = d;
+    box.append(cifreGC(righe.map((x) => [x.voce, String(x.valore)])));
+    box.append(el("p", { class: "muted" }, "Le produzioni non hanno ancora il reparto (pasticceria, rosticceria, bar): non posso dividerle per reparto senza inventare. Intanto qui ci sono le pagine di lavoro."));
+    const grande = (testo, h) => { const b = pulsanteGC(testo, () => vaiA(h), "btn"); b.style.minHeight = "64px"; b.style.fontSize = "1.05rem"; return b; };
+    box.append(el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px" },
+      grande("Produzione", "s14/produzione"), grande("Lavagna magazzino", "s14/lavagna"), grande("Registri HACCP", "s15/haccp"),
+      grande("Etichette", "s15/etichette"), grande("Libro allergeni", "s15/allergeni"), grande("Smaltimenti", "s15/smaltimenti"),
+      grande("Scorte minime", "s14/scorte"), grande("Ordini", "s14/ordini")));
+    const att = righe.filter((x) => x.stato === "attenzione");
+    if (att.length) box.append(el("p", {}, etichettaGC("Da guardare", "giallo"), " " + att.map((x) => x.voce + ": " + x.valore).join(" · ")));
+  }
+
   /* ARCHIVIO DOLCE (19/11/2026): ricettario sorgente immutabile (public/archivio_dolce.json, 217 ricette + 32 preparazioni base) */
   let adDati = null, adItems = [], adPerId = new Map(), adColl = [], adOper = [], adCostruito = false, adAperto = "";
   const ad = { q: "", scope: "recipe", fonte: "", tipo: "", ord: "number", visibili: 30, tema: "chiaro" };
@@ -8461,9 +8505,9 @@
       { id: "smaltimenti", nome: "Smaltimenti", pannello: "smaltimenti" },
       { id: "etichette", nome: "Etichette", pannello: "etichette" } ] },
     { id: "s16", nome: "HACCP e Lotti: impostazioni", schede: [
-      { id: "impostazioni-haccp", nome: "Impostazioni HACCP", vuota: VUOTA("Impostazioni HACCP", "Frigoriferi, soglie di riordino, ingredienti da normalizzare e attività HACCP.", "Tabella dei punti di controllo (haccp_punti): vuota.", "Senza dati. Frigoriferi e soglie vanno scritti dal titolare con la fonte; non li invento.") } ] },
+      { id: "impostazioni-haccp", nome: "Impostazioni HACCP", pannello: "imphaccp" } ] },
     { id: "s17", nome: "Home operativa dei reparti: tablet", schede: [
-      { id: "home-reparti", nome: "Home reparti", vuota: VUOTA("Home reparti", "Pasticceria, rosticceria, bar e produzioni al banco, per i tablet dei reparti.", "Pagine già pronte in Lotti, HACCP e Produzione.", "Da progettare: serve scegliere quali azioni vanno sul tablet di ogni reparto.") } ] },
+      { id: "home-reparti", nome: "Home reparti", pannello: "homerep" } ] },
     { id: "s18", nome: "Menu digitale: carta e servizio", schede: [
       { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
@@ -8615,11 +8659,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
