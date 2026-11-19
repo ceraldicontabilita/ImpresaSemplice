@@ -1,4 +1,4 @@
--- 0438: foto di copertina del carnet; compilazione di un assegno già visto in banca (resta riconciliato solo se importo e foto ci sono) (19/11/2026).
+-- 0439: foto di copertina del carnet; compilazione di un assegno già visto in banca (resta riconciliato solo se importo e foto ci sono) (19/11/2026).
 create or replace function public.assegni_carnet_foto(p_carnet uuid, p_dove text, p_percorso text) returns void language plpgsql security definer set search_path = public as $$
 begin
   perform public.assegni_controllo();

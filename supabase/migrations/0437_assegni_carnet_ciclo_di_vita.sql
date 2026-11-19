@@ -1,4 +1,4 @@
--- 0436: logica canonica «Carnet e assegni» (titolare, 19/11/2026): carnet, ciclo di vita dell'assegno, storico, riconciliazione, prima nota provvisoria.
+-- 0437: logica canonica «Carnet e assegni» (titolare, 19/11/2026): carnet, ciclo di vita dell'assegno, storico, riconciliazione, prima nota provvisoria.
 -- Principi: un assegno compilato o fotografato prova l'emissione, non l'addebito; la banca è l'unica prova dell'addebito; nulla si cancella;
 -- i numeri annullati restano consumati; i dati riconciliati non si sovrascrivono (rettifica con storico).
 -- La tabella `assegni` esiste già (vuota): si aggiungono colonne. Il vecchio campo `stato` (compilato/emesso/incassato/annullato/stornato) resta e si allinea a `stato_ciclo`.

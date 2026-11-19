@@ -1,4 +1,4 @@
--- 0437: viste di lettura per Carnet, Registro assegni, Prima nota provvisoria assegni, salti e serie rilevate; archivio privato delle foto (19/11/2026).
+-- 0438: viste di lettura per Carnet, Registro assegni, Prima nota provvisoria assegni, salti e serie rilevate; archivio privato delle foto (19/11/2026).
 
 -- Il nuovo carnet «adotta» i numeri già visti solo in banca (scheda «rilevato da banca») invece di dare errore; vieta invece i numeri già in un altro carnet.
 create or replace function public.assegni_carnet_crea(p_conto uuid, p_nome text, p_prefisso text, p_primo text, p_quantita integer default null, p_ultimo text default null, p_apertura date default current_date, p_nota text default null)
