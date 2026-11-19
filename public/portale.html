@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portale collaboratori</title>
+<meta name="theme-color" content="#14181f">
+<style>
+  :root { --sfondo:#f6f7f9; --carta:#ffffff; --testo:#14181f; --tenue:#5b6472; --linea:#dde1e7; --acc:#14181f; --acc-testo:#ffffff; --ok:#1c7c4a; --err:#b3261e; --avv:#a15c00; }
+  @media (prefers-color-scheme: dark) { :root { --sfondo:#0f1216; --carta:#181d24; --testo:#eef1f5; --tenue:#9aa4b2; --linea:#2a313b; --acc:#eef1f5; --acc-testo:#0f1216; --ok:#4fc486; --err:#ff8a80; --avv:#f0b35a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--sfondo); color:var(--testo); font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:16px 16px 96px; }
+  h1 { font-size:1.5rem; margin:.2em 0; }
+  h2 { font-size:1.2rem; margin:1.2em 0 .4em; }
+  .tenue { color:var(--tenue); font-size:1rem; }
+  button { font:inherit; font-weight:700; min-height:56px; padding:0 22px; border-radius:14px; border:1px solid var(--acc); background:var(--acc); color:var(--acc-testo); cursor:pointer; }
+  button.sec { background:transparent; color:var(--testo); border-color:var(--linea); }
+  button.grande { width:100%; min-height:72px; font-size:1.3rem; }
+  button.uscita { background:var(--carta); color:var(--testo); border:2px solid var(--acc); }
+  button:disabled { opacity:.5; }
+  .carta { background:var(--carta); border:1px solid var(--linea); border-radius:16px; padding:14px 16px; margin:10px 0; }
+  .riga { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .msg { padding:14px; border-radius:12px; margin:12px 0; border:1px solid var(--linea); background:var(--carta); font-weight:600; }
+  .msg.ok { color:var(--ok); } .msg.err { color:var(--err); } .msg.avv { color:var(--avv); }
+  .vis { font-size:2rem; letter-spacing:.4em; min-height:60px; border:1px solid var(--linea); border-radius:12px; padding:8px; margin:12px 0; text-align:center; background:var(--carta); }
+  .tasti { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tasti button { min-height:72px; font-size:1.7rem; background:var(--carta); color:var(--testo); border-color:var(--linea); }
+  nav { position:fixed; left:0; right:0; bottom:0; background:var(--carta); border-top:1px solid var(--linea); display:flex; padding:6px; gap:6px; }
+  nav button { flex:1; min-height:56px; padding:0 2px; font-size:1rem; background:transparent; color:var(--testo); border-color:transparent; }
+  nav button.on { background:var(--acc); color:var(--acc-testo); }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select, textarea { font:inherit; width:100%; min-height:52px; padding:8px 12px; border-radius:12px; border:1px solid var(--linea); background:var(--carta); color:var(--testo); }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; border:1px solid var(--linea); font-size:1rem; font-weight:600; }
+  .badge.ok { color:var(--ok); } .badge.no { color:var(--err); } .badge.att { color:var(--avv); }
+  a.doc, button.doc { min-height:48px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="entrata">
+    <h1>Portale collaboratori</h1>
+    <p class="tenue">Scrivi il tuo PIN personale di 6 numeri.</p>
+    <div class="vis" id="pin-vis" aria-live="polite"></div>
+    <div class="tasti" id="tasti"></div>
+    <div id="pin-msg" class="msg err" hidden role="alert"></div>
+  </section>
+  <section id="app" hidden>
+    <div class="riga"><div><h1 id="saluto"></h1><div class="tenue">Si esce da solo dopo 30 minuti senza usarlo.</div></div><button class="sec" id="esci" type="button" style="min-height:48px">Esci</button></div>
+    <div id="msg" class="msg" hidden role="status"></div>
+    <div id="vista"></div>
+  </section>
+</main>
+<nav id="menu" hidden></nav>
+<script>
+(() => {
+  const API = "https://qswbzkfyphpzivjogthe.supabase.co/functions/v1/portale";
+  const $ = (id) => document.getElementById(id);
+  const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+  const GIORNI = ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
+  let token = null, dati = null, scheda = "oggi", pin = "", inattivo = null, occupato = false;
+  const el = (tag, attr, ...figli) => { const e = document.createElement(tag); for (const k in (attr || {})) { if (attr[k] === null || attr[k] === undefined || attr[k] === false) continue; if (k === "testo") e.textContent = attr[k]; else if (k.startsWith("su")) e.addEventListener(k.slice(2), attr[k]); else e.setAttribute(k, attr[k]); } for (const f of figli) { if (f == null) continue; if (Array.isArray(f)) e.append(...f); else e.append(f); } return e; };
+  const euro = (n) => n == null ? "" : new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(n);
+  const dmy = (s) => { if (!s) return ""; const [a, m, g] = String(s).slice(0, 10).split("-"); return g + "/" + m + "/" + a; };
+  const ora = (t) => t ? String(t).slice(0, 5) : "";
+  const giornoLungo = (s) => { const d = new Date(String(s).slice(0, 10) + "T12:00:00"); return GIORNI[d.getDay()] + " " + d.getDate() + " " + MESI[d.getMonth()]; };
+  const oraLocale = (iso) => new Date(iso).toLocaleString("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const oggiIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const msg = (t, tipo) => { const m = $("msg"); m.hidden = !t; m.textContent = t || ""; m.className = "msg " + (tipo || ""); };
+
+  async function chiama(corpo, blob) {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ token }, corpo)) });
+    if (blob && r.ok) return r.blob();
+    const j = await r.json().catch(() => ({}));
+    if (j.sessione_scaduta) { uscita("La sessione è scaduta. Rimetti il PIN."); throw new Error("scaduta"); }
+    if (j.esito === "errore") throw new Error(j.motivo || "errore");
+    return j;
+  }
+  function uscita(testo) {
+    token = null; dati = null; pin = ""; clearTimeout(inattivo);
+    $("app").hidden = true; $("menu").hidden = true; $("entrata").hidden = false; $("vista").replaceChildren(); disegnaPin();
+    const m = $("pin-msg"); m.hidden = !testo; m.textContent = testo || "";
+  }
+  function riavviaTimer() { clearTimeout(inattivo); inattivo = setTimeout(() => uscita("Sei uscito per sicurezza. Rimetti il PIN."), 29 * 60 * 1000); }
+
+  /* PIN */
+  function disegnaPin() {
+    $("pin-vis").textContent = "●".repeat(pin.length) + "○".repeat(6 - pin.length);
+    const t = $("tasti"); if (t.children.length) { t.querySelectorAll("button").forEach((b) => { if (b.dataset.n) b.disabled = occupato; }); return; }
+    ["1","2","3","4","5","6","7","8","9","C","0","⌫"].forEach((k) => t.append(el("button", { type: "button", "data-n": /\d/.test(k) ? k : null, "aria-label": k === "C" ? "Cancella tutto" : k === "⌫" ? "Cancella l'ultimo" : k, testo: k, suclick: () => tasto(k) })));
+  }
+  async function tasto(k) {
+    if (occupato) return;
+    if (k === "C") pin = ""; else if (k === "⌫") pin = pin.slice(0, -1); else if (pin.length < 6) pin += k;
+    $("pin-msg").hidden = true; disegnaPin();
+    if (pin.length === 6) {
+      occupato = true; disegnaPin();
+      try {
+        const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione: "entra", pin }) }).then((x) => x.json());
+        pin = "";
+        if (r.esito === "ok") { token = r.token; $("entrata").hidden = true; $("app").hidden = false; $("menu").hidden = false; $("saluto").textContent = "Ciao " + String(r.nome || "").split(" ")[0]; riavviaTimer(); await carica(); }
+        else { const m = $("pin-msg"); m.hidden = false; m.textContent = r.esito === "bloccato" ? "Troppi tentativi. Aspetta 15 minuti e riprova." : "PIN non corretto. Riprova."; }
+      } catch (e) { pin = ""; const m = $("pin-msg"); m.hidden = false; m.textContent = "Non riesco a collegarmi. Riprova tra poco."; }
+      occupato = false; disegnaPin();
+    }
+  }
+
+  /* DATI */
+  async function carica() { try { dati = await chiama({ azione: "dati" }); disegnaMenu(); disegna(); } catch (e) { if (e.message !== "scaduta") msg("Non riesco a leggere i dati. Riprova.", "err"); } }
+  const SCHEDE = [["oggi", "Oggi"], ["turni", "Turni"], ["ferie", "Ferie"], ["cedolini", "Cedolini"], ["documenti", "Documenti"]];
+  function disegnaMenu() { $("menu").replaceChildren(...SCHEDE.map(([id, nome]) => el("button", { type: "button", class: id === scheda ? "on" : "", testo: nome, suclick: () => { scheda = id; msg(""); disegnaMenu(); disegna(); riavviaTimer(); } }))); }
+  function disegna() {
+    const v = $("vista"); v.replaceChildren();
+    if (scheda === "oggi") vistaOggi(v); else if (scheda === "turni") vistaTurni(v); else if (scheda === "ferie") vistaFerie(v); else if (scheda === "cedolini") vistaCedolini(v); else vistaDocumenti(v);
+  }
+
+  /* OGGI: timbratura */
+  function ultimaTimbratura() { const t = (dati.timbrature || [])[0]; return t || null; }
+  function vistaOggi(v) {
+    const u = ultimaTimbratura(); const dentro = u && u.tipo === "entrata";
+    const oggi = oggiIso(); const turniOggi = (dati.turni || []).filter((t) => String(t.data).slice(0, 10) === oggi);
+    v.append(el("h2", { testo: giornoLungo(oggi) }));
+    v.append(el("div", { class: "carta" }, turniOggi.length ? turniOggi.map((t) => el("div", { testo: "Turno: " + t.turno + (t.inizio ? " · " + ora(t.inizio) + "–" + ora(t.fine) : "") + (t.per ? " (per " + t.per + ")" : "") })) : el("div", { class: "tenue", testo: "Oggi non hai un turno segnato." })));
+    v.append(el("div", { class: "carta" }, el("div", { testo: u ? "Ultima timbratura: " + (u.tipo === "entrata" ? "entrata" : "uscita") + " · " + oraLocale(u.momento) : "Nessuna timbratura negli ultimi 7 giorni." }),
+      el("p", { class: "tenue", testo: "Per timbrare il telefono manda la tua posizione. Se non la dai, la timbratura resta valida ma viene segnata «senza posizione»." }),
+      el("button", { type: "button", class: "grande" + (dentro ? " uscita" : ""), id: "b-timbra", testo: dentro ? "Timbra USCITA" : "Timbra ENTRATA", suclick: () => timbra(dentro ? "uscita" : "entrata") })));
+    v.append(el("h2", { testo: "Ultime timbrature" }));
+    const tt = dati.timbrature || [];
+    if (!tt.length) v.append(el("p", { class: "tenue", testo: "Niente da mostrare." }));
+    tt.slice(0, 10).forEach((t) => v.append(el("div", { class: "carta riga" }, el("span", { testo: (t.tipo === "entrata" ? "Entrata" : "Uscita") + " · " + oraLocale(t.momento) }), t.fuori_raggio ? el("span", { class: "badge att", testo: "lontano dalla sede" }) : null)));
+  }
+  function posizione() {
+    return new Promise((ok) => {
+      if (!navigator.geolocation) return ok(null);
+      navigator.geolocation.getCurrentPosition((p) => ok({ lat: Math.round(p.coords.latitude * 1e6) / 1e6, lon: Math.round(p.coords.longitude * 1e6) / 1e6 }), () => ok(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+    });
+  }
+  async function timbra(tipo) {
+    const b = $("b-timbra"); if (b) b.disabled = true; msg("Cerco la posizione…", "avv");
+    try {
+      const p = await posizione();
+      const r = await chiama({ azione: "timbra", tipo, lat: p ? p.lat : null, lon: p ? p.lon : null });
+      if (r.esito === "gia_registrata") msg("Già registrata un attimo fa.", "avv");
+      else msg((tipo === "entrata" ? "Entrata" : "Uscita") + " registrata alle " + new Date(r.momento).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) + "." + (r.fuori_raggio ? " Attenzione: sei lontano dalla sede." : "") + (!p ? " Posizione non inviata." : ""), r.fuori_raggio || !p ? "avv" : "ok");
+      await carica();
+    } catch (e) { if (e.message !== "scaduta") { msg(e.message, "err"); if (b) b.disabled = false; } }
+  }
+
+  /* TURNI */
+  function vistaTurni(v) {
+    v.append(el("h2", { testo: "I tuoi turni dei prossimi giorni" }));
+    const t = dati.turni || [];
+    if (!t.length) v.append(el("p", { class: "tenue", testo: "Nessun turno segnato per i prossimi 15 giorni." }));
+    t.forEach((x) => v.append(el("div", { class: "carta" }, el("b", { testo: giornoLungo(x.data) }), el("div", { testo: x.turno + (x.inizio ? " · " + ora(x.inizio) + "–" + ora(x.fine) : "") + (x.per ? " · al posto di " + x.per : "") }))));
+  }
+
+  /* FERIE */
+  function vistaFerie(v) {
+    v.append(el("h2", { testo: "Chiedi ferie o permesso" }));
+    const tipo = el("select", { id: "f-tipo" }, ...[["ferie", "Ferie"], ["permesso", "Permesso"], ["permesso non retribuito", "Permesso non pagato"], ["ROL", "ROL (riduzione orario)"], ["malattia", "Malattia"]].map(([a, b]) => el("option", { value: a, testo: b })));
+    const dal = el("input", { type: "date", id: "f-dal", value: oggiIso() }), al = el("input", { type: "date", id: "f-al", value: oggiIso() });
+    const ore = el("input", { type: "text", inputmode: "decimal", id: "f-ore", placeholder: "solo se è un permesso a ore" });
+    const motivo = el("input", { type: "text", id: "f-motivo", maxlength: "300", placeholder: "facoltativo" });
+    dal.addEventListener("change", () => { if (al.value < dal.value) al.value = dal.value; });
+    v.append(el("div", { class: "carta" }, el("label", { for: "f-tipo", testo: "Cosa chiedi" }), tipo, el("label", { for: "f-dal", testo: "Dal giorno" }), dal, el("label", { for: "f-al", testo: "Al giorno" }), al, el("label", { for: "f-ore", testo: "Ore (se serve)" }), ore, el("label", { for: "f-motivo", testo: "Motivo" }), motivo,
+      el("button", { type: "button", class: "grande", style: "margin-top:16px", id: "f-invia", testo: "Invia la richiesta", suclick: async () => {
+        const o = ore.value.trim().replace(",", "."); if (o && !(Number(o) > 0 && Number(o) <= 24)) { msg("Le ore non sono valide.", "err"); return; }
+        $("f-invia").disabled = true;
+        try { await chiama({ azione: "richiesta", tipo: tipo.value, dal: dal.value, al: al.value, ore: o ? Number(o) : null, motivo: motivo.value.trim() }); msg("Richiesta inviata. Il titolare la vedrà e ti darà risposta.", "ok"); await carica(); }
+        catch (e) { if (e.message !== "scaduta") { msg(e.message, "err"); $("f-invia").disabled = false; } }
+      } })));
+    v.append(el("h2", { testo: "Le tue richieste" }));
+    const r = dati.richieste || [];
+    if (!r.length) v.append(el("p", { class: "tenue", testo: "Non hai ancora fatto richieste." }));
+    r.forEach((x) => v.append(el("div", { class: "carta" }, el("div", { class: "riga" }, el("b", { testo: x.tipo }), el("span", { class: "badge " + (x.stato === "approvata" ? "ok" : x.stato === "rifiutata" ? "no" : "att"), testo: x.stato })),
+      el("div", { testo: x.dal === x.al ? dmy(x.dal) : "dal " + dmy(x.dal) + " al " + dmy(x.al) }), x.nota ? el("div", { class: "tenue", testo: x.nota }) : null)));
+  }
+
+  /* FILE */
+  async function apri(id, titolo) {
+    const w = window.open("", "_blank"); msg("Apro il documento…", "avv");
+    try {
+      const blob = await chiama({ azione: "documento", id }, true);
+      if (!(blob instanceof Blob)) throw new Error("Il documento non è disponibile.");
+      const url = URL.createObjectURL(blob);
+      if (w) w.location.href = url; else location.href = url;
+      msg(""); setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (e) { if (w) w.close(); if (e.message !== "scaduta") msg(e.message === "errore" ? "Il documento non è disponibile." : e.message, "err"); }
+  }
+  function vistaCedolini(v) {
+    v.append(el("h2", { testo: "I tuoi cedolini" }));
+    const c = dati.cedolini || [];
+    if (!c.length) v.append(el("p", { class: "tenue", testo: "Nessun cedolino disponibile." }));
+    c.forEach((x) => v.append(el("div", { class: "carta riga" }, el("div", {}, el("b", { testo: MESI[(x.mese || 1) - 1] + " " + x.anno }), el("div", { class: "tenue", testo: (x.tipo && x.tipo !== "mensile" ? x.tipo + " · " : "") + (x.netto != null ? "netto " + euro(x.netto) : "") })), el("button", { type: "button", class: "doc", testo: "Apri", suclick: () => apri(x.documento_id) }))));
+  }
+  function vistaDocumenti(v) {
+    v.append(el("h2", { testo: "I tuoi documenti" }));
+    const d = dati.documenti || [];
+    if (!d.length) { v.append(el("p", { class: "tenue", testo: "Nessun documento disponibile." })); return; }
+    const gruppi = {}; d.forEach((x) => (gruppi[x.gruppo] = gruppi[x.gruppo] || []).push(x));
+    Object.keys(gruppi).forEach((g) => { v.append(el("h2", { testo: g })); gruppi[g].forEach((x) => v.append(el("div", { class: "carta riga" }, el("div", {}, el("div", { testo: x.nome }), x.anno ? el("div", { class: "tenue", testo: String(x.anno) }) : null), el("button", { type: "button", class: "doc", testo: "Apri", suclick: () => apri(x.documento_id) })))); });
+  }
+
+  $("esci").addEventListener("click", async () => { try { await chiama({ azione: "esci" }); } catch (e) { /* */ } uscita(""); });
+  disegnaPin();
+})();
+</script>
+</body>
+</html>

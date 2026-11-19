@@ -1507,6 +1507,10 @@
       <div class="tabs" id="ct-tabs" role="group" aria-label="Viste di assunzione e contratti"></div>
       <div id="ct-corpo"></div>
     </div>
+    <div id="p-hrportale" hidden>
+      <p class="muted">Il portale dei collaboratori è una pagina a parte: con il PIN personale (quello dell'Anagrafica) ognuno vede solo i suoi turni, le sue timbrature, i suoi cedolini e documenti, e chiede ferie o permessi. Qui vedi l'indirizzo da dare, chi può entrare e che cosa arriva dal portale.</p>
+      <div id="po-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -4353,6 +4357,49 @@
   // Dati: vista rapporti_dettaglio (cedolino più recente e contratto archiviato), modelli: tabella contratti_modelli (testo dei contratti del titolare, migrazione 0373).
   const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
   let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
+  /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
+  async function caricaHrPortale() {
+    avviso("");
+    const [pe, ri, ti, se] = await Promise.all([
+      db.from("anagrafica_collaboratori").select("id,nominativo,attivo,pin_impostato,pin_impostato_il").order("nominativo").limit(500),
+      db.from("richieste_assenza").select("*").eq("origine", "portale").order("creata_il", { ascending: false }).limit(30),
+      db.from("timbrature").select("*").eq("fonte", "portale").eq("annullata", false).order("momento", { ascending: false }).limit(30),
+      db.from("sedi").select("id,attiva,lat,lon").limit(50)]);
+    const err = pe.error || ri.error || ti.error || se.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    const pers = pe.data || [], nome = (id) => (pers.find((x) => x.id === id) || {}).nominativo || "—", box = $("po-corpo"); box.replaceChildren();
+    const indirizzo = location.origin + "/portale.html";
+    const copia = el("button", { type: "button" }, "Copia l'indirizzo");
+    copia.addEventListener("click", async () => { try { await navigator.clipboard.writeText(indirizzo); avviso("Indirizzo copiato."); } catch (e) { avviso("Non riesco a copiare: " + indirizzo); } });
+    box.append(el("div", { class: "card" }, el("b", {}, "Indirizzo del portale"), el("p", {}, el("a", { href: indirizzo, target: "_blank", rel: "noopener" }, indirizzo)),
+      el("div", { class: "row" }, copia, pulsanteGC("Apri il portale", () => window.open(indirizzo, "_blank"), "sec")),
+      el("p", { class: "muted" }, "Il collaboratore lo apre dal telefono e può aggiungerlo alla schermata iniziale. Il PIN si genera nell'Anagrafica; chi lo dimentica ne riceve uno nuovo. Dopo 10 PIN sbagliati in 15 minuti l'accesso si ferma per un quarto d'ora.")));
+    const sedi = (se.data || []).filter((x) => x.attiva && x.lat !== null && x.lon !== null);
+    if (!sedi.length) box.append(el("div", { class: "msg" }, "Nessuna sede con posizione: le timbrature del portale si registrano ma senza la distanza dalla sede. Imposta la sede in ", el("a", { href: "#/s11/timbrature" }, "Timbrature"), "."));
+    const attivi = pers.filter((x) => x.attivo), senza = attivi.filter((x) => !x.pin_impostato);
+    box.append(el("h3", {}, "Chi può entrare (" + (attivi.length - senza.length) + " su " + attivi.length + ")"));
+    box.append(tabellaGC([
+      { t: "Persona", forte: true, v: (x) => x.nominativo },
+      { t: "Accesso", v: (x) => hrEt(x.pin_impostato ? "PIN impostato" : "Senza PIN", x.pin_impostato ? "ok" : "gi") },
+      { t: "PIN dal", v: (x) => x.pin_impostato_il ? data(String(x.pin_impostato_il).slice(0, 10)) : "" },
+      { t: "Azione", az: true, v: () => pulsanteGC("Anagrafica ›", () => vaiA("s11/anagrafica"), "sec small") }], attivi));
+    const inAttesa = (ri.data || []).filter((x) => x.stato === "in attesa").length;
+    box.append(el("h3", {}, "Richieste arrivate dal portale" + (inAttesa ? " (" + inAttesa + " da decidere)" : "")));
+    if (!(ri.data || []).length) box.append(el("p", { class: "muted" }, "Nessuna richiesta dal portale finora."));
+    else box.append(tabellaGC([
+      { t: "Persona", forte: true, v: (x) => nome(x.dipendente_id) },
+      { t: "Cosa", v: (x) => x.tipo },
+      { t: "Quando", v: (x) => x.dal === x.al ? data(x.dal) : data(x.dal) + " → " + data(x.al) },
+      { t: "Stato", v: (x) => hrEt(x.stato, x.stato === "approvata" ? "ok" : x.stato === "in attesa" ? "gi" : "ne") },
+      { t: "Arrivata il", v: (x) => data(String(x.creata_il).slice(0, 10)) },
+      { t: "Azione", az: true, v: () => pulsanteGC("Decidi ›", () => vaiA("s11/ferie"), "sec small") }], ri.data));
+    box.append(el("h3", {}, "Ultime timbrature fatte dal portale"));
+    if (!(ti.data || []).length) box.append(el("p", { class: "muted" }, "Nessuna timbratura dal portale finora."));
+    else box.append(tabellaGC([
+      { t: "Persona", forte: true, v: (x) => nome(x.dipendente_id) },
+      { t: "Quando", v: (x) => new Date(x.momento).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) },
+      { t: "Tipo", v: (x) => x.tipo },
+      { t: "Posizione", v: (x) => x.fuori_raggio ? hrEt("lontano dalla sede (" + x.distanza_m + " m)", "ne") : x.distanza_m !== null ? hrEt(x.distanza_m + " m dalla sede", "ok") : hrEt(x.nota || "senza posizione", "gi") }], ti.data));
+  }
   async function caricaHrContr() {
     avviso("");
     const [ra, an, mo] = await Promise.all([db.from("rapporti_dettaglio").select("*").order("nominativo").limit(500), db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500), db.from("contratti_modelli").select("*").order("tipo")]);
@@ -6593,7 +6640,7 @@
       { id: "tfr", nome: "TFR", pannello: "hrtfr" },
       { id: "calcola-f24", nome: "Calcola F24", pannello: "hrf24" } ] },
     { id: "s13", nome: "Portale collaboratori", tutte: true, schede: [
-      { id: "portale-collaboratori", nome: "Portale collaboratori", vuota: VUOTA("Portale collaboratori", "Con il PIN il collaboratore vede turni, timbrature, cedolini e documenti personali e fa richieste di ferie.", "Dati dei collaboratori già nel gestionale.", "Da costruire (passo 7).") } ] },
+      { id: "portale-collaboratori", nome: "Portale collaboratori", pannello: "hrportale" } ] },
     { id: "s22", nome: "Collaboratori e paghe: archivio salari e controlli", tutte: true, schede: [
       { id: "pannello-hr", nome: "Pannello di controllo", vuota: VUOTA("Pannello di controllo", "Il quadro del personale: avvisi e scadenze, cedolini con residuo, ferie e missioni da approvare, presenze del mese.", "Tutte le pagine HR già costruite.", "Da costruire: pagina del catalogo dello scheletro (hr-113).") },
       { id: "diagnostica-hr", nome: "Diagnostica", vuota: VUOTA("Diagnostica", "Controlli di coerenza dei dati del personale.", "Tabelle del personale.", "Da costruire: pagina del catalogo dello scheletro (hr-114).") },
@@ -6778,11 +6825,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
