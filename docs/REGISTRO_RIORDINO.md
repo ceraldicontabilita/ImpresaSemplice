@@ -1338,3 +1338,11 @@ Richiesta del titolare: «correggi il dovuto delle rateazioni nella pagina Tribu
 - **Non corretto**: TARI 3944 del 2016 e del 2017. Hanno rate di importo diverso e un solo modello in archivio: il dovuto vero non si ricava dai documenti letti.
 - Limite: il dovuto di una rateazione è quello delle rate **pagate**; le rate ancora da pagare non si vedono finché non c'è il piano della rateazione.
 
+## 19/11/2026 (notte) - Le due TARI del 2016 e 2017 e un difetto nel conteggio degli F24 allo sportello (`0440`)
+Richiesta del titolare: «guarda le due TARI del 2016 e 2017 rimaste fuori».
+- Letti gli avvisi di accertamento TARI del Comune di Napoli del 02/11/2018 (anni 2015, 2016, 2017), l'avviso 2014 dell'08/11/2017 e le istanze di autotutela. Il Comune contava tre locali: Via Salvo D'Acquisto 72 mq (2.314,87 € l'anno), Piazza Carità 145 mq artigianale (825,20 €) e Piazza Carità 215 mq bar (6.912,47 €). La società contesta il terzo: è lo stesso locale messo due volte.
+- **Il pagato in archivio è giusto**: il Comune scrive «importo versato» 3.224,00 € per il 2016 e 3.140,00 € per il 2017. Il 2016 coincideva già. Il 2017 no (2.214,00 €): **difetto mio della `0433`**. Le rate 1, 2 e 3 del 2017 (463,00 € ciascuna) sono state pagate lo stesso giorno con tre F24 diversi, e il confronto «stesso giorno, stessi importi» le contava una volta sola. Corretto: F24 con protocolli di banca diversi sono pagamenti diversi; le copie senza protocollo si saltano solo se c'è l'F24 con il protocollo. Ora il 2017 dà 3.140,00 €. Nessun'altra riga cambia (pagato totale +926,00).
+- **Il «dovuto» da circa 1.029 € non è il dovuto dell'anno**: viene da 5 F24 semplificati del Comune (TARI + interessi + sanzioni, senza data della banca) per gli anni 2014-2018: 1.362,00, 1.143,00, 1.141,00, 1.140,00 e 1.025,00 €, totale 5.811,00 €. Sembrano gli avvisi rettificati dopo l'autotutela. Non c'è traccia del pagamento negli F24 né in banca (mancano gli estratti BNL 2019). Promemoria 76.
+- Non corretto: la vista confronta quel residuo con tutto il pagato dell'anno e scrive «Pagato» per il 2016 e il 2017. Si sistema quando il titolare dice se i 5 F24 sono stati pagati.
+- Visto di passaggio: tra le letture TARI c'è una PEC del 31/01/2023 di una persona per un immobile suo (Corso Vittorio Emanuele): è un documento personale, non della società. Non spostato.
+

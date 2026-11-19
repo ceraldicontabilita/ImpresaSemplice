@@ -230,3 +230,11 @@ Aggiunta del 19/11/2026 (sera) al promemoria 68: 251 documenti che stavano tra i
 1. **Gennaio 2017 risulta pagato due volte.** F24 del 16/02/2017 (saldo 1.409,27 €) e F24 del 04/04/2017 (saldo 987,69 €, con sanzioni da ravvedimento). Hanno le stesse righe: ritenute 1001 di gennaio 2017 (183,72), 1713 (12,87), addizionale regionale (168,47), addizionale comunale (23,66), gli stessi crediti usati (480,00 e 104,65) e l'INPS di gennaio 2017 (1.177,00). Tributi pagati due volte: 388,72 €, più l'INPS. Gli estratti conto in archivio partono da ottobre 2017: in banca non si può controllare. **Domanda per il commercialista: il primo F24 è stato davvero addebitato? Se sì, c'è un credito da recuperare.**
 2. **Dicembre 2018, addizionale comunale (tributo 3848, Comune E906).** Nell'F24 del 16/01/2019 è scritto 442,72 €, lo stesso identico importo dell'addizionale regionale sulla stessa delega. Il 770/2019 dice dovuto 135,27 €. Differenza 307,45 €. **Domanda per il commercialista: importo sbagliato nella delega (pagato in più al Comune) o 770 da correggere?**
 
+## 76 - TARI 2014-2018, Comune di Napoli: 5 F24 del Comune forse mai pagati (19/11/2026)
+- Nel 2018 il Comune ha chiesto 9.534,00 € (2015), 9.369,00 € (2016) e 9.286,00 € (2017): aveva messo due volte il locale di Piazza Carità (145 mq e 215 mq). La società ha chiesto la rettifica in autotutela.
+- Quello che il Comune scrive di aver incassato coincide con l'archivio: 2016 = 3.224,00 € e 2017 = 3.140,00 €, uguali al centesimo. Per il 2015 il Comune dice 3.226,00 € ma in archivio ci sono solo 911,00 €: mancano le rate ordinarie del 2015.
+- In archivio ci sono **5 F24 del Comune con TARI, interessi e sanzioni, senza data della banca**: 2014 = 1.362,00 €; 2015 = 1.143,00 €; 2016 = 1.141,00 €; 2017 = 1.140,00 €; 2018 = 1.025,00 €. **Totale 5.811,00 €.** Dal nome dei file risultano arrivati dal Comune il 01/07/2019 (dato preso dal nome, non dal contenuto). Sembrano gli avvisi rettificati dopo l'autotutela.
+- Negli F24 pagati e nei movimenti di banca questi importi non ci sono (mancano però gli estratti BNL del 2019).
+- **Domanda: sono stati pagati? Se no, il Comune può averli mandati alla riscossione.**
+- Attenzione: nella pagina Tributi le righe TARI 2016 e 2017 dicono «Pagato» perché il pagato è più alto di questo residuo. Non vuol dire che il residuo sia stato pagato.
+
