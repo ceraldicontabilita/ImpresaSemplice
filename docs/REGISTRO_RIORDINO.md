@@ -1364,7 +1364,7 @@ Richiesta del titolare: «sposta la PEC personale di Valerio nei file personali�
 - Vista `fatture_da_collegare_dettaglio` e sezione «Fatture senza movimento: perché» nella pagina Da collegare.
 - Restano 57: 9 non ancora scadute, 13 contanti in fattura, 11 parziali, 11 bonifico non trovato, 6 addebito non trovato, 3 carta, 3 senza modalità, 1 assegno. Domande nei promemoria.
 
-## Pagine rimaste: Collegamenti e Auto e conducenti (19/11/2026, migrazione 0445)
+## Pagine rimaste: Collegamenti e Auto e conducenti (19/11/2026, migrazione 0446)
 - `collegamenti_stato()`: stato di Drive, posta, PayPal/SumUp, notifiche. Solo date e conteggi, mai chiavi o token (restano in `impostazioni`, senza regola di lettura).
 - `veicoli_conducenti` + funzioni `conducente_assegna/chiudi/annulla`: il conducente lo scrive il titolare con la fonte; nessun nome inventato. Viste `veicoli_conducenti_elenco`, `verbali_conducente`.
 - Segnaposto con il motivo scritto: Previsioni, Vecchie voci fiscali, Impostazioni HACCP, Home reparti. Il PagoPA del menu «Cassa» punta alla pagina vera.
