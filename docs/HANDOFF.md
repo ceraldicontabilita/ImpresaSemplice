@@ -168,7 +168,8 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 ## Ultimi lavori (19/11/2026, sera)
 - `0357`/`0358`: ricontrollo dei PDF della posta rimasti senza categoria. UNICO 2003 (secondo file, diverso dal primo) in «Dichiarazioni fiscali»; due F24 IMU di CERALDI MICHELE spostati in «95 File personali/Michele Ceraldi». Restano da guardare a mano (promemoria 65): fac-simile INAIL di Ceraldi Antonietta (della società o personale?), `F24 sig ceraldi M.pdf` e `DOC261112.pdf` (solo immagini).
 - `0359`: regola «vince il più recente» per i modelli F24 (vedi sezione 3). Discordanze scese da 20 a 7.
-- Prossimo numero libero per le migrazioni: **0360**.
+- `0360`: il fac-simile INAIL è della società (risposta del titolare): categoria «INAIL - comunicazioni». Promemoria 65: restano solo i due PDF solo immagine.
+- Prossimo numero libero per le migrazioni: **0361**.
 
 ## 5. Cose aperte per il titolare e la commercialista
 
