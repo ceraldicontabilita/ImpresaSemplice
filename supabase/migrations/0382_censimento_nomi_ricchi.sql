@@ -1,4 +1,4 @@
--- 0381 Nomi più ricchi per bonifici e bollette: data, controparte, numero, importo letti dal contenuto (19/11/2026)
+-- 0382 (sul database: 0381_censimento_nomi_ricchi) Nomi più ricchi per bonifici e bollette: data, controparte, numero, importo letti dal contenuto (19/11/2026)
 create or replace view public.censimento_nomi_ricchi_proposta with (security_invoker = true) as
 with bon as (
   select b.documento_id,

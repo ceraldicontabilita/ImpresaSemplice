@@ -27,7 +27,7 @@ Stato: **in uso**. Regola del titolare: un file si classifica, si rinomina e si 
 - `Corrispettivi 2023-08-30 - cassa … n. 1584 - venduto 2.684,29 EUR [d2e433].xml`
 - `Estratto conto Banco BPM 5462 dal 2024-01-01 al 2024-03-31 [….].pdf`
 
-- `Bonifico inviato 2025-01-15 - a FORNITORE SRL - 5.000,00 EUR [e5f2a2].pdf` (da `bonifici_elenco`, funzione `censimento_nomi_ricchi`, `0381`)
+- `Bonifico inviato 2025-01-15 - a FORNITORE SRL - 5.000,00 EUR [e5f2a2].pdf` (da `bonifici_elenco`, funzione `censimento_nomi_ricchi`, `0382`)
 - `Bolletta gas o luce (Eni) 2023-09-15 - n. 2334482965 - 50,56 EUR [449f21].pdf`
 
 Il codice tra parentesi quadre sono le prime 6 lettere dell'impronta del file: rende il nome unico e dice che il nome viene dal contenuto. L'estensione è quella del file (formato). **Il nome originale non si perde**: resta in `drive_pdf.nome` e `drive_file.nome`; il nome messo è in `titolo`.

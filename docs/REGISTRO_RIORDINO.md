@@ -1124,6 +1124,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Spiegazione completa: `docs/CENSIMENTO_CONTENUTO.md`.
 
 ## Nomi più ricchi per bonifici e bollette (19/11/2026)
-- `0381`: vista `censimento_nomi_ricchi_proposta` e funzione `censimento_nomi_ricchi()` (dentro il cron `censimento-contenuto`). Bonifici: tipo, data, controparte e importo dalla vista `bonifici_elenco` (2.309 nomi). Bollette: data, numero e, dove è scritto il totale, importo letti dal testo (48 su 85: Enel, Eni, maggior tutela; ABC acqua ha il testo illeggibile).
+- `0382`: vista `censimento_nomi_ricchi_proposta` e funzione `censimento_nomi_ricchi()` (dentro il cron `censimento-contenuto`). Bonifici: tipo, data, controparte e importo dalla vista `bonifici_elenco` (2.309 nomi). Bollette: data, numero e, dove è scritto il totale, importo letti dal testo (48 su 85: Enel, Eni, maggior tutela; ABC acqua ha il testo illeggibile).
 - Esempio: «Bonifico inviato 2025-01-15 - a … - 5.000,00 EUR [e5f2a2].pdf».
 - Notato leggendo i testi: alcune bollette in «Utenze» sono intestate a persone o ad altre ditte, non a Ceraldi Group: da guardare con il promemoria 48 (file personali).
