@@ -256,3 +256,8 @@ Aggiunta del 19/11/2026 (sera) al promemoria 68: 251 documenti che stavano tra i
 - Nei documenti c'è solo l'intestatario del verbale, non il conducente.
 - **Domanda: per GG782PN (13 verbali), GW980EP (12), GE911SC (10), GA304TA (8), GG262JA (5) e le altre, chi guidava e da quando a quando?** Si scrive nella pagina, con la fonte.
 
+## Leasys HB411GV: secondo controllo (19/11/2026, promemoria DB, migrazione 0448)
+- Il residuo di 89,10 € non è della HB411GV (fattura tutta Stelvio GG782PN).
+- 12,20 € dell'addebito del 02/11 collegati alla fattura del 28/09; 1.119,48 € = un canone di mese non identificato.
+- **Domande: (1) invio la bozza a Leasys/Fides (cc avvocato Limone)? (2) i canoni di luglio-novembre (3 da pagare, 3.358,44 €) sono dovuti, o l'avvocato ha trattato altro?**
+
