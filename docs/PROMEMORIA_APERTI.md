@@ -167,3 +167,6 @@ Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). 
 ### Domande per il titolare (16/11/2026, schede della commercialista)
 - Valerio: il bonifico di 10.000 € del 27/12/2022 è un prestito (come lo registra la commercialista) o copre somme di novembre (come avevi confermato)? I prestiti 2022 della commercialista sommano 35.000 €.
 - 8/8/2023: la commercialista scrive «Taiano 1.350» e «Parisi 1.450»; tu hai assegnato quei bonifici a Dias e Moscato. Confermi la tua versione?
+
+## Accesso: il link «Password dimenticata» porta a localhost (19/11/2026) — promemoria 61
+- L'email per cambiare la password arriva, ma il link apre `localhost:3000`. In Supabase › Authentication › URL Configuration il «Site URL» è ancora quello di prova: va messo `https://impresasemplice.onrender.com` e aggiunto `https://impresasemplice.onrender.com/**` tra i «Redirect URLs». Si fa solo dal pannello Supabase con l'accesso del titolare. Intanto: nel link sostituire a mano `localhost:3000` con `impresasemplice.onrender.com`.
