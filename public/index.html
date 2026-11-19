@@ -853,7 +853,7 @@
     </div>
     <div id="p-coerenza" hidden>
       <h3 id="co-titolo-controllare" style="margin:.2rem 0 .4rem">Da controllare</h3>
-      <p class="muted" id="co-nota-controllare">Giorni in cui il battuto (XML) è sotto il POS oltre 0,50 €. Confronta con lo scontrino di chiusura cartaceo, poi segna «Controllato».</p>
+      <p class="muted" id="co-nota-controllare">Giorni in cui il battuto (XML) è sotto il POS oltre 0,50 €: da confrontare con lo scontrino di chiusura cartaceo.</p>
       <div id="lista-da-controllare"></div>
       <h3 style="margin:1rem 0 .4rem">Mese per mese</h3>
       <select id="mese-coerenza" aria-label="Mese"></select>
@@ -1865,36 +1865,20 @@
 
   // ── Coerenza POS: XML elettronico contro POS del giorno (vista coerenza_pos_giornaliera) ──
   let coerenzaGiorni = [];
-  let coerenzaControlli = new Map();
-  // Lista dei giorni «da verificare»: prima quelli aperti (dal più recente), poi quelli già controllati.
+  // Lista dei giorni «da verificare» (battuto sotto il POS). Senza note né tasto «controllato» (richiesta del titolare, 19/11/2026):
+  // la tabella coerenza_pos_controlli resta nel database con i controlli già fatti, ma la pagina non la usa più.
   function disegnaDaControllare() {
     const l = $("lista-da-controllare"); l.replaceChildren();
     const giorni = coerenzaGiorni.filter((x) => x.esito === "da_verificare" && String(x.data) >= "2026-01-01");
-    const fatto = (g) => !!coerenzaControlli.get(String(g.data))?.controllato;
-    const aperti = giorni.filter((g) => !fatto(g)), chiusi = giorni.filter(fatto);
-    const diff = aperti.reduce((s, g) => s + Number(g.differenza || 0), 0);
-    $("co-titolo-controllare").textContent = "Da controllare · " + aperti.length + (chiusi.length ? " aperti, " + chiusi.length + " controllati" : "");
+    $("co-titolo-controllare").textContent = "Da controllare · " + giorni.length + (giorni.length === 1 ? " giorno" : " giorni");
     if (!giorni.length) { l.append(el("p", { class: "muted" }, "Nessun giorno da controllare.")); return; }
-    if (aperti.length) l.append(el("p", { class: "muted" }, "Differenza complessiva dei giorni aperti: " + euro(diff) + " (elettronico che manca nell'XML)."));
-    const note = new Map();
     l.append(tabellaGC([
-      { t: "Giorno", forte: true, v: (g) => { const t = el("span", {}, data(g.data)); if (fatto(g)) t.append(etichettaGC("controllato", "info")); return t; } },
+      { t: "Giorno", forte: true, v: (g) => data(g.data) },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
       { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
       { t: "Differenza", n: true, v: (g) => el("b", {}, euro(g.differenza)) },
       { t: "Motivo", v: motivoBreveCoerenza },
-      { t: "Nota", v: (g) => { const k = String(g.data), c = coerenzaControlli.get(k);
-        const nota = el("input", { type: "text", placeholder: "Nota (es. scontrino cartaceo guardato)", value: c?.nota || "", "aria-label": "Nota del " + k }); note.set(k, nota); return nota; } },
-      { t: "Controllo", az: true, v: (g) => { const k = String(g.data), ok = fatto(g);
-        const b = pulsanteGC(ok ? "Riapri" : "Segna controllato", async () => {
-          b.disabled = true;
-          const riga = { data: k, controllato: !ok, nota: (note.get(k).value || "").trim() || null, controllato_il: new Date().toISOString() };
-          const { error } = await db.from("coerenza_pos_controlli").upsert(riga, { onConflict: "data" });
-          b.disabled = false;
-          if (error) { avviso("Non salvato: " + error.message); return; }
-          coerenzaControlli.set(k, riga); disegnaDaControllare(); if ($("mese-coerenza").value) disegnaCoerenza();
-        }, "btn small"); return b; } },
-    ], [...aperti, ...chiusi], { classe: (g) => fatto(g) ? "" : "rosso" }));
+    ], giorni, { classe: () => "rosso" }));
   }
   const ESITO_COERENZA = {
     quadra: ["Quadra", ""],
@@ -1921,9 +1905,6 @@
     const { data: d, error } = await db.from("coerenza_pos_giornaliera").select("*").order("data", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     coerenzaGiorni = d || [];
-    const c = await db.from("coerenza_pos_controlli").select("*");
-    if (c.error) { avviso("Lettura non riuscita: " + c.error.message); return; }
-    coerenzaControlli = new Map((c.data || []).map((x) => [String(x.data), x]));
     disegnaDaControllare();
     const sel = $("mese-coerenza"); const prima = sel.value; sel.replaceChildren();
     const mesi = [...new Set(coerenzaGiorni.map((x) => String(x.data).slice(0, 7)))];
@@ -1948,8 +1929,7 @@
     l.append(tabellaGC([
       { t: "Giorno", forte: true, v: (g) => data(g.data) },
       { t: "Esito", v: (g) => { const [testo, colore] = ESITO_COERENZA[g.esito] || [g.esito, ""];
-        const verificato = g.esito === "da_verificare" && coerenzaControlli.get(String(g.data))?.controllato;
-        return etichettaGC(testo + (verificato ? " · controllato" : ""), verificato ? "info" : colore || "fatto"); } },
+        return etichettaGC(testo, colore || "fatto"); } },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
       { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
       { t: "Differenza", n: true, v: (g) => g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? euro(g.differenza) : "" },
@@ -4590,13 +4570,52 @@
     const lr = $("d770-righi"); lr.replaceChildren();
     if (!(d || []).length) { lr.append(el("p", { class: "muted" }, "Nessun rigo da guardare per quest'anno.")); return; }
     lr.append(tabellaGC([
-      { t: "Tributo", forte: true, v: (x) => x.tributo + " · " + String(x.mese).padStart(2, "0") + "/" + x.anno },
+      { t: "Tributo", forte: true, v: (x) => { const b = el("button", { type: "button", class: "small sec", title: "Apri la dichiarazione inviata" }, x.tributo + " · " + String(x.mese).padStart(2, "0") + "/" + x.anno + " ›"); b.addEventListener("click", () => apri770Dichiarazione(x)); return b; } },
       { t: "Esito", v: (x) => etichettaGC(x.esito, COLORE_770[x.esito] || "neutro") },
       { t: "Scadenza", v: (x) => data(x.scadenza) },
       { t: "Nel 770", v: (x) => (x.data_versamento ? "versato il " + data(x.data_versamento) : "nessun versamento") + (x.ravvedimento ? " (ravvedimento)" : "") },
       { t: "F24", v: (x) => x.f24_data ? "F24 del " + data(x.f24_data) + " " + euro(x.f24_importo) + (x.data_diversa ? " · data diversa dal 770" : "") + (x.importo_diverso ? " · importo diverso" : "") : "" },
-      { t: "Importo", n: true, v: (x) => el("b", {}, x.versato === null ? "ritenute " + euro(x.ritenute) : euro(x.versato)) },
-    ], d, { classe: (x) => { const c = COLORE_770[x.esito] || ""; return c === "rosso" || c === "giallo" ? c : ""; } }));
+      { t: "Importo", n: true, v: (x, apri) => { const b = el("button", { type: "button", class: "small sec", title: "Tocca per vedere la quietanza" }, (x.versato === null ? "ritenute " + euro(x.ritenute) : euro(x.versato)) + " ›"); b.addEventListener("click", apri); return b; } },
+    ], d, { classe: (x) => { const c = COLORE_770[x.esito] || ""; return c === "rosso" || c === "giallo" ? c : ""; }, dettaglio: dettaglio770 }));
+  }
+  // Tocco sul codice tributo: apre su Drive il PDF del quadro del 770 inviato che contiene il rigo
+  async function apri770Dichiarazione(x) {
+    const { data: qd, error } = await db.from("d770_quadri").select("documento_id, dichiarazioni_770!inner(identificativo)").eq("quadro", x.quadro).eq("modulo", x.modulo).eq("dichiarazioni_770.identificativo", x.identificativo).limit(1);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    const doc = (qd || [])[0] && qd[0].documento_id;
+    const { data: pos } = doc ? await db.from("documenti_posizioni").select("drive_id").eq("documento_id", doc).limit(1) : { data: [] };
+    const id = (pos || [])[0] && pos[0].drive_id;
+    if (!id) { avviso("Il file della dichiarazione non è collegato a Drive."); return; }
+    window.open("https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", "_blank", "noopener");
+  }
+  // Tocco sull'importo: tutte le quietanze dello stesso tributo e periodo, con il PDF su Drive
+  async function dettaglio770(x, box) {
+    box.replaceChildren(el("p", { class: "muted" }, "Cerco le quietanze…"));
+    let righeF = [];
+    if (/^38/.test(x.tributo)) { if (x.f24_protocollo) { const { data: u } = await db.from("f24_unici").select("id,protocollo,data_versamento,documento_id").eq("protocollo", x.f24_protocollo); righeF = (u || []).map((f) => ({ f, debito: x.f24_importo })); } }
+    else {
+      const { data: rr, error } = await db.from("f24_righe").select("f24_id,debito").eq("codice", x.tributo).eq("mese", x.mese).eq("anno", x.anno).gt("debito", 0);
+      if (error) { box.replaceChildren(el("p", { class: "msg" }, "Lettura non riuscita: " + error.message)); return; }
+      const ids = [...new Set((rr || []).map((r) => r.f24_id))];
+      const { data: u } = ids.length ? await db.from("f24_unici").select("id,protocollo,data_versamento,documento_id").in("id", ids) : { data: [] };
+      const per = new Map((u || []).map((f) => [f.id, f]));
+      righeF = (rr || []).filter((r) => per.has(r.f24_id)).map((r) => ({ f: per.get(r.f24_id), debito: r.debito })).sort((a, b) => String(a.f.data_versamento).localeCompare(String(b.f.data_versamento)));
+    }
+    const docs = righeF.map((r) => r.f.documento_id).filter(Boolean);
+    const { data: pos } = docs.length ? await db.from("documenti_posizioni").select("documento_id,drive_id").in("documento_id", docs) : { data: [] };
+    const drive = new Map((pos || []).map((r) => [r.documento_id, r.drive_id]));
+    box.replaceChildren();
+    if (!righeF.length) { box.append(el("p", { class: "muted" }, "Nessuna quietanza trovata per questo tributo e periodo.")); return; }
+    const tot = righeF.reduce((s, r) => s + Number(r.debito), 0);
+    if (righeF.length > 1) box.append(el("p", {}, righeF.length + " versamenti per lo stesso tributo e periodo, in tutto " + euro(tot) + ". Questo rigo del 770 ne dichiara " + euro(x.versato === null ? x.ritenute : x.versato) + "."));
+    righeF.forEach((r) => {
+      const c = el("div", { class: "card", style: "margin:.3rem 0" });
+      c.append(el("div", {}, "Quietanza " + r.f.protocollo + " · versata il " + data(r.f.data_versamento) + " · " + euro(r.debito)));
+      const id = drive.get(r.f.documento_id);
+      if (id) c.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza su Drive ›"));
+      else c.append(el("div", { class: "muted" }, "Il file della quietanza non è collegato a Drive."));
+      box.append(c);
+    });
   }
 
   // ── Caricamento manuale di fatture XML / ZIP (funzione fatture-carica) ──

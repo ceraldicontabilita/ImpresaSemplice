@@ -1013,3 +1013,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - **Dettaglio di una riga (toccandola)**: solo Dovuto, Pagato (tasto che apre la quietanza), Residuo e Scadenza. Tutto il resto (che cosa è il codice, fonti, calcoli, modello F24, ravvedimento, fascicolo, interessi) è dietro il tasto «Altri dettagli», che si apre da solo per le righe che richiedono un'azione (da guardare o fascicolo da completare).
 - Nessuna modifica al database; il calcolo non cambia. Provato in un browser con dati finti (tre righe: tutto a posto, da pagare, pagamento maggiore del dovuto); non provato con i dati veri.
 
+## Pagine 770 e Coerenza POS (19/11/2026)
+- 770 e dichiarazioni: il codice tributo apre su Drive il PDF del quadro 770 inviato; l'importo apre le quietanze (protocollo, data, importo, PDF). Nessuna modifica al database.
+- Coerenza POS: tolti Nota, «Segna controllato» e il totale «differenza complessiva». La tabella `coerenza_pos_controlli` resta con i dati già salvati.
