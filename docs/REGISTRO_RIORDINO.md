@@ -1301,7 +1301,7 @@ Richiesta del titolare: «correggi il lettore dei modelli che scambia le copie p
 - `public/archivio_dolce.json` (copia identica del pacchetto, 429.959 byte), pagina `#/s14/archivio-dolce`, migrazione `0429` (tabella `ricette_archivio_collegamenti` e due funzioni). Il router degli indirizzi accetta un terzo pezzo. Nessun dato operativo toccato.
 
 ## Modello 770: secondo passaggio di ricerca dell'F24 (19/11/2026, notte)
-- `0433`: `controllo_770` (somma per singolo F24, stesso importo con periodo diverso, colonna `f24_metodo`) e `dichiarazioni_770_elenco`; `0431`: controllo in `controlli_coerenza`; `0432`: promemoria. Pagina 770: colore giallo per «F24 con periodo diverso» e metodo nella colonna F24. Nessun file toccato.
+- `0430`: `controllo_770` (somma per singolo F24, stesso importo con periodo diverso, colonna `f24_metodo`) e `dichiarazioni_770_elenco`; `0431`: controllo in `controlli_coerenza`; `0432`: promemoria. Pagina 770: colore giallo per «F24 con periodo diverso» e metodo nella colonna F24. Nessun file toccato.
 
 ## 19/11/2026 (notte) - Pagina Tributi: contano come pagati anche gli F24 allo sportello (`0433`)
 Richiesta del titolare: «fai contare come pagati anche gli F24 allo sportello nella pagina Tributi».
