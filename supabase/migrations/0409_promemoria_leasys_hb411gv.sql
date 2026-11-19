@@ -1,7 +1,7 @@
--- 0408: domande per il titolare sulla riconciliazione Leasys HB411GV (19/11/2026).
+-- 0409: domande per il titolare sulla riconciliazione Leasys HB411GV (19/11/2026).
 insert into public.promemoria_titolare (da_riproporre_il, argomento, dettaglio, stato)
 select '2026-11-26', 'Leasys HB411GV: fatture e pagamenti da confermare (19/11/2026)',
-$t$Ho confrontato i pagamenti a Leasys con le fatture della targa HB411GV (scheda «Contratti e offerte», migrazione 0407).
+$t$Ho confrontato i pagamenti a Leasys con le fatture della targa HB411GV (scheda «Contratti e offerte», migrazione 0408).
 Bonifici: 3.875,81 (09/03), 360,03 (17/04), 5.545,67 (17/07) = 9.781,51 €. Fatture della targa trovate: 17, totale 11.685,00 € (10 canoni da 1.119,48 + 7 piccole). Le causali dei bonifici citano 11 fatture della targa (7.038,28 €): pagato 7.037,38 €, mancano 0,90 €. Dei 3.875,81 del 09/03 solo 1.131,68 sono della HB411GV: il resto paga fatture vecchie e della Stelvio GG782PN (2.744,13 €).
 Domande:
 1) L'addebito automatico del 02/11/2026 (1.131,68 €) paga un canone più 12,20 €? La banca non lo dice: l'ho registrato ma non attribuito.

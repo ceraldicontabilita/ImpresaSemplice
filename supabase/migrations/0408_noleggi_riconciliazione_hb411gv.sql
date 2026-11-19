@@ -1,4 +1,4 @@
--- 0407: riconciliazione pagamenti Leasys <-> fatture della targa HB411GV (titolare, 19/11/2026).
+-- 0408: riconciliazione pagamenti Leasys <-> fatture della targa HB411GV (titolare, 19/11/2026).
 -- Fonti lette dal contenuto:
 --  * bonifici 09/03, 17/04, 17/07/2026 e addebito SDD 02/11/2026 (movimenti_banca) con le causali delle ricevute;
 --  * scheda contabile Leasys 2026 (documento ec1471d7-...), che elenca le fatture e il pagamento del 09/03;
