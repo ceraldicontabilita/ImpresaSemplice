@@ -1947,6 +1947,8 @@
   let propCollegare = [], fattureCollegare = [];
   async function caricaCollegare() {
     avviso("");
+    // Prima collega da solo ciò che PayPal prova (fattura = pagamento PayPal = addebito in banca): il titolare non deve controllare.
+    await db.rpc("banca_collega_paypal").then((r) => r, () => null);
     const [pr, fa] = await Promise.all([
       db.from("banca_proposte_collegamento").select("*").order("data_fattura", { ascending: false }).limit(2000),
       db.from("fatture_pagamento_controllo").select("id,soggetto_id,denominazione,partita_iva,dovuto,stato").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo"]).limit(2000),
