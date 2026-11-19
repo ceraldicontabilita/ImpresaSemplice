@@ -1286,3 +1286,11 @@ Richiesta del titolare: «guarda i 2 modelli F24 del 2004 rimasti fermi».
 - **Debiti finti tolti dalla pagina Tributi**: queste copie, più altre 4 del 2006 (stesso errore di lettura), erano anche in `f24_modelli` e `tributi_dovuto_versato` le mostrava come «Da pagare». Colonna nuova `f24_modelli.non_da_pagare` (motivo), 6 righe segnate (16.839,33 €), la vista le salta. Ora per il 2004-2006 non c'è più niente «Da pagare».
 - Nota per chi lavora sugli F24: il lettore dei modelli prende come modello anche la copia per chi versa del vecchio modulo «F24 ICI 2002»; la vista dei tributi conta come pagato solo le quietanze dell'Agenzia, non gli F24 allo sportello.
 
+## 19/11/2026 (notte) - Il lettore dei modelli F24 non scambia più le copie pagate per modelli (`0427`)
+Richiesta del titolare: «correggi il lettore dei modelli che scambia le copie per modelli».
+- Causa: `leggi_f24_modelli` scartava già le copie, ma `carica_f24_modello` chiamata direttamente su un documento no.
+- Ora `carica_f24_modello` controlla il contenuto: se c'è «COPIA PER IL SOGGETTO CHE EFFETTUA IL VERSAMENTO» **e** la riga con la data e i codici della banca, è un F24 già pagato; lo passa a `carica_f24_sportello` e non scrive in `f24_modelli`.
+- La sola scritta della copia non basta: 16 modelli veri da pagare ce l'hanno (è stampata sul modulo vuoto). Contano la data e i codici della banca.
+- Controllo su tutti i 394 modelli: solo i 6 già segnati `non_da_pagare` erano copie pagate; nessun altro.
+- Prove: copia pagata → «F24 già pagato, non è un modello: già letto»; due modelli veri → «già letto»; nessuna riga nuova (394 modelli, 982 F24).
+
