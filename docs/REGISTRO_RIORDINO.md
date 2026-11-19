@@ -1075,3 +1075,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## HR passo 3: Documenti personali (19/11/2026)
 - `0364`-`0366`: legame documento → persona letto dentro i documenti (codice fiscale nel testo, cedolini, CU, ricevute dei bonifici): 2.700 collegamenti circa, 335 documenti del personale senza persona. Pagina con i documenti di ogni collaboratore raggruppati per tipo e link all'originale su Drive. Provata con Chromium a 390 e 840 px con dati finti.
 
+## HR passo 4: Foglio presenze e Turni (19/11/2026)
+- `0367`: tabelle e funzioni per il foglio presenze (voci da toccare, periodi, note), le stampe dello studio paghe lette dai PDF (6.424 giorni, 333 documenti), il confronto, le malattie del mese, il registro degli invii e i turni (turni configurati, cella persona-giorno, sostituzione, «genera settimana» con anteprima). `0368`: promemoria 66 sui codici dello studio (AI, AH, PN, MO, PL senza significato).
+- Provate con Chromium a 390 e 840 px con dati finti; nessuna scrittura in produzione tranne la lettura dei PDF dello studio.
+

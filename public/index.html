@@ -172,6 +172,40 @@
   .fp-filtri label{display:block;font-weight:600;font-size:1rem;margin-bottom:4px}
   .fp-filtri button,.fp-corpo button.fp-b{min-height:48px;font-size:1rem}
   .fp-dett p{margin:4px 0;font-size:1rem}
+  /* ── HR: Foglio presenze e Turni ── */
+  .hp-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0}
+  .hp-barra > div{flex:1 1 150px;min-width:0}
+  .hp-barra label{display:block;font-weight:600;font-size:1rem;margin-bottom:4px}
+  .hp-barra button,.hp-ed button,.hp-forma button{min-height:48px;font-size:1rem}
+  .hp-gw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  table.hp-grid{border-collapse:collapse;min-width:100%;font-size:1rem}
+  .hp-grid th,.hp-grid td{border:1px solid var(--line-soft);padding:0;text-align:center;min-width:44px;height:48px}
+  .hp-grid th{background:var(--info-soft);color:var(--info-text);font-size:.9rem;font-weight:700;padding:2px}
+  .hp-grid th.hp-n,.hp-grid td.hp-n{position:sticky;left:0;z-index:1;min-width:130px;max-width:150px;text-align:left;padding:4px 8px;background:var(--card);font-weight:700;font-size:.95rem;border-right:2px solid var(--line-strong)}
+  .hp-grid th.hp-n{background:var(--info-soft)}
+  .hp-grid td.hp-fine{background:#f1eee6}
+  .hp-grid button.hp-c{width:100%;height:100%;min-height:48px;border:0;border-radius:0;background:transparent;color:var(--ink);box-shadow:none;padding:0;font-size:.95rem;font-weight:700}
+  .hp-grid button.hp-c.sel{outline:3px solid var(--accent);outline-offset:-3px}
+  .hp-grid button.hp-c:hover,.hp-grid button.hp-c:active{background:rgba(63,90,78,.14);color:var(--ink);transform:none;box-shadow:none}
+  .hp-v0{background:#d6eed9!important;color:#1b5e20!important}
+  .hp-v1{background:#fde0e0!important;color:#8f1d1d!important}
+  .hp-v2{background:#fff1c2!important;color:#6b4e00!important}
+  .hp-v3{background:#e3ecf8!important;color:#1f3f6b!important}
+  .hp-v4{background:#e8e0f3!important;color:#47316b!important}
+  .hp-v5{background:#f9d7d7!important;color:#7a1a1a!important}
+  .hp-v6{background:#dcecf2!important;color:#1d4d5f!important}
+  .hp-v7{background:#e5e5e5!important;color:#333!important}
+  .hp-v8{background:#eef2e4!important;color:#3d4d1d!important}
+  .hp-v9{background:#f3e5d3!important;color:#5a3a12!important}
+  .hp-v10{background:#f6c9c9!important;color:#6b1010!important}
+  .hp-leg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .hp-leg span{padding:3px 8px;border-radius:8px;font-size:.9rem;font-weight:600}
+  .hp-ed{border:2px solid var(--accent);border-radius:14px;padding:12px;margin:8px 0;background:var(--card)}
+  .hp-vv{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .hp-vv button{background:var(--card);color:var(--ink);border:2px solid var(--line-strong);box-shadow:none}
+  .hp-vv button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+  .hp-forma label{display:block;font-weight:600;margin:8px 0 4px;font-size:1rem}
+  .hp-forma textarea{width:100%;min-height:160px;font:inherit;padding:10px;border:1.5px solid var(--field);border-radius:10px;background:var(--card);color:var(--ink)}
   /* Impaginazione a card: navigazione e ogni pagina stanno dentro una card; i bottoni sono centrati */
   button,a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center}
   .tabs{justify-content:center;flex-wrap:wrap;overflow-x:visible}
@@ -1395,6 +1429,28 @@
       </div>
       <div id="dc-cifre"></div>
       <div id="dc-corpo"></div>
+    </div>
+    <div id="p-hrpresenze" hidden>
+      <p class="muted">Il foglio presenze del titolare: una voce per persona e giorno, da toccare. «Foglio dello studio» e «Confronto» leggono le stampe di controllo dello studio paghe (dentro i PDF, giorno per giorno). Una cella vuota vuol dire «non indicato».</p>
+      <div class="hp-barra">
+        <button type="button" class="sec" id="hp-prec" aria-label="Mese precedente">◀</button>
+        <div><label for="hp-mese">Mese</label><input type="month" id="hp-mese"></div>
+        <button type="button" class="sec" id="hp-succ" aria-label="Mese successivo">▶</button>
+      </div>
+      <div class="tabs" id="hp-tabs" role="group" aria-label="Viste del foglio presenze"></div>
+      <div id="hp-ed"></div>
+      <div id="hp-corpo"></div>
+    </div>
+    <div id="p-hrturni" hidden>
+      <p class="muted">I turni li decide il titolare: scegli i turni nella scheda «Turni configurati», poi tocca una cella per assegnarli. «Genera settimana» copia i turni di un'altra settimana (prima fa vedere quanti sono). La sostituzione si indica nella cella: chi lavora e chi sostituisce.</p>
+      <div class="hp-barra">
+        <button type="button" class="sec" id="ht-prec" aria-label="Settimana precedente">◀</button>
+        <div><label for="ht-sett">Settimana che inizia il</label><input type="date" id="ht-sett"></div>
+        <button type="button" class="sec" id="ht-succ" aria-label="Settimana successiva">▶</button>
+      </div>
+      <div class="tabs" id="ht-tabs" role="group" aria-label="Viste dei turni"></div>
+      <div id="ht-ed"></div>
+      <div id="ht-corpo"></div>
     </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
@@ -3600,6 +3656,254 @@
     });
   }
   $("dc-persona").addEventListener("change", caricaDocPersona); $("dc-cerca").addEventListener("input", disegnaDocPers);
+  // ── HR: Foglio presenze ──
+  // Foglio del titolare (tabella presenze, scritta con presenza_imposta) e stampe di controllo dello studio paghe (presenze_consulente_ultimo, lette dai PDF).
+  const HP_VOCI = [["presente", "P"], ["assente", "A"], ["ferie", "F"], ["permesso", "Pe"], ["permesso non retribuito", "PnR"], ["malattia", "M"], ["ROL", "ROL"], ["chiuso", "Ch"], ["riposo settimanale", "Ri"], ["festività non lavorata", "Fn"], ["assenza ingiustificata", "Ai"]];
+  const HP_VISTE = [["foglio", "Foglio"], ["studio", "Foglio dello studio"], ["confronto", "Confronto"], ["malattie", "Malattie del mese"], ["invii", "Invii al consulente"], ["codici", "Codici dello studio"]];
+  const HP_G = ["D", "L", "M", "M", "G", "V", "S"];
+  let hpVista = "foglio", hpPers = [], hpMie = new Map(), hpStu = new Map(), hpCodici = [], hpInvii = [], hpSel = null, hpTutti = false;
+  const hpIdx = (v) => HP_VOCI.findIndex((x) => x[0] === v);
+  const hpMese = () => { const v = $("hp-mese").value; return /^\d{4}-\d{2}$/.test(v) ? v : hrOggi().slice(0, 7); };
+  const hpGiorni = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).getDate();
+  const hpData = (m, g) => m + "-" + String(g).padStart(2, "0");
+  const hpOre = (o) => (o ? String(o).replace(/,00$/, "").replace(/,(\d)0$/, ",$1") : "");
+  async function caricaHrPresenze() {
+    avviso("");
+    if (!$("hp-mese").value) $("hp-mese").value = hrOggi().slice(0, 7);
+    const m = hpMese(), da = m + "-01", a = hpData(m, hpGiorni(m));
+    const [pe, mi, st, co, iv] = await Promise.all([
+      db.from("anagrafica_collaboratori").select("id,nominativo,attivo,assunzione,cessazione").order("nominativo").limit(500),
+      tutteLePagine(() => db.from("presenze").select("dipendente_id,data,voce,nota").gte("data", da).lte("data", a).order("data").order("id")),
+      tutteLePagine(() => db.from("presenze_consulente_ultimo").select("*").gte("data", da).lte("data", a).order("data").order("dipendente_id")),
+      db.from("presenze_codici").select("*").order("codice"),
+      db.from("presenze_invii").select("*").order("inviato_il", { ascending: false }).limit(60),
+    ]);
+    const err = pe.error || mi.error || st.error || co.error || iv.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    hpMie = new Map((mi.data || []).filter((x) => x.voce).map((x) => [x.dipendente_id + "|" + x.data, x]));
+    hpStu = new Map((st.data || []).map((x) => [x.dipendente_id + "|" + x.data, x]));
+    hpCodici = co.data || []; hpInvii = iv.data || [];
+    const conDati = new Set([...hpMie.keys(), ...hpStu.keys()].map((k) => k.split("|")[0]));
+    hpPers = (pe.data || []).filter((x) => conDati.has(x.id) || ((!x.assunzione || x.assunzione <= a) && (x.attivo || !x.cessazione || x.cessazione >= da)));
+    hpPers.sort((x, y) => (x.attivo === y.attivo ? (x.nominativo < y.nominativo ? -1 : 1) : x.attivo ? -1 : 1));
+    disegnaHrPresenze();
+  }
+  function disegnaHrPresenze() {
+    const t = $("hp-tabs"); t.replaceChildren();
+    HP_VISTE.forEach(([k, n]) => { const b = el("button", { type: "button", class: k === hpVista ? "on" : "" }, n); b.addEventListener("click", () => { hpVista = k; hpSel = null; disegnaHrPresenze(); }); t.append(b); });
+    $("hp-ed").replaceChildren(); const box = $("hp-corpo"); box.replaceChildren();
+    ({ foglio: hpFoglio, studio: hpStudio, confronto: hpConfronto, malattie: hpMalattie, invii: hpInviiVista, codici: hpCodiciVista })[hpVista](hpMese(), box);
+  }
+  function hpLegenda() { const l = el("div", { class: "hp-leg" }); HP_VOCI.forEach(([v, c], i) => l.append(el("span", { class: "hp-v" + i }, c + " = " + v))); const d = el("details", { style: "margin:6px 0" }, el("summary", { style: "min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer" }, "Che cosa significano le sigle"), l); return d; }
+  function hpGriglia(m, cella, intestaPersona) {
+    const n = hpGiorni(m), w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" });
+    const h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
+    for (let g = 1; g <= n; g++) { const wd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, g).getDay(); h.append(el("th", {}, String(g), el("br"), HP_G[wd])); }
+    tb.append(el("thead", {}, h)); const body = el("tbody", {});
+    hpPers.forEach((p) => { const r = el("tr", {}, el("td", { class: "hp-n" }, intestaPersona ? intestaPersona(p) : p.nominativo));
+      for (let g = 1; g <= n; g++) { const wd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, g).getDay(); r.append(el("td", wd === 0 ? { class: "hp-fine" } : {}, cella(p, hpData(m, g)))); }
+      body.append(r); });
+    tb.append(body); w.append(tb); return w;
+  }
+  function hpFoglio(m, box) {
+    box.append(hpLegenda());
+    if (!hpPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in questo mese.")); return; }
+    box.append(hpGriglia(m, (p, d) => {
+      const x = hpMie.get(p.id + "|" + d), i = x ? hpIdx(x.voce) : -1;
+      const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : "") + (hpSel && hpSel.dip === p.id && hpSel.data === d ? " sel" : ""), "aria-label": p.nominativo + " " + d + (x ? " " + x.voce : " vuoto"), title: x && x.nota ? x.nota : "" }, i >= 0 ? HP_VOCI[i][1] : "");
+      b.addEventListener("click", () => { hpSel = { dip: p.id, data: d, nome: p.nominativo }; disegnaHrPresenze(); hpEditor(); });
+      return b; }));
+    if (hpSel) hpEditor();
+  }
+  function hpEditor() {
+    const box = $("hp-ed"); box.replaceChildren(); if (!hpSel) return;
+    const x = hpMie.get(hpSel.dip + "|" + hpSel.data); let voce = x ? x.voce : "";
+    const nota = el("input", { type: "text", placeholder: "Nota (facoltativa)", value: x && x.nota ? x.nota : "", "aria-label": "Nota" });
+    const fino = el("input", { type: "date", value: hpSel.data, min: hpSel.data, "aria-label": "Fino al giorno" });
+    const vv = el("div", { class: "hp-vv" }), bt = [];
+    const agg = () => bt.forEach((b) => b.classList.toggle("on", b.dataset.v === voce));
+    HP_VOCI.forEach(([v, c], i) => { const b = el("button", { type: "button", "data-v": v, class: "hp-v" + i }, c + " · " + v); b.addEventListener("click", () => { voce = v; agg(); }); bt.push(b); vv.append(b); });
+    const vuota = el("button", { type: "button", "data-v": "", class: "sec" }, "Svuota la cella"); vuota.addEventListener("click", () => { voce = ""; agg(); }); bt.push(vuota); vv.append(vuota); agg();
+    const salva = el("button", { type: "button" }, "Salva"), annulla = el("button", { type: "button", class: "sec" }, "Annulla");
+    annulla.addEventListener("click", () => { hpSel = null; disegnaHrPresenze(); });
+    salva.addEventListener("click", async () => {
+      salva.disabled = true; let er;
+      if (fino.value && fino.value > hpSel.data) { const r = await db.rpc("presenza_imposta_periodo", { p_dip: hpSel.dip, p_dal: hpSel.data, p_al: fino.value, p_voce: voce }); er = r.error; }
+      else { const r = await db.rpc("presenza_imposta", { p_dip: hpSel.dip, p_data: hpSel.data, p_voce: voce, p_nota: nota.value }); er = r.error; }
+      if (er) { salva.disabled = false; avviso("Non salvato: " + er.message); return; }
+      hpSel = null; await caricaHrPresenze();
+    });
+    box.append(el("div", { class: "hp-ed" }, el("b", {}, hpSel.nome + " · " + hrData(hpSel.data)), vv,
+      el("div", { class: "hp-forma" }, el("label", {}, "Stessa voce fino al giorno (facoltativo)"), fino, el("label", {}, "Nota"), nota),
+      el("div", { class: "row", style: "margin-top:10px" }, salva, annulla)));
+    box.scrollIntoView({ block: "nearest" });
+  }
+  // cella dello studio: codice se c'è, altrimenti le ore lavorate
+  const hpSigla = (x) => (x ? (x.codice || hpOre(x.ore) || "·") : "");
+  function hpStudio(m, box) {
+    const conStudio = hpPers.filter((p) => [...hpStu.keys()].some((k) => k.startsWith(p.id + "|")));
+    $("hp-ed").replaceChildren();
+    if (!conStudio.length) { box.append(el("p", { class: "muted" }, "Per questo mese non ci sono stampe di controllo dello studio paghe.")); return; }
+    box.append(el("p", { class: "muted" }, "Come scritto nelle stampe di controllo dello studio: il codice del giustificativo (per esempio FE, RL) oppure le ore lavorate. Tocca una cella per aprire il PDF originale."));
+    const salvo = hpPers; hpPers = conStudio;
+    box.append(hpGriglia(m, (p, d) => { const x = hpStu.get(p.id + "|" + d), b = el("button", { type: "button", class: "hp-c" + (x && x.codice ? " hp-v2" : ""), title: x ? x.riga : "" }, hpSigla(x));
+      if (x && x.drive_id) b.addEventListener("click", () => window.open("https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", "_blank", "noopener")); else b.disabled = true; return b; }));
+    hpPers = salvo;
+  }
+  function hpConfronto(m, box) {
+    const mappa = new Map(hpCodici.map((c) => [c.codice, c])), n = hpGiorni(m), righe = [], cont = { uguali: 0, diversi: 0, soloTuo: 0, soloStudio: 0, daSpiegare: 0 };
+    hpPers.forEach((p) => { for (let g = 1; g <= n; g++) { const d = hpData(m, g), o = hpMie.get(p.id + "|" + d), s = hpStu.get(p.id + "|" + d); if (!o && !s) continue;
+      const sv = s ? (s.codice ? (mappa.get(s.codice) || {}).voce || null : "presente") : null; let esito, tipo;
+      if (o && !s) { esito = "Solo nel tuo foglio"; tipo = "soloTuo"; } else if (!o && s) { esito = "Solo nello studio"; tipo = "soloStudio"; }
+      else if (s.codice && !sv) { esito = "Codice dello studio non ancora spiegato"; tipo = "daSpiegare"; } else if (sv === o.voce) { esito = "Uguale"; tipo = "uguali"; } else { esito = "Diverso"; tipo = "diversi"; }
+      cont[tipo]++; if (tipo !== "uguali" && (tipo !== "soloStudio" || hpTutti)) righe.push({ p: p.nominativo, d, o: o ? o.voce : "", s: s ? [s.codice, hpOre(s.ore)].filter(Boolean).join(" ") : "", sv, esito, tipo, drive: s ? s.drive_id : null }); } });
+    box.append(cifreGC([["Uguali", String(cont.uguali)], ["Diversi", String(cont.diversi)], ["Solo nel tuo foglio", String(cont.soloTuo)], ["Solo nello studio", String(cont.soloStudio)], ["Codici da spiegare", String(cont.daSpiegare)]]));
+    if (cont.daSpiegare) box.append(el("div", { class: "msg" }, "Alcuni codici dello studio (AI, AH, PN, MO, PL…) non hanno ancora un significato: scrivilo nella scheda «Codici dello studio» e il confronto si aggiorna."));
+    const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
+    cb.checked = hpTutti; cb.addEventListener("change", () => { hpTutti = cb.checked; disegnaHrPresenze(); }); lab.append(cb, "Mostra anche i giorni presenti solo nello studio"); box.append(lab);
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Niente da confrontare in questo mese con questi filtri.")); return; }
+    box.append(tabellaGC([
+      { t: "Persona", forte: true, v: (x) => x.p }, { t: "Giorno", v: (x) => hrData(x.d) },
+      { t: "Il tuo foglio", v: (x) => x.o || "—" }, { t: "Studio", v: (x) => x.s ? x.s + (x.sv && x.sv !== "presente" ? " (" + x.sv + ")" : "") : "—" },
+      { t: "Esito", v: (x) => etichettaGC(x.esito, x.tipo === "diversi" ? "rosso" : x.tipo === "daSpiegare" ? "giallo" : "info") },
+      { t: "Originale", az: true, v: (x) => (x.drive ? fpLink(x.drive, "Apri stampa") : "") },
+    ], righe));
+  }
+  function hpMalattie(m, box) {
+    const per = new Map();
+    hpMie.forEach((x, k) => { if (x.voce === "malattia") { const id = k.split("|")[0]; if (!per.has(id)) per.set(id, []); per.get(id).push(x.data); } });
+    const nomi = new Map(hpPers.map((p) => [p.id, p.nominativo])), righe = [...per.entries()].map(([id, g]) => ({ p: nomi.get(id) || id, n: g.length, g: g.sort() })).sort((a, b) => (a.p < b.p ? -1 : 1));
+    box.append(cifreGC([["Persone con malattia", String(righe.length)], ["Giorni di malattia", String(righe.reduce((t, x) => t + x.n, 0))]]));
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun giorno di malattia nel foglio di questo mese.")); return; }
+    box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.p }, { t: "Giorni", n: true, v: (x) => x.n }, { t: "Quali", v: (x) => x.g.map((d) => Number(d.slice(8))).join(", ") }], righe));
+  }
+  function hpRiepilogo(m) {
+    const nomi = new Map(hpPers.map((p) => [p.id, p.nominativo])), per = new Map();
+    hpMie.forEach((x, k) => { if (!x.voce || x.voce === "presente") return; const id = k.split("|")[0]; if (!per.has(id)) per.set(id, new Map()); const mm = per.get(id); if (!mm.has(x.voce)) mm.set(x.voce, []); mm.get(x.voce).push(Number(x.data.slice(8))); });
+    if (!per.size) return "";
+    const righe = ["Presenze " + nomeMese(m + "-01") + " - Ceraldi Group", ""];
+    [...per.entries()].sort((a, b) => ((nomi.get(a[0]) || "") < (nomi.get(b[0]) || "") ? -1 : 1)).forEach(([id, mm]) => { righe.push(nomi.get(id) || id); mm.forEach((g, v) => righe.push("  " + v + ": " + g.sort((a, b) => a - b).join(", "))); });
+    return righe.join("\n");
+  }
+  function hpInviiVista(m, box) {
+    const testo = el("textarea", { "aria-label": "Riepilogo da inviare" }); testo.value = hpRiepilogo(m);
+    const canale = el("select", { "aria-label": "Come lo mandi" }, ...["email", "WhatsApp", "di persona", "altro"].map((c) => el("option", { value: c }, c)));
+    const copia = el("button", { type: "button", class: "sec" }, "Copia il riepilogo"), segna = el("button", { type: "button" }, "Segna come inviato");
+    copia.addEventListener("click", async () => { try { await navigator.clipboard.writeText(testo.value); avviso(""); copia.textContent = "Copiato"; } catch { testo.select(); avviso("Copia non riuscita: seleziona il testo e copialo a mano."); } });
+    segna.addEventListener("click", async () => {
+      if (!confirm("Segnare il foglio di " + nomeMese(m + "-01") + " come inviato al consulente?")) return;
+      const r = await db.rpc("presenze_invio_registra", { p_mese: m + "-01", p_canale: canale.value, p_nota: null }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrPresenze();
+    });
+    box.append(el("div", { class: "hp-forma card" }, el("b", {}, "Riepilogo di " + nomeMese(m + "-01")), el("p", { class: "muted" }, testo.value ? "Solo le voci diverse da «presente»: ferie, malattie, permessi… Il sistema non spedisce nulla: copia il testo e mandalo, poi segna l'invio." : "Il foglio di questo mese non ha ancora voci: niente da inviare."),
+      testo, el("label", {}, "Come lo mandi"), canale, el("div", { class: "row", style: "margin-top:10px" }, copia, segna)));
+    box.append(el("h2", {}, "Invii già fatti"));
+    if (!hpInvii.length) { box.append(el("p", { class: "muted" }, "Nessun invio registrato.")); return; }
+    box.append(tabellaGC([{ t: "Mese", forte: true, v: (x) => nomeMese(String(x.mese).slice(0, 7) + "-01") }, { t: "Inviato il", v: (x) => new Date(x.inviato_il).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) }, { t: "Come", v: (x) => x.canale || "—" }], hpInvii));
+  }
+  function hpCodiciVista(m, box) {
+    box.append(el("p", { class: "muted" }, "I codici che lo studio paghe scrive nelle stampe di controllo. Il loro significato non è scritto nei documenti: dillo tu una volta e il Confronto lo usa. «Probabile» = proposto da confermare."));
+    box.append(tabellaGC([
+      { t: "Codice", forte: true, v: (c) => c.codice },
+      { t: "Significato", v: (c) => { const sel = el("select", { "aria-label": "Significato di " + c.codice }, el("option", { value: "" }, "Non so"), ...HP_VOCI.map(([v]) => el("option", { value: v }, v))); sel.value = c.voce || ""; sel.dataset.codice = c.codice; return sel; } },
+      { t: "Stato", v: (c) => (c.voce ? etichettaGC(c.certo ? "Confermato" : "Probabile", c.certo ? "fatto" : "giallo") : etichettaGC("Da spiegare", "giallo")) },
+      { t: "Azione", az: true, v: (c, apri) => pulsanteGC("Conferma", async (b) => { const sel = b.closest("tr").querySelector("select"); if (!sel.value) { avviso("Scegli prima che cosa significa il codice " + c.codice + "."); return; } const r = await db.rpc("presenza_codice_imposta", { p_codice: c.codice, p_voce: sel.value, p_certo: true }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrPresenze(); }, "small") },
+    ], hpCodici));
+  }
+  $("hp-mese").addEventListener("change", () => { hpSel = null; caricaHrPresenze(); });
+  const hpSposta = (d) => { const [a, mm] = hpMese().split("-").map(Number), n = new Date(a, mm - 1 + d, 1); $("hp-mese").value = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0"); hpSel = null; caricaHrPresenze(); };
+  $("hp-prec").addEventListener("click", () => hpSposta(-1)); $("hp-succ").addEventListener("click", () => hpSposta(1));
+
+  // ── HR: Turni ──
+  // Turni decisi dal titolare (tabelle turni_tipi e turni): una cella per persona e giorno, con l'eventuale sostituzione.
+  const HT_VISTE = [["settimana", "Settimana"], ["tipi", "Turni configurati"]];
+  let htVista = "settimana", htPers = [], htTipi = [], htTurni = new Map(), htPres = new Map(), htSel = null;
+  const htIso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const htLunedi = (iso) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return htIso(d); };
+  const htPiu = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return htIso(d); };
+  const htOra = (o) => (o ? String(o).slice(0, 5) : "");
+  async function caricaHrTurni() {
+    avviso("");
+    if (!$("ht-sett").value) $("ht-sett").value = htLunedi(hrOggi());
+    const l = htLunedi($("ht-sett").value), f = htPiu(l, 6); $("ht-sett").value = l;
+    const [pe, ti, tu, pr] = await Promise.all([
+      db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
+      db.from("turni_tipi").select("*").order("inizio", { nullsFirst: false }).order("nome"),
+      tutteLePagine(() => db.from("turni").select("*").gte("data", l).lte("data", f).order("data").order("id")),
+      tutteLePagine(() => db.from("presenze").select("dipendente_id,data,voce").gte("data", l).lte("data", f).order("data").order("id")),
+    ]);
+    const err = pe.error || ti.error || tu.error || pr.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    const conTurno = new Set((tu.data || []).map((x) => x.dipendente_id));
+    htPers = (pe.data || []).filter((x) => x.attivo || conTurno.has(x.id)); htTipi = ti.data || [];
+    htTurni = new Map((tu.data || []).map((x) => [x.dipendente_id + "|" + x.data, x]));
+    htPres = new Map((pr.data || []).filter((x) => x.voce && x.voce !== "presente").map((x) => [x.dipendente_id + "|" + x.data, x.voce]));
+    disegnaHrTurni();
+  }
+  function disegnaHrTurni() {
+    const t = $("ht-tabs"); t.replaceChildren();
+    HT_VISTE.forEach(([k, n]) => { const b = el("button", { type: "button", class: k === htVista ? "on" : "" }, n); b.addEventListener("click", () => { htVista = k; htSel = null; disegnaHrTurni(); }); t.append(b); });
+    $("ht-ed").replaceChildren(); const box = $("ht-corpo"); box.replaceChildren();
+    if (htVista === "tipi") htTipiVista(box); else htSettimana(box);
+  }
+  const htNome = (id) => { const x = htPers.find((p) => p.id === id); return x ? x.nominativo : ""; };
+  function htSettimana(box) {
+    const l = $("ht-sett").value, giorni = Array.from({ length: 7 }, (_, i) => htPiu(l, i));
+    const tipi = new Map(htTipi.map((x) => [x.id, x]));
+    // «Genera settimana»
+    const da = el("input", { type: "date", value: htPiu(l, -7), "aria-label": "Copia i turni dalla settimana che inizia il" }), gen = el("button", { type: "button" }, "Genera settimana");
+    gen.addEventListener("click", async () => {
+      const dal = htLunedi(da.value || htPiu(l, -7)); gen.disabled = true;
+      const an = await db.rpc("turni_genera_settimana", { p_da: dal, p_a: l, p_anteprima: true }); gen.disabled = false;
+      if (an.error) { avviso("Non riuscito: " + an.error.message); return; }
+      if (!an.data) { avviso("Nella settimana del " + hrData(dal) + " non c'è nessun turno da copiare (o i giorni sono già compilati)."); return; }
+      if (!confirm("Copio " + an.data + " turni dalla settimana del " + hrData(dal) + " in quella del " + hrData(l) + "? I giorni già compilati non cambiano.")) return;
+      const r = await db.rpc("turni_genera_settimana", { p_da: dal, p_a: l, p_anteprima: false }); if (r.error) { avviso("Non riuscito: " + r.error.message); return; }
+      await caricaHrTurni();
+    });
+    box.append(el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Copia i turni dalla settimana del"), da), gen));
+    if (!htTipi.filter((x) => x.attivo).length) box.append(el("div", { class: "msg" }, "Non c'è ancora nessun turno configurato: vai in «Turni configurati» e creane uno (per esempio Mattina 06:00-14:00)."));
+    if (!htPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
+    const w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" }), h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
+    giorni.forEach((g, i) => h.append(el("th", { style: "min-width:96px" }, ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"][i], el("br"), hrData(g).slice(0, 5))));
+    tb.append(el("thead", {}, h)); const body = el("tbody", {});
+    htPers.forEach((p) => { const r = el("tr", {}, el("td", { class: "hp-n" }, p.nominativo));
+      giorni.forEach((g) => { const x = htTurni.get(p.id + "|" + g), ti = x && x.tipo_id ? tipi.get(x.tipo_id) : null, ass = htPres.get(p.id + "|" + g);
+        const b = el("button", { type: "button", class: "hp-c" + (ti ? " hp-v3" : "") + (htSel && htSel.dip === p.id && htSel.data === g ? " sel" : ""), style: "font-size:.85rem;line-height:1.15", "aria-label": p.nominativo + " " + g },
+          ti ? ti.nome : "", ti && ti.inizio ? el("br") : null, ti && ti.inizio ? htOra(ti.inizio) + "-" + htOra(ti.fine) : null, x && x.sostituisce_id ? el("br") : null, x && x.sostituisce_id ? "per " + htNome(x.sostituisce_id).split(" ")[0] : null, ass ? el("br") : null, ass ? "(" + ass + ")" : null);
+        b.addEventListener("click", () => { htSel = { dip: p.id, data: g, nome: p.nominativo }; disegnaHrTurni(); htEditor(); }); r.append(el("td", {}, b)); });
+      body.append(r); });
+    tb.append(body); w.append(tb); box.append(w);
+    if (htSel) htEditor();
+  }
+  function htEditor() {
+    const box = $("ht-ed"); box.replaceChildren(); if (!htSel) return;
+    const x = htTurni.get(htSel.dip + "|" + htSel.data); let tipo = x && x.tipo_id ? x.tipo_id : "";
+    const sost = el("select", { "aria-label": "Sostituisce" }, el("option", { value: "" }, "Nessuno"), ...htPers.filter((p) => p.id !== htSel.dip).map((p) => el("option", { value: p.id }, p.nominativo))); sost.value = x && x.sostituisce_id ? x.sostituisce_id : "";
+    const vv = el("div", { class: "hp-vv" }), bt = [], agg = () => bt.forEach((b) => b.classList.toggle("on", b.dataset.v === tipo));
+    htTipi.filter((t) => t.attivo || t.id === tipo).forEach((t) => { const b = el("button", { type: "button", "data-v": t.id }, t.nome + (t.inizio ? " " + htOra(t.inizio) + "-" + htOra(t.fine) : "")); b.addEventListener("click", () => { tipo = t.id; agg(); }); bt.push(b); vv.append(b); });
+    const nessuno = el("button", { type: "button", "data-v": "", class: "sec" }, "Nessun turno"); nessuno.addEventListener("click", () => { tipo = ""; agg(); }); bt.push(nessuno); vv.append(nessuno); agg();
+    const salva = el("button", { type: "button" }, "Salva"), annulla = el("button", { type: "button", class: "sec" }, "Annulla");
+    annulla.addEventListener("click", () => { htSel = null; disegnaHrTurni(); });
+    salva.addEventListener("click", async () => {
+      salva.disabled = true; const r = await db.rpc("turno_imposta", { p_dip: htSel.dip, p_data: htSel.data, p_tipo: tipo || null, p_sostituisce: tipo ? (sost.value || null) : null, p_nota: null });
+      if (r.error) { salva.disabled = false; avviso("Non salvato: " + r.error.message); return; } htSel = null; await caricaHrTurni();
+    });
+    box.append(el("div", { class: "hp-ed" }, el("b", {}, htSel.nome + " · " + hrData(htSel.data)), vv, el("div", { class: "hp-forma" }, el("label", {}, "Sostituisce (facoltativo)"), sost), el("div", { class: "row", style: "margin-top:10px" }, salva, annulla)));
+    box.scrollIntoView({ block: "nearest" });
+  }
+  function htTipiVista(box) {
+    const nome = el("input", { type: "text", placeholder: "Per esempio Mattina", autocomplete: "off", "aria-label": "Nome del turno" }), ini = el("input", { type: "time", "aria-label": "Inizio" }), fin = el("input", { type: "time", "aria-label": "Fine" });
+    const nuovo = el("button", { type: "button" }, "Aggiungi turno");
+    nuovo.addEventListener("click", async () => { const r = await db.rpc("turno_tipo_salva", { p_id: null, p_nome: nome.value, p_inizio: ini.value || null, p_fine: fin.value || null, p_attivo: true }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrTurni(); });
+    box.append(el("div", { class: "hp-forma card" }, el("b", {}, "Nuovo turno"), el("label", {}, "Nome"), nome, el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Inizio"), ini), el("div", {}, el("label", {}, "Fine"), fin)), el("div", { class: "row", style: "margin-top:8px" }, nuovo)));
+    if (!htTipi.length) { box.append(el("p", { class: "muted" }, "Nessun turno ancora: scrivi il primo qui sopra.")); return; }
+    box.append(tabellaGC([
+      { t: "Turno", forte: true, v: (t) => t.nome }, { t: "Orario", v: (t) => (t.inizio ? htOra(t.inizio) + " - " + htOra(t.fine) : "—") },
+      { t: "Stato", v: (t) => etichettaGC(t.attivo ? "In uso" : "Non in uso", t.attivo ? "fatto" : "giallo") },
+      { t: "Azione", az: true, v: (t) => pulsanteGC(t.attivo ? "Metti non in uso" : "Rimetti in uso", async () => { const r = await db.rpc("turno_tipo_salva", { p_id: t.id, p_nome: t.nome, p_inizio: t.inizio, p_fine: t.fine, p_attivo: !t.attivo }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrTurni(); }, "small sec") },
+    ], htTipi));
+  }
+  $("ht-sett").addEventListener("change", () => { htSel = null; caricaHrTurni(); });
+  const htSposta = (n) => { $("ht-sett").value = htPiu(htLunedi($("ht-sett").value || hrOggi()), n); htSel = null; caricaHrTurni(); };
+  $("ht-prec").addEventListener("click", () => htSposta(-7)); $("ht-succ").addEventListener("click", () => htSposta(7));
   async function caricaLavMag() {
     avviso("");
     const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000)]);
@@ -5759,8 +6063,8 @@
       { id: "anagrafica", nome: "Anagrafica", pannello: "dipendenti" },
       { id: "documenti-personali", nome: "Documenti personali", pannello: "docpers" },
       { id: "contratti", nome: "Assunzione e contratti", vuota: VUOTA("Assunzione e contratti", "Dati del rapporto: contratto collettivo, livello, mansione, ore settimanali, paga, inizio e fine, 13ª e 14ª; contratto da modello.", "Comunicazioni obbligatorie (UNILAV) e contratti già archiviati.", "Da costruire (passo 7).") },
-      { id: "presenze", nome: "Foglio presenze", vuota: VUOTA("Foglio presenze", "Griglia mensile persona per giorno con presente, assente, ferie, permesso, malattia, ROL, chiuso e le altre voci; confronto con il foglio del consulente.", "Fogli presenze già archiviati su Drive (365 file) e timbrature.", "Da costruire (passo 4).") },
-      { id: "turni", nome: "Turni", vuota: VUOTA("Turni", "Vista settimanale, configurazione dei turni, sostituzioni e «genera settimana».", "Inseriti dal titolare.", "Da costruire (passo 4).") },
+      { id: "presenze", nome: "Foglio presenze", pannello: "hrpresenze" },
+      { id: "turni", nome: "Turni", pannello: "hrturni" },
       { id: "ferie", nome: "Ferie e permessi", vuota: VUOTA("Ferie e permessi", "Calendario e nuova richiesta di ferie o permesso.", "Richieste dei collaboratori dal portale.", "Da costruire (passo 5).") },
       { id: "timbrature", nome: "Timbrature", vuota: VUOTA("Timbrature", "Sede con raggio ammesso, timbrature del giorno, riepilogo ore del mese.", "Timbrature dei collaboratori.", "Da costruire (passo 5).") },
       { id: "missioni", nome: "Missioni", vuota: VUOTA("Missioni", "Elenco delle missioni e nuova missione.", "Inserite dal titolare.", "Da costruire (passo 5).") } ] },
@@ -5942,11 +6246,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
