@@ -435,7 +435,7 @@ Fonte: `documentazione/pagine.csv` dello zip «GestionaleCloud Scheletro HTML/CS
 | hr-112 | Bonifici effettuati | fatta: Fascicolo paghe › Pagamenti effettuati |
 | hr-128 | Saldi aggiornati | fatta: Fascicolo paghe › Saldi dipendenti |
 | hr-109, hr-110, hr-111 | Calcola F24, 13ª e 14ª, TFR | fatte: HR › Calcola F24, 13ª e 14ª, TFR |
-| hr-117 | Portale dipendente | da costruire (passo 7) |
+| hr-117 | Portale dipendente | fatta: pagina pubblica `/portale.html` (PIN, timbra, turni, ferie, cedolini, documenti) + HR › Portale collaboratori (indirizzo, PIN, richieste) |
 | hr-113, hr-118 | Pannello di controllo, Pannello del personale | segnaposto HR › Archivio salari e controlli |
 | hr-114, hr-115 | Diagnostica, Impostazioni | segnaposto (stessa sezione) |
 | hr-119, hr-121, hr-122, hr-123, hr-124, hr-126, hr-127, hr-129, hr-131, hr-132 | Riepilogo, Da controllare, Documenti azienda, Verifica estratti, Rapporti finanziari, Consulente, Riconciliazione pagamenti, Prove bancarie, Acquisizioni bancarie, Riconciliazione estratti | segnaposto (stessa sezione) |

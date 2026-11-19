@@ -1089,3 +1089,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## HR passo 6: 13ª e 14ª, TFR, Calcola F24 (19/11/2026)
 - `0371`: voci dei cedolini lette dai PDF (ritenute, addizionali, contributi, ratei 13ª e 14ª, blocco TFR). `0372`: stime F24 e modelli del consulente. Le stime coincidono con l'F24 del consulente al centesimo in 8 mesi su 10 provati; le differenze (cessazioni, modelli multipli) si vedono nella pagina. Provate le pagine con Chromium a 390 e 840 px con dati finti.
 
+## HR passo 7: Assunzione e contratti, Portale collaboratori (19/11/2026)
+- `0373`: modelli di contratto dai documenti del titolare e vista `rapporti_dettaglio`.
+- `0374`: tabelle `portale_sessioni` e `portale_pin_errori`, funzioni `portale_*` (solo dalla funzione di servizio) e funzione `portale` (PIN → sessione di 30 minuti, dati, timbra, richiesta, documento da Drive in sola lettura). Pagina pubblica `/portale.html` e pannello HR › Portale collaboratori.
+- Prova SQL annullata (nessun dato scritto): PIN giusto e sbagliato, dati, timbratura senza posizione, doppio tocco ignorato, richiesta, documento altrui rifiutato, sessione chiusa, chiamata come «anon» rifiutata. Pagina provata con Chromium a 390 e 840 px con dati finti.
