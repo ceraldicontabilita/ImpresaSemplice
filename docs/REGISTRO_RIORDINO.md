@@ -1155,3 +1155,9 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## Nome della persona nelle CU (19/11/2026)
 - `0390`: vista `censimento_nomi_cu_proposta` e funzione `censimento_nomi_cu()` (dentro il cron `censimento-contenuto`). 163 CU rinominate: «Certificazione unica CU 2021 (redditi 2020) - COGNOME NOME».
 - Il nome viene dalla CU; in 39 pagine dove manca è stato preso dal codice fiscale letto (altra CU della stessa persona o anagrafica). 7 file con più persone si chiamano «N percipienti». 17 non hanno l'anno perché non è stato letto.
+
+## Mappa precisa per la categoria «F24» (19/11/2026)
+- `0393`: vista `censimento_cartelle_f24_proposta` e funzione `censimento_cartelle_f24()` (dentro il cron `censimento-contenuto`). La categoria «F24» non va più tutta in «Varie»: F24 con codice a barre e F23 del Cassetto vanno in «F24/Quietanze/anno» (anno della data di versamento letta), gli elenchi del Cassetto in «Elenchi Cassetto fiscale», i documenti INPS in «INPS/Comunicazioni», le anomalie IVA in «Avvisi bonari e AdE», il diritto annuale in «Diritto camerale»; istruzioni, normativa e ricevute di annullamento restano in «Varie».
+- Controllo: per i 123 file già in «Quietanze/anno» l'anno letto coincide con la cartella. 213 documenti hanno cambiato cartella nel censimento; 9 file sono stati spostati (8 F24 con codice a barre da «Varie» a «Quietanze/anno», 1 elenco del Cassetto da «90 Da classificare»); 193 hanno preso il nome dal contenuto.
+- Restano: 2 ricevute di annullamento in «90 Da classificare» (senza conferma dal testo), e gli F24 senza tipo letto (68 in «Quietanze», 14 in «Modelli»), lasciati dove sono.
+- Corretto anche un difetto: un file già approvato non rientrava in coda se la sua cartella giusta cambiava dopo; ora la funzione riapre l'approvazione.
