@@ -1007,3 +1007,21 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Regola nuova annotata nel passaggio di consegne: un dato si mostra una volta sola.
 - Coerenza POS, colonna «Motivo» in due parole (richiesta del titolare, 19/11/2026; «battuto» = incasso dell'XML): «Battuto > POS» (corretto), «Battuto = POS» (quadra), «Battuto < POS» (da controllare), «Senza POS», «POS senza battuto», «Chiusa il giorno dopo», «Estratto mancante». Le note sotto le tabelle sono state accorciate. Il testo lungo resta nel database (colonna `motivo` di `coerenza_pos_giornaliera`), nessuna migrazione.
 
+## Pagina Tributi semplice (19/11/2026, solo sito)
+- Richiesta del titolare (con schermata): «elimina tutte queste informazioni che creano confusione, la pagina deve essere semplice; tutto quello che spieghi lo metti in altra sezione o bottone».
+- `public/index.html`, pagina Fisco › Tributi. **Elenco**: tre cifre in alto (Dovuto, Pagato, Da guardare; tolte «Righe» e le diciture lunghe), il paragrafo di spiegazione dietro il tasto «Come si legge», ricerca con un segnaposto corto, un solo stato per riga («Pagato», «In ritardo», «Ravveduto», «Da pagare», «Scaduto», «Senza quietanza», «Credito»; «Da guardare» se c'è un'anomalia; l'esito del fascicolo solo se c'è un problema), descrizione del codice su una riga corta. Tolti dalla riga: «dovuto provvisorio», «modello diverso dal 770», natura e esito del fascicolo quando va tutto bene.
+- **Dettaglio di una riga (toccandola)**: solo Dovuto, Pagato (tasto che apre la quietanza), Residuo e Scadenza. Tutto il resto (che cosa è il codice, fonti, calcoli, modello F24, ravvedimento, fascicolo, interessi) è dietro il tasto «Altri dettagli», che si apre da solo per le righe che richiedono un'azione (da guardare o fascicolo da completare).
+- Nessuna modifica al database; il calcolo non cambia. Provato in un browser con dati finti (tre righe: tutto a posto, da pagare, pagamento maggiore del dovuto); non provato con i dati veri.
+
+## Pagine 770 e Coerenza POS (19/11/2026)
+- 770 e dichiarazioni: il codice tributo apre su Drive il PDF del quadro 770 inviato; l'importo apre le quietanze (protocollo, data, importo, PDF). Nessuna modifica al database.
+- Coerenza POS: tolti Nota, «Segna controllato» e il totale «differenza complessiva». La tabella `coerenza_pos_controlli` resta con i dati già salvati.
+
+## Fonte dei tributi e spiegazioni nascoste (19/11/2026)
+- `0345`: per i tributi senza dichiarazione la fonte è il modello F24 della commercialista; «Manca la fonte originaria» da 440 a 221. Il fascicolo non chiede più al titolare di cercarlo.
+- Tutte le pagine: i paragrafi grigi lunghi e la legenda dei colori stanno dietro il tasto «Come si legge» (un solo tasto per pagina). F24: tolti i totali telematici/sportello, la colonna Protocollo (ora nel dettaglio) e «N righe».
+- Posta: `posta-leggi` mai eseguita e senza cron (vedi HANDOFF).
+
+## Menu: niente ingredienti, righe che spariscono (19/11/2026)
+- Vetrina Menu e pannello «Prezzi»: non mostrano più i prodotti `nascosto` (basi e preparazioni: pasta frolla, creme, bagne, impasti, salse; 273 in tutto). La pagina Prodotti li mette sotto il filtro «Nascosti (basi, non in menu)». La carta pubblica già li escludeva.
+- Vetrina Menu: elenca solo i prodotti a cui manca un prezzo; appena si salva, la riga sparisce (nel pannello «Prezzi» sparisce se non rientra più nel filtro scelto). Solo sito, nessuna migrazione.

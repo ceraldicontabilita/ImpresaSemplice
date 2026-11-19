@@ -694,8 +694,6 @@
       <div class="tot">
         <div><span>Versamenti</span><b id="f24-n">–</b></div>
         <div><span>Totale versato</span><b id="f24-tot">–</b></div>
-        <div><span>Telematici</span><b id="f24-tel">–</b></div>
-        <div><span>Allo sportello</span><b id="f24-spo">–</b></div>
       </div>
       <input id="f24-cerca" type="search" placeholder="Cerca codice tributo o protocollo" aria-label="Cerca">
       <div id="f24-lista"></div>
@@ -720,14 +718,14 @@
         <select id="tr-anno" aria-label="Anno"></select>
         <select id="tr-stato" aria-label="Stato"></select>
       </div>
-      <input id="tr-cerca" type="search" placeholder="Cerca codice o parola (es. 3944, TARI, ritenute)" aria-label="Cerca codice tributo o parola della descrizione">
+      <input id="tr-cerca" type="search" placeholder="Cerca codice o parola" aria-label="Cerca codice tributo o parola della descrizione">
       <div class="tot">
-        <div><span>Dovuto (770 o modello F24)</span><b id="tr-dovuto">–</b></div>
-        <div><span>Pagato con quietanza</span><b id="tr-pagato">–</b></div>
-        <div><span>Righe</span><b id="tr-n">–</b></div>
+        <div><span>Dovuto</span><b id="tr-dovuto">–</b></div>
+        <div><span>Pagato</span><b id="tr-pagato">–</b></div>
         <div><span>Da guardare</span><b id="tr-guardare">–</b></div>
       </div>
-      <p class="muted">Una riga per codice tributo e periodo. Il dovuto viene dal 770; se la dichiarazione non c'è ancora, dal modello F24 del commercialista, segnato «provvisorio». Il pagamento lo prova solo la quietanza. «Non trovato in archivio» non vuol dire non pagato: manca la quietanza, da cercare sul Cassetto fiscale. Toccate una riga per vedere il calcolo e le fonti.</p>
+      <div class="row"><button type="button" id="tr-aiuto-b" class="small sec">Come si legge</button></div>
+      <p class="muted" id="tr-aiuto" hidden>Una riga per codice tributo e periodo. Il dovuto viene dal 770; se la dichiarazione non c'è ancora, dal modello F24 del commercialista, segnato «provvisorio». Il pagamento lo prova solo la quietanza. «Non trovato in archivio» non vuol dire non pagato: manca la quietanza, da cercare sul Cassetto fiscale. Toccate una riga per vedere il calcolo e le fonti.</p>
       <div id="tr-lista"></div>
     </div>
     <div id="p-770" hidden>
@@ -789,7 +787,7 @@
       </div>
       <div class="row">
         <input id="pr-cerca" type="search" placeholder="Cerca prodotto o codice" aria-label="Cerca prodotto">
-        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">Tutti</option><option value="dc">Da completare</option><option value="ricetta">Li produciamo (da ricetta)</option><option value="diretto">Non li produciamo</option></select>
+        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">Tutti</option><option value="dc">Da completare</option><option value="ricetta">Li produciamo (da ricetta)</option><option value="diretto">Non li produciamo</option><option value="nascosti">Nascosti (basi, non in menu)</option></select>
       </div>
       <div class="row" style="margin:8px 0">
         <button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
@@ -853,7 +851,7 @@
     </div>
     <div id="p-coerenza" hidden>
       <h3 id="co-titolo-controllare" style="margin:.2rem 0 .4rem">Da controllare</h3>
-      <p class="muted" id="co-nota-controllare">Giorni in cui il battuto (XML) è sotto il POS oltre 0,50 €. Confronta con lo scontrino di chiusura cartaceo, poi segna «Controllato».</p>
+      <p class="muted">Giorni in cui il battuto (XML) è sotto il POS oltre 0,50 €: da confrontare con lo scontrino di chiusura cartaceo.</p>
       <div id="lista-da-controllare"></div>
       <h3 style="margin:1rem 0 .4rem">Mese per mese</h3>
       <select id="mese-coerenza" aria-label="Mese"></select>
@@ -1158,7 +1156,7 @@
         <div><span>Manca il tavolo</span><b id="vt-mt">–</b></div>
         <div><span>Senza foto</span><b id="vt-sf">–</b></div>
       </div>
-      <p class="muted">Ciò che i clienti vedranno nel Menu, con quello che manca a ogni prodotto. I prezzi si inseriscono e si cambiano qui sotto: un prezzo lasciato vuoto resta «non deciso».</p>
+      <p class="muted">Prodotti del Menu a cui manca un prezzo. Scrivi il prezzo e tocca «Salva i prezzi»: la riga sparisce. Un prezzo lasciato vuoto resta «non deciso». Basi e ingredienti non compaiono.</p>
       <div id="lista-vt"></div>
     </div>
     <div id="p-magazzino" hidden>
@@ -1865,36 +1863,20 @@
 
   // ── Coerenza POS: XML elettronico contro POS del giorno (vista coerenza_pos_giornaliera) ──
   let coerenzaGiorni = [];
-  let coerenzaControlli = new Map();
-  // Lista dei giorni «da verificare»: prima quelli aperti (dal più recente), poi quelli già controllati.
+  // Lista dei giorni «da verificare» (battuto sotto il POS). Senza note né tasto «controllato» (richiesta del titolare, 19/11/2026):
+  // la tabella coerenza_pos_controlli resta nel database con i controlli già fatti, ma la pagina non la usa più.
   function disegnaDaControllare() {
     const l = $("lista-da-controllare"); l.replaceChildren();
     const giorni = coerenzaGiorni.filter((x) => x.esito === "da_verificare" && String(x.data) >= "2026-01-01");
-    const fatto = (g) => !!coerenzaControlli.get(String(g.data))?.controllato;
-    const aperti = giorni.filter((g) => !fatto(g)), chiusi = giorni.filter(fatto);
-    const diff = aperti.reduce((s, g) => s + Number(g.differenza || 0), 0);
-    $("co-titolo-controllare").textContent = "Da controllare · " + aperti.length + (chiusi.length ? " aperti, " + chiusi.length + " controllati" : "");
+    $("co-titolo-controllare").textContent = "Da controllare · " + giorni.length + (giorni.length === 1 ? " giorno" : " giorni");
     if (!giorni.length) { l.append(el("p", { class: "muted" }, "Nessun giorno da controllare.")); return; }
-    if (aperti.length) l.append(el("p", { class: "muted" }, "Differenza complessiva dei giorni aperti: " + euro(diff) + " (elettronico che manca nell'XML)."));
-    const note = new Map();
     l.append(tabellaGC([
-      { t: "Giorno", forte: true, v: (g) => { const t = el("span", {}, data(g.data)); if (fatto(g)) t.append(etichettaGC("controllato", "info")); return t; } },
+      { t: "Giorno", forte: true, v: (g) => data(g.data) },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
       { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
       { t: "Differenza", n: true, v: (g) => el("b", {}, euro(g.differenza)) },
       { t: "Motivo", v: motivoBreveCoerenza },
-      { t: "Nota", v: (g) => { const k = String(g.data), c = coerenzaControlli.get(k);
-        const nota = el("input", { type: "text", placeholder: "Nota (es. scontrino cartaceo guardato)", value: c?.nota || "", "aria-label": "Nota del " + k }); note.set(k, nota); return nota; } },
-      { t: "Controllo", az: true, v: (g) => { const k = String(g.data), ok = fatto(g);
-        const b = pulsanteGC(ok ? "Riapri" : "Segna controllato", async () => {
-          b.disabled = true;
-          const riga = { data: k, controllato: !ok, nota: (note.get(k).value || "").trim() || null, controllato_il: new Date().toISOString() };
-          const { error } = await db.from("coerenza_pos_controlli").upsert(riga, { onConflict: "data" });
-          b.disabled = false;
-          if (error) { avviso("Non salvato: " + error.message); return; }
-          coerenzaControlli.set(k, riga); disegnaDaControllare(); if ($("mese-coerenza").value) disegnaCoerenza();
-        }, "btn small"); return b; } },
-    ], [...aperti, ...chiusi], { classe: (g) => fatto(g) ? "" : "rosso" }));
+    ], giorni, { classe: () => "rosso" }));
   }
   const ESITO_COERENZA = {
     quadra: ["Quadra", ""],
@@ -1921,9 +1903,6 @@
     const { data: d, error } = await db.from("coerenza_pos_giornaliera").select("*").order("data", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     coerenzaGiorni = d || [];
-    const c = await db.from("coerenza_pos_controlli").select("*");
-    if (c.error) { avviso("Lettura non riuscita: " + c.error.message); return; }
-    coerenzaControlli = new Map((c.data || []).map((x) => [String(x.data), x]));
     disegnaDaControllare();
     const sel = $("mese-coerenza"); const prima = sel.value; sel.replaceChildren();
     const mesi = [...new Set(coerenzaGiorni.map((x) => String(x.data).slice(0, 7)))];
@@ -1948,8 +1927,7 @@
     l.append(tabellaGC([
       { t: "Giorno", forte: true, v: (g) => data(g.data) },
       { t: "Esito", v: (g) => { const [testo, colore] = ESITO_COERENZA[g.esito] || [g.esito, ""];
-        const verificato = g.esito === "da_verificare" && coerenzaControlli.get(String(g.data))?.controllato;
-        return etichettaGC(testo + (verificato ? " · controllato" : ""), verificato ? "info" : colore || "fatto"); } },
+        return etichettaGC(testo, colore || "fatto"); } },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
       { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
       { t: "Differenza", n: true, v: (g) => g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? euro(g.differenza) : "" },
@@ -4052,7 +4030,7 @@
     $("prezzi-pannello").hidden = false; document.body.style.overflow = "hidden";
     if (typeof cerca === "string") $("prezzi-cerca").value = cerca;
     $("prezzi-avviso").hidden = true;
-    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).order("nome").limit(3000);
+    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("nome").limit(3000);
     if (r.error) { $("prezzi-avviso").hidden = false; $("prezzi-avviso").textContent = "Lettura non riuscita: " + r.error.message; return; }
     prezziDati = r.data || []; disegnaPrezzi();
   }
@@ -4062,7 +4040,8 @@
       && (f === "tutti" || (f === "senza" && x.senza_prezzo) || (f === "tavolo" && x.manca_tavolo) || (f === "banco" && x.manca_banco)));
     if (!prezziDati.length) l.append(el("p", { class: "muted" }, "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti."));
     else if (!vis.length) l.append(el("p", { class: "muted" }, "Nessun prodotto con questa ricerca."));
-    vis.slice(0, 60).forEach((x) => l.append(rigaPrezzi(x, (n) => { Object.assign(x, n); })));
+    const resta = (x) => f === "tutti" || (f === "senza" && x.senza_prezzo) || (f === "tavolo" && x.manca_tavolo) || (f === "banco" && x.manca_banco);
+    vis.slice(0, 60).forEach((x) => { const riga = rigaPrezzi(x, (n) => { Object.assign(x, n); if (!resta(x)) setTimeout(() => riga.remove(), 700); }); l.append(riga); });
     if (vis.length > 60) l.append(el("p", { class: "muted" }, "Altri " + (vis.length - 60) + " prodotti: restringi la ricerca."));
   }
   function chiudiPrezzi() { $("prezzi-pannello").hidden = true; document.body.style.overflow = ""; const att = document.querySelector("#schede .on"); if (att) att.click(); }
@@ -4072,21 +4051,28 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("prezzi-pannello").hidden) chiudiPrezzi(); });
 
   // ── Lotti · Vetrina Menu ──
+  // Vetrina Menu: solo ciò che i clienti vedono (niente basi e ingredienti, «nascosto») e solo i prodotti a cui manca un prezzo:
+  // quando il prezzo è salvato la riga sparisce (richiesta del titolare, 19/11/2026), così non si scorre sempre la stessa lista.
+  const manca_prezzo = (x) => x.senza_prezzo || x.manca_tavolo || x.manca_banco;
   async function caricaVetrina() {
     avviso("");
-    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).order("categoria", { nullsFirst: false }).order("nome").limit(3000);
+    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("categoria", { nullsFirst: false }).order("nome").limit(3000);
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const d = r.data || [];
-    $("vt-n").textContent = d.length; $("vt-sp").textContent = d.filter((x) => x.senza_prezzo).length; $("vt-mt").textContent = d.filter((x) => x.manca_tavolo).length; $("vt-sf").textContent = d.filter((x) => x.senza_foto).length;
+    const conta = () => { $("vt-n").textContent = d.length; $("vt-sp").textContent = d.filter((x) => x.senza_prezzo).length; $("vt-mt").textContent = d.filter((x) => x.manca_tavolo).length; $("vt-sf").textContent = d.filter((x) => x.senza_foto).length; };
+    conta();
     const l = $("lista-vt"); l.replaceChildren();
-    if (!d.length) l.append(el("p", { class: "muted" }, "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti o da una ricetta."));
-    d.forEach((x) => {
-      const riga = rigaPrezzi(x);
-      const problemi = [x.senza_prezzo ? "Nessun prezzo" : null, x.manca_tavolo ? "Prezzo tavolo da definire" : null, x.manca_banco ? "Prezzo banco da definire" : null,
-        x.senza_descrizione ? "Senza descrizione" : null, x.senza_foto ? "Senza foto" : null, x.allergeni_da_confermare ? "Allergeni da confermare" : null].filter(Boolean);
+    const vuoto = () => { if (!l.querySelector(".riga-prezzi")) l.replaceChildren(el("p", { class: "muted" }, d.length ? "Tutti i prezzi del Menu sono inseriti." : "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti o da una ricetta.")); };
+    d.filter(manca_prezzo).forEach((x) => {
+      const riga = rigaPrezzi(x, (n) => {
+        Object.assign(x, n); conta();
+        if (!manca_prezzo(x)) setTimeout(() => { riga.remove(); vuoto(); }, 700);
+      });
+      const problemi = [x.senza_prezzo ? "Nessun prezzo" : null, x.manca_tavolo ? "Prezzo tavolo da definire" : null, x.manca_banco ? "Prezzo banco da definire" : null].filter(Boolean);
       if (problemi.length) riga.append(el("div", { class: "esito", style: "color:var(--warn)" }, problemi.join(" · ")));
       l.append(riga);
     });
+    vuoto();
   }
 
   // ── Lotti · Magazzino (FIFO) ──
@@ -4268,22 +4254,19 @@
     const anno = f24Anno.filter((x) => x.data_versamento.startsWith(a));
     $("f24-n").textContent = anno.length;
     $("f24-tot").textContent = euro(anno.reduce((s, x) => s + Number(x.saldo), 0));
-    $("f24-tel").textContent = anno.filter((x) => x.canale === "telematico").length;
-    $("f24-spo").textContent = anno.filter((x) => x.canale === "sportello").length;
     const l = $("f24-lista"); l.replaceChildren();
     const vis = anno.filter((x) => !q || (x.protocollo || "").toLowerCase().includes(q) || (x.sezioni || "").toLowerCase().includes(q));
     if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessun F24 con questa scelta.")); return; }
     l.append(tabellaGC([
       { t: "Data", forte: true, v: (x) => data(x.data_versamento) },
       { t: "Canale", v: (x) => { const t = el("span", {}); if (x.canale === "sportello") t.append(etichettaGC("sportello", "info")); if (Number(x.saldo) === 0) t.append(etichettaGC("a saldo zero", "info")); return t; } },
-      { t: "Sezioni", v: (x) => x.righe + " righe · " + (x.sezioni || "") },
-      { t: "Protocollo", v: (x) => x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "") },
+      { t: "Sezioni", v: (x) => x.sezioni || "" },
       { t: "Saldo", n: true, v: (x) => el("b", {}, euro(x.saldo)) },
     ], vis, { dettaglio: async (x, det) => {
       det.textContent = "Carico…";
       const { data: r, error } = await db.from("f24_righe").select("*").eq("f24_id", x.id).order("riga");
       if (error) { det.textContent = ""; avviso("Lettura non riuscita: " + error.message); return; }
-      const t2 = el("table"); det.replaceChildren(t2);
+      const t2 = el("table"); det.replaceChildren(el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "")), t2);
       tabella(t2, [["Sezione"], ["Codice"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
         (r || []).map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
       if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale su Drive ›"));
@@ -4356,6 +4339,9 @@
   const COLORE_STATO = { "Pagato (quietanza)": "info", "Pagato in ritardo": "giallo", "Pagato con ravvedimento": "giallo", "Da pagare": "giallo",
     "Scaduto da verificare": "rosso", "Non trovato in archivio": "rosso", "Credito in compensazione": "info" };
   const STATI_DA_GUARDARE = ["Scaduto da verificare", "Non trovato in archivio", "Da pagare"];
+  // Pagina Tributi semplice (richiesta del titolare, 19/11/2026): un solo stato per riga, in poche parole; il resto sta nel dettaglio e dietro «Altri dettagli».
+  const STATO_BREVE = { "Pagato (quietanza)": "Pagato", "Pagato in ritardo": "In ritardo", "Pagato con ravvedimento": "Ravveduto", "Da pagare": "Da pagare",
+    "Scaduto da verificare": "Scaduto", "Non trovato in archivio": "Senza quietanza", "Credito in compensazione": "Credito" };
   const daGuardare = (x) => Boolean(x.anomalia) || STATI_DA_GUARDARE.includes(x.stato);
   const ESITO_OK = "Corretto, controllato e pagato";
   const ESITO_OK_ATTESA = "Corretto e pagato: dichiarazione non ancora dovuta";
@@ -4393,7 +4379,7 @@
     if ([...sel.options].some((o) => o.value === prima)) sel.value = prima;
     const st = $("tr-stato"); const primaSt = st.value; st.replaceChildren();
     st.append(el("option", { value: "" }, "Tutti gli stati"), el("option", { value: "guardare" }, "Da guardare"), el("option", { value: "fascicolo" }, "Fascicolo da completare"));
-    [...new Set(tributi.map((x) => x.stato))].sort().forEach((s) => st.append(el("option", { value: s }, s)));
+    [...new Set(tributi.map((x) => x.stato))].sort().forEach((s) => st.append(el("option", { value: s }, STATO_BREVE[s] || s)));
     if ([...st.options].some((o) => o.value === primaSt)) st.value = primaSt;
     disegnaTributi();
   }
@@ -4442,6 +4428,7 @@
       spunta(f.f24_presente, "F24 con quietanza " + (f.f24_presente ? "presente" : "mancante")),
       f.fonte_non_ancora_dovuta
         ? el("li", { style: "list-style:none" }, "⏳ Fonte originaria (" + f.fonte_attesa + "): non ancora dovuta. Si presenta entro il " + data(f.fonte_termine) + "; solo dopo si chiede. Per ora si controlla l'F24 del commercialista contro la quietanza.")
+        : f.fonte_attesa === "modello F24 del commercialista" ? spunta(f.dichiarazione_presente, "Modello F24 della commercialista " + (f.dichiarazione_presente ? "presente" : "mancante"))
         : spunta(f.dichiarazione_presente, "Fonte originaria (" + f.fonte_attesa + ") " + (f.dichiarazione_presente ? "presente" : "mancante" + (f.fonte_termine ? " (termine chiuso il " + data(f.fonte_termine) + ")" : "") + (f.fonte_dovuto ? ": il dovuto oggi viene da «" + f.fonte_dovuto + "», che dichiara ma non è la fonte" : ""))),
       spunta(f.estratto_presente, "Riga di estratto conto " + (f.estratto_presente ? "trovata (stesso importo e data di incasso)" : "non trovata"))));
     // Ravvedimento: sì/no e avviso se il pagamento è in ritardo o maggiore del dovuto senza ravvedimento
@@ -4459,7 +4446,11 @@
         p_ravvedimento: campi.ravvedimento ?? f.ravvedimento_registrato, p_sanzione: campi.sanzione ?? f.ravv_sanzione ?? null, p_interessi: campi.interessi ?? f.ravv_interessi ?? null, p_ravv_nota: campi.ravv_nota ?? f.ravvedimento_nota ?? null });
       if (error) { avviso(error.message); return false; } avviso("Fascicolo salvato.", true); await caricaTributi(); return true;
     };
-    if (!f.dichiarazione_presente && !f.fonte_non_ancora_dovuta) {
+    const soloModello = f.fonte_attesa === "modello F24 del commercialista";
+    if (!f.dichiarazione_presente && !f.fonte_non_ancora_dovuta && soloModello) {
+      // Per questi tributi la fonte è il modello F24 della commercialista: non si chiede al titolare, arriva dalla posta e si collega da solo.
+      c.append(el("p", { class: "muted" }, "Manca il modello F24 della commercialista per questo periodo. Appena arriva dalla posta viene letto e collegato da solo."));
+    } else if (!f.dichiarazione_presente && !f.fonte_non_ancora_dovuta) {
       c.append(el("p", {}, "Termine di presentazione chiuso e fonte originaria mancante. Come la procuriamo?"));
       const vie = [["scaricare_dal_sito", "La scarico dal sito (cassetto fiscale)"], ["chiedere_commercialista", "La chiedo alla commercialista"], ["in_possesso", "Ce l'ho io: la carico"]];
       const r = el("div", { class: "row" });
@@ -4481,7 +4472,7 @@
     }
     box.append(c);
   }
-  function dettaglioTributo(x, box) {
+  function dettaglioTributoCompleto(x, box) {
     const t = el("table", { style: "width:100%" }); box.replaceChildren(t);
     const dc = descrizioneCodice(x.codice);
     if (dc) box.prepend(el("p", { style: "margin:.2rem 0 .5rem" }, "Che cosa è: " + dc.replace(/\.$/, "") + "."));
@@ -4511,6 +4502,20 @@
     if (note.length) box.append(el("p", { class: "muted" }, note.join(" ")));
     bloccoFascicolo(x, box);
   }
+  function dettaglioTributo(x, box) {
+    box.replaceChildren();
+    const t = el("table", { style: "width:100%" }); box.append(t);
+    rigaCalcolo(t, "Dovuto", x.dovuto === null ? "manca" : euro(x.dovuto));
+    rigaCalcolo(t, "Pagato", x.pagato === null ? "nessuna quietanza" : euro(x.pagato), null, x.pagato === null ? null : (dove) => mostraQuietanze(x, dove));
+    if (x.residuo !== null && x.stato !== "Credito in compensazione") rigaCalcolo(t, "Residuo", euro(x.residuo));
+    if (x.scadenza) rigaCalcolo(t, "Scadenza", data(x.scadenza));
+    // Il resto (che cosa è il codice, fonti, calcoli, fascicolo, ravvedimento) sta dietro il tasto; si apre da solo se la riga richiede un'azione.
+    const altro = el("div", { hidden: "" });
+    const apri = (aperto) => { altro.hidden = !aperto; b.textContent = aperto ? "Nascondi i dettagli" : "Altri dettagli"; if (aperto && !altro.childNodes.length) dettaglioTributoCompleto(x, altro); };
+    const b = pulsanteGC("Altri dettagli", () => apri(altro.hidden), "small sec");
+    box.append(el("div", { class: "row" }, b), altro);
+    if (daGuardare(x) || fascicoloAperto(x)) apri(true);
+  }
   function disegnaTributi() {
     const a = $("tr-anno").value, st = $("tr-stato").value, q = $("tr-cerca").value.trim().toLowerCase();
     const anno = tributi.filter((x) => String(x.anno === null ? "" : x.anno) === a);
@@ -4519,32 +4524,28 @@
     const somma = (campo) => { const v = righe.filter((x) => x[campo] !== null); return v.length ? euro(v.reduce((s, x) => s + Number(x[campo]), 0)) : "manca"; };
     $("tr-dovuto").textContent = somma("dovuto");
     $("tr-pagato").textContent = somma("pagato");
-    $("tr-n").textContent = righe.length;
     $("tr-guardare").textContent = righe.filter(daGuardare).length;
     const l = $("tr-lista"); l.replaceChildren();
     if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna riga per questa scelta."));
     if (!righe.length) return;
     const coloreT = (x) => x.anomalia ? "rosso" : COLORE_STATO[x.stato] || "";
     l.append(tabellaGC([
-      { t: "Codice e periodo", forte: true, v: (x) => { const t = el("div", {}, (x.codice ? "Codice " + x.codice : x.sezione) + " · " + periodoTributo(x));
+      { t: "Codice e periodo", forte: true, v: (x) => { const t = el("div", {}, (x.codice ? "Codice " + x.codice : x.sezione) + " · " + periodoTributo(x) + (x.natura !== "tributo" ? " · " + x.natura : ""));
         const dc = descrizioneCodice(x.codice);
-        if (dc) t.append(el("div", { class: "muted", style: "font-weight:400;font-size:.9rem" }, dc.length > 110 ? dc.slice(0, 107).trimEnd() + "…" : dc));
+        if (dc) t.append(el("div", { class: "muted", style: "font-weight:400;font-size:.9rem" }, dc.length > 40 ? dc.slice(0, 38).trimEnd() + "…" : dc));
         return t; } },
-      { t: "Stato", v: (x) => { const t = el("span", {}); t.append(etichettaGC(x.stato, COLORE_STATO[x.stato] || "neutro"));
-        if (x.natura !== "tributo") t.append(etichettaGC(x.natura, "info"));
-        if (x.fasc && x.fasc.natura === "tributo") t.append(etichettaGC(x.fasc.esito, esitoBuono(x.fasc.esito) ? "info" : /inferiore|Manca la fonte|Manca la quietanza/.test(x.fasc.esito) ? "rosso" : "giallo"));
-        if (x.dovuto_provvisorio) t.append(etichettaGC("dovuto provvisorio", "giallo"));
-        if (x.modello_diverso_dal_770) t.append(etichettaGC("modello diverso dal 770", "giallo"));
-        if (x.anomalia) t.append(etichettaGC(x.anomalia, "rosso"));
-        return t; } },
+      { t: "Stato", v: (x) => x.anomalia ? etichettaGC("Da guardare", "rosso")
+        : fascicoloAperto(x) ? etichettaGC(x.fasc.esito, /inferiore|Manca la fonte|Manca la quietanza/.test(x.fasc.esito) ? "rosso" : "giallo")
+        : etichettaGC(STATO_BREVE[x.stato] || x.stato, COLORE_STATO[x.stato] || "neutro") },
       { t: "Dovuto", n: true, v: (x) => x.stato === "Credito in compensazione" ? "" : x.natura === "tributo" ? (x.dovuto === null ? "manca" : euro(x.dovuto)) : "" },
       { t: "Pagato", n: true, v: (x) => x.stato === "Credito in compensazione" ? "credito " + euro(x.compensato) : el("b", {}, x.pagato === null ? "nessuna quietanza" : euro(x.pagato)) },
-      { t: "Residuo", n: true, v: (x) => x.residuo !== null && x.stato !== "Credito in compensazione" ? (x.stato === "Non trovato in archivio" ? "senza quietanza " : "") + euro(x.residuo) : "" },
+      { t: "Residuo", n: true, v: (x) => x.residuo !== null && x.stato !== "Credito in compensazione" ? euro(x.residuo) : "" },
     ], righe, { classe: (x) => { const c = coloreT(x); return c === "rosso" || c === "giallo" ? c : ""; }, dettaglio: (x, det) => dettaglioTributo(x, det) }));
   }
   $("tr-anno").addEventListener("change", disegnaTributi);
   $("tr-stato").addEventListener("change", disegnaTributi);
   $("tr-cerca").addEventListener("input", disegnaTributi);
+  $("tr-aiuto-b").addEventListener("click", () => { const a = $("tr-aiuto"); a.hidden = !a.hidden; $("tr-aiuto-b").textContent = a.hidden ? "Come si legge" : "Nascondi"; });
 
   // ── 770 ───────────────────────────────────────────────────────────────────
   let dich770 = [];
@@ -4577,13 +4578,52 @@
     const lr = $("d770-righi"); lr.replaceChildren();
     if (!(d || []).length) { lr.append(el("p", { class: "muted" }, "Nessun rigo da guardare per quest'anno.")); return; }
     lr.append(tabellaGC([
-      { t: "Tributo", forte: true, v: (x) => x.tributo + " · " + String(x.mese).padStart(2, "0") + "/" + x.anno },
+      { t: "Tributo", forte: true, v: (x) => { const b = el("button", { type: "button", class: "small sec", title: "Apri la dichiarazione inviata" }, x.tributo + " · " + String(x.mese).padStart(2, "0") + "/" + x.anno + " ›"); b.addEventListener("click", () => apri770Dichiarazione(x)); return b; } },
       { t: "Esito", v: (x) => etichettaGC(x.esito, COLORE_770[x.esito] || "neutro") },
       { t: "Scadenza", v: (x) => data(x.scadenza) },
       { t: "Nel 770", v: (x) => (x.data_versamento ? "versato il " + data(x.data_versamento) : "nessun versamento") + (x.ravvedimento ? " (ravvedimento)" : "") },
       { t: "F24", v: (x) => x.f24_data ? "F24 del " + data(x.f24_data) + " " + euro(x.f24_importo) + (x.data_diversa ? " · data diversa dal 770" : "") + (x.importo_diverso ? " · importo diverso" : "") : "" },
-      { t: "Importo", n: true, v: (x) => el("b", {}, x.versato === null ? "ritenute " + euro(x.ritenute) : euro(x.versato)) },
-    ], d, { classe: (x) => { const c = COLORE_770[x.esito] || ""; return c === "rosso" || c === "giallo" ? c : ""; } }));
+      { t: "Importo", n: true, v: (x, apri) => { const b = el("button", { type: "button", class: "small sec", title: "Tocca per vedere la quietanza" }, (x.versato === null ? "ritenute " + euro(x.ritenute) : euro(x.versato)) + " ›"); b.addEventListener("click", apri); return b; } },
+    ], d, { classe: (x) => { const c = COLORE_770[x.esito] || ""; return c === "rosso" || c === "giallo" ? c : ""; }, dettaglio: dettaglio770 }));
+  }
+  // Tocco sul codice tributo: apre su Drive il PDF del quadro del 770 inviato che contiene il rigo
+  async function apri770Dichiarazione(x) {
+    const { data: qd, error } = await db.from("d770_quadri").select("documento_id, dichiarazioni_770!inner(identificativo)").eq("quadro", x.quadro).eq("modulo", x.modulo).eq("dichiarazioni_770.identificativo", x.identificativo).limit(1);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    const doc = (qd || [])[0] && qd[0].documento_id;
+    const { data: pos } = doc ? await db.from("documenti_posizioni").select("drive_id").eq("documento_id", doc).limit(1) : { data: [] };
+    const id = (pos || [])[0] && pos[0].drive_id;
+    if (!id) { avviso("Il file della dichiarazione non è collegato a Drive."); return; }
+    window.open("https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", "_blank", "noopener");
+  }
+  // Tocco sull'importo: tutte le quietanze dello stesso tributo e periodo, con il PDF su Drive
+  async function dettaglio770(x, box) {
+    box.replaceChildren(el("p", { class: "muted" }, "Cerco le quietanze…"));
+    let righeF = [];
+    if (/^38/.test(x.tributo)) { if (x.f24_protocollo) { const { data: u } = await db.from("f24_unici").select("id,protocollo,data_versamento,documento_id").eq("protocollo", x.f24_protocollo); righeF = (u || []).map((f) => ({ f, debito: x.f24_importo })); } }
+    else {
+      const { data: rr, error } = await db.from("f24_righe").select("f24_id,debito").eq("codice", x.tributo).eq("mese", x.mese).eq("anno", x.anno).gt("debito", 0);
+      if (error) { box.replaceChildren(el("p", { class: "msg" }, "Lettura non riuscita: " + error.message)); return; }
+      const ids = [...new Set((rr || []).map((r) => r.f24_id))];
+      const { data: u } = ids.length ? await db.from("f24_unici").select("id,protocollo,data_versamento,documento_id").in("id", ids) : { data: [] };
+      const per = new Map((u || []).map((f) => [f.id, f]));
+      righeF = (rr || []).filter((r) => per.has(r.f24_id)).map((r) => ({ f: per.get(r.f24_id), debito: r.debito })).sort((a, b) => String(a.f.data_versamento).localeCompare(String(b.f.data_versamento)));
+    }
+    const docs = righeF.map((r) => r.f.documento_id).filter(Boolean);
+    const { data: pos } = docs.length ? await db.from("documenti_posizioni").select("documento_id,drive_id").in("documento_id", docs) : { data: [] };
+    const drive = new Map((pos || []).map((r) => [r.documento_id, r.drive_id]));
+    box.replaceChildren();
+    if (!righeF.length) { box.append(el("p", { class: "muted" }, "Nessuna quietanza trovata per questo tributo e periodo.")); return; }
+    const tot = righeF.reduce((s, r) => s + Number(r.debito), 0);
+    if (righeF.length > 1) box.append(el("p", {}, righeF.length + " versamenti per lo stesso tributo e periodo, in tutto " + euro(tot) + ". Questo rigo del 770 ne dichiara " + euro(x.versato === null ? x.ritenute : x.versato) + "."));
+    righeF.forEach((r) => {
+      const c = el("div", { class: "card", style: "margin:.3rem 0" });
+      c.append(el("div", {}, "Quietanza " + r.f.protocollo + " · versata il " + data(r.f.data_versamento) + " · " + euro(r.debito)));
+      const id = drive.get(r.f.documento_id);
+      if (id) c.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza su Drive ›"));
+      else c.append(el("div", { class: "muted" }, "Il file della quietanza non è collegato a Drive."));
+      box.append(c);
+    });
   }
 
   // ── Caricamento manuale di fatture XML / ZIP (funzione fatture-carica) ──
@@ -4961,10 +5001,12 @@
   }
   function disegnaProdotti() {
     const q = $("pr-cerca").value.trim().toLowerCase(), f = $("pr-filtro").value;
-    $("pr-n").textContent = prodotti.length; $("pr-dc").textContent = prodotti.filter((x) => (x.da_completare || []).length).length;
+    const inMenu = prodotti.filter((x) => x.visibilita !== "nascosto");
+    $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => (x.da_completare || []).length).length;
     const l = $("pr-lista"); l.replaceChildren();
     const vis = prodotti.filter((x) => (!q || x.nome.toLowerCase().includes(q) || x.codice.toLowerCase().includes(q))
-      && (f === "tutti" || (f === "dc" ? (x.da_completare || []).length : x.origine === f)));
+      && (f === "nascosti" ? x.visibilita === "nascosto" : x.visibilita !== "nascosto")
+      && (f === "tutti" || f === "nascosti" || (f === "dc" ? (x.da_completare || []).length : x.origine === f)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
     l.append(tabellaGC([
@@ -6021,6 +6063,26 @@
   $("mese-coerenza").addEventListener("change", disegnaCoerenza);
   $("f24-anno").addEventListener("change", disegnaF24); $("f24-cerca").addEventListener("input", disegnaF24);
   $("d770-anno").addEventListener("change", disegna770); $("d770-filtro").addEventListener("change", disegna770);
+
+  // Spiegazioni dietro un tasto (titolare, 19/11/2026: «troppe info all'occhio distraggono»).
+  // In ogni pagina i paragrafi grigi lunghi e la legenda dei colori non stanno più in vista: un solo tasto «Come si legge» li apre.
+  (function nascondiSpiegazioni() {
+    document.querySelectorAll('[id^="p-"]').forEach((pannello) => {
+      const gruppi = new Map();
+      pannello.querySelectorAll("p.muted, .ced-leg").forEach((p) => {
+        if (p.id || p.hidden) return;
+        if (p.textContent.trim().length < 90) return;
+        const g = p.parentElement; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push(p);
+      });
+      gruppi.forEach((lista, genitore) => {
+        const b = el("button", { type: "button", class: "small sec spiega-b" }, "Come si legge");
+        lista.forEach((p) => { p.hidden = true; });
+        b.addEventListener("click", () => { const apri = lista[0].hidden; lista.forEach((p) => { p.hidden = !apri; }); b.textContent = apri ? "Nascondi" : "Come si legge"; });
+        const riga = el("div", { class: "spiega-r" }, el("div", { class: "row" }, b)); lista.forEach((p) => riga.append(p));
+        genitore.insertBefore(riga, genitore.firstChild);
+      });
+    });
+  })();
   $("ced-anno").addEventListener("change", disegnaCedolini);
   $("as-modo").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => modoAssocia(b.dataset.modo)));
   $("as-stato").addEventListener("change", caricaFornitoriLotti); $("as-cerca-f").addEventListener("input", disegnaFornitoriLotti);
