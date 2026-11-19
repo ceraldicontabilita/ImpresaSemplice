@@ -158,6 +158,10 @@ Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). 
 ## Ricette: farina 00 o 0 (18/11/2026) — promemoria 59, CHIUSO
 - Chiuso il 18/11/2026 (`0340`, `0341`): acqua di rubinetto senza costo; Margherita in grammi; Via Col Vento 1 litro; farina 0 per cornetto sfoglia, krapfen, panettone di Milano, pizza parigina e vesuvio, farina 00 per le altre 16 righe.
 
+## Pagamenti dal conto SumUp (18/11/2026) — promemoria 60 — CHIUSO
+- **Risposta del titolare (18/11/2026)**: i bonifici dal conto SumUp (19 stipendi e 20 altri pagamenti, 06/08-06/11/2026) vanno inseriti nel partitario. Le 103 ricevute Banco BPM nella categoria POS sono nel posto sbagliato: vanno spostate e la cartella su Drive corretta. I File personali restano su Drive nella cartella personale e non entrano nel gestionale.
+- Lavoro da fare nella chat successiva: `docs/HANDOFF.md`, sezione 6, punto 0a. Da chiarire: il titolare ha scritto «137», i File personali nel database sono 347.
+
 ## Caricamenti da fare dopo la tua autorizzazione dal PC
 - Completare i LUL di febbraio-dicembre 2023 e 2024 dalle cartelle Drive (centinaia di PDF da leggere).
 - Leggere il file CERALDI.zip (19,7 MB) quando lo carichi in Drive o in chat.
