@@ -182,3 +182,12 @@ Dal confronto con il vecchio gestionale (`docs/CONFRONTO_BB_VECCHIO_NUOVO.md`). 
 8) Agenzia delle Entrate-Riscossione (portale separato, non è il cassetto): cartelle, rateizzazioni, rottamazioni e «estratto di ruolo» aggiornato.
 9) Cassetto previdenziale INPS (non è l'Agenzia delle Entrate): DM10 e Lista F24 per le righe INPS senza modello (codici DM10, DMRA), e il DURC/regolarità contributiva più recente.
 10) Non sono nel cassetto: i modelli F24 della commercialista (Marotta) per IMU 3918, TEFA 3944/3931, TARI, COS/COC, RC01, 9001, 3850-3852 mancano per 42 periodi (2017-2026): chiederli a lei; le copie dei versamenti allo sportello stanno solo nelle ricevute della banca.
+
+## Collegare Google Drive al gestionale con il tuo account (19/11/2026) — promemoria 64
+Serve per far funzionare la posta: l'account di servizio di Google non può creare file su Drive, il tuo sì. Si fa una volta sola, meglio dal computer.
+1) Apri console.cloud.google.com con l'account ceraldicontabilita@gmail.com e scegli il progetto dell'account di servizio (gestionale). Vai su «API e servizi › Schermata consenso OAuth»: tipo «Esterno», nome «ImpresaSemplice», la tua email come assistenza, salva. Poi tocca «Pubblica l'app» (In produzione): se resta in prova il permesso scade dopo 7 giorni.
+2) «API e servizi › Libreria»: controlla che «Google Drive API» sia abilitata.
+3) «Credenziali › Crea credenziali › ID client OAuth › Applicazione web», nome «ImpresaSemplice posta». In «URI di reindirizzamento autorizzati» scrivi esattamente: https://qswbzkfyphpzivjogthe.supabase.co/functions/v1/google-autorizza  — poi Crea e copia «ID client» e «Segreto client».
+4) In Supabase (progetto qswbzkfyphpzivjogthe) › Edge Functions › Secrets aggiungi GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET con quei due valori. Non scriverli in chat.
+5) Apri il link con la chiave una tantum (data in chat), scegli l'account ceraldicontabilita@gmail.com e accetta. Se Google dice «app non verificata»: Avanzate › Vai a ImpresaSemplice (è tua). Deve comparire «Fatto».
+Dopo il passo 5 la posta parte da sola ogni 30 minuti e carica i documenti in «00 DA LEGGERE». Per un nuovo link: impostare impostazioni.google_auth_inizio a un valore casuale.

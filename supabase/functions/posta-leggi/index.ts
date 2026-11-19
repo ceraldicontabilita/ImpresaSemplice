@@ -3,9 +3,9 @@
 // Non etichetta, non sposta e non cancella nulla. I messaggi già letti si ricordano in posta_letti.
 // Accesso: utente ammesso (JWT + ammesso()) oppure la chiave del giro (header x-chiave = impostazioni.chiave_giro), per il cron quotidiano.
 // Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili).
-// Pubblicata (versione 2 su Supabase) con verify_jwt = false: l'accesso è controllato qui dentro (19/11/2026).
-// NOTA: questa copia ha in più il lettore robusto della chiave Google (versione 3), NON ancora pubblicata. La funzione non è in uso: l'account di servizio
-// non ha spazio su Drive (errore 403 «Service Accounts do not have storage quota») e non può creare file in «00 DA LEGGERE». Vedi docs/HANDOFF.md.
+// Versione 3 (19/11/2026): carica su Drive con l'autorizzazione dell'account del titolare (funzione google-autorizza, token in impostazioni.google_refresh_token);
+// l'account di servizio non ha spazio su Drive (403 «Service Accounts do not have storage quota»). Senza autorizzazione non fa nulla (risposta «non_configurato»).
+// Pubblicata con verify_jwt = false: l'accesso è controllato qui dentro.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -127,32 +127,17 @@ function allegati(raw: string, out: Allegato[] = []): Allegato[] {
   return out;
 }
 
-// ── Drive: token con la chiave del servizio, caricamento nella cartella 00 DA LEGGERE ──
-const b64url = (dati: Uint8Array | string) => {
-  const bytes = typeof dati === "string" ? new TextEncoder().encode(dati) : dati;
-  let s = ""; for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
-};
-function leggiChiave(g: string): { client_email?: string; private_key?: string } {
-  // Come nelle altre funzioni: JSON semplice, tra virgolette, oppure in base64 / base64url.
-  const t = g.trim(); const prove: string[] = [t];
-  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) { prove.push(t.slice(1, -1)); try { const i = JSON.parse(t); if (typeof i === "string") prove.push(i); } catch { /* */ } }
-  if (/^[A-Za-z0-9+/=_\-\s]+$/.test(t)) { try { prove.push(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); } catch { /* */ } }
-  for (const p of prove) { try { const j = JSON.parse(p); if (j && typeof j === "object") return j; } catch { /* */ } }
-  throw new Error("chiave Google non leggibile");
-}
-async function tokenGoogle(): Promise<string> {
-  const sa = leggiChiave(Deno.env.get("GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON") ?? "");
-  const ora = Math.floor(Date.now() / 1000);
-  const daFirmare = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." + b64url(JSON.stringify({
-    iss: sa.client_email, scope: "https://www.googleapis.com/auth/drive", aud: "https://oauth2.googleapis.com/token", iat: ora, exp: ora + 3600 }));
-  const pem = (sa.private_key ?? "").replace(/\\n/g, "\n").replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
-  const chiave = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
-  const firma = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", chiave, new TextEncoder().encode(daFirmare)));
+// ── Drive: caricamento nella cartella 00 DA LEGGERE con l'autorizzazione del titolare ──
+// Token con l'autorizzazione dell'account del titolare (funzione google-autorizza): è l'unico modo di creare file su Drive,
+// perché l'account di servizio non ha spazio. Ritorna null se l'autorizzazione non c'è ancora.
+async function tokenTitolare(): Promise<string | null> {
+  const rt = (await db("impostazioni?chiave=eq.google_refresh_token&select=valore"))?.[0]?.valore;
+  const id = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), segr = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET");
+  if (!rt || !id || !segr) return null;
   const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${daFirmare}.${b64url(firma)}` }) });
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: rt, client_id: id, client_secret: segr }) });
   const j = await r.json();
-  if (!j.access_token) throw new Error(`Google ha rifiutato la chiave: ${j.error ?? r.status}`);
+  if (!j.access_token) throw new Error(`Google ha rifiutato l'autorizzazione del titolare: ${j.error ?? r.status}. Rifare il collegamento (google-autorizza).`);
   return j.access_token;
 }
 async function caricaSuDrive(token: string, cartella: string, nome: string, tipo: string, bytes: Uint8Array) {
@@ -179,6 +164,8 @@ Deno.serve(async (req: Request) => {
   const esito = { messaggi_nuovi: 0, allegati_caricati: 0, gia_letti: 0, errori: [] as string[] };
   let imap: Imap | null = null;
   try {
+    const token = await tokenTitolare();
+    if (!token) return risposta({ esito: "non_configurato", messaggio: "manca l'autorizzazione a Google Drive con l'account del titolare (funzione google-autorizza)" });
     const utente = await segreto("EMAIL_SMTP_USER"), chiave = await segreto("EMAIL_SMTP_PASS");
     if (!utente || !chiave) return risposta({ esito: "non_configurato", messaggio: "manca l'accesso alla posta nel Vault" });
     const cartella = (await db("impostazioni?chiave=eq.cartella_da_leggere&select=valore"))[0]?.valore;
@@ -186,7 +173,6 @@ Deno.serve(async (req: Request) => {
     const mittenti: { email: string }[] = await db("mittenti_attendibili?select=email&attivo=eq.true");
     const gia: { message_id: string }[] = await db("posta_letti?select=message_id");
     const visti = new Set(gia.map((x) => x.message_id));
-    const token = await tokenGoogle();
 
     imap = new Imap(); await imap.apri("imap.gmail.com", 993);
     await imap.comando(`LOGIN ${quota(utente)} ${quota(chiave)}`);
