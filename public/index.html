@@ -4349,7 +4349,7 @@
       { t: "Maturato (stima)", n: true, v: (x) => (x.u ? el("b", {}, euro(tfMaturato(x.u))) : x.g ? etichettaGC("Non leggibile con sicurezza", "giallo") : "—") },
       { t: "Originale", az: true, v: (x) => (x.u ? cvApri(x.u) : x.g ? cvApri(x.ultimo) : "") },
     ], righe, { dettaglio: (x, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" });
-      if (!x.u && x.g) d.append(el("p", {}, "Nei cedolini il blocco T.F.R. ha meno di quattro numeri (per esempio un nuovo assunto): le colonne vuote non si distinguono dal testo. Numeri letti: " + x.g.tfr_grezzo + ". Aprendo il cedolino si vedono sotto la loro colonna."));
+      if (!x.u && x.g) d.append(el("p", {}, "Importo del TFR non letto (nuovo assunto: nel cedolino ci sono meno di quattro numeri). Non serve: conta l'importo netto del cedolino, che è letto per tutti. Numeri visti: " + x.g.tfr_grezzo + "."));
       else d.append(el("p", {}, "Retribuzione utile per il TFR nel mese: " + cvImp(x.u.retr_utile_tfr) + "."));
       td.append(d); } }));
     box.append(el("p", { class: "muted" }, "Il blocco T.F.R. dei cedolini è stato controllato sul PDF (colonne: F.do 31/12, Rivalutaz., Imp.rival., Quota anno, TFR a fondi, Anticipi)."));
@@ -5033,7 +5033,7 @@
   }
 
   /* BILANCIO E PIANO DEI CONTI (19/11/2026): stampe «BILANCIO 4 SEZIONI» dello studio */
-  const BL_VISTE = [["patrimoniale", "Stato patrimoniale"], ["economico", "Conto economico"], ["confronto", "Confronto tra anni"]];
+  const BL_VISTE = [["patrimoniale", "Stato patrimoniale"], ["economico", "Conto economico"], ["confronto", "Confronto tra anni"], ["depositati", "Bilanci depositati"]];
   const blLatoNome = (sez, lato) => (sez === "patrimoniale" ? (lato === "sx" ? "Attività" : "Passività") : (lato === "sx" ? "Costi" : "Ricavi"));
   const blPeriodo = (b) => "Esercizio " + b.esercizio + " · al " + data(b.periodo_al) + (b.periodo_al && !b.periodo_al.endsWith("-12-31") ? " (parziale)" : "") + " · stampa " + (b.data_stampa ? data(b.data_stampa) : "senza data");
   let blVista = "patrimoniale", blDocs = [], blDoc = "", blRighe = new Map(), blLiv = 1, blConf = null;
@@ -5049,6 +5049,7 @@
   }
   function disegnaBilancio() {
     const sc = $("bl-scelta"); sc.replaceChildren(); const ok = blDocs.filter((x) => x.quadra), no = blDocs.filter((x) => !x.quadra);
+    if (blVista === "depositati") { skTabs("bl-tabs", BL_VISTE, blVista, (k) => { blVista = k; }, disegnaBilancio); const bx = $("bl-corpo"); bx.replaceChildren(); blDepositati(bx); return; }
     if (!ok.length) { sc.append(el("p", { class: "muted" }, "Nessuna stampa del bilancio è stata letta con sicurezza.")); $("bl-tabs").replaceChildren(); $("bl-corpo").replaceChildren(); return; }
     const sel = el("select", { "aria-label": "Quale stampa" }, ...ok.map((x) => el("option", { value: x.documento_id }, blPeriodo(x)))); sel.value = blDoc; sel.addEventListener("change", () => { blDoc = sel.value; caricaBilancioDoc(); });
     sc.append(skFiltro(["Stampa dello studio", sel]));
@@ -5077,6 +5078,43 @@
     const righe = [...chiavi.values()].sort((a, z) => (a.sezione + a.lato + a.codice < z.sezione + z.lato + z.codice ? -1 : 1));
     out.append(el("p", { class: "muted" }, "Conti principali negli esercizi completi (al 31/12) dal 2021, con lo stesso impianto dei conti (le stampe 2017 e 2019 usano altri codici e non sono messe a confronto). Una cella vuota vuol dire che il conto non compare in quell'anno. Il codice può cambiare significato tra un anno e l'altro: controlla sempre il nome."));
     out.append(tabellaGC([{ t: "Dove", v: (x) => blLatoNome(x.sezione, x.lato) }, { t: "Conto", forte: true, v: (x) => x.codice + " " + x.descrizione }, ...anni.map((a) => ({ t: String(a.esercizio), n: true, v: (x) => (x.per.has(a.documento_id) ? euro(x.per.get(a.documento_id)) : "") }))], righe));
+  }
+
+  /* Bilanci depositati in Camera di Commercio (letti dai PDF e dai file XBRL), messi a confronto con le stampe dello studio */
+  let blDep = null, blDepScelto = "", blDepVoci = new Map();
+  async function blDepositati(box) {
+    const out = el("div", {}); box.append(out);
+    if (!blDep) { out.append(el("p", { class: "muted" }, "Carico i bilanci depositati…")); const r = await db.from("bilanci_depositati_elenco").select("*").order("data_chiusura", { ascending: false }).order("letto_il", { ascending: false }).limit(100); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } blDep = r.data || []; }
+    out.replaceChildren();
+    const ok = blDep.filter((x) => x.quadra), unici = new Map(); ok.forEach((x) => { if (!unici.has(x.data_chiusura)) unici.set(x.data_chiusura, x); });
+    const doc = [...unici.values()]; if (!doc.length) { out.append(el("p", { class: "muted" }, "Nessun bilancio depositato è stato letto con sicurezza.")); return; }
+    /* un valore per anno: vale quello del bilancio di quell'anno; se manca, quello dell'anno precedente stampato nel bilancio dell'anno dopo */
+    const anni = new Map(); doc.forEach((x) => { anni.set(x.data_chiusura, { al: x.data_chiusura, attivo: x.tot_attivo, utile: x.utile, fonte: "bilancio dell'anno", x }); });
+    doc.forEach((x) => { if (x.data_precedente && !anni.has(x.data_precedente)) anni.set(x.data_precedente, { al: x.data_precedente, attivo: x.tot_attivo_prec, utile: x.utile_prec, fonte: "colonna anno precedente di " + x.data_chiusura.slice(0, 4), x }); });
+    const serie = [...anni.values()].sort((a, z) => (a.al < z.al ? 1 : -1));
+    out.append(cifreGC([["Anni letti", String(serie.length)], ["Da", serie[serie.length - 1].al.slice(0, 4)], ["A", serie[0].al.slice(0, 4)]]));
+    out.append(el("p", { class: "muted" }, "Sono i bilanci depositati al Registro Imprese. Importi in euro interi, come nel deposito. Ogni lettura è accettata solo se attivo e passivo coincidono e le sezioni A, B, C, D sommano al totale attivo. Se lo stesso anno è depositato più volte, mostro una sola copia."));
+    out.append(el("h3", {}, "Anno per anno"));
+    const studio = new Map(blDocs.filter((x) => x.quadra && x.periodo_al && x.periodo_al.endsWith("-12-31")).map((x) => [x.periodo_al, x]));
+    out.append(tabellaGC([{ t: "Anno", forte: true, v: (x) => x.al.slice(0, 4) }, { t: "Totale attivo", n: true, v: (x) => (x.attivo == null ? "" : euro(x.attivo)) }, { t: "Utile", n: true, v: (x) => (x.utile == null ? "" : euro(x.utile)) },
+      { t: "Utile nella stampa dello studio", n: true, v: (x) => (studio.has(x.al) ? euro(studio.get(x.al).utile) : "") },
+      { t: "Differenza", n: true, v: (x) => { const st = studio.get(x.al); if (!st || x.utile == null || st.utile == null) return ""; const d = Number(x.utile) - Number(st.utile); return Math.abs(d) <= 1 ? etichettaGC("uguale", "fatto") : etichettaGC(euro(d), "giallo"); } },
+      { t: "Dove l'ho letto", v: (x) => x.fonte }], serie));
+    out.append(el("p", { class: "muted" }, "Il confronto con lo studio c'è solo per gli anni di cui ho letto la stampa completa (al 31/12). Una differenza non dice chi ha ragione: dice solo dove guardare."));
+    const sel = el("select", { "aria-label": "Quale bilancio" }, ...doc.map((x) => el("option", { value: x.documento_id }, "Esercizio " + x.data_chiusura.slice(0, 4) + " · al " + data(x.data_chiusura)))); if (!doc.find((x) => x.documento_id === blDepScelto)) blDepScelto = doc[0].documento_id; sel.value = blDepScelto;
+    const dett = el("div", {}); sel.addEventListener("change", () => { blDepScelto = sel.value; mostra(); });
+    out.append(el("h3", {}, "Le voci di un bilancio"), skFiltro(["Bilancio depositato", sel]), dett);
+    async function mostra() {
+      dett.replaceChildren(); const d = doc.find((x) => x.documento_id === blDepScelto); if (!d) return;
+      if (!blDepVoci.has(d.documento_id)) { dett.append(el("p", { class: "muted" }, "Carico le voci…")); const r = await tutteLePagine(() => db.from("bilancio_depositato_voci").select("*").eq("documento_id", d.documento_id).eq("attiva", true).order("sezione").order("riga")); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } blDepVoci.set(d.documento_id, r.data || []); dett.replaceChildren(); }
+      const v = blDepVoci.get(d.documento_id), an1 = d.data_chiusura.slice(0, 4), an0 = d.data_precedente ? d.data_precedente.slice(0, 4) : "anno prima";
+      dett.append(skOriginale(d, "Apri il bilancio depositato") || "");
+      [["patrimoniale", "Stato patrimoniale"], ["economico", "Conto economico"]].forEach(([sez, nome]) => { const r = v.filter((x) => x.sezione === sez); dett.append(el("h3", {}, nome));
+        if (!r.length) { dett.append(el("p", { class: "muted" }, "Nessuna voce salvata.")); return; }
+        dett.append(tabellaGC([{ t: "Voce", forte: true, v: (x) => (x.titolo ? el("b", {}, x.etichetta) : x.etichetta) }, { t: an1, n: true, v: (x) => (x.importo == null ? "" : euro(x.importo)) }, { t: an0, n: true, v: (x) => (x.importo_prec == null ? "" : euro(x.importo_prec)) }], r)); });
+      if (d.note && d.note.includes("XBRL")) dett.append(el("p", { class: "muted" }, "Questo bilancio è nel file ufficiale XBRL: mostro i totali e le voci principali, non ogni riga."));
+    }
+    mostra();
   }
 
   let pcRighe = [], pcSez = "", pcLiv = "2", pcCerca = "", pcImp = "attuale";

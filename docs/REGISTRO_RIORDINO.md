@@ -1142,3 +1142,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## HR: archivio salari e controlli (19/11/2026)
 - 13 schede della sezione `s22` su un solo pannello `hrcontrolli` con 12 viste, solo lettura dai dati già nel gestionale (nessuna migrazione). Provate con Chromium a 390 e 840 px con dati finti; nessun dato scritto.
+
+## Bilanci depositati (19/11/2026)
+- Letti 24 bilanci depositati in Camera di Commercio (21 da PDF, 3 da XBRL); tutti quadrano. Nessun file spostato o cancellato. Migrazione `0386`. Scheda «Bilanci depositati» nella pagina Bilancio.
