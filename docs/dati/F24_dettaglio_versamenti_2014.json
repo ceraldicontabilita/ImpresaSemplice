@@ -1,0 +1,2506 @@
+[
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1712",
+      "ACCONTO DELL'IMPOSTA SOSTITUTIVA SUI REDDITI DERIVANTI DALLE RIVALUTAZIONI DEL T",
+      "12",
+      "2013",
+      "36,75 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "36,75 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "11/2013",
+      "11/2013",
+      "1.351,98 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.351,98 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 11",
+      "2013",
+      "275,03 €",
+      "0,00 €"
+     ],
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 11",
+      "2012",
+      "87,52 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "362,55 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ENTI LOCALI del versamento",
+    "intestazioni": [
+     "Codice comune",
+     "Tributo",
+     "Rateazione",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "F839",
+      "3848",
+      "ADD. COMUNALE ALL'IRPEF TRATTENUTA DAL SOSTITUTO D'IMPOSTA - SALDO",
+      "00 / 11",
+      "2012",
+      "9,81 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "9,81 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "12/2013",
+      "12/2013",
+      "4.000,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "4.000,00 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "01",
+      "2014",
+      "696,44 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "01",
+      "2014",
+      "12,53 €",
+      "0,00 €"
+     ],
+     [
+      "6781",
+      "ECCEDENZA VERS. RIT. LAVORO DIP., ASSIM. E ASSIST. FISC.-DICH. MOD.770 SEMPLIF.",
+      "00 / 00",
+      "2013",
+      "0,00 €",
+      "269,22 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "01",
+      "2013",
+      "0,75 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "709,72 €",
+      "269,22 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "01/2014",
+      "01/2014",
+      "2.835,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "2.835,00 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 01",
+      "2013",
+      "41,68 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "41,68 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "7085",
+      "TASSA ANNUALE VIDIMAZIONE LIBRI SOCIALI",
+      "",
+      "2014",
+      "309,87 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "309,87 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "02",
+      "2014",
+      "105,00 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "02",
+      "2014",
+      "3,15 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "108,15 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "02/2014",
+      "02/2014",
+      "1.850,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.850,00 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 02",
+      "2013",
+      "41,67 €",
+      "0,00 €"
+     ],
+     [
+      "05",
+      "8902",
+      "SANZIONE PECUNIARIA ADDIZIONALE REGIONALE ALL'IRPEF",
+      "00 / 00",
+      "2013",
+      "1,25 €",
+      "0,00 €"
+     ],
+     [
+      "05",
+      "1994",
+      "INTERESSI SUL RAVVEDIMENTO ADDIZIONALE REGIONALE",
+      "00 / 00",
+      "2013",
+      "0,03 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "42,95 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1040",
+      "RITENUTE SU REDDITI DI LAVORO AUTONOMO COMPENSI PER L'ESERCIZIO DI ARTI E PROFES",
+      "03",
+      "2014",
+      "210,00 €",
+      "0,00 €"
+     ],
+     [
+      "1012",
+      "INDENNITA' PER CESSAZIONE DI RAPPORTO DI LAVORO",
+      "03",
+      "2014",
+      "317,60 €",
+      "0,00 €"
+     ],
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "03",
+      "2014",
+      "15,37 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "542,97 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "DM10",
+      "5124776507",
+      "03/2014",
+      "/",
+      "928,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "928,00 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 03",
+      "2013",
+      "41,67 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "41,67 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1040",
+      "RITENUTE SU REDDITI DI LAVORO AUTONOMO COMPENSI PER L'ESERCIZIO DI ARTI E PROFES",
+      "01",
+      "2014",
+      "120,31 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "01",
+      "2014",
+      "4,50 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "124,81 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1040",
+      "RITENUTE SU REDDITI DI LAVORO AUTONOMO COMPENSI PER L'ESERCIZIO DI ARTI E PROFES",
+      "04",
+      "2014",
+      "700,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "700,00 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1040",
+      "RITENUTE SU REDDITI DI LAVORO AUTONOMO COMPENSI PER L'ESERCIZIO DI ARTI E PROFES",
+      "10",
+      "2013",
+      "284,89 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "10",
+      "2013",
+      "10,61 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "295,50 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INAIL del versamento",
+    "intestazioni": [
+     "Codice sede",
+     "Posizione Assicurativa",
+     "Numero di riferimento",
+     "Causale",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "33400",
+      "13882560 91",
+      "902014",
+      "P",
+      "633,93 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "633,93 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "04",
+      "2014",
+      "240,89 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "04",
+      "2014",
+      "9,02 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "249,91 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "04/2014",
+      "04/2014",
+      "792,43 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "792,43 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INAIL del versamento",
+    "intestazioni": [
+     "Codice sede",
+     "Posizione Assicurativa",
+     "Numero di riferimento",
+     "Causale",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "33400",
+      "13882560 91",
+      "902014",
+      "P",
+      "658,38 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "658,38 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 04",
+      "2013",
+      "41,75 €",
+      "0,00 €"
+     ],
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 04",
+      "2013",
+      "1,56 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "43,31 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "05",
+      "2014",
+      "420,54 €",
+      "0,00 €"
+     ],
+     [
+      "1655",
+      "RECUPERO DA PARTE DEL SOSTITUT. D'IMPOSTA SOMME EROGATE - ART. 1 D.L. N. 66/2014",
+      "05",
+      "2014",
+      "0,00 €",
+      "160,00 €"
+     ],
+     [
+      "Totali",
+      "420,54 €",
+      "160,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "05/2014",
+      "05/2014",
+      "1.732,30 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.732,30 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 05",
+      "2013",
+      "42,30 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "42,30 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "6001",
+      "VERSAMENTO IVA MENSILE GENNAIO",
+      "",
+      "2014",
+      "1.570,10 €",
+      "0,00 €"
+     ],
+     [
+      "8904",
+      "SANZIONE PECUNIARIA IVA",
+      "",
+      "2014",
+      "58,88 €",
+      "0,00 €"
+     ],
+     [
+      "1991",
+      "INTERESSI SUL RAVVEDIMENTO IVA",
+      "",
+      "2014",
+      "5,51 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.634,49 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "DMRA",
+      "5124776507",
+      "05/2013",
+      "/",
+      "41,38 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "41,38 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "6001",
+      "VERSAMENTO IVA MENSILE GENNAIO",
+      "",
+      "2014",
+      "1.570,10 €",
+      "0,00 €"
+     ],
+     [
+      "8904",
+      "SANZIONE PECUNIARIA IVA",
+      "",
+      "2014",
+      "58,88 €",
+      "0,00 €"
+     ],
+     [
+      "1991",
+      "INTERESSI SUL RAVVEDIMENTO IVA",
+      "",
+      "2014",
+      "5,81 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.634,79 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "6006",
+      "VERSAMENTO IVA MENSILE GIUGNO",
+      "",
+      "2013",
+      "1.919,30 €",
+      "0,00 €"
+     ],
+     [
+      "8904",
+      "SANZIONE PECUNIARIA IVA",
+      "",
+      "2013",
+      "71,97 €",
+      "0,00 €"
+     ],
+     [
+      "1991",
+      "INTERESSI SUL RAVVEDIMENTO IVA",
+      "",
+      "2013",
+      "31,79 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "2.023,06 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "6007",
+      "VERSAMENTO IVA MENSILE LUGLIO",
+      "",
+      "2013",
+      "2.421,52 €",
+      "0,00 €"
+     ],
+     [
+      "8904",
+      "SANZIONE PECUNIARIA IVA",
+      "",
+      "2013",
+      "90,81 €",
+      "0,00 €"
+     ],
+     [
+      "1991",
+      "INTERESSI SUL RAVVEDIMENTO IVA",
+      "",
+      "2013",
+      "35,83 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "2.548,16 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "2003",
+      "IRES SALDO",
+      "01 / 05",
+      "2013",
+      "14,71 €",
+      "0,00 €"
+     ],
+     [
+      "2001",
+      "IRES ACCONTO PRIMA RATA",
+      "01 / 05",
+      "2014",
+      "538,68 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "553,39 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "2003",
+      "IRES SALDO",
+      "01 / 01",
+      "2013",
+      "28,44 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "28,44 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3800",
+      "IMPOSTA REGIONALE SULLE ATTIVITA' PRODUTTIVE SALDO",
+      "",
+      "2013",
+      "0,00 €",
+      "28,44 €"
+     ],
+     [
+      "Totali",
+      "0,00 €",
+      "28,44 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione CAMERE del versamento",
+    "intestazioni": [
+     "Codice ente",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "NA",
+      "3850",
+      "DIRITTO CAMERALE",
+      "00 / 00",
+      "2014",
+      "291,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "291,00 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1040",
+      "RITENUTE SU REDDITI DI LAVORO AUTONOMO COMPENSI PER L'ESERCIZIO DI ARTI E PROFES",
+      "06",
+      "2014",
+      "2.047,92 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "2.047,92 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "06",
+      "2014",
+      "252,41 €",
+      "0,00 €"
+     ],
+     [
+      "1655",
+      "RECUPERO DA PARTE DEL SOSTITUT. D'IMPOSTA SOMME EROGATE - ART. 1 D.L. N. 66/2014",
+      "06",
+      "2014",
+      "0,00 €",
+      "160,00 €"
+     ],
+     [
+      "Totali",
+      "252,41 €",
+      "160,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "DM10",
+      "5124776507",
+      "06/2014",
+      "/",
+      "1.150,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.150,00 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 06",
+      "2013",
+      "41,67 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "41,67 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1668",
+      "INTERESSI PAGAMENTO DILAZIONATO IMPORTI RATEIZZABILI SEZIONE 2 DEL MODELLO DI VE",
+      "",
+      "2014",
+      "5,33 €",
+      "0,00 €"
+     ],
+     [
+      "1668",
+      "INTERESSI PAGAMENTO DILAZIONATO IMPORTI RATEIZZABILI SEZIONE 2 DEL MODELLO DI VE",
+      "",
+      "2014",
+      "3,56 €",
+      "0,00 €"
+     ],
+     [
+      "2003",
+      "IRES SALDO",
+      "04 / 05",
+      "2013",
+      "14,71 €",
+      "0,00 €"
+     ],
+     [
+      "2003",
+      "IRES SALDO",
+      "03 / 05",
+      "2013",
+      "14,71 €",
+      "0,00 €"
+     ],
+     [
+      "2001",
+      "IRES ACCONTO PRIMA RATA",
+      "04 / 05",
+      "2014",
+      "538,68 €",
+      "0,00 €"
+     ],
+     [
+      "2001",
+      "IRES ACCONTO PRIMA RATA",
+      "03 / 05",
+      "2014",
+      "538,68 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.115,67 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "2003",
+      "IRES SALDO",
+      "02 / 05",
+      "2013",
+      "14,71 €",
+      "0,00 €"
+     ],
+     [
+      "8918",
+      "IRES - SANZIONE PECUNIARIA",
+      "",
+      "2013",
+      "0,55 €",
+      "0,00 €"
+     ],
+     [
+      "1990",
+      "INTERESSI SUL RAVVEDIMENTO IRES",
+      "",
+      "2013",
+      "0,05 €",
+      "0,00 €"
+     ],
+     [
+      "2001",
+      "IRES ACCONTO PRIMA RATA",
+      "02 / 05",
+      "2014",
+      "538,68 €",
+      "0,00 €"
+     ],
+     [
+      "8918",
+      "IRES - SANZIONE PECUNIARIA",
+      "",
+      "2014",
+      "20,20 €",
+      "0,00 €"
+     ],
+     [
+      "1990",
+      "INTERESSI SUL RAVVEDIMENTO IRES",
+      "",
+      "2014",
+      "0,85 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "575,04 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1668",
+      "INTERESSI PAGAMENTO DILAZIONATO IMPORTI RATEIZZABILI SEZIONE 2 DEL MODELLO DI VE",
+      "",
+      "2014",
+      "1,78 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1,78 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "07",
+      "2014",
+      "750,00 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "07",
+      "2014",
+      "27,94 €",
+      "0,00 €"
+     ],
+     [
+      "1012",
+      "INDENNITA' PER CESSAZIONE DI RAPPORTO DI LAVORO",
+      "07",
+      "2014",
+      "16,00 €",
+      "0,00 €"
+     ],
+     [
+      "1655",
+      "RECUPERO DA PARTE DEL SOSTITUT. D'IMPOSTA SOMME EROGATE - ART. 1 D.L. N. 66/2014",
+      "07",
+      "2014",
+      "0,00 €",
+      "160,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "07",
+      "2014",
+      "1,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "794,94 €",
+      "160,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "07/2014",
+      "07/2014",
+      "2.115,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "2.115,00 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INAIL del versamento",
+    "intestazioni": [
+     "Codice sede",
+     "Posizione Assicurativa",
+     "Numero di riferimento",
+     "Causale",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "33400",
+      "13882560 91",
+      "902014",
+      "P",
+      "318,60 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "318,60 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 07",
+      "2013",
+      "45,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "45,00 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1012",
+      "INDENNITA' PER CESSAZIONE DI RAPPORTO DI LAVORO",
+      "09",
+      "2014",
+      "70,42 €",
+      "0,00 €"
+     ],
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "09",
+      "2014",
+      "46,94 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "09",
+      "2014",
+      "0,84 €",
+      "0,00 €"
+     ],
+     [
+      "1655",
+      "RECUPERO DA PARTE DEL SOSTITUT. D'IMPOSTA SOMME EROGATE - ART. 1 D.L. N. 66/2014",
+      "09",
+      "2014",
+      "0,00 €",
+      "160,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "09",
+      "2014",
+      "0,56 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "118,76 €",
+      "160,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "09/2014",
+      "09/2014",
+      "2.334,11 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "2.334,11 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 09",
+      "2013",
+      "41,68 €",
+      "0,00 €"
+     ],
+     [
+      "05",
+      "8902",
+      "SANZIONE PECUNIARIA ADDIZIONALE REGIONALE ALL'IRPEF",
+      "00 / 00",
+      "2013",
+      "0,50 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "42,18 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "9001",
+      "ART.36 BIS - CONTROLLI DA 36 BIS -",
+      "",
+      "2011",
+      "562,67 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "562,67 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "08",
+      "2014",
+      "571,26 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "08",
+      "2014",
+      "21,36 €",
+      "0,00 €"
+     ],
+     [
+      "1655",
+      "RECUPERO DA PARTE DEL SOSTITUT. D'IMPOSTA SOMME EROGATE - ART. 1 D.L. N. 66/2014",
+      "08",
+      "2014",
+      "0,00 €",
+      "160,00 €"
+     ],
+     [
+      "Totali",
+      "592,62 €",
+      "160,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "08/2014",
+      "08/2014",
+      "3.098,97 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "3.098,97 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 08",
+      "2013",
+      "41,74 €",
+      "0,00 €"
+     ],
+     [
+      "05",
+      "8902",
+      "SANZIONE PECUNIARIA ADDIZIONALE REGIONALE ALL'IRPEF",
+      "00 / 00",
+      "2013",
+      "1,56 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "43,30 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "6008",
+      "VERSAMENTO IVA MENSILE AGOSTO",
+      "",
+      "2013",
+      "1.707,59 €",
+      "0,00 €"
+     ],
+     [
+      "8904",
+      "SANZIONE PECUNIARIA IVA",
+      "",
+      "2013",
+      "64,03 €",
+      "0,00 €"
+     ],
+     [
+      "1991",
+      "INTERESSI SUL RAVVEDIMENTO IVA",
+      "",
+      "2013",
+      "27,53 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.799,15 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1668",
+      "INTERESSI PAGAMENTO DILAZIONATO IMPORTI RATEIZZABILI SEZIONE 2 DEL MODELLO DI VE",
+      "",
+      "2014",
+      "7,11 €",
+      "0,00 €"
+     ],
+     [
+      "2003",
+      "IRES SALDO",
+      "05 / 05",
+      "2013",
+      "14,72 €",
+      "0,00 €"
+     ],
+     [
+      "2001",
+      "IRES ACCONTO PRIMA RATA",
+      "05 / 05",
+      "2014",
+      "538,68 €",
+      "0,00 €"
+     ],
+     [
+      "8918",
+      "IRES - SANZIONE PECUNIARIA",
+      "",
+      "2014",
+      "1,11 €",
+      "0,00 €"
+     ],
+     [
+      "1990",
+      "INTERESSI SUL RAVVEDIMENTO IRES",
+      "",
+      "2014",
+      "0,01 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "561,63 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "6010",
+      "VERSAMENTO IVA MENSILE OTTOBRE",
+      "",
+      "2013",
+      "1.905,27 €",
+      "0,00 €"
+     ],
+     [
+      "8904",
+      "SANZIONE PECUNIARIA IVA",
+      "",
+      "2013",
+      "71,45 €",
+      "0,00 €"
+     ],
+     [
+      "1991",
+      "INTERESSI SUL RAVVEDIMENTO IVA",
+      "",
+      "2013",
+      "22,68 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1.999,40 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1040",
+      "RITENUTE SU REDDITI DI LAVORO AUTONOMO COMPENSI PER L'ESERCIZIO DI ARTI E PROFES",
+      "11",
+      "2014",
+      "20,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "20,00 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1040",
+      "RITENUTE SU REDDITI DI LAVORO AUTONOMO COMPENSI PER L'ESERCIZIO DI ARTI E PROFES",
+      "09",
+      "2014",
+      "628,62 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "09",
+      "2014",
+      "23,55 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "652,17 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1040",
+      "RITENUTE SU REDDITI DI LAVORO AUTONOMO COMPENSI PER L'ESERCIZIO DI ARTI E PROFES",
+      "09",
+      "2014",
+      "245,24 €",
+      "0,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "09",
+      "2014",
+      "9,19 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "254,43 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione ERARIO del versamento",
+    "intestazioni": [
+     "Tributo",
+     "Rateazione, regione/provincia, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "1001",
+      "RITENUTE SU RETRIBUZIONI PENSIONI TRASFERTE MENSILITA' AGGIUNTIVE E RELATIVO",
+      "10",
+      "2014",
+      "1,47 €",
+      "0,00 €"
+     ],
+     [
+      "1655",
+      "RECUPERO DA PARTE DEL SOSTITUT. D'IMPOSTA SOMME EROGATE - ART. 1 D.L. N. 66/2014",
+      "10",
+      "2014",
+      "0,00 €",
+      "160,00 €"
+     ],
+     [
+      "8906",
+      "SANZIONE PECUNIARIA SOSTITUTI DI IMPOSTA",
+      "10",
+      "2014",
+      "0,01 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "1,48 €",
+      "160,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INAIL del versamento",
+    "intestazioni": [
+     "Codice sede",
+     "Posizione Assicurativa",
+     "Numero di riferimento",
+     "Causale",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "33400",
+      "13882560 91",
+      "902014",
+      "P",
+      "320,25 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "320,25 €",
+      "0,00 €"
+     ]
+    ]
+   },
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione REGIONI del versamento",
+    "intestazioni": [
+     "Codice regione",
+     "Tributo",
+     "Rateazione, mese rif.",
+     "Anno di riferimento",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "05",
+      "3802",
+      "ADDIZIONALE REGIONALE ALL'IMPOSTA SUL REDDITO DELLE PERSONE FISICHE SOSTITUTI D",
+      "00 / 10",
+      "2013",
+      "41,67 €",
+      "0,00 €"
+     ],
+     [
+      "05",
+      "8902",
+      "SANZIONE PECUNIARIA ADDIZIONALE REGIONALE ALL'IRPEF",
+      "00 / 00",
+      "2013",
+      "0,42 €",
+      "0,00 €"
+     ],
+     [
+      "05",
+      "1994",
+      "INTERESSI SUL RAVVEDIMENTO ADDIZIONALE REGIONALE",
+      "00 / 00",
+      "2013",
+      "0,01 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "42,10 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ },
+ {
+  "anno_acquisizione": 2014,
+  "data_versamento": "undefined-undefined-01",
+  "saldo": "-",
+  "protocollo_telematico": "-",
+  "quietanza_pdf": null,
+  "sezioni": [
+   {
+    "titolo": "La tabella riporta i dati di dettaglio della Sezione INPS del versamento",
+    "intestazioni": [
+     "Codice Sede",
+     "Causale contributo",
+     "Matricola INPS/codice INPS/filiale azienda",
+     "Periodo riferimento da mm/aaaa",
+     "Periodo riferimento a mm/aaaa",
+     "Importo a debito versato",
+     "Importo a credito compensato"
+    ],
+    "righe": [
+     [
+      "5100",
+      "RC01",
+      "5124776507",
+      "10/2014",
+      "10/2014",
+      "2.100,00 €",
+      "0,00 €"
+     ],
+     [
+      "Totali",
+      "2.100,00 €",
+      "0,00 €"
+     ]
+    ]
+   }
+  ],
+  "verificato": true
+ }
+]

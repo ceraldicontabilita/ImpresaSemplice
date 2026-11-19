@@ -1040,3 +1040,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0350`: carnet da 10 assegni, compilazione con fattura legata in anticipo, collegamento automatico senza conferma, nome del fornitore accanto alla fattura; cron assegni-esatti acceso.
 - Paghe: «manca» solo dal decimo giorno del mese dopo; contratti proseguiti oltre la fine documentata non risultano «fuori».
 - `0349`: promemoria 63, elenco dei documenti da scaricare dal cassetto fiscale e dai portali.
+
+## F24 2014 dal cassetto fiscale e Google Drive (19/11/2026)
+- `0351`: caricati così come sono i 37 versamenti F24 del 2014 dal cassetto fiscale (123 righe); date e protocolli mancano nel file. Confronto con l'archivio nelle viste `f24_cassetto_*`.
+- `0352`: preparata l'autorizzazione di Google Drive con l'account del titolare (funzione `google-autorizza`, `posta-leggi` v3, cron posta ogni 30 minuti, promemoria 64).
