@@ -4696,11 +4696,14 @@
   }
 
   // VERBALI DEI NOLEGGI
-  let vbRighe = [], vbEsito = "", vbCerca = "", vbMotivo = {};
+  let vbRighe = [], vbEsito = "", vbCerca = "", vbMotivo = {}, vbCond = {}, vbVecchi = [];
   async function caricaVerbali() {
     avviso(""); const r = await tutteLePagine(() => db.from("verbali_elenco").select("*").order("data_violazione", { ascending: false, nullsFirst: false }));
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } vbRighe = r.data || [];
-    const m = await db.from("verbali_senza_pagamento").select("numero,motivo,veicolo_personale"); vbMotivo = {}; (m.data || []).forEach((x) => { vbMotivo[x.numero] = x; }); disegnaVerbali();
+    const m = await db.from("verbali_senza_pagamento").select("numero,motivo,veicolo_personale"); vbMotivo = {}; (m.data || []).forEach((x) => { vbMotivo[x.numero] = x; });
+    const cd = await db.from("verbali_conducente").select("numero,conducente"); vbCond = {}; (cd.data || []).forEach((x) => { if (x.conducente) vbCond[x.numero] = x.conducente; });
+    const vg = await db.from("verbali_vecchio_gestionale").select("*").order("data_infrazione", { ascending: false, nullsFirst: false }); vbVecchi = vg.error ? [] : (vg.data || []);
+    disegnaVerbali();
   }
   const vbTag = (e) => etichettaGC(e.startsWith("ok") ? "pagato" : e.startsWith("ritardo") ? "differenza da pagare" : e === "nessun pagamento trovato" ? "nessun pagamento trovato" : e, e.startsWith("ok") ? "fatto" : e.startsWith("ritardo") ? "rosso" : "giallo");
   function disegnaVerbali() {
@@ -4719,10 +4722,22 @@
         { t: "5 giorni", n: true, v: (x) => (x.importo_5gg === null ? "" : euro(x.importo_5gg)) },
         { t: "60 giorni", n: true, v: (x) => (x.importo_60gg === null ? "" : euro(x.importo_60gg)) },
         { t: "Pagato", n: true, v: (x) => (Number(x.pagato || 0) ? euro(x.pagato) : "") },
+        { t: "Conducente", v: (x) => vbCond[x.numero] || "" },
         { t: "Esito", v: (x) => vbTag(x.esito) },
         { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri verbale") },
       ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.ente ? "Ente: " + x.ente : "", x.articolo ? "articolo " + x.articolo : "", x.intestatario ? "intestatario " + x.intestatario : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
-        el("p", {}, "Notificato " + (x.data_notifica ? data(x.data_notifica) : "—") + " · a ruolo " + (x.importo_ruolo === null ? "—" : euro(x.importo_ruolo)) + " · pagamenti trovati: " + (x.n_pagamenti || 0) + (x.prima_data ? " (dal " + data(x.prima_data) + " al " + data(x.ultima_data) + ", " + x.giorni + " giorni dalla notifica)" : "") + (x.differenza && Number(x.differenza) ? " · differenza " + euro(x.differenza) : "") + "."), vbMotivo[x.numero] ? el("p", {}, "Perché non c'è pagamento: " + vbMotivo[x.numero].motivo + ". «Nessun pagamento trovato» non vuol dire «non pagato».") : "")); } })); };
+        el("p", {}, "Notificato " + (x.data_notifica ? data(x.data_notifica) : "—") + " · a ruolo " + (x.importo_ruolo === null ? "—" : euro(x.importo_ruolo)) + " · pagamenti trovati: " + (x.n_pagamenti || 0) + (x.prima_data ? " (dal " + data(x.prima_data) + " al " + data(x.ultima_data) + ", " + x.giorni + " giorni dalla notifica)" : "") + (x.differenza && Number(x.differenza) ? " · differenza " + euro(x.differenza) : "") + "."), vbMotivo[x.numero] ? el("p", {}, "Perché non c'è pagamento: " + vbMotivo[x.numero].motivo + ". «Nessun pagamento trovato» non vuol dire «non pagato».") : "", vbCond[x.numero] ? el("p", {}, "Conducente in quella data: " + vbCond[x.numero] + " (periodi scritti in Auto e conducenti).") : "")); } }));
+      if (vbVecchi.length && !vbEsito && !q) {
+        out.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Solo nel vecchio gestionale (" + vbVecchi.length + ")"));
+        out.append(el("p", { class: "muted" }, "Verbali che il file del vecchio gestionale elenca e che non sono tra quelli letti dai documenti. Il pagamento è «verificato» solo se c'è una ricevuta PagoPA o un movimento in banca con la stessa data e lo stesso importo."));
+        out.append(tabellaGC([
+          { t: "Verbale", forte: true, v: (x) => x.numero }, { t: "Targa", v: (x) => x.targa || "" },
+          { t: "Infrazione", v: (x) => (x.data_infrazione ? data(x.data_infrazione) : "") },
+          { t: "Importo", n: true, v: (x) => (x.importo === null ? "" : euro(x.importo)) },
+          { t: "Pagamento dichiarato", v: (x) => (x.pagamento_dichiarato_il ? data(x.pagamento_dichiarato_il) + (x.metodo ? " · " + x.metodo : "") : "—") },
+          { t: "Verifica", v: (x) => etichettaGC(x.verifica_pagamento.startsWith("verificato") ? "verificato" : x.verifica_pagamento.startsWith("non verificato") ? "non verificato" : "nessun pagamento", x.verifica_pagamento.startsWith("verificato") ? "fatto" : x.verifica_pagamento.startsWith("non verificato") ? "rosso" : "giallo") },
+        ], vbVecchi));
+      } };
     se.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
