@@ -1151,3 +1151,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - **8 cambiati e spostati**: 5 progetti formativi di tirocinio da «Personale - contratti» a «Tirocini»; 2 verbali dell'assemblea dei soci da «Camera di Commercio» ad «Atti societari» (corretto anche il tipo letto); 1 ticket INPS da «F24» (cartella «Varie») a «INPS - comunicazioni».
 - **135 confermati**: 102 ricevute della banca per accrediti Satispay e 1 giroconto dalla carta SumUp restano in «POS e pagamenti elettronici» (la regola li scambiava per bonifici qualsiasi); 24 estratti PayPal; 6 fatture SumUp estere; 1 richiesta sul Durc interno; 1 UniLav di un tirocinio. 133 hanno preso il nome dal contenuto.
 - Lo stato «il testo non conferma la categoria» ora è a 0.
+
+## Nome della persona nelle CU (19/11/2026)
+- `0390`: vista `censimento_nomi_cu_proposta` e funzione `censimento_nomi_cu()` (dentro il cron `censimento-contenuto`). 163 CU rinominate: «Certificazione unica CU 2021 (redditi 2020) - COGNOME NOME».
+- Il nome viene dalla CU; in 39 pagine dove manca è stato preso dal codice fiscale letto (altra CU della stessa persona o anagrafica). 7 file con più persone si chiamano «N percipienti». 17 non hanno l'anno perché non è stato letto.
