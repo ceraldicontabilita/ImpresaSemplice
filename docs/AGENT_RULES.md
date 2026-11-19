@@ -212,6 +212,8 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 
 ## Riconoscere un documento
 
+**Regola del titolare del 19/11/2026 (prevale):** è vietato classificare, spostare o rinominare un file leggendo solo il titolo. Il tipo si decide dal contenuto (testo, o immagine se il testo manca); senza lettura il file non si muove. Il nome del file si costruisce dal contenuto letto. Nessuna funzione di classificazione riceve `nome_file` (dal 19/11/2026 `riconosci_documenti` passa `null`). L'unica cosa che si conserva del vecchio nome è l'estensione (formato del file, per esempio `.xml.p7m`). Il nome originale resta in `drive_pdf.nome` e `drive_file.nome`.
+
 - Un documento si riconosce dal contenuto.
 - Nome del file, cartella e data di modifica non sono prove. Servono solo a ordinare il lavoro.
 - Il nome del file non decide mai tipo, conto, collaboratore, periodo né fornitore, per nessun documento (titolare 06/11/2026). È ammesso solo come indizio per ordinare il lavoro o per proporre, mai per classificare o per scrivere.
