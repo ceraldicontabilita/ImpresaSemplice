@@ -414,3 +414,32 @@ Riepilogo: 34 voci già costruite o sostituite su 214 righe dell'elenco (le righ
 - https://impresasemplice.online/utenti
 
 - [x] Comparatore prezzi → applicazione Ordini (scheda prodotto e Analisi) — [apri](https://impresasemplice.onrender.com/#/lotti/comparatore)
+
+
+## Catalogo HR dello scheletro (zip del 17/11/2026, 37 pagine) e stato al 19/11/2026
+Fonte: `documentazione/pagine.csv` dello zip «GestionaleCloud Scheletro HTML/CSS» (262 pagine in tutto: ERP 95, Lotti 93, HR 37, B&B 23, Menu 14). Per ogni pagina: dove sta nel nuovo sito.
+
+| ID | Pagina dello scheletro | Stato nel nuovo sito |
+| --- | --- | --- |
+| hr-096, hr-120 | Anagrafica, Dipendenti | fatta: HR › Anagrafica |
+| hr-097 | Assunzione & Contratti | **da costruire** (segnaposto HR › Assunzione e contratti, passo 7) |
+| hr-098, hr-125 | Documenti, Documenti individuali | fatta: HR › Documenti personali |
+| hr-099 | Presenze | fatta: HR › Foglio presenze |
+| hr-100 | Turni | fatta: HR › Turni |
+| hr-101 | Ferie & Permessi | fatta: HR › Ferie e permessi |
+| hr-102 | Timbrature | fatta: HR › Timbrature |
+| hr-103 | Missioni | fatta: HR › Missioni |
+| hr-105 | Archivio paghe | fatta: Fascicolo paghe › Cedolini e Paghe (netti) |
+| hr-106, hr-130 | Bonifici da associare, Bonifici da chiarire | fatta: Fascicolo paghe › Bonifici da chiarire |
+| hr-107, hr-108 | Posizione collaboratore, Fascicolo mensile | fatta: Fascicolo paghe › Partitario mensile |
+| hr-112 | Bonifici effettuati | fatta: Fascicolo paghe › Pagamenti effettuati |
+| hr-128 | Saldi aggiornati | fatta: Fascicolo paghe › Saldi dipendenti |
+| hr-109, hr-110, hr-111 | Calcola F24, 13ª e 14ª, TFR | in lavorazione (passo 6) |
+| hr-117 | Portale dipendente | da costruire (passo 7) |
+| hr-113, hr-118 | Pannello di controllo, Pannello del personale | segnaposto HR › Archivio salari e controlli |
+| hr-114, hr-115 | Diagnostica, Impostazioni | segnaposto (stessa sezione) |
+| hr-119, hr-121, hr-122, hr-123, hr-124, hr-126, hr-127, hr-129, hr-131, hr-132 | Riepilogo, Da controllare, Documenti azienda, Verifica estratti, Rapporti finanziari, Consulente, Riconciliazione pagamenti, Prove bancarie, Acquisizioni bancarie, Riconciliazione estratti | segnaposto (stessa sezione) |
+| hr-104 | Archivio completo salari | contenitore delle pagine hr-119 … hr-132 |
+| hr-116 | Ingresso HR | non serve: l'accesso è unico per tutto il sito |
+
+Le altre sezioni dello scheletro (ERP 95, Lotti 93, B&B 23, Menu 14) vanno confrontate allo stesso modo con il nuovo sito: da fare dopo l'HR.

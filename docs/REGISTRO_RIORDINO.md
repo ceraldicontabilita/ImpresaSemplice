@@ -1082,3 +1082,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## HR passo 5: Ferie e permessi, Timbrature, Missioni (19/11/2026)
 - `0369`: richieste di assenza (con approvazione che scrive nel Foglio presenze), timbrature con sedi e raggio, missioni. Provate con Chromium a 390 e 840 px con dati finti e la logica SQL con una prova annullata: nessun dato scritto in produzione.
 
+## Scheletro: pagine HR mancanti e codici dello studio (19/11/2026)
+- Confronto del catalogo HR dello zip (37 pagine) con il sito: 13 pagine messe nel menu come segnaposto (sezione `s22`), tabella in `docs/PAGINE_DA_COSTRUIRE.md`.
+- `0370`: i codici dello studio paghe hanno il significato scritto nei cedolini (AI, FE, RL, AH, MA, PN, MO, PL); promemoria 66 chiuso.
+

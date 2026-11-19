@@ -3775,14 +3775,14 @@
     hpPers = salvo;
   }
   function hpConfronto(m, box) {
-    const mappa = new Map(hpCodici.map((c) => [c.codice, c])), n = hpGiorni(m), righe = [], cont = { uguali: 0, diversi: 0, soloTuo: 0, soloStudio: 0, daSpiegare: 0 };
+    const mappa = new Map(hpCodici.map((c) => [c.codice, c])), n = hpGiorni(m), righe = [], cont = { uguali: 0, diversi: 0, soloTuo: 0, soloStudio: 0, daSpiegare: 0, senzaVoce: 0 };
     hpPers.forEach((p) => { for (let g = 1; g <= n; g++) { const d = hpData(m, g), o = hpMie.get(p.id + "|" + d), s = hpStu.get(p.id + "|" + d); if (!o && !s) continue;
       const sv = s ? (s.codice ? (mappa.get(s.codice) || {}).voce || null : "presente") : null; let esito, tipo;
       if (o && !s) { esito = "Solo nel tuo foglio"; tipo = "soloTuo"; } else if (!o && s) { esito = "Solo nello studio"; tipo = "soloStudio"; }
-      else if (s.codice && !sv) { esito = "Codice dello studio non ancora spiegato"; tipo = "daSpiegare"; } else if (sv === o.voce) { esito = "Uguale"; tipo = "uguali"; } else { esito = "Diverso"; tipo = "diversi"; }
+      else if (s.codice && !sv) { const k = mappa.get(s.codice); if (k && k.certo) { esito = "Codice dello studio senza voce corrispondente (" + (k.descrizione || s.codice) + ")"; tipo = "senzaVoce"; } else { esito = "Codice dello studio non ancora spiegato"; tipo = "daSpiegare"; } } else if (sv === o.voce) { esito = "Uguale"; tipo = "uguali"; } else { esito = "Diverso"; tipo = "diversi"; }
       cont[tipo]++; if (tipo !== "uguali" && (tipo !== "soloStudio" || hpTutti)) righe.push({ p: p.nominativo, d, o: o ? o.voce : "", s: s ? [s.codice, hpOre(s.ore)].filter(Boolean).join(" ") : "", sv, esito, tipo, drive: s ? s.drive_id : null }); } });
-    box.append(cifreGC([["Uguali", String(cont.uguali)], ["Diversi", String(cont.diversi)], ["Solo nel tuo foglio", String(cont.soloTuo)], ["Solo nello studio", String(cont.soloStudio)], ["Codici da spiegare", String(cont.daSpiegare)]]));
-    if (cont.daSpiegare) box.append(el("div", { class: "msg" }, "Alcuni codici dello studio (AI, AH, PN, MO, PL…) non hanno ancora un significato: scrivilo nella scheda «Codici dello studio» e il confronto si aggiorna."));
+    box.append(cifreGC([["Uguali", String(cont.uguali)], ["Diversi", String(cont.diversi)], ["Solo nel tuo foglio", String(cont.soloTuo)], ["Solo nello studio", String(cont.soloStudio)], ["Codici senza voce", String(cont.senzaVoce + cont.daSpiegare)]]));
+    if (cont.daSpiegare) box.append(el("div", { class: "msg" }, "Alcuni codici dello studio non hanno ancora un significato: scrivilo nella scheda «Codici dello studio»."));
     const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
     cb.checked = hpTutti; cb.addEventListener("change", () => { hpTutti = cb.checked; disegnaHrPresenze(); }); lab.append(cb, "Mostra anche i giorni presenti solo nello studio"); box.append(lab);
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Niente da confrontare in questo mese con questi filtri.")); return; }
@@ -3825,12 +3825,13 @@
     box.append(tabellaGC([{ t: "Mese", forte: true, v: (x) => nomeMese(String(x.mese).slice(0, 7) + "-01") }, { t: "Inviato il", v: (x) => new Date(x.inviato_il).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) }, { t: "Come", v: (x) => x.canale || "—" }], hpInvii));
   }
   function hpCodiciVista(m, box) {
-    box.append(el("p", { class: "muted" }, "I codici che lo studio paghe scrive nelle stampe di controllo. Il loro significato non è scritto nei documenti: dillo tu una volta e il Confronto lo usa. «Probabile» = proposto da confermare."));
+    box.append(el("p", { class: "muted" }, "I codici che lo studio paghe scrive nelle stampe di controllo. Il significato è la legenda stampata in fondo ai cedolini dello studio; il Confronto lo usa. Se un codice non ha ancora un significato, scegli tu la voce e tocca «Conferma»."));
     box.append(tabellaGC([
       { t: "Codice", forte: true, v: (c) => c.codice },
-      { t: "Significato", v: (c) => { const sel = el("select", { "aria-label": "Significato di " + c.codice }, el("option", { value: "" }, "Non so"), ...HP_VOCI.map(([v]) => el("option", { value: v }, v))); sel.value = c.voce || ""; sel.dataset.codice = c.codice; return sel; } },
-      { t: "Stato", v: (c) => (c.voce ? etichettaGC(c.certo ? "Confermato" : "Probabile", c.certo ? "fatto" : "giallo") : etichettaGC("Da spiegare", "giallo")) },
-      { t: "Azione", az: true, v: (c, apri) => pulsanteGC("Conferma", async (b) => { const sel = b.closest("tr").querySelector("select"); if (!sel.value) { avviso("Scegli prima che cosa significa il codice " + c.codice + "."); return; } const r = await db.rpc("presenza_codice_imposta", { p_codice: c.codice, p_voce: sel.value, p_certo: true }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrPresenze(); }, "small") },
+      { t: "Scritto nei cedolini", v: (c) => c.descrizione || "—" },
+      { t: "Voce del foglio", v: (c) => { const sel = el("select", { "aria-label": "Voce per il codice " + c.codice }, el("option", { value: "" }, c.certo ? "Nessuna voce corrispondente" : "Non so"), ...HP_VOCI.map(([v]) => el("option", { value: v }, v))); sel.value = c.voce || ""; sel.dataset.codice = c.codice; return sel; } },
+      { t: "Stato", v: (c) => (c.certo ? etichettaGC("Dai cedolini", "fatto") : c.voce ? etichettaGC("Probabile", "giallo") : etichettaGC("Da spiegare", "giallo")) },
+      { t: "Azione", az: true, v: (c) => pulsanteGC("Conferma", async (b) => { const sel = b.closest("tr").querySelector("select"); if (!sel.value && !c.certo) { avviso("Scegli prima che cosa significa il codice " + c.codice + "."); return; } const r = await db.rpc("presenza_codice_imposta", { p_codice: c.codice, p_voce: sel.value, p_certo: true }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrPresenze(); }, "small sec") },
     ], hpCodici));
   }
   $("hp-mese").addEventListener("change", () => { hpSel = null; caricaHrPresenze(); });
@@ -6346,6 +6347,20 @@
       { id: "calcola-f24", nome: "Calcola F24", vuota: VUOTA("Calcola F24", "Stima del mese e confronto con l'F24 del consulente.", "Cedolini e F24 già letti.", "Da costruire (passo 6).") } ] },
     { id: "s13", nome: "Portale collaboratori", tutte: true, schede: [
       { id: "portale-collaboratori", nome: "Portale collaboratori", vuota: VUOTA("Portale collaboratori", "Con il PIN il collaboratore vede turni, timbrature, cedolini e documenti personali e fa richieste di ferie.", "Dati dei collaboratori già nel gestionale.", "Da costruire (passo 7).") } ] },
+    { id: "s22", nome: "Collaboratori e paghe: archivio salari e controlli", tutte: true, schede: [
+      { id: "pannello-hr", nome: "Pannello di controllo", vuota: VUOTA("Pannello di controllo", "Il quadro del personale: avvisi e scadenze, cedolini con residuo, ferie e missioni da approvare, presenze del mese.", "Tutte le pagine HR già costruite.", "Da costruire: pagina del catalogo dello scheletro (hr-113).") },
+      { id: "diagnostica-hr", nome: "Diagnostica", vuota: VUOTA("Diagnostica", "Controlli di coerenza dei dati del personale.", "Tabelle del personale.", "Da costruire: pagina del catalogo dello scheletro (hr-114).") },
+      { id: "impostazioni-hr", nome: "Impostazioni", vuota: VUOTA("Impostazioni", "Impostazioni del personale: sedi, turni, voci, PIN.", "Anagrafica, sedi e turni già nel gestionale.", "Da costruire: pagina del catalogo dello scheletro (hr-115).") },
+      { id: "riepilogo-salari", nome: "Riepilogo salari", vuota: VUOTA("Riepilogo salari", "Riepilogo dell'archivio completo salari: persone, cedolini, bonifici e saldi in un colpo d'occhio.", "Cedolini, partitario e bonifici già nel gestionale.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "da-controllare", nome: "Da controllare", vuota: VUOTA("Da controllare", "Le anomalie delle paghe da guardare: residui, cedolini mancanti, pagamenti dubbi.", "Fascicolo paghe e Paghe (netti).", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "documenti-azienda", nome: "Documenti azienda", vuota: VUOTA("Documenti azienda", "Documenti del personale che riguardano la società e non una persona (prospetti, QR code presenze, curriculum).", "Documenti senza persona (già nel gestionale).", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "verifica-estratti", nome: "Verifica estratti", vuota: VUOTA("Verifica estratti", "Controllo dei bonifici di stipendio contro gli estratti conto.", "Estratti conto e partitario stipendi.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "rapporti-finanziari", nome: "Rapporti finanziari", vuota: VUOTA("Rapporti finanziari", "Prestiti e finanziamenti infruttiferi tra società e collaboratori.", "Pagamenti esclusi dagli stipendi (prestiti) e finanziamenti soci.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "consulente", nome: "Consulente", vuota: VUOTA("Consulente", "Scambio con lo studio paghe: invii, differenze, richieste.", "Foglio presenze (invii e confronto) e posta.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "riconciliazione-pagamenti", nome: "Riconciliazione pagamenti", vuota: VUOTA("Riconciliazione pagamenti", "Abbinamento dei bonifici ai cedolini.", "Partitario stipendi e pagamenti_riferimenti.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "prove-bancarie", nome: "Prove bancarie", vuota: VUOTA("Prove bancarie", "Le prove di ogni pagamento (ricevute e estratti).", "Ricevute dei bonifici e estratti conto su Drive.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "acquisizioni-bancarie", nome: "Acquisizioni bancarie", vuota: VUOTA("Acquisizioni bancarie", "Ingresso dei pagamenti letti dalla banca.", "Estratti conto letti.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
+      { id: "riconciliazione-estratti", nome: "Riconciliazione estratti", vuota: VUOTA("Riconciliazione estratti", "Estratti conto e stipendi a confronto.", "Estratti conto letti e partitario.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") } ] },
     { id: "s14", nome: "HACCP e Lotti: produzione, scorte, acquisti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
@@ -6388,7 +6403,7 @@
   const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   let sezioneAperta = null;
   // Sezioni con tabelle a colonne: la pagina si allarga (su telefono e tablet resta a una colonna)
-  const SEZIONI_LARGHE = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s14", "s15", "s18", "s19"];
+  const SEZIONI_LARGHE = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s14", "s15", "s18", "s19", "s22"];
   // Cronologia delle schede aperte, per il pulsante «Indietro» della barra in alto
   const pila = [];
   // ── Impaginazione del vecchio sito: scheda del titolo (area, titolo, regola della pagina) ──
@@ -6406,7 +6421,7 @@
   // ── Navigazione GestionaleCloud: barra in alto con le 5 aree, menu laterale con le schede, barra in basso su telefono ──
   const AREE = [
     { id: "erp", nome: "ERP", sezioni: ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"] },
-    { id: "hr", nome: "HR", sezioni: ["s11", "s12", "s13"] },
+    { id: "hr", nome: "HR", sezioni: ["s11", "s12", "s13", "s22"] },
     { id: "lotti", nome: "Lotti", sezioni: ["s14", "s15", "s16", "s17"] },
     { id: "menu", nome: "Menu", sezioni: ["s18"] },
     { id: "bb", nome: "B&B", sezioni: ["s19", "s20", "s21"] } ];
