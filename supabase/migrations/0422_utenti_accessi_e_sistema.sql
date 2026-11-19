@@ -1,4 +1,4 @@
--- 0421: viste di lettura per le pagine «Utenti e accessi» e «Sistema» (19/11/2026).
+-- 0422: viste di lettura per le pagine «Utenti e accessi» e «Sistema» (19/11/2026).
 -- Nessun PIN, nessun hash e nessun comando delle operazioni pianificate viene esposto: solo chi è ammesso legge, e solo stati e conteggi.
 
 -- chi è ammesso e i tentativi di PIN sbagliato (solo date e ore)
