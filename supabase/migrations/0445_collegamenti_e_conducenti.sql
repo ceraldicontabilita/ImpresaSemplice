@@ -1,4 +1,4 @@
--- 0444: pagine «Collegamenti» e «Auto e conducenti» (19/11/2026).
+-- 0445: pagine «Collegamenti» e «Auto e conducenti» (19/11/2026).
 -- Collegamenti: funzione di sola lettura (collegamenti_stato) sullo stato di Drive, posta, aggiornamenti dei conti e collegamenti tra documenti.
 --   Mostra solo date, conteggi e nomi non riservati: mai token, chiavi o indirizzi di script (restano nella tabella impostazioni).
 -- Auto e conducenti: i documenti letti NON dicono chi guidava (solo a chi è intestato il verbale). Tabella nuova

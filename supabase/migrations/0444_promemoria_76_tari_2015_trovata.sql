@@ -1,0 +1,4 @@
+-- Promemoria 76: le rate ordinarie TARI 2015 trovate nel libro giornale (titolare, 19/11/2026).
+-- Solo dati, già applicato sul database.
+update public.promemoria_titolare set dettaglio = dettaglio || ' AGGIORNAMENTO 19/11/2026 (notte): le rate ordinarie TARI 2015 sono state trovate nel libro giornale della contabilità (stampe 2015 e 2016): 1a rata 03/11/2015 = 581,00; 2a rata 05/01/2016 = 578,00; 3a rata 08/03/2016 = 578,00; 4a rata 20/04/2016 = 578,00. Totale 2.315,00, che con i 911,00 del 2018 fa 3.226,00: uguale al centesimo a quello che scrive il Comune. Quindi per il 2015 non manca nessun pagamento: mancano solo i 4 PDF degli F24. Si possono scaricare dal Cassetto fiscale (F24 versati) e caricare su Drive.'
+ where argomento like 'TARI 2014-2018 Comune di Napoli: i 5 F24%' and dettaglio not like '%AGGIORNAMENTO 19/11/2026 (notte)%';

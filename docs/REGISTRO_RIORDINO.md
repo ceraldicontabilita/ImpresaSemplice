@@ -1364,8 +1364,16 @@ Richiesta del titolare: «sposta la PEC personale di Valerio nei file personali�
 - Vista `fatture_da_collegare_dettaglio` e sezione «Fatture senza movimento: perché» nella pagina Da collegare.
 - Restano 57: 9 non ancora scadute, 13 contanti in fattura, 11 parziali, 11 bonifico non trovato, 6 addebito non trovato, 3 carta, 3 senza modalità, 1 assegno. Domande nei promemoria.
 
-## Pagine rimaste: Collegamenti e Auto e conducenti (19/11/2026, migrazione 0444)
+## Pagine rimaste: Collegamenti e Auto e conducenti (19/11/2026, migrazione 0445)
 - `collegamenti_stato()`: stato di Drive, posta, PayPal/SumUp, notifiche. Solo date e conteggi, mai chiavi o token (restano in `impostazioni`, senza regola di lettura).
 - `veicoli_conducenti` + funzioni `conducente_assegna/chiudi/annulla`: il conducente lo scrive il titolare con la fonte; nessun nome inventato. Viste `veicoli_conducenti_elenco`, `verbali_conducente`.
 - Segnaposto con il motivo scritto: Previsioni, Vecchie voci fiscali, Impostazioni HACCP, Home reparti. Il PagoPA del menu «Cassa» punta alla pagina vera.
+
+## 19/11/2026 (notte) - Le rate ordinarie TARI 2015 «mancanti»: trovate nel libro giornale (`0444`)
+Richiesta del titolare: «cerca le rate ordinarie TARI del 2015 mancanti».
+- Tra gli F24 letti non ci sono (né con il codice 3944 né con un altro codice e quegli importi), e non ci sono PDF non letti che le contengano. Per il 2015 l'archivio degli F24 ha dei buchi: nessun F24 di gennaio, agosto, ottobre e dicembre 2015 e di gennaio 2016.
+- **Trovate nelle stampe del libro giornale** della contabilità (esercizi 2015 e 2016), conto «Tributi locali»: 1ª rata 03/11/2015 = 581,00 (più 2,00 di commissione); 2ª rata 05/01/2016 = 578,00; 3ª rata 08/03/2016 = 578,00; 4ª rata 20/04/2016 = 578,00 (scritta «4 RATA RIFIUTI»). Totale 2.315,00 €.
+- Con i 911,00 € pagati nel 2018 fa **3.226,00 €: uguale al centesimo all'«importo versato» scritto dal Comune** nell'avviso 2015. Stessa prova per il 2014: nel giornale ci sono II, III e IV rata TARSU 2014 da 688,00 € (giugno e luglio 2015).
+- Conclusione: per il 2015 non manca nessun pagamento, mancano solo i 4 PDF degli F24 (si scaricano dal Cassetto fiscale). Promemoria 76 aggiornato.
+- Non fatto: non ho messo questi 4 pagamenti nella tabella degli F24 (non c'è il documento); la pagina Tributi per la TARI 2015 mostra ancora 911,00 € di pagato.
 
