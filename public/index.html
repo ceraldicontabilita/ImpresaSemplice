@@ -1534,6 +1534,16 @@
       <div class="tabs" id="co-tabs" role="group" aria-label="Viste dei controlli"></div>
       <div id="co-corpo"></div>
     </div>
+    <div id="p-utentiacc" hidden>
+      <p class="muted">Chi può entrare nel gestionale e i PIN dei collaboratori. I PIN non si vedono mai: qui c'è solo se sono impostati e da quando.</p>
+      <div class="tabs" id="ua-tabs" role="group" aria-label="Viste degli accessi"></div>
+      <div id="ua-corpo"></div>
+    </div>
+    <div id="p-sistema" hidden>
+      <p class="muted">Lo stato del sistema: controlli sui dati, letture dei documenti, operazioni automatiche e dimensione del database. Di ogni operazione si vedono nome, orario e ultimo esito, mai il comando.</p>
+      <div class="tabs" id="si-tabs" role="group" aria-label="Viste del sistema"></div>
+      <div id="si-corpo"></div>
+    </div>
     <div id="p-mutui" hidden>
       <p class="muted">I mutui letti dentro i PDF della banca: piani di ammortamento, quietanze di ogni rata, rendiconti di fine anno. Ogni rata è confrontata con l'addebito trovato nell'estratto conto. Una cella vuota vuol dire che il documento non lo scrive. Non ci sono i cespiti: nessun documento letto li elenca.</p>
       <div class="tabs" id="mu-tabs" role="group" aria-label="Viste dei mutui"></div>
@@ -5428,6 +5438,83 @@
       coDomande, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "")); } }));
   }
 
+  /* UTENTI E ACCESSI (19/11/2026): chi può entrare, PIN dei collaboratori (mai il valore), tentativi sbagliati */
+  const UA_VISTE = [["ammessi", "Chi può entrare"], ["pin", "PIN dei collaboratori"], ["errori", "PIN sbagliati"]];
+  let uaVista = "ammessi", uaAmmessi = [], uaPin = [], uaErr = [], uaSolo = "attivi";
+  async function caricaUtentiAcc() {
+    avviso(""); const [a, b, c] = await Promise.all([db.from("utenti_ammessi").select("email,aggiunto_il").order("aggiunto_il").limit(100), tutteLePagine(() => db.from("accessi_pin_collaboratori").select("*").order("nominativo")),
+      db.from("accessi_pin_errori_giorno").select("*").order("giorno", { ascending: false }).limit(200)]);
+    const err = a.error || b.error || c.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } uaAmmessi = a.data || []; uaPin = b.data || []; uaErr = c.data || []; disegnaUtentiAcc();
+  }
+  function disegnaUtentiAcc() {
+    skTabs("ua-tabs", UA_VISTE, uaVista, (k) => { uaVista = k; }, disegnaUtentiAcc); const box = $("ua-corpo"); box.replaceChildren();
+    if (uaVista === "ammessi") {
+      box.append(cifreGC([["Persone ammesse", String(uaAmmessi.length)]]));
+      box.append(el("p", { class: "muted" }, "Nel database c'è solo l'elenco di chi può entrare: non ci sono ruoli diversi. Chi è in elenco accede con la sua email."));
+      if (!uaAmmessi.length) { box.append(el("p", { class: "muted" }, "Nessun utente letto.")); return; }
+      box.append(tabellaGC([{ t: "Email", forte: true, v: (x) => x.email }, { t: "Aggiunto il", v: (x) => (x.aggiunto_il ? data(String(x.aggiunto_il).slice(0, 10)) : "") }], uaAmmessi)); return;
+    }
+    if (uaVista === "pin") {
+      const ss = el("select", { "aria-label": "Chi mostrare" }, el("option", { value: "attivi" }, "Solo chi è in servizio"), el("option", { value: "senza" }, "In servizio senza PIN"), el("option", { value: "tutti" }, "Tutti"));
+      ss.value = uaSolo; box.append(skFiltro(["Mostra", ss])); const out = el("div", {}); box.append(out);
+      const vai = () => { uaSolo = ss.value; out.replaceChildren(); const att = uaPin.filter((x) => x.attivo), r = uaSolo === "tutti" ? uaPin : uaSolo === "senza" ? att.filter((x) => !x.pin_impostato) : att;
+        out.append(cifreGC([["In servizio", String(att.length)], ["Con PIN", String(att.filter((x) => x.pin_impostato).length)], ["Senza PIN", String(att.filter((x) => !x.pin_impostato).length)]]));
+        if (!r.length) { out.append(el("p", { class: "muted" }, "Nessuna persona con questo filtro.")); return; }
+        out.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.nominativo }, { t: "Ruolo", v: (x) => x.ruolo || "" }, { t: "In servizio", v: (x) => (x.attivo ? "sì" : "no") },
+          { t: "PIN", v: (x) => (x.pin_impostato ? etichettaGC("impostato", "fatto") : etichettaGC("mancante", x.attivo ? "giallo" : "neutro")) }, { t: "Impostato il", v: (x) => (x.pin_impostato_il ? data(String(x.pin_impostato_il).slice(0, 10)) : "") }], r));
+        out.append(el("p", { class: "muted" }, "Il PIN si genera dalla pagina «Portale collaboratori» (area Collaboratori).")); };
+      ss.addEventListener("change", vai); vai(); return;
+    }
+    const tot = uaErr.reduce((t, x) => t + Number(x.n || 0), 0), ieri = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), ultimi = uaErr.filter((x) => x.giorno >= ieri).reduce((t, x) => t + Number(x.n || 0), 0);
+    box.append(cifreGC([["Tentativi sbagliati in tutto", String(tot)], ["Negli ultimi 30 giorni", String(ultimi)]]));
+    if (!uaErr.length) { box.append(el("p", { class: "muted" }, "Nessun tentativo di PIN sbagliato registrato.")); return; }
+    box.append(tabellaGC([{ t: "Giorno", forte: true, v: (x) => data(x.giorno) }, { t: "Dove", v: (x) => x.fonte }, { t: "Tentativi", n: true, v: (x) => x.n }], uaErr));
+  }
+
+  /* SISTEMA (19/11/2026): stato dei dati, letture, operazioni automatiche, database */
+  const SI_VISTE = [["stato", "Stato dei dati"], ["letture", "Letture dei documenti"], ["operazioni", "Operazioni automatiche"], ["db", "Database"]];
+  let siVista = "stato", siStato = [], siLetture = [], siOper = [], siTab = [], siDb = null, siSoloAttive = true;
+  const siMB = (b) => (b == null ? "" : b >= 1073741824 ? (b / 1073741824).toFixed(2).replace(".", ",") + " GB" : (b / 1048576).toFixed(1).replace(".", ",") + " MB");
+  async function caricaSistema() {
+    avviso(""); const [a, b, c, d, e] = await Promise.all([db.from("sistema_stato_dati").select("*").limit(100), db.from("sistema_letture").select("*").order("n", { ascending: false }).limit(200), db.from("sistema_operazioni").select("*").order("jobname").limit(200),
+      db.from("sistema_tabelle").select("*").order("byte", { ascending: false }).limit(30), db.from("sistema_database").select("*").limit(1)]);
+    const err = a.error || b.error || c.error || d.error || e.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    siStato = a.data || []; siLetture = b.data || []; siOper = c.data || []; siTab = d.data || []; siDb = (e.data || [])[0] || null; disegnaSistema();
+  }
+  function disegnaSistema() {
+    skTabs("si-tabs", SI_VISTE, siVista, (k) => { siVista = k; }, disegnaSistema); const box = $("si-corpo"); box.replaceChildren();
+    if (siVista === "stato") {
+      const diversi = siStato.filter((x) => Number(x.trovato) !== Number(x.atteso)).length;
+      box.append(cifreGC([["Controlli", String(siStato.length)], ["Come atteso", String(siStato.length - diversi)], ["Diversi dall'atteso", String(diversi)]]));
+      box.append(el("p", { class: "muted" }, "I valori attesi sono quelli del passaggio di consegne. Un valore diverso non è per forza un errore: può essere lavoro nuovo arrivato dopo (per esempio nuovi file)."));
+      if (!siStato.length) { box.append(el("p", { class: "muted" }, "Nessun controllo letto.")); return; }
+      box.append(tabellaGC([{ t: "Controllo", forte: true, v: (x) => x.controllo }, { t: "Atteso", n: true, v: (x) => x.atteso }, { t: "Trovato", n: true, v: (x) => x.trovato },
+        { t: "Esito", v: (x) => (Number(x.trovato) === Number(x.atteso) ? etichettaGC("come atteso", "fatto") : etichettaGC("diverso", "giallo")) }], siStato, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.nota || ""))); } })); return;
+    }
+    if (siVista === "letture") {
+      const n = siLetture.reduce((t, x) => t + Number(x.n), 0), det = siLetture.reduce((t, x) => t + Number(x.con_dettaglio), 0);
+      box.append(cifreGC([["Documenti", String(n)], ["Con tipo di dettaglio letto", String(det)], ["Tipi", String(siLetture.length)]]));
+      box.append(el("p", { class: "muted" }, "«Lettura» è l'esito grezzo registrato per ogni file (letto, conservato, scartato). Il tipo di dettaglio è quello letto dentro il documento: dove manca, il documento non ha ancora un lettore specifico."));
+      box.append(tabellaGC([{ t: "Tipo", forte: true, v: (x) => x.tipo_documento || "" }, { t: "Documenti", n: true, v: (x) => x.n }, { t: "Con dettaglio", n: true, v: (x) => x.con_dettaglio },
+        { t: "Letti", n: true, v: (x) => x.letti }, { t: "Conservati", n: true, v: (x) => x.conservati }, { t: "Scartati", n: true, v: (x) => x.scartati }], siLetture)); return;
+    }
+    if (siVista === "operazioni") {
+      const sa = el("select", { "aria-label": "Quali operazioni" }, el("option", { value: "attive" }, "Solo quelle attive"), el("option", { value: "tutte" }, "Tutte")); sa.value = siSoloAttive ? "attive" : "tutte"; box.append(skFiltro(["Mostra", sa])); const out = el("div", {}); box.append(out);
+      const vai = () => { siSoloAttive = sa.value === "attive"; out.replaceChildren(); const r = siOper.filter((x) => !siSoloAttive || x.active), fall = siOper.filter((x) => Number(x.fallite_24h) > 0).length;
+        out.append(cifreGC([["Operazioni", String(siOper.length)], ["Attive", String(siOper.filter((x) => x.active).length)], ["Con errori nelle ultime 24 ore", String(fall)]]));
+        if (!r.length) { out.append(el("p", { class: "muted" }, "Nessuna operazione.")); return; }
+        out.append(tabellaGC([{ t: "Operazione", forte: true, v: (x) => x.jobname }, { t: "Ogni", v: (x) => x.schedule }, { t: "Stato", v: (x) => (x.active ? etichettaGC("attiva", "fatto") : etichettaGC("spenta", "neutro")) },
+          { t: "Ultimo esito", v: (x) => (x.ultimo_stato === "succeeded" ? etichettaGC("riuscita", "fatto") : x.ultimo_stato ? etichettaGC(x.ultimo_stato, "rosso") : "") },
+          { t: "Ultima esecuzione", v: (x) => (x.ultima_esecuzione ? data(String(x.ultima_esecuzione).slice(0, 10)) + " " + new Date(x.ultima_esecuzione).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "") },
+          { t: "Errori 24 ore", n: true, v: (x) => x.fallite_24h }], r)); };
+      sa.addEventListener("change", vai); vai(); return;
+    }
+    if (siDb) box.append(cifreGC([["Dimensione", siMB(siDb.byte)], ["Tabelle", String(siDb.tabelle)], ["Viste", String(siDb.viste)], ["Funzioni", String(siDb.funzioni)]]));
+    if (!siTab.length) { box.append(el("p", { class: "muted" }, "Nessun dato letto.")); return; }
+    box.append(el("h3", {}, "Le 30 tabelle più grandi"));
+    box.append(tabellaGC([{ t: "Tabella", forte: true, v: (x) => x.tabella }, { t: "Righe (stima)", n: true, v: (x) => x.righe_stimate }, { t: "Dimensione", n: true, v: (x) => siMB(x.byte) }], siTab));
+  }
+
   /* MUTUI (19/11/2026): finanziamenti, rata per rata, rendiconti e documenti, letti dai PDF della banca */
   const MU_VISTE = [["fin", "Finanziamenti"], ["rate", "Rata per rata"], ["rend", "Rendiconti annuali"], ["doc", "Documenti"]];
   let muVista = "fin", muFin = [], muRate = [], muRend = [], muDoc = [], muAdd = [], muSel = "";
@@ -7827,9 +7914,9 @@
     { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
       { id: "controlli-e-consulente", nome: "Controlli e consulente", pannello: "controlli" } ] },
     { id: "s10", nome: "Impostazioni e integrazioni", schede: [
-      { id: "utenti", nome: "Utenti e accessi", vuota: VUOTA("Utenti e accessi", "Chi entra e con quale ruolo; PIN dei collaboratori.", "Utenti ammessi.", "Da costruire.") },
+      { id: "utenti", nome: "Utenti e accessi", pannello: "utentiacc" },
       { id: "collegamenti", nome: "Collegamenti", vuota: VUOTA("Collegamenti", "Drive, posta, notifiche.", "Configurazione.", "Da costruire.") },
-      { id: "sistema", nome: "Sistema", vuota: VUOTA("Sistema", "Letture in corso, controlli di coerenza, manutenzione.", "Database.", "Da costruire.") } ] },
+      { id: "sistema", nome: "Sistema", pannello: "sistema" } ] },
     { id: "s11", nome: "Collaboratori e paghe: persone", tutte: true, schede: [
       { id: "anagrafica", nome: "Anagrafica", pannello: "dipendenti" },
       { id: "documenti-personali", nome: "Documenti personali", pannello: "docpers" },
@@ -8033,11 +8120,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "archiviodoc", "controlli", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, controlli: caricaControlli, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
