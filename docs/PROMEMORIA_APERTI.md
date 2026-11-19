@@ -199,3 +199,5 @@ Dopo il passo 4 la posta parte da sola ogni 30 minuti. In alternativa, più lung
 ## Codici delle stampe di presenza dello studio paghe (19/11/2026) — promemoria 66
 Nelle 333 stampe di controllo ogni giorno può avere un codice: AI (~1.680), AH (~1.040), FE (~380), RL (~60), PN (7), MO (4), PL (3). Probabili: FE = ferie, RL = ROL. Da spiegare: AI, AH, PN, MO, PL. Si risponde in HR › Foglio presenze › «Codici dello studio».
 
+## Privacy e Cookie della carta (19/11/2026) — promemoria 69
+Pagine pubbliche /privacy.html e /cookie.html scritte su quello che la carta fa davvero. Mancano i recapiti del titolare (indirizzo, email o PEC): dimmeli. Fai controllare i due testi dal consulente. Se la carta in futuro raccoglie dati, vanno rifatti.

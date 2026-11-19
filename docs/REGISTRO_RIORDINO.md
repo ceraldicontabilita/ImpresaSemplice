@@ -1109,3 +1109,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## Scheletro: Cataloghi fornitori (19/11/2026)
 - `0379`: viste `cataloghi_fornitori_riepilogo` e `cataloghi_fornitori_articoli`. Pagina in sola lettura, provata con Chromium a 390 e 840 px con dati finti; nessun dato scritto. La scheda «Comparatore prezzi» si chiama ora «Confronto prezzi».
+
+## Scheletro: pagine Menu (19/11/2026)
+- Ordini del locale (senza migrazione: funzioni del database già esistenti), pagine pubbliche Privacy e Cookie, `0380` (promemoria 69). Provate con Chromium a 390 e 840 px con dati finti; nessun ordine creato in produzione.

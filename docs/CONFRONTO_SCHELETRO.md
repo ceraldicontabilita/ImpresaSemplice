@@ -29,7 +29,8 @@ Nel sito: Magazzino, Ricette, Costi acquistati, Produzione, Ordini (richieste, c
 **Fatte il 19/11/2026 (migrazione 0379, solo lettura)**: Cataloghi fornitori (lotti-181/191/192/219-225): per fornitore gli articoli delle fatture con ultimo prezzo, nome nostro, prezzo di listino e scostamento (solo se le unità coincidono). **Confronto prezzi** (lotti-193) esisteva già: Ordini › Confronta prezzi, ora con la scheda chiamata «Confronto prezzi». I cataloghi web dei fornitori (Mepa, Irca…) e «Sync» non esistono nel database nuovo: non si leggono da fonti esterne.
 
 ## Menu (14 pagine) e B&B (23 pagine)
-Nel sito: Vetrina, Prodotti, Carta e QR, area titolare e albergatore del B&B, pagina ospite, banco. Tabelle B&B vuote (nessuna struttura inserita). Mancano: Privacy e Cookie, Da completare, Ordini del locale (c'è `menu_ordini`, 1 riga), Immagini dei prodotti.
+Nel sito: Vetrina Menu (prezzi e «da completare»), Prodotti (allergeni, foto), Carta e QR, area titolare e albergatore del B&B, pagina ospite, banco. Tabelle B&B vuote (nessuna struttura inserita).
+**Fatte il 19/11/2026**: Ordini del locale (`#/s18/ordini-locale`: coda per stato, nuovo ordine alla cassa, avanzamento, pagamento, annullo con motivo; usa le funzioni già nel database `ordine_crea`, `ordine_stato`, `ordine_pagamento`; migrazione non necessaria), Privacy (`/privacy.html`) e Cookie (`/cookie.html`) pubbliche, collegate in fondo alla carta (promemoria 69: recapiti del titolare e controllo del consulente). Già coperte da pagine esistenti: Da completare (Vetrina Menu e Prodotti), Prezzi banco e tavolo (Vetrina Menu), Immagini dei prodotti (Prodotti), Magazzino del locale (Magazzino). **Non fatto di proposito**: Backup Menu (i backup sono quelli del database Supabase) e Accesso gestione (c'è l'accesso unico del gestionale).
 
-## Ordine proposto per i prossimi passi (si parte solo dopo il «Sì» del titolare)
-1. Menu: Privacy, Cookie, Da completare, Ordini del locale.
+## Prossimi passi
+Le pagine dello scheletro con dati nel database nuovo sono state portate nel sito. Restano le pagine senza dati (Bilancio, Cespiti, Budget, Mutui, Dati ISA, Piano dei conti…): serve prima leggere i documenti. Restano anche B&B (tabelle vuote: servono le strutture) e HACCP (registri vuoti: li compila il titolare).
