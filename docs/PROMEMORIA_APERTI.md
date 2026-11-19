@@ -223,3 +223,5 @@ Aggiornamento del 19/11/2026 (sera) al promemoria 48, punto 2: chiuso. Decide la
 
 ## Mutui: cosa manca nei documenti (19/11/2026, promemoria DB, migrazione 0416)
 (1) mutuo 7629783 (50.000 € erogati il 25/07/2024): niente contratto né piano, 24 rate in banca fino al 25/07/2026, una sola quietanza: finito con luglio 2026? (2) mutuo 5217466: rata 60 del 24/02/2026 e rate 1–2 del 2021 solo in banca: chiuso? (3) mutuo 4851906: mancano le quietanze di dicembre 2023, settembre e ottobre 2026; (4) il mutuo BNL (700.000 €, estinto il 26/02/2021) è stato sostituito dal 5217466 (surroga del 24/02/2021)?; (5) cespiti: nessun documento li elenca.
+
+Aggiunta del 19/11/2026 (sera) al promemoria 68: 251 documenti che stavano tra i prospetti paghe sono fogli presenze del Libro unico (stampa definitiva). Ora sono in «05 Personale/Presenze». Vuoi che entrino anche nel Foglio presenze dell'HR? Oggi lì ci sono solo le stampe di controllo.
