@@ -1521,6 +1521,10 @@
       <div class="tabs" id="ip-tabs" role="group" aria-label="Viste dell'INPS"></div>
       <div id="ip-corpo"></div>
     </div>
+    <div id="p-pagopa" hidden>
+      <p class="muted">I pagamenti fatti con PagoPA (multe del Comune, cartelle e altro), letti dalle ricevute: attestazione di pagamento, email di riepilogo e ricevute della banca. Più documenti dello stesso pagamento si contano una volta. I pagamenti di persone (per esempio la mensa scolastica) sono segnati e non entrano nei totali dell'azienda.</p>
+      <div id="pp-corpo"></div>
+    </div>
     <div id="p-verbali" hidden>
       <p class="muted">I verbali (multe) dei veicoli a noleggio, letti dai PDF: importi a 5 giorni, a 60 giorni e a ruolo, pagamenti trovati nella banca e nelle quietanze, e l'esito. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che nell'archivio non c'è la quietanza.</p>
       <div id="vb-corpo"></div>
@@ -5291,6 +5295,36 @@
     box.append(el("div", { class: "row" }, hcLink("Bonifici e distinte ›", "s3/distinta-bonifici")));
   }
 
+  /* PAGOPA (19/11/2026): pagamenti letti dalle ricevute */
+  let pgDati = [], pgAnno = "", pgCerca = "", pgSolo = "azienda";
+  async function caricaPagopa() {
+    avviso(""); const r = await tutteLePagine(() => db.from("pagopa_pagamenti_elenco").select("*").order("data_pagamento", { ascending: false, nullsFirst: false }));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } pgDati = r.data || []; disegnaPagopa();
+  }
+  function disegnaPagopa() {
+    const box = $("pp-corpo"); box.replaceChildren();
+    const anni = [...new Set(pgDati.map((x) => (x.data_pagamento || "").slice(0, 4)).filter(Boolean))].sort().reverse();
+    const sa = el("select", { "aria-label": "Anno" }, ...skOpzioni(anni, "Tutti gli anni")), ss = el("select", { "aria-label": "Di chi" }, el("option", { value: "azienda" }, "Solo azienda"), el("option", { value: "tutti" }, "Anche persone")), ce = el("input", { type: "search", placeholder: "Cerca verbale, targa, ente…", autocomplete: "off", "aria-label": "Cerca" });
+    sa.value = pgAnno; ss.value = pgSolo; ce.value = pgCerca; box.append(skFiltro(["Anno", sa], ["Di chi", ss], ["Cerca", ce]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { pgAnno = sa.value; pgSolo = ss.value; pgCerca = ce.value; out.replaceChildren(); const q = pgCerca.trim().toLowerCase();
+      const r = pgDati.filter((x) => (!pgAnno || (x.data_pagamento || "").startsWith(pgAnno)) && (pgSolo === "tutti" || !x.personale) && (!q || ((x.oggetto || "") + " " + (x.verbale || "") + " " + (x.targa || "") + " " + (x.ente || "") + " " + (x.codice_avviso || "")).toLowerCase().includes(q)));
+      const eseguiti = r.filter((x) => !/non eseguito/i.test(x.esito || "")), tot = eseguiti.reduce((t, x) => t + Number(x.totale || 0), 0), comm = eseguiti.reduce((t, x) => t + Number(x.commissione || 0), 0), non = r.length - eseguiti.length;
+      out.append(cifreGC([["Pagamenti", String(eseguiti.length)], ["Pagato in totale", euro(tot)], ["Commissioni", euro(comm)], ["Non eseguiti", String(non)]]));
+      if (!r.length) { out.append(el("p", { class: "muted" }, "Nessun pagamento con questi filtri.")); return; }
+      out.append(tabellaGC([
+        { t: "Data", forte: true, v: (x) => (x.data_pagamento ? data(x.data_pagamento) : "senza data") },
+        { t: "Cosa", v: (x) => (x.verbale ? "Multa " + x.verbale + (x.targa ? " · " + x.targa : "") : x.oggetto || x.ente || "") },
+        { t: "Ente", v: (x) => x.ente || "" },
+        { t: "Totale", n: true, v: (x) => (x.totale == null ? "" : euro(x.totale)) },
+        { t: "Esito", v: (x) => (/non eseguito/i.test(x.esito || "") ? etichettaGC("non eseguito", "rosso") : x.personale ? etichettaGC("persona", "info") : x.esito ? etichettaGC("eseguito", "fatto") : "") },
+        { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri ricevuta") },
+      ], r.slice(0, 300), { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.oggetto || "Oggetto non letto."),
+        el("p", { class: "muted" }, ["Codice avviso " + (x.codice_avviso || "non letto"), x.importo != null ? "importo " + euro(x.importo) : "", x.commissione != null ? "commissione " + euro(x.commissione) : "", x.psp ? "gestore " + x.psp : "", x.metodo ? x.metodo : "", x.documenti > 1 ? x.documenti + " documenti dello stesso pagamento" : "", x.note || ""].filter(Boolean).join(" · ")))); } }));
+      if (r.length > 300) out.append(el("p", { class: "muted" }, "Mostro i primi 300: restringi con l'anno o la ricerca.")); };
+    sa.addEventListener("change", vai); ss.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+
   /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
   async function caricaHrPortale() {
     avviso("");
@@ -7540,7 +7574,8 @@
       { id: "beni", nome: "Beni, mutui e noleggi", vuota: VUOTA("Beni, mutui e noleggi", "Cespiti e ammortamenti, mutui rata per rata, auto a noleggio con contratti, costi e verbali.", "Fatture, contratti, estratti.", "Da costruire.") } ] },
     { id: "s5", nome: "Tributi e cartelle", schede: [
       { id: "tributi", nome: "Tributi", pannello: "tributi" },
-      { id: "avvisi", nome: "Avvisi e cartelle", pannello: "cartelle" } ] },
+      { id: "avvisi", nome: "Avvisi e cartelle", pannello: "cartelle" },
+      { id: "pagopa", nome: "PagoPA", pannello: "pagopa" } ] },
     { id: "s6", nome: "Altre pagine fiscali", schede: [
       { id: "f24", nome: "F24", pannello: "f24" },
       { id: "770", nome: "770 e dichiarazioni", pannello: "770" },
@@ -7762,11 +7797,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
