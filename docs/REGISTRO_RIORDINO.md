@@ -1035,3 +1035,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0347`: accese 11 sincronizzazioni sicure (SumUp, PayPal, lettori, F24, XML nuovi da Drive, collega-PayPal). Posta non accesa: l'account di servizio non può creare file su Drive.
 - Caricati su Drive («02 Corrispettivi/2026») e nel gestionale 24 corrispettivi (06/10–05/11/2026); 5 erano già presenti.
 - `0348`: «Riconciliazione banca» spiega da sola i movimenti (fattura, F24, PayPal, POS, commissioni, stipendi) e mostra solo quelli senza motivo, raggruppati.
+
+## Assegni, Paghe e cassetto fiscale (19/11/2026)
+- `0350`: carnet da 10 assegni, compilazione con fattura legata in anticipo, collegamento automatico senza conferma, nome del fornitore accanto alla fattura; cron assegni-esatti acceso.
+- Paghe: «manca» solo dal decimo giorno del mese dopo; contratti proseguiti oltre la fine documentata non risultano «fuori».
+- `0349`: promemoria 63, elenco dei documenti da scaricare dal cassetto fiscale e dai portali.

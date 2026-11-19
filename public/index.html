@@ -890,8 +890,16 @@
         <div><span>Da collegare</span><b id="as-aperti">–</b></div>
       </div>
       <p id="as-nota" class="muted"></p>
-      <h3 style="margin:.8rem 0 .4rem">Registra un assegno emesso</h3>
-      <div class="inv" id="as-form" style="grid-template-columns:1fr 1fr">
+      <h3 style="margin:.8rem 0 .4rem">Nuovo carnet</h3>
+      <div class="row">
+        <input id="as-carnet" type="text" inputmode="numeric" placeholder="Numero del primo assegno (con gli zeri)" aria-label="Primo assegno del carnet">
+        <button class="btn" type="button" id="as-carnet-b">Genera 10 assegni</button>
+      </div>
+      <p id="as-carnet-esito" class="muted"></p>
+      <h3 style="margin:.8rem 0 .4rem">Assegni da compilare</h3>
+      <div id="lista-as-bianchi"></div>
+      <div class="row"><button class="btn small sec" type="button" id="as-form-b">Registra un solo assegno</button></div>
+      <div class="inv" id="as-form" hidden style="grid-template-columns:1fr 1fr">
         <input id="as-numero" type="text" inputmode="numeric" placeholder="Numero (con gli zeri)" aria-label="Numero assegno">
         <input id="as-importo" type="text" inputmode="decimal" placeholder="Importo" aria-label="Importo">
         <input id="as-beneficiario" type="text" placeholder="Beneficiario" aria-label="Beneficiario">
@@ -901,7 +909,7 @@
       </div>
       <h3 style="margin:1rem 0 .4rem">Assegni transitati in banca</h3>
       <div id="lista-assegni"></div>
-      <h3 style="margin:1rem 0 .4rem">Registrati e non ancora transitati</h3>
+      <h3 style="margin:1rem 0 .4rem">Compilati, non ancora in banca</h3>
       <div id="lista-as-non-transitati"></div>
       <h3 style="margin:1rem 0 .4rem">Numeri che mancano nella serie</h3>
       <p class="muted">Dentro una serie di assegni transitati: emessi e non ancora incassati, oppure inutilizzati. Un numero registrato come annullato non compare.</p>
@@ -3267,8 +3275,10 @@
     importo_diverso: ["Importo diverso", "rosso"], duplicato: ["Numero duplicato", "rosso"],
   };
   let assegniBanca = [], assegniNonTransitati = [], assegniMancanti = [], assegniProposte = [], assegniConferme = new Map(), assegniRapporto = new Map();
+  let fornitoriAssegni = [];
   async function caricaAssegni() {
     avviso("");
+    if (!fornitoriAssegni.length) { const fr = await db.from("fornitori_anagrafica").select("nome").order("nome").limit(3000); fornitoriAssegni = [...new Set((fr.data || []).map((x) => x.nome).filter(Boolean))]; }
     const [ab, nt, nm, pr, cf, rp] = await Promise.all([
       db.from("assegni_banca").select("*").gte("data", "2026-01-01").order("data", { ascending: false }).limit(2000),
       db.from("assegni_non_transitati").select("*").order("data_consegna").limit(500),
@@ -3304,13 +3314,13 @@
         t.append(confDi(x) ? etichettaGC("Associazione da confermare", "giallo") : etichettaGC(testo, colore || "fatto"));
         if (conf && conf.confermato_il) t.append(etichettaGC("Confermata", "fatto")); return t; } },
       { t: "Dettaglio", v: (x) => { const conf = confDi(x); const w = el("div", {});
-        w.append(el("div", {}, x.fatture ? "Fatture: " + x.fatture : (x.beneficiario ? "Beneficiario: " + x.beneficiario : "Nessuna fattura collegata")));
+        w.append(el("div", {}, x.fatture_fornitori ? x.fatture_fornitori : (x.beneficiario ? "Beneficiario: " + x.beneficiario : "Nessuna fattura collegata")));
         if (conf) {
           w.append(el("div", { class: "m" }, "Associata a: fatt. " + conf.fattura + " del " + data(conf.data_fattura) + " · " + conf.denominazione + " (importo uguale al centesimo, unica possibilità)"));
           if (conf.data_fattura && conf.data_fattura.slice(0, 4) < String(x.data).slice(0, 4)) w.append(el("div", { class: "m" }, "Fattura " + conf.data_fattura.slice(0, 4) + ": resta nella contabilità " + conf.data_fattura.slice(0, 4) + " (competenza); il pagamento è del " + String(x.data).slice(0, 4) + ", alla data del movimento in banca."));
         }
         const rap = assegniRapporto.get(x.numero);
-        if (rap && x.stato !== "riconciliato" && !conf) w.append(el("div", { class: "m" }, "Dal tuo rapporto: fattura " + rap.numero + " di " + euro(rap.totale) + (x.stato === "non_registrato" ? " (non ancora tra le fatture importate)" : "")));
+        if (rap && x.stato !== "riconciliato" && !conf) w.append(el("div", { class: "m" }, "Nel tuo foglio: fattura " + rap.numero + " di " + euro(rap.totale) + (x.stato === "non_registrato" ? " (la fattura non è ancora nel gestionale)" : "")));
         return w; } },
       { t: "Importo", n: true, v: (x) => el("b", {}, euro(x.importo)) },
       { t: "Azioni", az: true, v: (x) => { const conf = confDi(x); const w = el("span", {});
@@ -3342,19 +3352,51 @@
         return w; } },
     ], assegniBanca, { classe: (x) => { const [, colore] = STATO_ASSEGNO[x.stato] || ["", ""]; return confDi(x) ? "giallo" : colore === "rosso" ? "rosso" : ""; } }));
     if (!assegniBanca.length) l.append(el("p", { class: "muted" }, "Nessun assegno transitato nel 2026."));
+    // Assegni del carnet ancora da compilare (senza beneficiario e senza importo): si compilano qui, il gestionale lega la fattura in anticipo.
+    const bianchi = assegniNonTransitati.filter((a) => !a.beneficiario && (a.importo === null || a.importo === undefined));
+    const compilati = assegniNonTransitati.filter((a) => !bianchi.includes(a));
+    const bl = $("lista-as-bianchi"); bl.replaceChildren();
+    if (!bianchi.length) bl.append(el("p", { class: "muted" }, "Nessun assegno da compilare. Genera un carnet qui sopra."));
+    else {
+      const dl = el("datalist", { id: "as-fornitori-dl" }); fornitoriAssegni.forEach((f) => dl.append(el("option", { value: f }))); bl.append(dl);
+      bl.append(tabellaGC([
+        { t: "N.", forte: true, v: (a) => a.numero },
+        { t: "Beneficiario", v: (a) => { const i = el("input", { type: "text", placeholder: "Fornitore", list: "as-fornitori-dl", autocomplete: "off", "aria-label": "Beneficiario dell'assegno " + a.numero }); a._ben = i; return i; } },
+        { t: "Importo", v: (a) => { const i = el("input", { type: "text", inputmode: "decimal", placeholder: "0,00", "aria-label": "Importo dell'assegno " + a.numero }); a._imp = i; return i; } },
+        { t: "Salva", az: true, v: (a) => { const b = pulsanteGC("Salva", async () => {
+          const imp = Number(String(a._imp.value).trim().replace(/\./g, "").replace(",", "."));
+          if (!a._ben.value.trim() || !Number.isFinite(imp) || imp <= 0) { avviso("Scrivi il beneficiario e l'importo."); return; }
+          b.disabled = true;
+          const { data: msg, error } = await db.rpc("assegno_compila", { p_numero: a.numero, p_beneficiario: a._ben.value.trim(), p_importo: imp, p_causale: null });
+          if (error) { b.disabled = false; avviso("Non salvato: " + error.message); return; }
+          avviso(String(msg || "Salvato."), true); await caricaAssegni();
+        }, "btn small"); return b; } },
+      ], bianchi));
+    }
     const n = $("lista-as-non-transitati"); n.replaceChildren();
-    if (assegniNonTransitati.length) n.append(tabellaGC([
+    if (compilati.length) n.append(tabellaGC([
       { t: "N.", forte: true, n: true, v: (a) => a.numero },
       { t: "Beneficiario", v: (a) => a.beneficiario || "" },
       { t: "Consegna", v: (a) => a.data_consegna ? data(a.data_consegna) : "non registrata" },
       { t: "Attesa", v: (a) => Number(a.giorni) > 7 ? etichettaGC("da " + a.giorni + " giorni", "giallo") : "" },
       { t: "Causale", v: (a) => a.causale || "" },
       { t: "Importo", n: true, v: (a) => a.importo === null ? "–" : el("b", {}, euro(a.importo)) },
-    ], assegniNonTransitati, { classe: (a) => Number(a.giorni) > 7 ? "giallo" : "" }));
-    if (!assegniNonTransitati.length) n.append(el("p", { class: "muted" }, "Nessun assegno registrato in attesa."));
+    ], compilati, { classe: (a) => Number(a.giorni) > 7 ? "giallo" : "" }));
+    if (!compilati.length) n.append(el("p", { class: "muted" }, "Nessun assegno compilato in attesa."));
     const m = $("lista-as-mancanti"); m.replaceChildren();
     m.append(el("p", { class: "muted", style: "overflow-wrap:anywhere" }, assegniMancanti.length ? assegniMancanti.map((x) => x.numero).join(" · ") : "Nessun numero mancante."));
   }
+  $("as-form-b").addEventListener("click", () => { const f = $("as-form"); f.hidden = !f.hidden; $("as-form-b").textContent = f.hidden ? "Registra un solo assegno" : "Nascondi"; });
+  $("as-carnet-b").addEventListener("click", async () => {
+    const primo = $("as-carnet").value.trim();
+    if (!/^\d{4,15}$/.test(primo)) { avviso("Il numero ha solo cifre, con gli zeri iniziali (per esempio 0208771001)."); return; }
+    $("as-carnet-b").disabled = true;
+    const { data: n, error } = await db.rpc("assegni_genera_carnet", { p_primo: primo, p_quanti: 10 });
+    $("as-carnet-b").disabled = false;
+    if (error) { avviso("Non creato: " + error.message); return; }
+    $("as-carnet-esito").textContent = n + " assegni creati, da " + primo + ". Compilali qui sotto quando li scrivi: il gestionale lega in anticipo la fattura.";
+    $("as-carnet").value = ""; await caricaAssegni();
+  });
   $("as-salva").addEventListener("click", async () => {
     const numero = $("as-numero").value.trim();
     if (!/^\d+$/.test(numero)) { avviso("Il numero assegno ha solo cifre, con gli zeri iniziali."); return; }
@@ -4681,9 +4723,19 @@
     ev.filter((e) => e.evento === "assunzione" && e.data_inizio).forEach((e) => { const p = get(e.data_inizio); p.docInizio = p.docInizio || e; if (e.data_fine && !p.docFine) { p.fine = e.data_fine; p.docFine = e; p.tipoFine = "assunzione"; } });
     ev.filter((e) => e.evento === "proroga" && e.data_inizio && e.data_fine).forEach((e) => { const p = get(e.data_inizio); if (!p.fine || e.data_fine > p.fine || p.tipoFine === "assunzione") { p.fine = e.data_fine; p.docFine = e; p.tipoFine = "proroga"; } });
     ev.filter((e) => ["dimissioni", "risoluzione", "cessazione"].includes(e.evento) && e.data_inizio && e.data_fine).forEach((e) => { const p = get(e.data_inizio); p.fine = e.data_fine; p.docFine = e; p.tipoFine = e.evento; });
+    // Se dopo la fine documentata arrivano almeno tre cedolini di mesi interi, il rapporto è proseguito (per esempio contratto a termine
+    // diventato a tempo indeterminato senza il documento di trasformazione): la fine non vale più. Un solo cedolino dopo la fine (saldo, TFR) non basta.
+    const mesiCed = cedTutti.filter((x) => x.codice_fiscale === cf && x.mese <= 12).map((x) => x.anno * 12 + x.mese);
+    per.forEach((p) => {
+      if (!p.fine) return;
+      const f = Number(p.fine.slice(0, 4)) * 12 + Number(p.fine.slice(5, 7));
+      if (mesiCed.filter((v) => v > f + 1).length >= 3 && !["dimissioni", "risoluzione", "cessazione"].includes(p.tipoFine)) { p.fine = null; p.docFine = null; p.tipoFine = null; p.esteso = true; }
+    });
     return [...per.values()].sort((x, y) => x.inizio.localeCompare(y.inizio));
   }
   const linkDoc = (e) => e && e.drive_id ? "https://drive.google.com/file/d/" + encodeURIComponent(e.drive_id) + "/view" : null;
+  // Il cedolino di un mese è atteso dal decimo giorno del mese dopo: prima non si dice «manca» (richiesta del titolare, 19/11/2026).
+  const cedolinoDovuto = (a, m) => Date.now() >= new Date(a, m, 10).getTime();
   function cellaCedolino(cf, a, m, c, periodi, primo, ultimo) {
     const td = el("td");
     if (c) {
@@ -4703,7 +4755,7 @@
           const u = linkDoc(dentro.docFine);
           const t = FINE_TIPO[dentro.tipoFine] + " il " + data(dentro.fine);
           td.append(u ? el("a", { class: "ced-chip fine", href: u, target: "_blank", rel: "noopener", title: t + " · " + dentro.docFine.nome_file }, "fine " + data(dentro.fine).slice(0, 5)) : el("span", { class: "ced-chip fine", title: t }, "fine " + data(dentro.fine).slice(0, 5)));
-        } else td.append(el("span", { class: "ced-chip manca", title: "In forza dal " + data(dentro.inizio) + (dentro.fine ? " al " + data(dentro.fine) : "") + ": cedolino da richiedere" }, "manca"));
+        } else if (cedolinoDovuto(a, m)) td.append(el("span", { class: "ced-chip manca", title: "In forza dal " + data(dentro.inizio) + (dentro.fine ? " al " + data(dentro.fine) : "") + ": cedolino da richiedere" }, "manca"));
         return td;
       }
       const prec = [...periodi].reverse().find((p) => p.fine && p.fine < mIni);
