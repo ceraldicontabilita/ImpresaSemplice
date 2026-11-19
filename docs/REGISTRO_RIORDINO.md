@@ -1317,3 +1317,12 @@ Richiesta del titolare: «fai contare come pagati anche gli F24 allo sportello n
 
 ## Documenti attesi riconfrontati con gli F24 (19/11/2026, notte)
 - `0434`: funzione `attese_documentali_aggiorna()`; 63 attese da «non trovato» a «candidato». Nessun documento spostato o riclassificato.
+
+## 19/11/2026 (notte) - Le 15 righe dei Tributi con il pagato doppio del dovuto (`0435`)
+Richiesta del titolare: «guarda le 15 righe con il pagato doppio del dovuto». Guardate una per una, con le righe degli F24 che le compongono.
+- **5 sono rateazioni, non doppioni**: 9001 anno 2012 (20 rate da 1.528,23 dal 2015 al 2020, totale 30.564,65); INPS RC01 periodo 2015 (23 rate da 1.536,00, totale 35.330,00); 3812 anno 2019 (4 rate da 562,24); TARI 3944 anno 2016 (4 rate, più 789,00 e 120,00 pagati nel 2018 insieme al 2015 e al 2017); TARI 3944 anno 2017 (rate 3, 4 e 5 da 463,00, più 716,00 e 109,00 nel 2018; le rate 1 e 2 non sono in archivio). Qui è il **dovuto** a essere sbagliato: la vista prende una rata sola quando i modelli hanno lo stesso importo.
+- **5 non sono doppioni**: sanzioni 8906 pagate su F24 diversi (novembre 2014, novembre 2015, dicembre 2017, dicembre 2018); addizionale regionale 3802 di ottobre 2016 (due pagamenti con anno di riferimento diverso, 2015 e 2016, che la vista mette nello stesso mese). Le ritenute 1001 di dicembre 2018 sono state pagate in due metà (2.049,24 il 05/07/2019 e 2.049,55 il 17/07/2019; dovuto 4.083,26): giusto.
+- **2 casi veri, 5 righe** (promemoria 75): gennaio 2017 pagato due volte (F24 del 16/02/2017 e del 04/04/2017 con le stesse righe: 1001, 1713, 3802, 3848, stessi crediti, INPS 1.177,00); addizionale comunale 3848 di dicembre 2018 scritta 442,72 nell'F24 (letto il testo del PDF: è proprio così, uguale alla regionale) contro 135,27 del 770/2019.
+- Controllo in banca non possibile: i movimenti in archivio partono da ottobre 2017 e per gennaio e luglio 2019 non c'è il movimento con quegli importi (estratti BNL 2019 mancanti).
+- Nessuna modifica alla vista: solo il promemoria.
+
