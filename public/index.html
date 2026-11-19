@@ -4792,9 +4792,9 @@
     box.append(cifreGC([["Pagamenti con bonifico in banca", String(rsAttivi().filter((x) => x.movimento_id).length)], ["Senza movimento in banca", String(rsAttivi().filter((x) => !x.movimento_id).length)], ["Da confermare", String(rsAttivi().filter((x) => x.certezza !== "certo").length)], ["Escluse dal calcolo", String(rsPag.filter((x) => x.escluso).length)]]));
     box.append(tabellaGC([
       { t: "Anno", forte: true, v: (x) => x.anno }, { t: "Cedolini", n: true, v: (x) => x.cedolini }, { t: "Dovuto", n: true, v: (x) => euro(x.dovuto) }, { t: "Pagamenti", n: true, v: (x) => x.pagamenti }, { t: "Pagato", n: true, v: (x) => euro(x.pagato) },
-      { t: "Differenza", n: true, v: (x) => el("b", {}, euro(x.dovuto - x.pagato)) }, { t: "Senza banca", n: true, v: (x) => (x.senzaMov ? etichettaGC(String(x.senzaMov), "giallo") : "0") }, { t: "Da confermare", n: true, v: (x) => (x.daConf ? etichettaGC(String(x.daConf), "giallo") : "0") },
+      { t: "Senza banca", n: true, v: (x) => (x.senzaMov ? etichettaGC(String(x.senzaMov), "giallo") : "0") }, { t: "Da confermare", n: true, v: (x) => (x.daConf ? etichettaGC(String(x.daConf), "giallo") : "0") },
     ], righe));
-    box.append(el("p", { class: "muted" }, "Totale dovuto " + euro(tot("dovuto")) + " · pagato " + euro(tot("pagato")) + ". La differenza di un anno non è il saldo di una persona: acconti, prestiti e pagamenti in anni diversi la spostano. Il saldo vero, persona per persona, è nel Fascicolo paghe."));
+    box.append(el("p", { class: "muted" }, "Totale dovuto " + euro(tot("dovuto")) + " · pagato " + euro(tot("pagato")) + ". Dovuto e pagato di un anno non si sottraggono: acconti, 13ª e 14ª, TFR, prestiti e pagamenti fatti in anni diversi li spostano. Il saldo vero, persona per persona, è nel Fascicolo paghe."));
     box.append(el("div", { class: "row" }, pulsanteGC("Apri il Fascicolo paghe ›", () => vaiA("s12/fascicolo-paghe"), "btn small")));
   }
   function rsRighePag(box, righe) {
