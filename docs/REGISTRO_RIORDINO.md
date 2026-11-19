@@ -1255,3 +1255,5 @@ Richiesta del titolare: «carica i 251 fogli del Libro unico nel Foglio presenze
 - Confronto dove ci sono tutti e due i fogli (1.892 giorni): uguali, tranne 22 giorni di aprile 2023 (8 persone) dove il Libro unico ha in più la sigla «PN» (significato ancora da dire, promemoria 66).
 - Da guardare: per novembre 2023 una persona ha due fogli del Libro unico con ore diverse (6,40 e 4,00 al giorno, 25 giorni): domanda al titolare nel promemoria 68.
 
+## Utenti e accessi e Sistema (19/11/2026, notte)
+- `0421`: regole di lettura su `utenti_ammessi`, `portale_pin_errori`, `magazzino_pin_errori`; viste `accessi_pin_collaboratori`, `accessi_pin_errori_giorno`, `sistema_operazioni`, `sistema_tabelle`, `sistema_database`, `sistema_letture`, `sistema_stato_dati`. Nessun PIN, hash o comando esposto.
