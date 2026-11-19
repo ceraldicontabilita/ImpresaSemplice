@@ -1189,3 +1189,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Controllati i testi: **la scadenza non è scritta nel documento**. In nessuno dei 109 c'è «Da presentare entro il…» né la parola «scadenza»: sono moduli F24 senza quella riga (94 moduli ordinari, 9 dell'intermediario, 6 semplificati). Non è un errore del lettore e la scadenza non è stata inventata.
 - In 9 modelli c'è una data in testa (per esempio 03/02/2016 su sei modelli diversi): è la data di stampa, non la scadenza; è finita nel nome come «stampato il».
 - `0405`: vista `censimento_nomi_f24_modelli_proposta` e funzione `censimento_nomi_f24_modelli()` (dentro `censimento_giro`). Il nome dei 105 modelli rinominabili ora dice «F24 modello senza scadenza scritta - rif. anni - tributi codici - saldo» (dati da `f24_modelli_righe`). 5 non hanno codici tributo letti; gli altri 4 dei 109 stanno in cartelle dove il nome non si tocca.
+
+## Nomi non più tagliati a metà (19/11/2026, sera)
+- `0406`: `nome_pulito` accetta fino a 200 caratteri (prima 150) e, se deve tagliare, taglia a fine parola con «…»; il tipo di documento non viene più tagliato a 60 o 70 caratteri; nei bonifici la controparte si taglia a fine parola (fino a 60 caratteri, prima 45 a metà parola).
+- 1.385 nomi ricalcolati: 7 che erano tagliati in fondo, 174 con il tipo tagliato, gli altri sono bonifici con la controparte lunga. Il nome più lungo ora è di 182 caratteri; nessun doppione; un secondo giro non cambia niente.
+- Resta un difetto che non è un taglio: in molti bonifici la controparte letta contiene anche l'ordinante o l'indirizzo (per esempio «CERALDI GROUP S.R.L. … PIAZZA NAZIONALE»). Dipende dal lettore dei bonifici (`banca_documenti_letti`), non dal nome.
