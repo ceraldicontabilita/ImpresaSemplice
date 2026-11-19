@@ -277,3 +277,7 @@ Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo cont
 - 14 registri, 0 punti, 0 registrazioni.
 - **Domanda: quali frigoriferi, congelatori e attrezzature vanno controllati, e con quale fonte per le soglie di temperatura?** Anche: vuoi che aggiunga il reparto alle produzioni?
 
+## Dati noleggi dal vecchio gestionale: cosa ho importato e cosa no (19/11/2026, promemoria DB, migrazione 0452)
+- Importato il verificato; non importato il canone 594,11 della GW980EP (le fatture dicono 682,17).
+- **Domande: (1) FS135MG: il contratto è finito il 10/10/2019 o il 31/01/2020? (2) GX037HJ: cosa dicono le lettere di risoluzione del 17/09 e 24/11/2025, visto che i canoni sono pagati? (3) HB411GV: i canoni di luglio, agosto e settembre sono stati pagati in altro modo?**
+

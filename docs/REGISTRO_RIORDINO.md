@@ -1445,3 +1445,10 @@ Richiesta del titolare: «scarica dal Cassetto fiscale i 4 F24 TARI 2015 mancant
 - Vista `lotti_haccp_stato` (sola lettura): 14 registri HACCP, 0 punti, 0 registrazioni, 0 scorte minime, 124 ingredienti di ricette senza nome nostro, 1 articolo di magazzino senza nome nostro.
 - Le produzioni non hanno il reparto: la Home reparti mostra le pagine di lavoro, non una divisione per reparto.
 
+## Dati noleggi dal vecchio gestionale: import dopo il controllo (19/11/2026, migrazioni 0451 e 0452)
+- File del titolare «Dati_noleggi_gestionale.xlsx». Prima copiato in tabelle di appoggio, poi controllato, poi passato nelle tabelle vere solo il verificato.
+- Verbali: 54 su 71 già nostri (targa e data uguali al 100%); 17 nuovi; 24 pagamenti su 25 provati da ricevute o banca.
+- Conducenti: 13 periodi importati, fonte scritta, nessuna sovrapposizione.
+- Contratti: GW980EP inserito (canone 682,17 da fatture, non 594,11), campi vuoti riempiti, GG782PN cessata il 04/12/2025, GX037HJ attivo.
+- Fattura canone settembre HB411GV 0000202611470021 aggiunta (non in archivio).
+
