@@ -1216,3 +1216,15 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## Ricevute del conto 5691 (titolare, 19/11/2026, sera)
 - Il titolare ha detto che il conto 5691 è di Michele Ceraldi. `0410`: le 10 ricevute di quel conto vanno in «95 File personali/Michele Ceraldi» (cartella che esisteva già). Categoria nel database invariata, come per le altre ricevute personali.
+
+## File personali e atti legali spostati (titolare, 19/11/2026, sera)
+- Risposta del titolare al promemoria 48: «sposta anche i file personali e gli atti legali fermi».
+- `0411`: 114 file «File personali - altri intestatari» in «95 File personali», 8 «File personali - Michele Ceraldi» nella sua cartella, 36 atti legali nella cartella nuova «07 Società/Atti legali e contenzioso» (funzione `censimento_cartelle_atti_legali`, con il nome dal contenuto). I file personali tengono il loro nome.
+- Del promemoria 48 resta aperto solo il punto 2: i circa 26 verbali intestati ad Antonietta (dell'azienda o personali?).
+- Restano fermi, non compresi nella richiesta: 37 copie di cortesia nel Cestino, circa 300 file non PDF mai messi in coda (PEC, prospetti, contratti, «Da verificare»), 10 F24 senza tipo in «Quietanze», pochi casi singoli.
+
+## Verbali: decide la targa (titolare, 19/11/2026, sera)
+- Il titolare: i verbali intestati ad Antonietta sono dell'azienda o personali **secondo la targa**. Le targhe DW730ZF e DW203YV sono veicoli personali (risposta del titolare); le altre targhe lette nei verbali sono dell'azienda (noleggi).
+- `0412`: tabella `veicoli_personali` (targa, nota). 13 verbali e avvisi con quelle targhe passati a «File personali - altri intestatari» e spostati in «95 File personali» (giudizi in `categorie_correzioni`).
+- Non toccati: 12 quietanze della banca con quelle targhe (restano tra i bonifici, perché sono lette tra i movimenti bancari) e 13 solleciti del Comune intestati ad Antonietta senza targa letta (restano in «Verbali e sanzioni»: senza targa non si può decidere).
+- Promemoria 48: punto 2 chiuso.

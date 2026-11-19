@@ -212,6 +212,8 @@ Supabase conserva dati, stato e relazioni. Google Drive conserva gli originali. 
 
 ## Riconoscere un documento
 
+**Verbali e multe (titolare, 19/11/2026):** se un verbale è dell'azienda o personale lo decide la targa, non l'intestatario. Le targhe dei veicoli personali sono nella tabella `veicoli_personali`; le altre sono dell'azienda. Senza targa letta non si decide.
+
 **Regola del titolare del 19/11/2026 (prevale):** è vietato classificare, spostare o rinominare un file leggendo solo il titolo. Il tipo si decide dal contenuto (testo, o immagine se il testo manca); senza lettura il file non si muove. Il nome del file si costruisce dal contenuto letto. Nessuna funzione di classificazione riceve `nome_file` (dal 19/11/2026 `riconosci_documenti` passa `null`). L'unica cosa che si conserva del vecchio nome è l'estensione (formato del file, per esempio `.xml.p7m`). Il nome originale resta in `drive_pdf.nome` e `drive_file.nome`.
 
 - Un documento si riconosce dal contenuto.
