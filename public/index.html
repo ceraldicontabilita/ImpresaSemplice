@@ -1525,6 +1525,15 @@
       <p class="muted">I pagamenti fatti con PagoPA (multe del Comune, cartelle e altro), letti dalle ricevute: attestazione di pagamento, email di riepilogo e ricevute della banca. Più documenti dello stesso pagamento si contano una volta. I pagamenti di persone (per esempio la mensa scolastica) sono segnati e non entrano nei totali dell'azienda.</p>
       <div id="pp-corpo"></div>
     </div>
+    <div id="p-archiviodoc" hidden>
+      <p class="muted">Tutti i documenti conservati. Il tipo è quello letto dentro il file (non dal titolo). Puoi cercare nel nome del file oppure dentro il testo letto dai PDF (almeno 4 lettere, al massimo 300 risultati). Una cella vuota vuol dire che non c'è il dato.</p>
+      <div id="ad-corpo"></div>
+    </div>
+    <div id="p-controlli" hidden>
+      <p class="muted">Le verifiche di coerenza fra i dati letti, i documenti da chiedere e le domande aperte per il titolare. «Da guardare» non vuol dire sbagliato: vuol dire che nei documenti non c'è la prova. Tocca una riga per la spiegazione e il collegamento alla scheda.</p>
+      <div class="tabs" id="co-tabs" role="group" aria-label="Viste dei controlli"></div>
+      <div id="co-corpo"></div>
+    </div>
     <div id="p-mutui" hidden>
       <p class="muted">I mutui letti dentro i PDF della banca: piani di ammortamento, quietanze di ogni rata, rendiconti di fine anno. Ogni rata è confrontata con l'addebito trovato nell'estratto conto. Una cella vuota vuol dire che il documento non lo scrive. Non ci sono i cespiti: nessun documento letto li elenca.</p>
       <div class="tabs" id="mu-tabs" role="group" aria-label="Viste dei mutui"></div>
@@ -5335,6 +5344,90 @@
     sa.addEventListener("change", vai); ss.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
+  /* ARCHIVIO (19/11/2026): tutti i documenti, con ricerca nel nome o dentro il testo letto */
+  const ARC_N = 50; let arcQ = "", arcTipo = "", arcAnno = "", arcModo = "nome", arcDati = [], arcTot = null, arcPag = 0, arcTipi = [], arcAnni = [], arcCarica = false;
+  async function caricaArchivioDoc() {
+    avviso(""); const [t, a] = await Promise.all([tutteLePagine(() => db.from("archivio_tipi").select("*").order("n", { ascending: false })), db.from("archivio_anni").select("*").order("anno", { ascending: false }).limit(100)]);
+    const err = t.error || a.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } arcTipi = t.data || []; arcAnni = a.data || [];
+    const box = $("ad-corpo"); box.replaceChildren();
+    const ce = el("input", { type: "search", placeholder: "Cerca…", autocomplete: "off", "aria-label": "Cerca" }), sm = el("select", { "aria-label": "Dove cercare" }, el("option", { value: "nome" }, "Nel nome del file"), el("option", { value: "testo" }, "Dentro il testo letto")),
+      st = el("select", { "aria-label": "Tipo" }, el("option", { value: "" }, "Tutti i tipi"), ...arcTipi.map((x) => el("option", { value: x.tipo_documento }, x.tipo_documento + " (" + x.n + ")"))),
+      sa = el("select", { "aria-label": "Anno" }, el("option", { value: "" }, "Tutti gli anni"), ...arcAnni.map((x) => el("option", { value: String(x.anno) }, x.anno + " (" + x.n + ")")));
+    ce.value = arcQ; sm.value = arcModo; st.value = arcTipo; sa.value = arcAnno;
+    const vai = () => { arcQ = ce.value; arcModo = sm.value; arcTipo = st.value; arcAnno = sa.value; cercaArchivio(true); };
+    const bt = el("button", { type: "button" }, "Cerca"); bt.addEventListener("click", vai); ce.addEventListener("keydown", (e) => { if (e.key === "Enter") vai(); });
+    [sm, st, sa].forEach((x) => x.addEventListener("change", vai));
+    box.append(skFiltro(["Cerca", ce], ["Dove", sm], ["Tipo", st], ["Anno", sa]), el("div", { class: "azioni" }, bt), el("div", { id: "ad-risultati" })); await cercaArchivio(true);
+  }
+  async function cercaArchivio(reset) {
+    if (arcCarica) return; arcCarica = true;
+    try {
+      if (reset) { arcPag = 0; arcDati = []; } const qt = arcQ.trim(); let ids = null;
+      if (arcModo === "testo" && qt.length >= 4) { const r = await db.rpc("archivio_cerca_testo", { q: qt }); if (r.error) { avviso("Ricerca non riuscita: " + r.error.message); return; } ids = (r.data || []).map((x) => (typeof x === "string" ? x : Object.values(x)[0])); }
+      let q = db.from("archivio_elenco").select("*", { count: "exact" });
+      if (ids) q = q.in("documento_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]); else if (arcModo === "nome" && qt) q = q.ilike("nome_file", "%" + qt.replace(/[%_,()\\]/g, " ") + "%");
+      if (arcTipo) q = q.eq("tipo_documento", arcTipo); if (arcAnno) q = q.eq("anno_riferimento", Number(arcAnno));
+      const r = await q.order("creato_il", { ascending: false }).range(arcPag * ARC_N, arcPag * ARC_N + ARC_N - 1);
+      if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } arcDati = arcDati.concat(r.data || []); arcTot = r.count == null ? null : r.count; disegnaArchivioRisultati((r.data || []).length === ARC_N);
+    } finally { arcCarica = false; }
+  }
+  function disegnaArchivioRisultati(altri) {
+    const box = $("ad-risultati"); if (!box) return; box.replaceChildren();
+    if (arcModo === "testo" && arcQ.trim().length < 4) box.append(el("p", { class: "muted" }, "Per cercare dentro il testo scrivi almeno 4 lettere: sotto vedi gli ultimi documenti."));
+    box.append(cifreGC([["Trovati", arcTot == null ? String(arcDati.length) : String(arcTot)], ["Mostrati", String(arcDati.length)]]));
+    if (!arcDati.length) { box.append(el("p", { class: "muted" }, "Nessun documento con questi filtri.")); return; }
+    box.append(tabellaGC([
+      { t: "Documento", forte: true, v: (x) => x.nome_file }, { t: "Tipo letto", v: (x) => (x.tipo_documento || "") + (x.sottotipo ? " · " + x.sottotipo : "") },
+      { t: "Anno", v: (x) => x.anno_riferimento || "" }, { t: "Lettura", v: (x) => x.esito_lettura || "" },
+      { t: "Dimensione", n: true, v: (x) => (x.dimensione == null ? "" : x.dimensione > 1048576 ? (x.dimensione / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(x.dimensione / 1024)) + " KB") },
+      { t: "Originale", az: true, v: (x) => skOriginale(x) },
+    ], arcDati));
+    if (altri) { const b = el("button", { type: "button", class: "sec" }, "Mostra altri " + ARC_N); b.addEventListener("click", () => { arcPag++; cercaArchivio(false); }); box.append(b); }
+  }
+
+  /* CONTROLLI E CONSULENTE (19/11/2026): verifiche di coerenza, documenti da chiedere, domande aperte */
+  const CO_VISTE = [["controlli", "Controlli"], ["richieste", "Documenti da chiedere"], ["domande", "Domande per il titolare"]];
+  let coVista = "controlli", coControlli = [], coRichieste = [], coDomande = [], coFam = "", coEsito = "";
+  const schedaDi = (pannello) => { for (const z of SEZIONI) for (const sc of z.schede || []) if (sc.pannello === pannello) return "#/" + z.id + "/" + sc.id; return ""; };
+  async function caricaControlli() {
+    avviso(""); const [a, b, c] = await Promise.all([db.from("controlli_coerenza").select("*").order("ordine").limit(100), tutteLePagine(() => db.from("richieste_documenti").select("*").order("famiglia").order("periodo")),
+      db.from("promemoria_titolare").select("*").eq("stato", "aperto").order("id", { ascending: false }).limit(200)]);
+    const err = a.error || b.error || c.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } coControlli = a.data || []; coRichieste = b.data || []; coDomande = c.data || []; disegnaControlli();
+  }
+  function disegnaControlli() {
+    skTabs("co-tabs", CO_VISTE, coVista, (k) => { coVista = k; }, disegnaControlli); const box = $("co-corpo"); box.replaceChildren();
+    if (coVista === "controlli") {
+      const da = coControlli.filter((x) => Number(x.da_guardare) > 0).length;
+      box.append(cifreGC([["Controlli", String(coControlli.length)], ["A posto", String(coControlli.length - da)], ["Da guardare", String(da)]]));
+      if (!coControlli.length) { box.append(el("p", { class: "muted" }, "Nessun controllo disponibile.")); return; }
+      box.append(tabellaGC([
+        { t: "Area", forte: true, v: (x) => x.area }, { t: "Controllo", v: (x) => x.controllo },
+        { t: "Da guardare", n: true, v: (x) => x.da_guardare + " su " + x.totale },
+        { t: "Esito", v: (x) => (Number(x.da_guardare) > 0 ? etichettaGC("da guardare", "giallo") : etichettaGC("a posto", "fatto")) },
+      ], coControlli, { dettaglio: (x, td) => { td.replaceChildren(); const h = x.pannello === "veicoli" ? schedaDi("veicoli") : x.codice === "promemoria_aperti" ? "" : schedaDi(x.pannello);
+        const b = h ? el("a", { class: "btn small sec", href: h }, "Apri la pagina") : x.codice === "promemoria_aperti" ? (() => { const bb = el("button", { type: "button", class: "sec small" }, "Vedi le domande"); bb.addEventListener("click", () => { coVista = "domande"; disegnaControlli(); }); return bb; })() : "";
+        td.append(el("div", { class: "fp-dett" }, el("p", {}, x.spiegazione || ""), b)); } }));
+      return;
+    }
+    if (coVista === "richieste") {
+      const fam = [...new Set(coRichieste.map((x) => x.famiglia).filter(Boolean))].sort();
+      const sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), se = el("select", { "aria-label": "Esito" }, el("option", { value: "" }, "Tutti"), el("option", { value: "da_chiedere" }, "Da chiedere"), el("option", { value: "non_trovato" }, "Non trovato"));
+      sf.value = coFam; se.value = coEsito; box.append(skFiltro(["Famiglia", sf], ["Esito", se])); const out = el("div", {}); box.append(out);
+      const vai = () => { coFam = sf.value; coEsito = se.value; out.replaceChildren(); const r = coRichieste.filter((x) => (!coFam || x.famiglia === coFam) && (!coEsito || x.esito === coEsito));
+        out.append(cifreGC([["Da chiedere", String(r.filter((x) => x.esito === "da_chiedere").length)], ["Non trovati", String(r.filter((x) => x.esito === "non_trovato").length)], ["Totale", String(r.length)]]));
+        if (!r.length) { out.append(el("p", { class: "muted" }, "Nessun documento con questi filtri.")); return; }
+        out.append(tabellaGC([{ t: "Famiglia", forte: true, v: (x) => x.famiglia || "" }, { t: "Periodo", v: (x) => x.periodo || "" }, { t: "Cosa manca", v: (x) => x.attesa || "" },
+          { t: "Esito", v: (x) => (x.esito === "da_chiedere" ? etichettaGC("da chiedere", "giallo") : etichettaGC("non trovato", "neutro")) }, { t: "Candidati", n: true, v: (x) => x.n_candidati || 0 }], r.slice(0, 300),
+          { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || "Nessuna nota."))); } }));
+        if (r.length > 300) out.append(el("p", { class: "muted" }, "Mostrati i primi 300 di " + r.length + ".")); };
+      sf.addEventListener("change", vai); se.addEventListener("change", vai); vai(); return;
+    }
+    box.append(cifreGC([["Domande aperte", String(coDomande.length)]]));
+    if (!coDomande.length) { box.append(el("p", { class: "muted" }, "Nessuna domanda aperta.")); return; }
+    box.append(tabellaGC([{ t: "Argomento", forte: true, v: (x) => x.argomento }, { t: "Da riproporre il", v: (x) => (x.da_riproporre_il ? data(x.da_riproporre_il) : "") }],
+      coDomande, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "")); } }));
+  }
+
   /* MUTUI (19/11/2026): finanziamenti, rata per rata, rendiconti e documenti, letti dai PDF della banca */
   const MU_VISTE = [["fin", "Finanziamenti"], ["rate", "Rata per rata"], ["rend", "Rendiconti annuali"], ["doc", "Documenti"]];
   let muVista = "fin", muFin = [], muRate = [], muRend = [], muDoc = [], muAdd = [], muSel = "";
@@ -7692,7 +7785,7 @@
       { id: "corrispettivi", nome: "Corrispettivi", pannello: "corrispettivi" },
       { id: "fornitori", nome: "Fornitori", pannello: "fornitori" },
       { id: "listini", nome: "Listini fornitori", pannello: "listini" },
-      { id: "archivio", nome: "Archivio", vuota: VUOTA("Archivio", "Tutti i documenti letti e conservati, cercabili per nome, tipo e data, con il PDF originale. Qui finiscono anche avvisi, atti e documenti non ancora riconosciuti.", "Drive.", "Da costruire.") },
+      { id: "archivio", nome: "Archivio", pannello: "archiviodoc" },
       { id: "atti", nome: "Atti amministrativi", pannello: "atti" },
       { id: "protocollo", nome: "Scheda protocollo", pannello: "protocollo" },
       { id: "posta", nome: "Posta in arrivo", pannello: "posta" } ] },
@@ -7732,7 +7825,7 @@
       { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", pannello: "verbali" },
       { id: "costi-dei-noleggi", nome: "Costi dei noleggi", pannello: "veicoli" } ] },
     { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
-      { id: "controlli-e-consulente", nome: "Controlli e consulente", vuota: VUOTA("Controlli e consulente", "Verifiche di coerenza, pagamenti da controllare e richieste al commercialista.", "Da costruire", "Da costruire.") } ] },
+      { id: "controlli-e-consulente", nome: "Controlli e consulente", pannello: "controlli" } ] },
     { id: "s10", nome: "Impostazioni e integrazioni", schede: [
       { id: "utenti", nome: "Utenti e accessi", vuota: VUOTA("Utenti e accessi", "Chi entra e con quale ruolo; PIN dei collaboratori.", "Utenti ammessi.", "Da costruire.") },
       { id: "collegamenti", nome: "Collegamenti", vuota: VUOTA("Collegamenti", "Drive, posta, notifiche.", "Configurazione.", "Da costruire.") },
@@ -7940,11 +8033,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "archiviodoc", "controlli", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, controlli: caricaControlli, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();

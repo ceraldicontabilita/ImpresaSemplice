@@ -1243,6 +1243,9 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Nomi: vista `censimento_nomi_presenze_proposta` e funzione `censimento_nomi_presenze()`: 584 fogli presenze si chiamano «Presenze 2025-04 - COGNOME NOME (stampa di controllo | foglio del Libro unico)».
 - `censimento_approva_spostamenti()` non approva più da sola gli spostamenti fuori da «99 Copie da eliminare» (aveva ripreso i 2 modelli F24 del 2004 lasciati fermi: fermati prima dello spostamento).
 
+## Archivio e Controlli e consulente (19/11/2026, notte)
+- `0419`: viste `archivio_elenco`, `archivio_tipi`, `archivio_anni`, `controlli_coerenza`, `richieste_documenti` e funzione `archivio_cerca_testo`. `0420`: lettura dei promemoria per gli ammessi. Nessun documento spostato, rinominato o riclassificato: l'Archivio mostra il tipo già letto.
+
 ## 19/11/2026 (notte) - Fogli del Libro unico dentro il Foglio presenze (`0418`)
 Richiesta del titolare: «carica i 251 fogli del Libro unico nel Foglio presenze».
 - `presenze_consulente_leggi()` corretta: nei fogli del Libro unico manca la riga «STAMPA DI CONTROLLO», quindi la lettura dei giorni ora si ferma anche a «Modello per procedure» (piede della pagina). Senza il taglio le sigle del piede finivano sull'ultimo giorno del mese. La funzione ora si può lanciare anche dal database (il controllo `ammesso()` resta per chi entra dalla pagina).
