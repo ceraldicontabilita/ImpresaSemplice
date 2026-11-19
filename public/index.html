@@ -7332,7 +7332,7 @@
 
   // ── 770 ───────────────────────────────────────────────────────────────────
   let dich770 = [];
-  const COLORE_770 = { "pagato": "info", "in ritardo, ravveduto": "giallo", "in ritardo senza ravvedimento": "rosso", "non versato": "rosso", "F24 non trovato": "rosso", "F24 non ancora scaricato": "" };
+  const COLORE_770 = { "pagato": "info", "in ritardo, ravveduto": "giallo", "in ritardo senza ravvedimento": "rosso", "non versato": "rosso", "F24 non trovato": "rosso", "F24 con periodo diverso": "giallo", "F24 non ancora scaricato": "" };
   async function carica770() {
     const { data: d, error } = await db.from("dichiarazioni_770_elenco").select("*").order("anno_imposta", { ascending: false }).order("data_invio");
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
@@ -7365,7 +7365,7 @@
       { t: "Esito", v: (x) => etichettaGC(x.esito, COLORE_770[x.esito] || "neutro") },
       { t: "Scadenza", v: (x) => data(x.scadenza) },
       { t: "Nel 770", v: (x) => (x.data_versamento ? "versato il " + data(x.data_versamento) : "nessun versamento") + (x.ravvedimento ? " (ravvedimento)" : "") },
-      { t: "F24", v: (x) => x.f24_data ? "F24 del " + data(x.f24_data) + " " + euro(x.f24_importo) + (x.data_diversa ? " · data diversa dal 770" : "") + (x.importo_diverso ? " · importo diverso" : "") : "" },
+      { t: "F24", v: (x) => x.f24_data ? "F24 del " + data(x.f24_data) + " " + euro(x.f24_importo) + (x.data_diversa ? " · data diversa dal 770" : "") + (x.importo_diverso ? " · importo diverso" : "") + (x.f24_metodo && x.f24_metodo !== "stesso periodo e importo" ? " · " + x.f24_metodo : "") : "" },
       { t: "Importo", n: true, v: (x, apri) => { const b = el("button", { type: "button", class: "small sec", title: "Tocca per vedere la quietanza" }, (x.versato === null ? "ritenute " + euro(x.ritenute) : euro(x.versato)) + " ›"); b.addEventListener("click", apri); return b; } },
     ], d, { classe: (x) => { const c = COLORE_770[x.esito] || ""; return c === "rosso" || c === "giallo" ? c : ""; }, dettaglio: dettaglio770 }));
   }
