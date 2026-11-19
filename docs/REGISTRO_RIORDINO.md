@@ -1213,3 +1213,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0408`: funzione `censimento_cartelle_ricevute_personali()` (dentro `censimento_giro`): le ricevute Banco BPM dei conti 5459 e 5471 vanno in «95 File personali/Ceraldi Vincenzo» (214) e «95 File personali/Ceraldi Valerio» (46), cartelle nuove create dal programma.
 - **La categoria nel database non cambia** («Banca - bonifici e contabili»): le ricevute restano lette in `banca_documenti_letti` e 46 sono prove dei pagamenti degli stipendi (`pagamenti_riferimenti`); cambia solo la cartella del file su Drive, il collegamento al PDF resta lo stesso.
 - Le 10 ricevute del conto 5691 restano tra i bonifici: l'intestatario non è stato letto.
+
+## Ricevute del conto 5691 (titolare, 19/11/2026, sera)
+- Il titolare ha detto che il conto 5691 è di Michele Ceraldi. `0410`: le 10 ricevute di quel conto vanno in «95 File personali/Michele Ceraldi» (cartella che esisteva già). Categoria nel database invariata, come per le altre ricevute personali.
