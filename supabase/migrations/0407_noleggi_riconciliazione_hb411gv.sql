@@ -58,7 +58,6 @@ create table if not exists public.noleggi_fatture_targa (
   primary key (targa, numero)
 );
 alter table public.noleggi_fatture_targa enable row level security;
-drop policy if exists lettura_ammessi on public.noleggi_fatture_targa;
 create policy lettura_ammessi on public.noleggi_fatture_targa for select using ((select public.ammesso()));
 
 -- da `fatture` (righe con la targa)

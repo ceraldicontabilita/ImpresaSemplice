@@ -1194,3 +1194,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0406`: `nome_pulito` accetta fino a 200 caratteri (prima 150) e, se deve tagliare, taglia a fine parola con «…»; il tipo di documento non viene più tagliato a 60 o 70 caratteri; nei bonifici la controparte si taglia a fine parola (fino a 60 caratteri, prima 45 a metà parola).
 - 1.385 nomi ricalcolati: 7 che erano tagliati in fondo, 174 con il tipo tagliato, gli altri sono bonifici con la controparte lunga. Il nome più lungo ora è di 182 caratteri; nessun doppione; un secondo giro non cambia niente.
 - Resta un difetto che non è un taglio: in molti bonifici la controparte letta contiene anche l'ordinante o l'indirizzo (per esempio «CERALDI GROUP S.R.L. … PIAZZA NAZIONALE»). Dipende dal lettore dei bonifici (`banca_documenti_letti`), non dal nome.
+
+## Riconciliazione Leasys HB411GV (19/11/2026, sera)
+- `0407`: tabelle `noleggi_fatture_targa` e colonne `causale`, `fatture_citate`, `quota_targa` in `noleggi_pagamenti`; vista `noleggi_riconciliazione_targa` rifatta (stesse prime 11 colonne). Nessun file spostato o rinominato.
+- `0408`: promemoria per il titolare con 5 domande.
+- Pagina: dettaglio del contratto in «Contratti e offerte» con diffida, bonifici, fatture e differenze.
