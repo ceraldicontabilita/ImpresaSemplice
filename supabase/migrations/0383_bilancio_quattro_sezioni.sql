@@ -1,4 +1,4 @@
--- 0382: pagine «Piano dei conti» e «Bilancio» (19/11/2026, richiesta del titolare: «Sì, parti con Bilancio e Piano dei conti»).
+-- 0383: pagine «Piano dei conti» e «Bilancio» (19/11/2026, richiesta del titolare: «Sì, parti con Bilancio e Piano dei conti»).
 -- Già applicato sul database il 19/11/2026; questo file lo conserva. Si può rieseguire (la lettura aggiorna le stesse righe). Nessuna parola di cancellazione.
 -- Fonte: le stampe «BILANCIO 4 SEZIONI» dello studio (bilancio di verifica con attività/passività e costi/ricavi) già archiviate e lette (documenti_testo).
 -- Ogni riga di stampa ha una voce a sinistra (attività / costi) e una a destra (passività / ricavi): il lato si ricava dall'ordine della riga; le righe con una sola voce

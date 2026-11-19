@@ -21,7 +21,7 @@ Vedi `docs/HANDOFF.md`. Restano segnaposto in «archivio salari e controlli» le
 | Dilazioni e diffide INPS (erp-081/082/090) | in parte già nella pagina INPS (tabs «Diffide e inviti»); le dilazioni vanno lette dai PDF |
 | PagoPA (erp-050) | `verbali_letti` (avvisi PagoPA), `pagamenti_riferimenti` |
 | Utenti, Sistema, Collegamenti (erp-052/055/094) | `utenti_ammessi`, `impostazioni`, stato letture |
-**Fatte il 19/11/2026 (migrazione 0382)**: Bilancio (stato patrimoniale, conto economico, confronto tra esercizi completi) e Piano dei conti (359 conti con codice, nome, ultimo saldo e anni), letti dalle stampe «BILANCIO 4 SEZIONI» dello studio per 2022, 2023, 2024 (al 30/09), 2025 (al 30/09 e intero). Ogni stampa è accettata solo se la somma dei conti principali coincide con i totali stampati. Le stampe 2017, 2019 e 2021 hanno un formato diverso e non sono lette.
+**Fatte il 19/11/2026 (migrazione 0383)**: Bilancio (stato patrimoniale, conto economico, confronto tra esercizi completi) e Piano dei conti (359 conti con codice, nome, ultimo saldo e anni), letti dalle stampe «BILANCIO 4 SEZIONI» dello studio per 2022, 2023, 2024 (al 30/09), 2025 (al 30/09 e intero). Ogni stampa è accettata solo se la somma dei conti principali coincide con i totali stampati. Le stampe 2017, 2019 e 2021 hanno un formato diverso e non sono lette.
 **Senza dato nel database nuovo** (restano segnaposto finché non si leggono i documenti): Libro giornale, Cespiti, Budget, Mutui, Chiusura esercizio, Dati ISA, Utile obiettivo, Previsioni acquisti, Calendario fiscale (scadenze), Learning machine, Agenti AI, Telegram, OpenAPI, Pianificazione.
 
 ## Lotti e HACCP (93 pagine)
