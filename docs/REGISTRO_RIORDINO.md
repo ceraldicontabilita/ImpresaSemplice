@@ -1277,3 +1277,12 @@ Richiesta del titolare: «rileggi dal PDF i 3 F24 con il testo cifrato».
 
 ## Bonifici: codice MB riletto (19/11/2026, notte)
 - `0424`: codice MB delle ricevute riletto con tre forme (prima della data, dopo «RIF. INTERNO», dopo «DATA gg/mm/aaaa»); 251 codici recuperati; collegamenti movimento ↔ ricevuta rifatti. `0425`: vista `bonifici_probabili` e controllo «Bonifici» in tre righe. Nessun file spostato.
+
+## 19/11/2026 (notte) - I 2 «modelli F24» del 2004 rimasti fermi (`0426`)
+Richiesta del titolare: «guarda i 2 modelli F24 del 2004 rimasti fermi».
+- Letto il testo di tutti e due: **non sono modelli da pagare**, sono F24 pagati allo sportello («COPIA PER IL SOGGETTO CHE EFFETTUA IL VERSAMENTO», con data e codici della banca), stampati dal Cassetto fiscale il 09/01/2023.
+- **1.211,45 €** (tributo 6032 anno 2004, IVA 2° trimestre, pagato il 04/08/2004, banca 01005/03400): uguale all'F24 già registrato da un'altra stampa fatta un minuto dopo. È un doppione: resta in «99 Copie da eliminare/F24 pregressi».
+- **2.446,24 €** (tributo 6033 anno 2004, IVA 3° trimestre, pagato il 16/11/2004, banca 01005/03402): non era registrato. Caricato con `carica_f24_sportello` (protocollo «SPORTELLO 2004-11-16 01005 03402 2446.24», 1 riga), rinominato dal contenuto e spostato in «04 Tributi e contributi/F24/Quietanze/2004».
+- **Debiti finti tolti dalla pagina Tributi**: queste copie, più altre 4 del 2006 (stesso errore di lettura), erano anche in `f24_modelli` e `tributi_dovuto_versato` le mostrava come «Da pagare». Colonna nuova `f24_modelli.non_da_pagare` (motivo), 6 righe segnate (16.839,33 €), la vista le salta. Ora per il 2004-2006 non c'è più niente «Da pagare».
+- Nota per chi lavora sugli F24: il lettore dei modelli prende come modello anche la copia per chi versa del vecchio modulo «F24 ICI 2002»; la vista dei tributi conta come pagato solo le quietanze dell'Agenzia, non gli F24 allo sportello.
+
