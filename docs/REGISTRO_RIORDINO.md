@@ -1061,3 +1061,10 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Pagina con sei viste e tre filtri comuni; stesso calcolo per tutte (viste `paghe_cedolini` e `paghe_pagamenti`, migrazione `0362`). Azioni: «È giusto» (conferma bonifico), «Non è stipendio» e «Rimetti negli stipendi» (registrate in `riassegnazioni_pagamenti`).
 - Provata con Chromium a 390 e 840 px con dati finti; nessuna scrittura in produzione. Controllo dei numeri sul database: dovuto di ogni persona uguale al dovuto del partitario già approvato.
 
+
+
+## Posta: tutto lo storico, poi lettura giornaliera (19/11/2026)
+- `posta-leggi` v7 (indicazione del titolare): fase «storico» = tutta la posta dei mittenti attendibili, cartella Gmail «Tutti i messaggi» (tutte le cartelle, senza Cestino e Spam), tutti gli anni. Tolto il limite «dal 01/01/2026» e la sola Posta in arrivo.
+- Stato a ogni giro in `impostazioni`: `posta_fase`, `posta_casella`, `posta_trovati`, `posta_rimasti`, `posta_bloccati`, `posta_ultimo_giro`; a fine storico `posta_storico_completato_il`. Primo giro (06:50 UTC): 835 trovati, 27 letti, 808 rimasti, 0 bloccati.
+- La lettura giornaliera (ultimi 2 giorni) parte solo mettendo `posta_fase = giornaliera`: lo decide il titolare quando lo storico è acquisito e catalogato.
+- Nessuna modifica allo schema del database. Regola cambiata dal titolare: ImpresaSemplice si costruisce da qualunque chat (la chat «Ricostruzione IMPRESASEMPLICE» è satura).
