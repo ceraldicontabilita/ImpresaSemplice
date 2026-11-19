@@ -4349,7 +4349,7 @@
       { t: "Maturato (stima)", n: true, v: (x) => (x.u ? el("b", {}, euro(tfMaturato(x.u))) : x.g ? etichettaGC("Non leggibile con sicurezza", "giallo") : "—") },
       { t: "Originale", az: true, v: (x) => (x.u ? cvApri(x.u) : x.g ? cvApri(x.ultimo) : "") },
     ], righe, { dettaglio: (x, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" });
-      if (!x.u && x.g) d.append(el("p", {}, "Nei cedolini il blocco T.F.R. ha meno di quattro numeri (per esempio un nuovo assunto): le colonne vuote non si distinguono dal testo. Numeri letti: " + x.g.tfr_grezzo + ". Aprendo il cedolino si vedono sotto la loro colonna."));
+      if (!x.u && x.g) d.append(el("p", {}, "Importo del TFR non letto (nuovo assunto: nel cedolino ci sono meno di quattro numeri). Non serve: conta l'importo netto del cedolino, che è letto per tutti. Numeri visti: " + x.g.tfr_grezzo + "."));
       else d.append(el("p", {}, "Retribuzione utile per il TFR nel mese: " + cvImp(x.u.retr_utile_tfr) + "."));
       td.append(d); } }));
     box.append(el("p", { class: "muted" }, "Il blocco T.F.R. dei cedolini è stato controllato sul PDF (colonne: F.do 31/12, Rivalutaz., Imp.rival., Quota anno, TFR a fondi, Anticipi)."));
