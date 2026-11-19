@@ -3,6 +3,7 @@
 // Non etichetta, non sposta e non cancella nulla. I messaggi già letti si ricordano in posta_letti.
 // Accesso: utente ammesso (JWT + ammesso()) oppure la chiave del giro (header x-chiave = impostazioni.chiave_giro), per il cron quotidiano.
 // Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili).
+// Versione 5 (19/11/2026): buffer IMAP a raddoppio, tre messaggi per volta, messaggio segnato «in lavorazione» prima di leggerlo.
 // Versione 4 (19/11/2026): carica su Drive a nome del titolare con un programma Apps Script (impostazioni.drive_script_url) o con l'autorizzazione OAuth (google-autorizza);
 // l'account di servizio non ha spazio su Drive (403 «Service Accounts do not have storage quota»). Senza autorizzazione non fa nulla (risposta «non_configurato»).
 // Pubblicata con verify_jwt = false: l'accesso è controllato qui dentro.
@@ -13,7 +14,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const ORIGINE = "https://impresasemplice.onrender.com";
 const CORS = { "Access-Control-Allow-Origin": ORIGINE, "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-chiave", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
-const MAX_MESSAGGI = 25;
+const MAX_MESSAGGI = 3; // pochi messaggi per volta: il cron riparte ogni 10 minuti
 const DAL = "01-Jan-2026"; // dal 2026 in avanti (regola 10)
 
 const risposta = (obj: unknown, status = 200) =>
@@ -48,26 +49,29 @@ async function chiaveGiroValida(req: Request): Promise<boolean> {
 }
 
 // ── IMAP minimale su TLS, solo comandi di lettura ──
+// Il buffer cresce a raddoppio (prima si copiava tutto a ogni pacchetto: con messaggi da diversi MB la funzione superava il limite di risorse, errore 546).
 class Imap {
-  private conn!: Deno.TlsConn; private buf = new Uint8Array(0); private tag = 0;
+  private conn!: Deno.TlsConn; private buf = new Uint8Array(262144); private len = 0; private tag = 0;
   async apri(host: string, porta: number) { this.conn = await Deno.connectTls({ hostname: host, port: porta }); await this.leggiLinea(); }
   private async riempi(): Promise<void> {
     const b = new Uint8Array(65536); const n = await this.conn.read(b);
     if (n === null) throw new Error("connessione chiusa dal server");
-    const nuovo = new Uint8Array(this.buf.length + n); nuovo.set(this.buf); nuovo.set(b.subarray(0, n), this.buf.length); this.buf = nuovo;
+    if (this.len + n > this.buf.length) { const nuovo = new Uint8Array(Math.max(this.buf.length * 2, this.len + n)); nuovo.set(this.buf.subarray(0, this.len)); this.buf = nuovo; }
+    this.buf.set(b.subarray(0, n), this.len); this.len += n;
   }
+  private consuma(n: number): Uint8Array { const out = this.buf.slice(0, n); this.buf.copyWithin(0, n, this.len); this.len -= n; return out; }
   private async leggiLinea(): Promise<string> {
     while (true) {
-      const i = this.buf.indexOf(13); // \r
-      if (i >= 0 && this.buf[i + 1] === 10) {
-        const riga = new TextDecoder().decode(this.buf.subarray(0, i)); this.buf = this.buf.slice(i + 2); return riga;
+      const i = this.buf.subarray(0, this.len).indexOf(13); // \r
+      if (i >= 0 && i + 1 < this.len && this.buf[i + 1] === 10) {
+        const riga = new TextDecoder().decode(this.buf.subarray(0, i)); this.consuma(i + 2); return riga;
       }
       await this.riempi();
     }
   }
   private async leggiByte(n: number): Promise<Uint8Array> {
-    while (this.buf.length < n) await this.riempi();
-    const out = this.buf.slice(0, n); this.buf = this.buf.slice(n); return out;
+    while (this.len < n) await this.riempi();
+    return this.consuma(n);
   }
   // Ritorna le righe non taggate (con eventuali letterali) e lo stato finale.
   async comando(cmd: string): Promise<{ righe: { testo: string; letterale?: Uint8Array }[]; stato: string }> {
@@ -207,6 +211,8 @@ Deno.serve(async (req: Request) => {
           const idMsg = idRiga ? (new TextDecoder().decode(idRiga.letterale!).match(/Message-ID:\s*(<[^>]+>)/i)?.[1] ?? `uid-${uid}`) : `uid-${uid}`;
           if (visti.has(idMsg)) { esito.gia_letti++; continue; }
           contati++;
+          // Segno subito il messaggio come «in lavorazione» (allegati = -1): se la funzione si ferma per un limite di risorse, non lo riprova all'infinito.
+          await db("posta_letti", { method: "POST", body: JSON.stringify({ message_id: idMsg, mittente: m.email, allegati: -1 }) }, "resolution=merge-duplicates,return=minimal");
           const corpo = await imap.comando(`UID FETCH ${uid} BODY.PEEK[]`);
           const parte = corpo.righe.find((r) => r.letterale);
           const raw = parte ? new TextDecoder("latin1").decode(parte.letterale!) : "";
@@ -219,7 +225,7 @@ Deno.serve(async (req: Request) => {
             await caricaSuDrive(dest, cartella, `${dataIso}_${pulisci(m.email)}_${pulisci(a.nome)}`, a.tipo.split(";")[0], a.bytes);
             esito.allegati_caricati++;
           }
-          await db("posta_letti", { method: "POST", body: JSON.stringify({ message_id: idMsg, mittente: m.email, allegati: trovati.length }) }, "return=minimal");
+          await db("posta_letti?message_id=eq." + encodeURIComponent(idMsg), { method: "PATCH", body: JSON.stringify({ allegati: trovati.length }) }, "return=minimal");
           visti.add(idMsg); esito.messaggi_nuovi++;
         } catch (e) { esito.errori.push(`uid ${uid}: ${(e as Error).message.slice(0, 140)}`); }
       }
