@@ -1525,6 +1525,11 @@
       <p class="muted">I pagamenti fatti con PagoPA (multe del Comune, cartelle e altro), letti dalle ricevute: attestazione di pagamento, email di riepilogo e ricevute della banca. Più documenti dello stesso pagamento si contano una volta. I pagamenti di persone (per esempio la mensa scolastica) sono segnati e non entrano nei totali dell'azienda.</p>
       <div id="pp-corpo"></div>
     </div>
+    <div id="p-veicoli" hidden>
+      <p class="muted">I veicoli che compaiono nei verbali letti, con tutti i documenti che citano la targa (contratti, lettere del noleggiatore, assicurazioni, cartelle). Non c'è un elenco ufficiale dei veicoli: una targa entra qui solo se è in almeno un verbale. Noleggiatore, modello, canone e conducente non sono stati dedotti dai documenti: servono i contratti letti uno per uno.</p>
+      <div class="tabs" id="vv-tabs" role="group" aria-label="Viste dei veicoli"></div>
+      <div id="vv-corpo"></div>
+    </div>
     <div id="p-verbali" hidden>
       <p class="muted">I verbali (multe) dei veicoli a noleggio, letti dai PDF: importi a 5 giorni, a 60 giorni e a ruolo, pagamenti trovati nella banca e nelle quietanze, e l'esito. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che nell'archivio non c'è la quietanza.</p>
       <div id="vb-corpo"></div>
@@ -5325,6 +5330,39 @@
     sa.addEventListener("change", vai); ss.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
+  /* VEICOLI E NOLEGGI (19/11/2026): fascicolo per targa e multe per veicolo */
+  const VV_VISTE = [["fascicoli", "Fascicoli"], ["costi", "Multe per veicolo"]], VV_MAP = { "fascicoli-noleggio": "fascicoli", "costi-dei-noleggi": "costi" };
+  let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [];
+  async function caricaVeicoli() {
+    avviso(""); vvVista = VV_MAP[ricorda("scheda_s8")] || "fascicoli";
+    const [a, b] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file"))]);
+    const err = a.error || b.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; disegnaVeicoli();
+  }
+  function disegnaVeicoli() {
+    skTabs("vv-tabs", VV_VISTE, vvVista, (k) => { vvVista = k; }, disegnaVeicoli); const box = $("vv-corpo"); box.replaceChildren();
+    const periodo = (x) => (x.primo_verbale ? data(x.primo_verbale) + (x.ultimo_verbale && x.ultimo_verbale !== x.primo_verbale ? " – " + data(x.ultimo_verbale) : "") : "");
+    if (!vvVeicoli.length) { box.append(el("p", { class: "muted" }, "Nessun veicolo trovato nei verbali letti.")); return; }
+    if (vvVista === "fascicoli") {
+      box.append(cifreGC([["Veicoli", String(vvVeicoli.length)], ["Intestati a persone", String(vvVeicoli.filter((x) => x.intestatario_persona).length)], ["Documenti collegati", String(vvDocs.length)]]));
+      box.append(tabellaGC([
+        { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Intestatario", v: (x) => (x.intestatari || "") + (x.intestatario_persona ? " " : ""), },
+        { t: "Verbali", n: true, v: (x) => x.verbali }, { t: "Periodo dei verbali", v: periodo }, { t: "Documenti del noleggio", n: true, v: (x) => x.documenti_noleggio },
+        { t: "Persona", v: (x) => (x.intestatario_persona ? etichettaGC("a nome di persona", "giallo") : "") },
+      ], vvVeicoli, { dettaglio: (x, td) => { td.replaceChildren(); const d = vvDocs.filter((y) => y.targa === x.targa);
+        td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, x.documenti_totali + " documenti citano la targa " + x.targa + (x.documenti_totali > d.length ? " (qui i " + d.length + " di noleggio, assicurazioni, PEC, cartelle, verbali e PagoPA)" : "") + "."),
+          d.length ? tabellaGC([{ t: "Documento", forte: true, v: (y) => y.nome_file }, { t: "Tipo", v: (y) => y.categoria }, { t: "Originale", az: true, v: (y) => skOriginale(y) }], d.slice(0, 80)) : el("p", { class: "muted" }, "Nessun documento collegato.")));
+      } }));
+    } else {
+      const pag = vvVeicoli.reduce((t, x) => t + Number(x.pagato_verbali || 0), 0);
+      box.append(cifreGC([["Multe (verbali)", String(vvVeicoli.reduce((t, x) => t + Number(x.verbali || 0), 0))], ["Con un pagamento trovato", String(vvVeicoli.reduce((t, x) => t + Number(x.verbali_con_pagamento || 0), 0))], ["Pagato (multe)", euro(pag)]]));
+      box.append(el("p", { class: "muted" }, "Qui ci sono solo le multe. Canoni, servizi e danni non sono stati letti dai contratti e dalle fatture dei noleggiatori: finché non sono letti non compaiono. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che nell'archivio non c'è la quietanza."));
+      box.append(tabellaGC([
+        { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Multe", n: true, v: (x) => x.verbali }, { t: "Con pagamento", n: true, v: (x) => x.verbali_con_pagamento },
+        { t: "Pagato", n: true, v: (x) => euro(x.pagato_verbali) }, { t: "Periodo", v: periodo }, { t: "Intestatario", v: (x) => x.intestatari || "" },
+      ], vvVeicoli));
+    }
+  }
+
   /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
   async function caricaHrPortale() {
     avviso("");
@@ -7584,10 +7622,10 @@
     { id: "s7", nome: "Vecchie voci fiscali", schede: [
       { id: "vecchie-voci-fiscali", nome: "Vecchie voci fiscali", vuota: VUOTA("Vecchie voci fiscali", "Le voci fiscali del vecchio gestionale, da portare nella struttura nuova.", "Vecchio gestionale, sola lettura.", "Da costruire.") } ] },
     { id: "s8", nome: "Noleggi e veicoli", schede: [
-      { id: "fascicoli-noleggio", nome: "Fascicoli noleggio", vuota: VUOTA("Fascicoli noleggio", "Un fascicolo per ogni veicolo: contratto, driver, date e documenti.", "Da costruire", "Da costruire.") },
+      { id: "fascicoli-noleggio", nome: "Fascicoli noleggio", pannello: "veicoli" },
       { id: "auto-e-conducenti", nome: "Auto e conducenti", vuota: VUOTA("Auto e conducenti", "Chi guidava quale auto e in quale periodo, con le fonti.", "Da costruire", "Da costruire.") },
       { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", pannello: "verbali" },
-      { id: "costi-dei-noleggi", nome: "Costi dei noleggi", vuota: VUOTA("Costi dei noleggi", "Canoni, servizi, danni e costi per veicolo e per periodo.", "Da costruire", "Da costruire.") } ] },
+      { id: "costi-dei-noleggi", nome: "Costi dei noleggi", pannello: "veicoli" } ] },
     { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
       { id: "controlli-e-consulente", nome: "Controlli e consulente", vuota: VUOTA("Controlli e consulente", "Verifiche di coerenza, pagamenti da controllare e richieste al commercialista.", "Da costruire", "Da costruire.") } ] },
     { id: "s10", nome: "Impostazioni e integrazioni", schede: [
@@ -7797,11 +7835,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
