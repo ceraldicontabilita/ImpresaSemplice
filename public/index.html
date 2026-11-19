@@ -1562,6 +1562,16 @@
       <p class="muted">Il catalogo di ogni fornitore: gli articoli che compaiono nelle sue fatture, con l'ultimo prezzo pagato, il nome nostro associato e, se esiste, il prezzo del listino per lo stesso nome nostro. Scegli un fornitore per vedere i suoi articoli. Il confronto dei prezzi tra fornitori è in «Confronto prezzi».</p>
       <div id="cg-corpo"></div>
     </div>
+    <div id="p-ordinilocale" hidden>
+      <p class="muted">Gli ordini del locale (banco e sala): la coda da preparare, i pronti, i completati e gli annullati del giorno. Da qui crei un ordine alla cassa, lo fai avanzare (in corso → pronto → consegnato), segni come ha pagato o lo annulli con il motivo. Ogni passaggio resta nello storico.</p>
+      <div class="hp-barra">
+        <button type="button" class="sec" id="ol-prec" aria-label="Giorno precedente">◀</button>
+        <div><label for="ol-giorno">Giorno</label><input type="date" id="ol-giorno"></div>
+        <button type="button" class="sec" id="ol-succ" aria-label="Giorno successivo">▶</button>
+      </div>
+      <div class="tabs" id="ol-tabs" role="group" aria-label="Stato degli ordini"></div>
+      <div id="ol-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -4918,6 +4928,95 @@
     ss.addEventListener("change", vai); sp.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
+  /* ORDINI DEL LOCALE (19/11/2026): funzioni già nel database (ordine_crea, ordine_stato, ordine_pagamento) */
+  const OL_VISTE = [["aperti", "Da fare"], ["pronto", "Pronti"], ["completato", "Completati"], ["annullato", "Annullati"]];
+  const OL_METODI = [["contanti", "Contanti"], ["pos", "POS"], ["satispay", "Satispay"], ["paypal", "PayPal"], ["altro", "Altro"]];
+  let olVista = "aperti", olGiorno = "", olOrdini = [], olRighe = new Map(), olProd = [], olSale = [], olForm = null;
+  async function caricaOrdiniLocale() {
+    avviso(""); if (!olGiorno) olGiorno = hrOggi(); $("ol-giorno").value = olGiorno;
+    const [o, p, s] = await Promise.all([db.from("menu_ordini").select("*").eq("giorno", olGiorno).order("numero_giorno", { ascending: true }).limit(500), db.from("menu_vetrina").select("id,nome,categoria,prezzo_banco,prezzo_tavolo,visibilita").neq("visibilita", "nascosto").order("nome").limit(3000), db.from("menu_sale").select("*").order("nome")]);
+    const err = o.error || p.error || s.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    olOrdini = o.data || []; olProd = p.data || []; olSale = s.data || []; olRighe = new Map();
+    if (olOrdini.length) { const r = await db.from("menu_ordini_righe").select("*").in("ordine_id", olOrdini.map((x) => x.id)).order("id"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } (r.data || []).forEach((x) => { if (!olRighe.has(x.ordine_id)) olRighe.set(x.ordine_id, []); olRighe.get(x.ordine_id).push(x); }); }
+    disegnaOrdiniLocale();
+  }
+  $("ol-giorno").addEventListener("change", () => { olGiorno = $("ol-giorno").value || hrOggi(); caricaOrdiniLocale(); });
+  const olSposta = (d) => { const x = new Date(olGiorno + "T12:00:00"); x.setDate(x.getDate() + d); olGiorno = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); caricaOrdiniLocale(); };
+  $("ol-prec").addEventListener("click", () => olSposta(-1)); $("ol-succ").addEventListener("click", () => olSposta(1));
+  const olIn = (x, v) => (v === "aperti" ? x.stato === "nuovo" || x.stato === "in_corso" : x.stato === v);
+  function disegnaOrdiniLocale() {
+    const t = $("ol-tabs"); t.replaceChildren();
+    OL_VISTE.forEach(([k, n]) => { const c = olOrdini.filter((x) => olIn(x, k)).length; const b = el("button", { type: "button", class: k === olVista ? "on" : "" }, n + " (" + c + ")"); b.addEventListener("click", () => { olVista = k; disegnaOrdiniLocale(); }); t.append(b); });
+    const box = $("ol-corpo"); box.replaceChildren();
+    const nuovo = el("button", { type: "button" }, olForm ? "Chiudi il nuovo ordine" : "+ Nuovo ordine"); nuovo.addEventListener("click", () => { olForm = olForm ? null : { sala: "", tavolo: "", coperti: "", cliente: "", nota: "", righe: new Map(), pagato: false, metodo: "contanti", cerca: "", req: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : null }; disegnaOrdiniLocale(); });
+    box.append(el("div", { class: "row" }, nuovo)); if (olForm) olFormDisegna(box);
+    const aperti = olOrdini.filter((x) => x.stato === "nuovo" || x.stato === "in_corso"), incassato = olOrdini.filter((x) => x.pagato && x.stato !== "annullato").reduce((s, x) => s + Number(x.totale || 0), 0);
+    box.append(cifreGC([["Ordini del giorno", String(olOrdini.length)], ["Da fare", String(aperti.length)], ["Incassato", euro(incassato)], ["Da incassare", euro(olOrdini.filter((x) => !x.pagato && x.stato !== "annullato").reduce((s, x) => s + Number(x.totale || 0), 0))]]));
+    const r = olOrdini.filter((x) => olIn(x, olVista)); if (olVista !== "aperti") r.reverse();
+    if (!r.length) { box.append(el("p", { class: "muted" }, olOrdini.length ? "Nessun ordine in questa vista." : "Nessun ordine in questo giorno.")); return; }
+    box.append(tabellaGC([
+      { t: "N.", forte: true, v: (x) => "#" + x.numero_giorno }, { t: "Ora", v: (x) => new Date(x.creato_il).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) },
+      { t: "Dove", v: (x) => olDove(x) },
+      { t: "Cosa", v: (x) => (olRighe.get(x.id) || []).map((y) => y.quantita + "× " + y.nome).join(", ") },
+      { t: "Totale", n: true, v: (x) => euro(x.totale) },
+      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
+      { t: "Stato", v: (x) => etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo") },
+      { t: "Azioni", az: true, v: (x) => olAzioni(x) },
+    ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
+  }
+  const olNomeStato = (s) => ({ nuovo: "nuovo", in_corso: "in preparazione", pronto: "pronto", completato: "consegnato", annullato: "annullato" })[s] || s;
+  const olDove = (x) => { const sala = olSale.find((s) => s.id === x.sala_id); return (sala ? sala.nome : "Banco") + (x.tavolo ? " · tavolo " + x.tavolo : "") + (x.cliente ? " · " + x.cliente : ""); };
+  async function olCambia(o, stato, motivo) { const r = await db.rpc("ordine_stato", { p_id: o.id, p_stato: stato, p_motivo: motivo || null }); if (r.error) { avviso("Non cambiato: " + r.error.message); return; } await caricaOrdiniLocale(); }
+  function olAzioni(o) {
+    const w = el("div", { class: "row", style: "justify-content:flex-start" });
+    if (o.stato === "nuovo") w.append(pulsanteGC("Inizia", () => olCambia(o, "in_corso"), "btn small"));
+    if (o.stato === "nuovo" || o.stato === "in_corso") w.append(pulsanteGC("Pronto", () => olCambia(o, "pronto"), "btn small"));
+    if (o.stato === "pronto") w.append(pulsanteGC("Consegnato", () => olCambia(o, "completato"), "btn small"));
+    if (o.stato !== "annullato" && !o.pagato) {
+      const m = el("select", { "aria-label": "Come ha pagato", style: "min-height:40px" }, ...OL_METODI.map(([k, n]) => el("option", { value: k }, n)));
+      w.append(m, pulsanteGC("Pagato", async () => { const r = await db.rpc("ordine_pagamento", { p_id: o.id, p_pagato: true, p_metodo: m.value }); if (r.error) { avviso("Non registrato: " + r.error.message); return; } await caricaOrdiniLocale(); }, "btn small"));
+    }
+    if (o.stato !== "annullato" && o.stato !== "completato") w.append(pulsanteGC("Annulla", () => { const motivo = window.prompt("Perché annulli l'ordine n. " + o.numero_giorno + "?"); if (!motivo || !motivo.trim()) return; olCambia(o, "annullato", motivo); }, "sec small"));
+    return w;
+  }
+  function olPrezzo(p, sala) { return sala ? p.prezzo_tavolo : p.prezzo_banco; }
+  function olFormDisegna(box) {
+    const f = olForm, sale = olSale.filter((s) => s.ordini_abilitati), salaSel = sale.find((s) => s.id === f.sala) || null;
+    const sel = el("select", { "aria-label": "Dove" }, el("option", { value: "" }, "Banco"), ...sale.map((s) => el("option", { value: s.id }, s.nome))); sel.value = f.sala;
+    const tav = el("input", { type: "text", value: f.tavolo, maxlength: "20", autocomplete: "off", "aria-label": "Tavolo" }), cop = el("input", { type: "text", inputmode: "numeric", value: f.coperti, autocomplete: "off", "aria-label": "Coperti" }), cli = el("input", { type: "text", value: f.cliente, maxlength: "60", autocomplete: "off", "aria-label": "Nome del cliente" }), nota = el("input", { type: "text", value: f.nota, maxlength: "200", autocomplete: "off", "aria-label": "Nota" });
+    sel.addEventListener("change", () => { f.sala = sel.value; disegnaOrdiniLocale(); });
+    [[tav, "tavolo"], [cop, "coperti"], [cli, "cliente"], [nota, "nota"]].forEach(([c, k]) => c.addEventListener("input", () => { f[k] = c.value; riepilogo(); }));
+    const dove = el("div", { class: "fp-filtri" }, el("div", {}, el("label", {}, "Dove"), sel), ...(salaSel ? [el("div", {}, el("label", {}, "Tavolo"), tav), el("div", {}, el("label", {}, "Coperti"), cop)] : []), el("div", {}, el("label", {}, "Cliente (facoltativo)"), cli), el("div", {}, el("label", {}, "Nota (facoltativa)"), nota));
+    const cer = el("input", { type: "search", placeholder: "Cerca un prodotto", value: f.cerca, autocomplete: "off", "aria-label": "Cerca un prodotto" });
+    const rie = el("div", { class: "card" }), lista = el("div", {});
+    const totale = () => { let t = 0; f.righe.forEach((q, id) => { const p = olProd.find((x) => x.id === id); const pr = p ? olPrezzo(p, salaSel) : null; if (pr != null) t += Number(pr) * q; }); if (salaSel && salaSel.coperto_attivo && Number(f.coperti) > 0 && Number(salaSel.coperto_importo) > 0) t += Number(salaSel.coperto_importo) * Number(f.coperti); return t; };
+    function riepilogo() { rie.replaceChildren(); const righe = [...f.righe.entries()].filter(([, q]) => q > 0);
+      rie.append(el("b", {}, righe.length ? "Nell'ordine: " + righe.length + " prodotti · totale " + euro(totale()) : "Nell'ordine: ancora niente"), ...righe.map(([id, q]) => { const p = olProd.find((x) => x.id === id); return el("p", { class: "muted", style: "margin:2px 0" }, q + " × " + (p ? p.nome : "prodotto") + " · " + euro(Number(olPrezzo(p || {}, salaSel) || 0) * q)); })); }
+    function prodotti() { lista.replaceChildren(); const q = cer.value.trim().toLowerCase(); f.cerca = cer.value;
+      const r = olProd.filter((p) => !q || (p.nome || "").toLowerCase().includes(q) || (p.categoria || "").toLowerCase().includes(q)).slice(0, 40);
+      if (!r.length) { lista.append(el("p", { class: "muted" }, "Nessun prodotto trovato.")); return; }
+      r.forEach((p) => { const pr = olPrezzo(p, salaSel), bloccato = p.visibilita === "esaurito" || pr == null, qta = f.righe.get(p.id) || 0;
+        const val = el("b", { style: "min-width:28px;text-align:center" }, String(qta)), meno = el("button", { type: "button", class: "sec", "aria-label": "Una in meno", style: "min-height:44px;min-width:44px" }, "−"), piu = el("button", { type: "button", "aria-label": "Una in più", style: "min-height:44px;min-width:44px" }, "+");
+        if (bloccato) { meno.disabled = true; piu.disabled = true; }
+        meno.addEventListener("click", () => { const n = Math.max(0, (f.righe.get(p.id) || 0) - 1); if (n) f.righe.set(p.id, n); else f.righe.delete(p.id); val.textContent = String(n); riepilogo(); });
+        piu.addEventListener("click", () => { const n = (f.righe.get(p.id) || 0) + 1; f.righe.set(p.id, n); val.textContent = String(n); riepilogo(); });
+        lista.append(el("div", { class: "inv", style: "grid-template-columns:1fr auto;align-items:center" }, el("div", {}, el("b", {}, p.nome), el("div", { class: "muted" }, (p.categoria || "") + " · " + (pr == null ? "senza prezzo " + (salaSel ? "tavolo" : "banco") : euro(pr)) + (p.visibilita === "esaurito" ? " · esaurito" : ""))), el("div", { class: "row", style: "gap:6px;flex-wrap:nowrap" }, meno, val, piu))); }); }
+    cer.addEventListener("input", prodotti);
+    const pag = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px" }); pag.checked = f.pagato;
+    const met = el("select", { "aria-label": "Come ha pagato" }, ...OL_METODI.map(([k, n]) => el("option", { value: k }, n))); met.value = f.metodo; met.disabled = !f.pagato;
+    pag.addEventListener("change", () => { f.pagato = pag.checked; met.disabled = !pag.checked; }); met.addEventListener("change", () => { f.metodo = met.value; });
+    const crea = el("button", { type: "button" }, "Crea l'ordine");
+    crea.addEventListener("click", async () => {
+      const righe = [...f.righe.entries()].filter(([, q]) => q > 0).map(([id, q]) => ({ prodotto_id: id, quantita: q })); if (!righe.length) { avviso("Aggiungi almeno un prodotto."); return; }
+      if (!confirm("Creare l'ordine da " + euro(totale()) + (salaSel ? " per " + salaSel.nome + (f.tavolo ? ", tavolo " + f.tavolo : "") : " al banco") + (f.pagato ? ", già pagato" : "") + "?")) return;
+      crea.disabled = true; const r = await db.rpc("ordine_crea", { p_righe: righe, p_sala: f.sala || null, p_tavolo: f.tavolo || null, p_cliente: f.cliente || null, p_nota: f.nota || null, p_coperti: Number(f.coperti) > 0 ? Number(f.coperti) : null, p_pagato: f.pagato, p_metodo: f.pagato ? f.metodo : null, p_request: f.req, p_fonte: "cassa" });
+      if (r.error) { crea.disabled = false; avviso("Non creato: " + r.error.message); return; }
+      olForm = null; olGiorno = hrOggi(); await caricaOrdiniLocale(); avviso("Ordine n. " + (r.data && r.data.numero_giorno ? r.data.numero_giorno : "") + " creato" + (r.data && r.data.gia_creato ? " (era già stato creato)" : "") + ".");
+    });
+    box.append(el("div", { class: "hp-forma card" }, el("b", {}, "Nuovo ordine alla cassa"), dove, el("label", {}, "Prodotti"), cer, lista, rie, el("label", { style: "display:flex;align-items:center;margin:8px 0" }, pag, "Ha già pagato"), el("div", { class: "fp-filtri" }, el("div", {}, el("label", {}, "Come ha pagato"), met)), el("div", { class: "row", style: "margin-top:10px" }, crea)));
+    prodotti(); riepilogo();
+  }
+
   /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
   async function caricaHrPortale() {
     avviso("");
@@ -7241,7 +7340,8 @@
     { id: "s18", nome: "Menu digitale: carta e servizio", schede: [
       { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
-      { id: "carta", nome: "Carta e QR", pannello: "cartaqr" } ] },
+      { id: "carta", nome: "Carta e QR", pannello: "cartaqr" },
+      { id: "ordini-locale", nome: "Ordini del locale", pannello: "ordinilocale" } ] },
     { id: "s19", nome: "Colazioni B&B: area del titolare", schede: [
       { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
       { id: "camere", nome: "Camere", pannello: "bbcamere" },
@@ -7387,11 +7487,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
