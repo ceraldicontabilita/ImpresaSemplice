@@ -1315,3 +1315,5 @@ Richiesta del titolare: «fai contare come pagati anche gli F24 allo sportello n
 - Rimasta sul database la tabella `_prova_tdv_prima` (fotografia della vista prima della modifica, creata per il confronto): non serve più, non l'ho tolta perché dal connettore non si cancella.
 - La pagina non è stata aperta nel browser: controlli fatti sul database.
 
+## Documenti attesi riconfrontati con gli F24 (19/11/2026, notte)
+- `0434`: funzione `attese_documentali_aggiorna()`; 63 attese da «non trovato» a «candidato». Nessun documento spostato o riclassificato.
