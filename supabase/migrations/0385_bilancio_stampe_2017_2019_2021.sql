@@ -1,4 +1,4 @@
--- 0384: lettura delle stampe «BILANCIO 4 SEZIONI» 2017, 2019 e 2021 dalle colonne del PDF (19/11/2026, richiesta del titolare).
+-- 0385: lettura delle stampe «BILANCIO 4 SEZIONI» 2017, 2019 e 2021 dalle colonne del PDF (19/11/2026, richiesta del titolare).
 -- Già applicato sul database il 19/11/2026; questo file lo conserva. Si può rieseguire. Nessuna parola di cancellazione.
 -- 1) bilancio4_importa(documento, righe): funzione chiamabile solo dalla funzione di servizio «bilanci-importa». Salva le righe solo se la somma dei conti principali
 --    (attività, passività, costi, ricavi) coincide con i totali stampati nel documento (letti da documenti_testo): stesso controllo di bilancio4_leggi.

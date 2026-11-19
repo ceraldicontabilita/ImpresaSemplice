@@ -1132,4 +1132,10 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Notato leggendo i testi: alcune bollette in «Utenze» sono intestate a persone o ad altre ditte, non a Ceraldi Group: da guardare con il promemoria 48 (file personali).
 
 ## Bilancio: stampe 2017, 2019 e 2021 (19/11/2026)
-- `0384`: `bilancio4_importa` (solo dalla funzione di servizio) e piano dei conti diviso per impianto. Le tre stampe sono state lette dal PDF con le colonne e quadrano coi totali stampati (2017: 201 conti, 2019: 206, 2021: 240). Funzione `bilanci-importa` con chiave temporanea, chiave richiusa. Script in `strumenti/bilancio_pdf/`.
+- `0385`: `bilancio4_importa` (solo dalla funzione di servizio) e piano dei conti diviso per impianto. Le tre stampe sono state lette dal PDF con le colonne e quadrano coi totali stampati (2017: 201 conti, 2019: 206, 2021: 240). Funzione `bilanci-importa` con chiave temporanea, chiave richiusa. Script in `strumenti/bilancio_pdf/`.
+
+## Nomi ricchi per gli altri tipi generici (19/11/2026)
+- `0384`: vista `censimento_dettagli` (data, numero, periodo, soggetto, importo presi dalle tabelle dei lettori: fatture estere, verbali, dichiarazioni, CU, carte, POS, Nexi, Satispay, SumUp, PayPal, F24 con codice a barre, bilanci, INPS, UniLav, presenze, prospetti paghe, mutui e gli altri tipi letti) e funzione `censimento_nomi_ricchi()` estesa.
+- 3.365 nomi ricchi in più. Esempi: «Mutuo avviso di addebito della rata - 2024-10-17 - n. … - 4.558,42 EUR», «Modello 770 (copia dal cassetto fiscale) - imposta 2017 - presentata 2018-10-30».
+- Restano con il nome semplice 1.167 documenti: nessun lettore ne ha estratto data o importo (prospetti paghe 226, PagoPA 64, ordini e preventivi 62, contratti 57, schede tecniche 51, e altri). Per questi serve un lettore nuovo o lo script Gemini.
+- Da migliorare: le CU prendono «imposta anno» ma non ancora il nome della persona (la vista sceglie la dichiarazione prima di `cu_percipienti`).
