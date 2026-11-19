@@ -169,7 +169,13 @@ Le regole stabili sono in **`docs/AGENT_RULES.md`**: non si copiano qui. Quelle 
 - `0357`/`0358`: ricontrollo dei PDF della posta rimasti senza categoria. UNICO 2003 (secondo file, diverso dal primo) in «Dichiarazioni fiscali»; due F24 IMU di CERALDI MICHELE spostati in «95 File personali/Michele Ceraldi». Restano da guardare a mano (promemoria 65): fac-simile INAIL di Ceraldi Antonietta (della società o personale?), `F24 sig ceraldi M.pdf` e `DOC261112.pdf` (solo immagini).
 - `0359`: regola «vince il più recente» per i modelli F24 (vedi sezione 3). Discordanze scese da 20 a 7.
 - `0360`: il fac-simile INAIL è della società (risposta del titolare): categoria «INAIL - comunicazioni». Promemoria 65: restano solo i due PDF solo immagine.
-- Prossimo numero libero per le migrazioni: **0361**.
+- Prossimo numero libero per le migrazioni: **0362**.
+
+## HR: completamento della sezione (avviato il 19/11/2026)
+Compito del titolare: completare la sezione HR (Anagrafica, Fascicolo paghe, Documenti personali, Presenze, Turni, Ferie, Timbrature, Missioni, 13ª/14ª, TFR, Calcola F24, Contratti, Portale). Regole: dati solo dagli originali su Drive; campo mancante = vuoto; una pagina alla volta; anteprima prima di scrivere in produzione; «fatto» = pagina aperta in produzione e dato giusto dopo il refresh; «cedolino», mai «busta paga». Ordine: 1 Anagrafica, 2 Fascicolo paghe (Cedolini, Pagamenti, Partitario, Saldi, Bonifici da chiarire, Documenti da cercare), 3 Documenti personali, 4 Presenze e Turni, 5 Ferie/Timbrature/Missioni, 6 13ª-14ª/TFR/Calcola F24, 7 Contratti e Portale.
+- **Fatto (passo 1)**: menu HR con tutte le voci (le non costruite mostrano la scheda «Da costruire»; sezioni con `tutte: true` in `SEZIONI`). Pagina **Anagrafica** (`#/s11/anagrafica`, pannello `dipendenti`): elenco con filtro in forza/cessati/tutti, cerca, nuovo collaboratore, modifica (ruolo, contratto a tocco, assunzione, codice fiscale), cessazione, riattiva, PIN, fascicolo (dati + link a cedolini e documenti). Migrazione `0361`: colonne `ruolo`, `contratto_manuale`, `contratto_fonte`, `assunzione_manuale`, `cessazione_manuale` in `dipendenti`; vista `anagrafica_collaboratori` (contratto dalle comunicazioni UNILAV, a mano solo se scritto); funzioni `dipendente_nuovo`, `dipendente_anagrafica_salva`, `dipendente_cessa`, `dipendente_riattiva`. Carotenuto: contratto a tempo indeterminato (detto dal titolare).
+- **Dati che non esistono nei documenti letti**: ruolo, livello, mansione, paga, ore settimanali (solo l'orario UNILAV). Restano vuoti finché non si leggono dai contratti.
+- **Da fare**: legare ogni documento «Personale» (1.372 file) alla persona leggendo il codice fiscale nel PDF; poi i passi 2-7. Tabelle da creare: presenze, turni, ferie, timbrature, sedi, missioni, TFR.
 
 ## 5. Cose aperte per il titolare e la commercialista
 
