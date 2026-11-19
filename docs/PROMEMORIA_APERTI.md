@@ -261,3 +261,4 @@ Aggiunta del 19/11/2026 (sera) al promemoria 68: 251 documenti che stavano tra i
 - 12,20 € dell'addebito del 02/11 collegati alla fattura del 28/09; 1.119,48 € = un canone di mese non identificato.
 - **Domande: (1) invio la bozza a Leasys/Fides (cc avvocato Limone)? (2) i canoni di luglio-novembre (3 da pagare, 3.358,44 €) sono dovuti, o l'avvocato ha trattato altro?**
 
+Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo controllo», domanda 1: il titolare ha detto di lasciare la bozza così. La bozza a Fides (cc avvocato Limone) resta nelle bozze di Gmail, non inviata. Resta aperta la domanda 2 (canoni di luglio-novembre dovuti?).
