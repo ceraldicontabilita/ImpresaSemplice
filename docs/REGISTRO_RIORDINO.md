@@ -1346,3 +1346,9 @@ Richiesta del titolare: «guarda le due TARI del 2016 e 2017 rimaste fuori».
 - Non corretto: la vista confronta quel residuo con tutto il pagato dell'anno e scrive «Pagato» per il 2016 e il 2017. Si sistema quando il titolare dice se i 5 F24 sono stati pagati.
 - Visto di passaggio: tra le letture TARI c'è una PEC del 31/01/2023 di una persona per un immobile suo (Corso Vittorio Emanuele): è un documento personale, non della società. Non spostato.
 
+## 19/11/2026 (notte) - PEC personale tolta dai documenti TARI della società (`0441`)
+Richiesta del titolare: «sposta la PEC personale di Valerio nei file personali».
+- Documento letto dal testo: PEC del 31/01/2023 di una persona al Comune di Napoli, per un immobile di sua proprietà (abitazione in ristrutturazione). Non riguarda la società.
+- Categoria da «TARI» a «File personali - altri intestatari»; riga in `categorie_correzioni`; nome dal contenuto; spostata da «04 Tributi e contributi/TARI» a «95 File personali/Ceraldi Valerio».
+- La riga in `letture_tributi_locali` resta (sottotipo `pec_tari`): chi fa i conti della TARI della società deve saltarla.
+
