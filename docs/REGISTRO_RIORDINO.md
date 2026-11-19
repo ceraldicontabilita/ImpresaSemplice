@@ -1122,3 +1122,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - **Spostamenti**: 98 file spostati nella cartella che dice il contenuto (bilanci in Camera di Commercio, TARI, 770 per anno, verbali, bollette, parcelle). Restano fermi: 103 verso «95 File personali» e 32 atti legali (promemoria 48), circa 600 dove la cartella attuale è più precisa della mappa («Varie», «senza anno»), 37 nel Cestino, circa 300 file non PDF mai spostati (Word, e-mail, fogli).
 - **Script Gemini** per Drive: `strumenti/drive_censimento_gemini.gs` (Apps Script; legge il contenuto, scrive il foglio «Censimento Gemini», rinomina e sposta solo con sicurezza alta). Da installare dal titolare: promemoria 68.
 - Spiegazione completa: `docs/CENSIMENTO_CONTENUTO.md`.
+
+## Scheletro: Bilancio e Piano dei conti (19/11/2026)
+- `0382`: tabelle `bilanci_4sezioni` e `bilancio_conti`, funzioni di lettura (`bilancio4_voci`, `bilancio4_parse`, `bilancio4_leggi`), viste per le pagine. Lettura lanciata sul database: 5 stampe quadrano coi totali stampati (1.274 righe di conti), 3 no e restano senza righe. Pagine provate con Chromium a 390 e 840 px con dati finti; nessun dato inventato.

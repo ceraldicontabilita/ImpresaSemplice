@@ -1572,6 +1572,16 @@
       <div class="tabs" id="ol-tabs" role="group" aria-label="Stato degli ordini"></div>
       <div id="ol-corpo"></div>
     </div>
+    <div id="p-bilancio" hidden>
+      <p class="muted">Il bilancio di verifica «a quattro sezioni» stampato dallo studio (attività e passività, costi e ricavi), letto dai PDF. Una stampa è accettata solo se la somma dei conti principali coincide con i totali scritti nel documento. Le cifre sono quelle dello studio, non ricalcolate: sono bozze di verifica, non il bilancio depositato.</p>
+      <div id="bl-scelta"></div>
+      <div class="tabs" id="bl-tabs" role="group" aria-label="Viste del bilancio"></div>
+      <div id="bl-corpo"></div>
+    </div>
+    <div id="p-pianoconti" hidden>
+      <p class="muted">L'elenco dei conti usati dallo studio, con codice e nome, ricavato dalle stampe del bilancio lette (2022–2025). Per ogni conto vedi l'ultimo saldo e in quali anni compare. Un conto con saldo di segno contrario compare anche dall'altro lato (per esempio un conto banca a debito tra le passività).</p>
+      <div id="pc-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -5017,6 +5027,74 @@
     prodotti(); riepilogo();
   }
 
+  /* BILANCIO E PIANO DEI CONTI (19/11/2026): stampe «BILANCIO 4 SEZIONI» dello studio */
+  const BL_VISTE = [["patrimoniale", "Stato patrimoniale"], ["economico", "Conto economico"], ["confronto", "Confronto tra anni"]];
+  const blLatoNome = (sez, lato) => (sez === "patrimoniale" ? (lato === "sx" ? "Attività" : "Passività") : (lato === "sx" ? "Costi" : "Ricavi"));
+  const blPeriodo = (b) => "Esercizio " + b.esercizio + " · al " + data(b.periodo_al) + (b.periodo_al && !b.periodo_al.endsWith("-12-31") ? " (parziale)" : "") + " · stampa " + (b.data_stampa ? data(b.data_stampa) : "senza data");
+  let blVista = "patrimoniale", blDocs = [], blDoc = "", blRighe = new Map(), blLiv = 1, blConf = null;
+  async function caricaBilancio() {
+    avviso(""); const r = await db.from("bilanci_4sezioni_elenco").select("*").order("periodo_al", { ascending: false }).order("data_stampa", { ascending: false }).limit(50);
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } blDocs = r.data || []; blConf = null;
+    const ok = blDocs.filter((x) => x.quadra); if (!ok.find((x) => x.documento_id === blDoc)) blDoc = ok.length ? ok[0].documento_id : "";
+    await caricaBilancioDoc();
+  }
+  async function caricaBilancioDoc() {
+    if (blDoc && !blRighe.has(blDoc)) { const r = await tutteLePagine(() => db.from("bilancio_conti").select("*").eq("documento_id", blDoc).order("riga").order("lato")); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } blRighe.set(blDoc, r.data || []); }
+    disegnaBilancio();
+  }
+  function disegnaBilancio() {
+    const sc = $("bl-scelta"); sc.replaceChildren(); const ok = blDocs.filter((x) => x.quadra), no = blDocs.filter((x) => !x.quadra);
+    if (!ok.length) { sc.append(el("p", { class: "muted" }, "Nessuna stampa del bilancio è stata letta con sicurezza.")); $("bl-tabs").replaceChildren(); $("bl-corpo").replaceChildren(); return; }
+    const sel = el("select", { "aria-label": "Quale stampa" }, ...ok.map((x) => el("option", { value: x.documento_id }, blPeriodo(x)))); sel.value = blDoc; sel.addEventListener("change", () => { blDoc = sel.value; caricaBilancioDoc(); });
+    sc.append(skFiltro(["Stampa dello studio", sel]));
+    skTabs("bl-tabs", BL_VISTE, blVista, (k) => { blVista = k; }, disegnaBilancio);
+    const box = $("bl-corpo"); box.replaceChildren();
+    const b = blDocs.find((x) => x.documento_id === blDoc); if (blVista === "confronto") blConfronto(box); else blSezione(box, b);
+    if (no.length) { box.append(el("h3", {}, "Stampe non lette")); box.append(el("p", { class: "muted" }, "Queste stampe hanno un formato diverso (dettaglio dei partitari nelle righe) e non quadrano con i loro totali: non ho salvato nessuna riga per non mostrare cifre sbagliate."));
+      box.append(tabellaGC([{ t: "Stampa", forte: true, v: (x) => (x.esercizio ? "Esercizio " + x.esercizio : "Senza esercizio") + (x.periodo_al ? " · al " + data(x.periodo_al) : "") }, { t: "Stampata il", v: (x) => (x.data_stampa ? data(x.data_stampa) : "") }, { t: "Esito", v: (x) => etichettaGC("non letta", "giallo") }, { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri la stampa") }], no)); }
+  }
+  function blSezione(box, b) {
+    const eco = blVista === "economico", righe = (blRighe.get(blDoc) || []).filter((x) => x.sezione === blVista);
+    const l1 = el("select", { "aria-label": "Quanto dettaglio" }, el("option", { value: "1" }, "Conti principali"), el("option", { value: "2" }, "Fino ai gruppi"), el("option", { value: "9" }, "Tutti i conti")); l1.value = String(blLiv); l1.addEventListener("change", () => { blLiv = Number(l1.value); disegnaBilancio(); });
+    box.append(skFiltro(["Dettaglio", l1]));
+    box.append(cifreGC(eco ? [["Totale costi", euro(b.tot_costi)], ["Totale ricavi", euro(b.tot_ricavi)], ["Utile del periodo", euro(b.utile)]] : [["Totale attività", euro(b.tot_attivita)], ["Totale passività", euro(b.tot_passivita)], ["Utile del periodo", euro(b.utile)]]));
+    box.append(el("p", { class: "muted" }, "Quadra con i totali stampati nel documento" + (b.drive_id ? "." : ".") + " "), el("div", { class: "row" }, skOriginale(b, "Apri la stampa dello studio")));
+    ["sx", "dx"].forEach((lato) => { const r = righe.filter((x) => x.lato === lato && x.livello <= blLiv); box.append(el("h3", {}, blLatoNome(blVista, lato) + " (" + r.length + " conti)"));
+      box.append(tabellaGC([{ t: "Codice", v: (x) => x.codice }, { t: "Conto", forte: true, v: (x) => el("span", { style: "padding-left:" + (x.livello - 1) * 14 + "px" }, x.descrizione) }, { t: "Saldo", n: true, v: (x) => (x.livello === 1 ? el("b", {}, euro(x.saldo_finale)) : euro(x.saldo_finale)) }], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, "Saldo non rettificato " + euro(x.saldo_non_rettificato) + (x.rettifiche != null ? " · rettifiche " + euro(x.rettifiche) : "") + " · saldo finale " + euro(x.saldo_finale) + "."))); } })); });
+  }
+  async function blConfronto(box) {
+    const out = el("div", {}); box.append(out);
+    const anni = blDocs.filter((x) => x.quadra && x.periodo_al && x.periodo_al.endsWith("-12-31")).sort((a, z) => (a.periodo_al < z.periodo_al ? -1 : 1));
+    if (anni.length < 2) { out.append(el("p", { class: "muted" }, "Servono almeno due esercizi completi letti per il confronto.")); return; }
+    if (!blConf) { out.append(el("p", { class: "muted" }, "Carico il confronto…")); const r = await tutteLePagine(() => db.from("bilancio_conti").select("documento_id,sezione,lato,codice,livello,descrizione,saldo_finale").in("documento_id", anni.map((x) => x.documento_id)).eq("livello", 1).order("sezione").order("lato").order("codice")); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } blConf = r.data || []; if (blVista !== "confronto") return; out.replaceChildren(); }
+    const chiavi = new Map(); blConf.forEach((x) => { const k = x.sezione + "|" + x.lato + "|" + x.codice; if (!chiavi.has(k)) chiavi.set(k, { sezione: x.sezione, lato: x.lato, codice: x.codice, descrizione: x.descrizione, per: new Map() }); chiavi.get(k).per.set(x.documento_id, x.saldo_finale); });
+    const righe = [...chiavi.values()].sort((a, z) => (a.sezione + a.lato + a.codice < z.sezione + z.lato + z.codice ? -1 : 1));
+    out.append(el("p", { class: "muted" }, "Conti principali negli esercizi completi (al 31/12) letti dalle stampe dello studio. Una cella vuota vuol dire che il conto non compare in quell'anno. Il codice può cambiare significato tra un anno e l'altro: controlla sempre il nome."));
+    out.append(tabellaGC([{ t: "Dove", v: (x) => blLatoNome(x.sezione, x.lato) }, { t: "Conto", forte: true, v: (x) => x.codice + " " + x.descrizione }, ...anni.map((a) => ({ t: String(a.esercizio), n: true, v: (x) => (x.per.has(a.documento_id) ? euro(x.per.get(a.documento_id)) : "") }))], righe));
+  }
+
+  let pcRighe = [], pcSez = "", pcLiv = "2", pcCerca = "";
+  async function caricaPianoConti() {
+    avviso(""); const r = await tutteLePagine(() => db.from("piano_dei_conti_elenco").select("*").order("sezione", { ascending: false }).order("codice").order("lato"));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } pcRighe = r.data || []; disegnaPianoConti();
+  }
+  function disegnaPianoConti() {
+    const box = $("pc-corpo"); box.replaceChildren();
+    const ss = el("select", { "aria-label": "Quale parte" }, el("option", { value: "" }, "Stato patrimoniale e conto economico"), el("option", { value: "patrimoniale" }, "Solo stato patrimoniale"), el("option", { value: "economico" }, "Solo conto economico")), sl = el("select", { "aria-label": "Quanto dettaglio" }, el("option", { value: "1" }, "Conti principali"), el("option", { value: "2" }, "Fino ai gruppi"), el("option", { value: "9" }, "Tutti i conti")), ce = el("input", { type: "search", placeholder: "Codice o nome del conto", autocomplete: "off", "aria-label": "Cerca un conto" });
+    ss.value = pcSez; sl.value = pcLiv; ce.value = pcCerca; box.append(skFiltro(["Parte", ss], ["Dettaglio", sl], ["Cerca", ce]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { pcSez = ss.value; pcLiv = sl.value; pcCerca = ce.value; out.replaceChildren(); const q = pcCerca.trim().toLowerCase();
+      const r = pcRighe.filter((x) => (!pcSez || x.sezione === pcSez) && x.livello <= Number(pcLiv) && (!q || (x.codice + " " + x.descrizione).toLowerCase().includes(q)));
+      out.append(cifreGC([["Conti in elenco", String(pcRighe.length)], ["Conti principali", String(pcRighe.filter((x) => x.livello === 1).length)], ["Mostrati", String(r.length)]]));
+      out.append(tabellaGC([
+        { t: "Codice", v: (x) => x.codice }, { t: "Conto", forte: true, v: (x) => el("span", { style: "padding-left:" + (x.livello - 1) * 14 + "px" }, x.descrizione) },
+        { t: "Dove", v: (x) => blLatoNome(x.sezione, x.lato) }, { t: "Ultimo saldo", n: true, v: (x) => euro(x.ultimo_saldo) },
+        { t: "Al", v: (x) => (x.ultimo_periodo ? data(x.ultimo_periodo) : "") }, { t: "Anni", v: (x) => (x.anni || []).join(", ") },
+      ], r.slice(0, 400)));
+      if (r.length > 400) out.append(el("p", { class: "muted" }, "Mostro i primi 400 conti: restringi con la ricerca.")); };
+    ss.addEventListener("change", vai); sl.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+
   /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
   async function caricaHrPortale() {
     avviso("");
@@ -7257,7 +7335,8 @@
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
       { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", vuota: VUOTA("PagoPA", "Avvisi PagoPA e ricevute pagate, collegati ai verbali e alle cartelle.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
-      { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
+      { id: "bilancio", nome: "Bilancio", pannello: "bilancio" },
+      { id: "piano-dei-conti", nome: "Piano dei conti", pannello: "pianoconti" },
       { id: "finanziaria", nome: "Finanziaria", pannello: "finanziaria" },
       { id: "controllomese", nome: "Controllo mensile", pannello: "controllomese" },
       { id: "dividendi", nome: "Dividendi ai soci", pannello: "soci" }, { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
@@ -7487,11 +7566,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
