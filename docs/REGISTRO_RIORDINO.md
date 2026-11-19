@@ -1086,3 +1086,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Confronto del catalogo HR dello zip (37 pagine) con il sito: 13 pagine messe nel menu come segnaposto (sezione `s22`), tabella in `docs/PAGINE_DA_COSTRUIRE.md`.
 - `0370`: i codici dello studio paghe hanno il significato scritto nei cedolini (AI, FE, RL, AH, MA, PN, MO, PL); promemoria 66 chiuso.
 
+## HR passo 6: 13ª e 14ª, TFR, Calcola F24 (19/11/2026)
+- `0371`: voci dei cedolini lette dai PDF (ritenute, addizionali, contributi, ratei 13ª e 14ª, blocco TFR). `0372`: stime F24 e modelli del consulente. Le stime coincidono con l'F24 del consulente al centesimo in 8 mesi su 10 provati; le differenze (cessazioni, modelli multipli) si vedono nella pagina. Provate le pagine con Chromium a 390 e 840 px con dati finti.
+

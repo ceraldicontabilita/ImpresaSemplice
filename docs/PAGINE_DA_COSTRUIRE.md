@@ -434,7 +434,7 @@ Fonte: `documentazione/pagine.csv` dello zip «GestionaleCloud Scheletro HTML/CS
 | hr-107, hr-108 | Posizione collaboratore, Fascicolo mensile | fatta: Fascicolo paghe › Partitario mensile |
 | hr-112 | Bonifici effettuati | fatta: Fascicolo paghe › Pagamenti effettuati |
 | hr-128 | Saldi aggiornati | fatta: Fascicolo paghe › Saldi dipendenti |
-| hr-109, hr-110, hr-111 | Calcola F24, 13ª e 14ª, TFR | in lavorazione (passo 6) |
+| hr-109, hr-110, hr-111 | Calcola F24, 13ª e 14ª, TFR | fatte: HR › Calcola F24, 13ª e 14ª, TFR |
 | hr-117 | Portale dipendente | da costruire (passo 7) |
 | hr-113, hr-118 | Pannello di controllo, Pannello del personale | segnaposto HR › Archivio salari e controlli |
 | hr-114, hr-115 | Diagnostica, Impostazioni | segnaposto (stessa sezione) |
