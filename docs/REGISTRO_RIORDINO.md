@@ -1072,3 +1072,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## Posta: stato visibile e ritmo doppio (19/11/2026)
 - `0363`: funzione `posta_stato()` e riquadro «Lettura di tutto lo storico» nella pagina «Posta in arrivo» (messaggi che mancano, fine stimata, problemi). Cron `posta-leggi` da ogni 10 a ogni 5 minuti (da 18 a 36 messaggi l'ora, ~22 ore per gli 781 rimasti). Casella sempre in sola lettura.
 
+## HR passo 3: Documenti personali (19/11/2026)
+- `0364`-`0366`: legame documento → persona letto dentro i documenti (codice fiscale nel testo, cedolini, CU, ricevute dei bonifici): 2.700 collegamenti circa, 335 documenti del personale senza persona. Pagina con i documenti di ogni collaboratore raggruppati per tipo e link all'originale su Drive. Provata con Chromium a 390 e 840 px con dati finti.
+
