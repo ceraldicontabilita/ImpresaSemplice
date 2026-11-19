@@ -1167,3 +1167,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - Nuova funzione `censimento_giro()`: un solo giro (censimento, mappe precise di F24 e riscossione, nomi ricchi, nomi delle CU); il cron `censimento-contenuto` chiama solo questa.
 - 334 documenti: 287 da spostare (272 dalla cartella madre, 15 da «senza anno» a un anno), di cui 276 con il contenuto confermato, approvati e spostati (rinominati nello stesso passaggio). Prova su 3 file controllata su Drive prima di approvare gli altri.
 - Restano fermi 11 documenti: 6 dove il testo fa pensare a un verbale e non a una cartella, 5 senza conferma dal testo: da leggere uno a uno. 33 documenti non hanno nessuna data letta e vanno in «senza anno».
+
+## Revisione degli 11 documenti di riscossione rimasti fermi (19/11/2026)
+- Letti tutti (`0397`), giudizi in `categorie_correzioni`.
+- **7 confermati** in «Riscossione e cartelle» e spostati nella cartella dell'anno: 1 ricorso della società contro una cartella, 2 copie dell'atto di appello di S.A.P.NA., 1 sentenza sul ricorso della società, 1 cartella intestata a Ceraldi Group, 2 pagamenti CBILL ad Agenzia delle entrate-Riscossione (il conto di addebito è intestato a una persona: da chiedere al titolare se sono della società).
+- **4 cambiati di categoria, file non spostati** (promemoria 48): 1 ricevuta di deposito di un ricorso di Michele Ceraldi e 2 cartelle intestate a una persona → file personali; 1 sentenza di un'altra causa (materiale di studio) → «Atti legali e contenzioso».
