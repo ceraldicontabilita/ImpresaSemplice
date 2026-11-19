@@ -1122,3 +1122,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - **Spostamenti**: 98 file spostati nella cartella che dice il contenuto (bilanci in Camera di Commercio, TARI, 770 per anno, verbali, bollette, parcelle). Restano fermi: 103 verso «95 File personali» e 32 atti legali (promemoria 48), circa 600 dove la cartella attuale è più precisa della mappa («Varie», «senza anno»), 37 nel Cestino, circa 300 file non PDF mai spostati (Word, e-mail, fogli).
 - **Script Gemini** per Drive: `strumenti/drive_censimento_gemini.gs` (Apps Script; legge il contenuto, scrive il foglio «Censimento Gemini», rinomina e sposta solo con sicurezza alta). Da installare dal titolare: promemoria 68.
 - Spiegazione completa: `docs/CENSIMENTO_CONTENUTO.md`.
+
+## Nomi più ricchi per bonifici e bollette (19/11/2026)
+- `0381`: vista `censimento_nomi_ricchi_proposta` e funzione `censimento_nomi_ricchi()` (dentro il cron `censimento-contenuto`). Bonifici: tipo, data, controparte e importo dalla vista `bonifici_elenco` (2.309 nomi). Bollette: data, numero e, dove è scritto il totale, importo letti dal testo (48 su 85: Enel, Eni, maggior tutela; ABC acqua ha il testo illeggibile).
+- Esempio: «Bonifico inviato 2025-01-15 - a … - 5.000,00 EUR [e5f2a2].pdf».
+- Notato leggendo i testi: alcune bollette in «Utenze» sono intestate a persone o ad altre ditte, non a Ceraldi Group: da guardare con il promemoria 48 (file personali).
