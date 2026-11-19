@@ -1372,3 +1372,11 @@ Richiesta del titolare: «cerca le rate ordinarie TARI del 2015 mancanti».
 - Conclusione: per il 2015 non manca nessun pagamento, mancano solo i 4 PDF degli F24 (si scaricano dal Cassetto fiscale). Promemoria 76 aggiornato.
 - Non fatto: non ho messo questi 4 pagamenti nella tabella degli F24 (non c'è il documento); la pagina Tributi per la TARI 2015 mostra ancora 911,00 € di pagato.
 
+## 19/11/2026 (notte) - I 5 F24 TARI 2014-2018 sono finiti in riscossione? (`0445`)
+Richiesta del titolare: «cerca se i 5 F24 TARI sono finiti in riscossione».
+- Cercato in `letture_riscossione` e nel testo di tutti i documenti di riscossione, atti legali e PEC (parole: TARI, rifiuti, codice contribuente 1917342, Comune di Napoli, Napoli Obiettivo Valore, ingiunzione).
+- **Niente per la TARI 2014-2018.** Cartelle dell'Agenzia Riscossione con creditore Comune di Napoli: 2013 (1.873,84 €), 2014 (844,96 €), 2015 (4.167,57 €), tutte emesse prima del 2019 (gli F24 del Comune sono del luglio 2019); cartella 071 2019 00850850 85 (35.464,66 €): TARSU 2010-2012 della SAPNA per Piazza Carità, con ricorso alla Commissione tributaria (è un'altra pratica); cartella 2022 (199,16 €): multe stradali del 2018.
+- Nessuna ingiunzione del Comune o del suo concessionario. Gli avvisi di pagamento TARI del 2022-2026 non parlano di annualità arretrate.
+- **Traccia utile**: PEC del Comune del 29/04/2025 «RE: Richiesta posizione codice contribuente 1917342» (ufficio TARI). In archivio c'è solo la busta XML della PEC, non la risposta. È il documento che dice se ci sono annualità non pagate. Promemoria 76 aggiornato.
+- Limite: l'assenza in archivio non prova che il debito non sia stato mandato in riscossione.
+
