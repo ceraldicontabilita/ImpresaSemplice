@@ -24,11 +24,12 @@ Vedi `docs/HANDOFF.md`. Restano segnaposto in «archivio salari e controlli» le
 **Senza dato nel database nuovo** (restano segnaposto finché non si leggono i documenti): Bilancio, Piano dei conti, Libro giornale, Cespiti, Budget, Mutui, Chiusura esercizio, Dati ISA, Utile obiettivo, Previsioni acquisti, Calendario fiscale (scadenze), Learning machine, Agenti AI, Telegram, OpenAPI, Pianificazione.
 
 ## Lotti e HACCP (93 pagine)
-Nel sito: Magazzino, Ricette, Costi acquistati, Produzione, Ordini (richieste, comparatore, scorte), Lavagna (con tablet), Libro allergeni, HACCP, Lotti e archivio, Smaltimenti, Etichette, Fornitori e dizionario. Le tabelle HACCP (`haccp_*`, `lotti`, `produzioni`, `magazzino_movimenti`, `ordini*`) sono vuote: le pagine funzionano ma mostrano «niente da mostrare» finché il titolare non inserisce i registri. Pagine dello scheletro che mancano del tutto: cataloghi fornitori (Acquaviva, Saima, Mepa, Irca, Alfa: `articoli_fornitore` ha 10.944 righe, pronto), Confronto prezzi, Storico ordini, Carrello, Ordini hotel, Frigoriferi/Collaudi/Stampanti, Merce ferma, Manuale e Guida.
+Nel sito: Magazzino, Ricette, Costi acquistati, Produzione, Ordini (richieste, comparatore, scorte), Lavagna (con tablet), Libro allergeni, HACCP, Lotti e archivio, Smaltimenti, Etichette, Fornitori e dizionario. Le tabelle HACCP (`haccp_*`, `lotti`, `produzioni`, `magazzino_movimenti`, `ordini*`) sono vuote: le pagine funzionano ma mostrano «niente da mostrare» finché il titolare non inserisce i registri. Pagine dello scheletro che mancano del tutto: Ordini hotel, Frigoriferi/Collaudi/Stampanti, Merce ferma, Manuale e Guida.
+
+**Fatte il 19/11/2026 (migrazione 0379, solo lettura)**: Cataloghi fornitori (lotti-181/191/192/219-225): per fornitore gli articoli delle fatture con ultimo prezzo, nome nostro, prezzo di listino e scostamento (solo se le unità coincidono). **Confronto prezzi** (lotti-193) esisteva già: Ordini › Confronta prezzi, ora con la scheda chiamata «Confronto prezzi». I cataloghi web dei fornitori (Mepa, Irca…) e «Sync» non esistono nel database nuovo: non si leggono da fonti esterne.
 
 ## Menu (14 pagine) e B&B (23 pagine)
 Nel sito: Vetrina, Prodotti, Carta e QR, area titolare e albergatore del B&B, pagina ospite, banco. Tabelle B&B vuote (nessuna struttura inserita). Mancano: Privacy e Cookie, Da completare, Ordini del locale (c'è `menu_ordini`, 1 riga), Immagini dei prodotti.
 
 ## Ordine proposto per i prossimi passi (si parte solo dopo il «Sì» del titolare)
-1. Lotti: cataloghi fornitori e Confronto prezzi.
-2. Menu: Privacy, Cookie, Da completare, Ordini del locale.
+1. Menu: Privacy, Cookie, Da completare, Ordini del locale.
