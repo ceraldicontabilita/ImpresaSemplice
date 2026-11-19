@@ -273,3 +273,7 @@ Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo cont
 - Poi caricare i 4 PDF su Drive in «00 DA LEGGERE»: il gestionale li legge da solo.
 - Non è urgente: per il Comune il 2015 è in regola.
 
+## HACCP: nessun punto di controllo inserito (19/11/2026, promemoria DB, migrazione 0450)
+- 14 registri, 0 punti, 0 registrazioni.
+- **Domanda: quali frigoriferi, congelatori e attrezzature vanno controllati, e con quale fonte per le soglie di temperatura?** Anche: vuoi che aggiunga il reparto alle produzioni?
+

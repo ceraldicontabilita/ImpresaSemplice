@@ -1441,3 +1441,7 @@ Richiesta del titolare: «scarica dal Cassetto fiscale i 4 F24 TARI 2015 mancant
 - Cercato nella posta Gmail della società tra settembre 2015 e maggio 2016 (parole TARI, rifiuti, 3944, F24, quietanza): non ci sono. In quel periodo ci sono solo F24 mandati dallo studio per altri tributi (IMU, ravvedimenti, INPS).
 - Scritto il promemoria 81 con i passi per scaricarli e le 4 date e importi da cercare.
 
+## Impostazioni HACCP e Home reparti (19/11/2026, migrazione 0450)
+- Vista `lotti_haccp_stato` (sola lettura): 14 registri HACCP, 0 punti, 0 registrazioni, 0 scorte minime, 124 ingredienti di ricette senza nome nostro, 1 articolo di magazzino senza nome nostro.
+- Le produzioni non hanno il reparto: la Home reparti mostra le pagine di lavoro, non una divisione per reparto.
+
