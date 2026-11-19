@@ -3,6 +3,7 @@
 // Non etichetta, non sposta e non cancella nulla. I messaggi già letti si ricordano in posta_letti.
 // Accesso: utente ammesso (JWT + ammesso()) oppure la chiave del giro (header x-chiave = impostazioni.chiave_giro), per il cron quotidiano.
 // Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili).
+// Versione 6 (19/11/2026): un messaggio con errore di caricamento su Drive resta «da riprovare» (allegati = -2).
 // Versione 5 (19/11/2026): buffer IMAP a raddoppio, tre messaggi per volta, messaggio segnato «in lavorazione» prima di leggerlo.
 // Versione 4 (19/11/2026): carica su Drive a nome del titolare con un programma Apps Script (impostazioni.drive_script_url) o con l'autorizzazione OAuth (google-autorizza);
 // l'account di servizio non ha spazio su Drive (403 «Service Accounts do not have storage quota»). Senza autorizzazione non fa nulla (risposta «non_configurato»).
@@ -188,8 +189,9 @@ Deno.serve(async (req: Request) => {
     const cartella = (await db("impostazioni?chiave=eq.cartella_da_leggere&select=valore"))[0]?.valore;
     if (!cartella) return risposta({ esito: "non_configurato", messaggio: "cartella 00 DA LEGGERE non impostata" });
     const mittenti: { email: string }[] = await db("mittenti_attendibili?select=email&attivo=eq.true");
-    const gia: { message_id: string }[] = await db("posta_letti?select=message_id");
-    const visti = new Set(gia.map((x) => x.message_id));
+    // allegati: numero = letto; -1 = in lavorazione (se resta così la funzione si era fermata: non si riprova); -2 = errore di caricamento, da riprovare.
+    const gia: { message_id: string; allegati: number }[] = await db("posta_letti?select=message_id,allegati");
+    const visti = new Set(gia.filter((x) => x.allegati !== -2).map((x) => x.message_id));
 
     imap = new Imap(); await imap.apri("imap.gmail.com", 993);
     await imap.comando(`LOGIN ${quota(utente)} ${quota(chiave)}`);
@@ -205,12 +207,13 @@ Deno.serve(async (req: Request) => {
       for (const uid of uids) {
         if (uidVisti.has(uid) || contati >= MAX_MESSAGGI) continue;
         uidVisti.add(uid);
+        let idCorrente: string | null = null;
         try {
           const testa = await imap.comando(`UID FETCH ${uid} BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]`);
           const idRiga = testa.righe.find((r) => r.letterale);
           const idMsg = idRiga ? (new TextDecoder().decode(idRiga.letterale!).match(/Message-ID:\s*(<[^>]+>)/i)?.[1] ?? `uid-${uid}`) : `uid-${uid}`;
           if (visti.has(idMsg)) { esito.gia_letti++; continue; }
-          contati++;
+          contati++; idCorrente = idMsg;
           // Segno subito il messaggio come «in lavorazione» (allegati = -1): se la funzione si ferma per un limite di risorse, non lo riprova all'infinito.
           await db("posta_letti", { method: "POST", body: JSON.stringify({ message_id: idMsg, mittente: m.email, allegati: -1 }) }, "resolution=merge-duplicates,return=minimal");
           const corpo = await imap.comando(`UID FETCH ${uid} BODY.PEEK[]`);
@@ -227,7 +230,10 @@ Deno.serve(async (req: Request) => {
           }
           await db("posta_letti?message_id=eq." + encodeURIComponent(idMsg), { method: "PATCH", body: JSON.stringify({ allegati: trovati.length }) }, "return=minimal");
           visti.add(idMsg); esito.messaggi_nuovi++;
-        } catch (e) { esito.errori.push(`uid ${uid}: ${(e as Error).message.slice(0, 140)}`); }
+        } catch (e) {
+          esito.errori.push(`uid ${uid}: ${(e as Error).message.slice(0, 140)}`);
+          if (idCorrente) { try { await db("posta_letti?message_id=eq." + encodeURIComponent(idCorrente), { method: "PATCH", body: JSON.stringify({ allegati: -2 }) }, "return=minimal"); } catch { /* */ } }
+        }
       }
     }
     return risposta({ esito: "ok", ...esito, nota: "sola lettura: nessun messaggio modificato" });
