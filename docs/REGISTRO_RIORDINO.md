@@ -1016,3 +1016,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## Pagine 770 e Coerenza POS (19/11/2026)
 - 770 e dichiarazioni: il codice tributo apre su Drive il PDF del quadro 770 inviato; l'importo apre le quietanze (protocollo, data, importo, PDF). Nessuna modifica al database.
 - Coerenza POS: tolti Nota, «Segna controllato» e il totale «differenza complessiva». La tabella `coerenza_pos_controlli` resta con i dati già salvati.
+
+## Fonte dei tributi e spiegazioni nascoste (19/11/2026)
+- `0345`: per i tributi senza dichiarazione la fonte è il modello F24 della commercialista; «Manca la fonte originaria» da 440 a 221. Il fascicolo non chiede più al titolare di cercarlo.
+- Tutte le pagine: i paragrafi grigi lunghi e la legenda dei colori stanno dietro il tasto «Come si legge» (un solo tasto per pagina). F24: tolti i totali telematici/sportello, la colonna Protocollo (ora nel dettaglio) e «N righe».
+- Posta: `posta-leggi` mai eseguita e senza cron (vedi HANDOFF).

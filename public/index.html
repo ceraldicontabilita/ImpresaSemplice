@@ -694,8 +694,6 @@
       <div class="tot">
         <div><span>Versamenti</span><b id="f24-n">–</b></div>
         <div><span>Totale versato</span><b id="f24-tot">–</b></div>
-        <div><span>Telematici</span><b id="f24-tel">–</b></div>
-        <div><span>Allo sportello</span><b id="f24-spo">–</b></div>
       </div>
       <input id="f24-cerca" type="search" placeholder="Cerca codice tributo o protocollo" aria-label="Cerca">
       <div id="f24-lista"></div>
@@ -853,7 +851,7 @@
     </div>
     <div id="p-coerenza" hidden>
       <h3 id="co-titolo-controllare" style="margin:.2rem 0 .4rem">Da controllare</h3>
-      <p class="muted" id="co-nota-controllare">Giorni in cui il battuto (XML) è sotto il POS oltre 0,50 €: da confrontare con lo scontrino di chiusura cartaceo.</p>
+      <p class="muted">Giorni in cui il battuto (XML) è sotto il POS oltre 0,50 €: da confrontare con lo scontrino di chiusura cartaceo.</p>
       <div id="lista-da-controllare"></div>
       <h3 style="margin:1rem 0 .4rem">Mese per mese</h3>
       <select id="mese-coerenza" aria-label="Mese"></select>
@@ -4248,22 +4246,19 @@
     const anno = f24Anno.filter((x) => x.data_versamento.startsWith(a));
     $("f24-n").textContent = anno.length;
     $("f24-tot").textContent = euro(anno.reduce((s, x) => s + Number(x.saldo), 0));
-    $("f24-tel").textContent = anno.filter((x) => x.canale === "telematico").length;
-    $("f24-spo").textContent = anno.filter((x) => x.canale === "sportello").length;
     const l = $("f24-lista"); l.replaceChildren();
     const vis = anno.filter((x) => !q || (x.protocollo || "").toLowerCase().includes(q) || (x.sezioni || "").toLowerCase().includes(q));
     if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessun F24 con questa scelta.")); return; }
     l.append(tabellaGC([
       { t: "Data", forte: true, v: (x) => data(x.data_versamento) },
       { t: "Canale", v: (x) => { const t = el("span", {}); if (x.canale === "sportello") t.append(etichettaGC("sportello", "info")); if (Number(x.saldo) === 0) t.append(etichettaGC("a saldo zero", "info")); return t; } },
-      { t: "Sezioni", v: (x) => x.righe + " righe · " + (x.sezioni || "") },
-      { t: "Protocollo", v: (x) => x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "") },
+      { t: "Sezioni", v: (x) => x.sezioni || "" },
       { t: "Saldo", n: true, v: (x) => el("b", {}, euro(x.saldo)) },
     ], vis, { dettaglio: async (x, det) => {
       det.textContent = "Carico…";
       const { data: r, error } = await db.from("f24_righe").select("*").eq("f24_id", x.id).order("riga");
       if (error) { det.textContent = ""; avviso("Lettura non riuscita: " + error.message); return; }
-      const t2 = el("table"); det.replaceChildren(t2);
+      const t2 = el("table"); det.replaceChildren(el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "")), t2);
       tabella(t2, [["Sezione"], ["Codice"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
         (r || []).map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
       if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale su Drive ›"));
@@ -4425,6 +4420,7 @@
       spunta(f.f24_presente, "F24 con quietanza " + (f.f24_presente ? "presente" : "mancante")),
       f.fonte_non_ancora_dovuta
         ? el("li", { style: "list-style:none" }, "⏳ Fonte originaria (" + f.fonte_attesa + "): non ancora dovuta. Si presenta entro il " + data(f.fonte_termine) + "; solo dopo si chiede. Per ora si controlla l'F24 del commercialista contro la quietanza.")
+        : f.fonte_attesa === "modello F24 del commercialista" ? spunta(f.dichiarazione_presente, "Modello F24 della commercialista " + (f.dichiarazione_presente ? "presente" : "mancante"))
         : spunta(f.dichiarazione_presente, "Fonte originaria (" + f.fonte_attesa + ") " + (f.dichiarazione_presente ? "presente" : "mancante" + (f.fonte_termine ? " (termine chiuso il " + data(f.fonte_termine) + ")" : "") + (f.fonte_dovuto ? ": il dovuto oggi viene da «" + f.fonte_dovuto + "», che dichiara ma non è la fonte" : ""))),
       spunta(f.estratto_presente, "Riga di estratto conto " + (f.estratto_presente ? "trovata (stesso importo e data di incasso)" : "non trovata"))));
     // Ravvedimento: sì/no e avviso se il pagamento è in ritardo o maggiore del dovuto senza ravvedimento
@@ -4442,7 +4438,11 @@
         p_ravvedimento: campi.ravvedimento ?? f.ravvedimento_registrato, p_sanzione: campi.sanzione ?? f.ravv_sanzione ?? null, p_interessi: campi.interessi ?? f.ravv_interessi ?? null, p_ravv_nota: campi.ravv_nota ?? f.ravvedimento_nota ?? null });
       if (error) { avviso(error.message); return false; } avviso("Fascicolo salvato.", true); await caricaTributi(); return true;
     };
-    if (!f.dichiarazione_presente && !f.fonte_non_ancora_dovuta) {
+    const soloModello = f.fonte_attesa === "modello F24 del commercialista";
+    if (!f.dichiarazione_presente && !f.fonte_non_ancora_dovuta && soloModello) {
+      // Per questi tributi la fonte è il modello F24 della commercialista: non si chiede al titolare, arriva dalla posta e si collega da solo.
+      c.append(el("p", { class: "muted" }, "Manca il modello F24 della commercialista per questo periodo. Appena arriva dalla posta viene letto e collegato da solo."));
+    } else if (!f.dichiarazione_presente && !f.fonte_non_ancora_dovuta) {
       c.append(el("p", {}, "Termine di presentazione chiuso e fonte originaria mancante. Come la procuriamo?"));
       const vie = [["scaricare_dal_sito", "La scarico dal sito (cassetto fiscale)"], ["chiedere_commercialista", "La chiedo alla commercialista"], ["in_possesso", "Ce l'ho io: la carico"]];
       const r = el("div", { class: "row" });
@@ -6053,6 +6053,26 @@
   $("mese-coerenza").addEventListener("change", disegnaCoerenza);
   $("f24-anno").addEventListener("change", disegnaF24); $("f24-cerca").addEventListener("input", disegnaF24);
   $("d770-anno").addEventListener("change", disegna770); $("d770-filtro").addEventListener("change", disegna770);
+
+  // Spiegazioni dietro un tasto (titolare, 19/11/2026: «troppe info all'occhio distraggono»).
+  // In ogni pagina i paragrafi grigi lunghi e la legenda dei colori non stanno più in vista: un solo tasto «Come si legge» li apre.
+  (function nascondiSpiegazioni() {
+    document.querySelectorAll('[id^="p-"]').forEach((pannello) => {
+      const gruppi = new Map();
+      pannello.querySelectorAll("p.muted, .ced-leg").forEach((p) => {
+        if (p.id || p.hidden) return;
+        if (p.textContent.trim().length < 90) return;
+        const g = p.parentElement; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push(p);
+      });
+      gruppi.forEach((lista, genitore) => {
+        const b = el("button", { type: "button", class: "small sec spiega-b" }, "Come si legge");
+        lista.forEach((p) => { p.hidden = true; });
+        b.addEventListener("click", () => { const apri = lista[0].hidden; lista.forEach((p) => { p.hidden = !apri; }); b.textContent = apri ? "Nascondi" : "Come si legge"; });
+        const riga = el("div", { class: "spiega-r" }, el("div", { class: "row" }, b)); lista.forEach((p) => riga.append(p));
+        genitore.insertBefore(riga, genitore.firstChild);
+      });
+    });
+  })();
   $("ced-anno").addEventListener("change", disegnaCedolini);
   $("as-modo").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => modoAssocia(b.dataset.modo)));
   $("as-stato").addEventListener("change", caricaFornitoriLotti); $("as-cerca-f").addEventListener("input", disegnaFornitoriLotti);
