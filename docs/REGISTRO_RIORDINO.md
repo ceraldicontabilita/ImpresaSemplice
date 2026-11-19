@@ -1232,3 +1232,13 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## Mutui letti dai PDF (19/11/2026, sera)
 - `0413`: tabelle e funzione `mutui_leggi()` (125 quietanze, 5 piani, 11 rendiconti). `0414`: mutuo BNL e viste. `0415`: rate collegate all'addebito in banca. `0416`: addebiti in banca, dati del mutuo 7629783 dagli accrediti, promemoria.
 - Pagina «Mutui e finanziamenti» (`#/s4/beni`) al posto del segnaposto «Beni, mutui e noleggi». Nessun file spostato o rinominato.
+
+## I 627 senza conferma dal contenuto (19/11/2026, sera)
+- Controllati i testi: **626 su 627 il testo ce l'hanno**, quindi non servivano le immagini; mancava solo una regola che confermasse la categoria. Giudizi in `categorie_correzioni` (`0417`).
+- **333 fogli presenze** dello studio paghe: confermati (già letti giorno per giorno da `presenze_consulente`).
+- **251 «prospetti paghe» erano fogli presenze del Libro unico** (giorni, ore e giustificativi di un mese, nessun importo): passati a «Personale - presenze» e spostati da «05 Personale/Prospetti paghe» a «05 Personale/Presenze». **Non sono stati caricati nel Foglio presenze dell'HR**: `presenze_consulente_leggi()` li leggerebbe ora che hanno la categoria giusta, ma cambierebbe i dati della pagina; da decidere con il titolare.
+- **18 fatture estere**: confermate (lette da `fatture_estere`). **17 documenti singoli** confermati leggendo il testo.
+- **4 letti dal testo che dà Drive** (quello in archivio era illeggibile): estratto conto del noleggiatore → «Auto e noleggio»; atto notarile di donazione tra familiari del 1992 → file personali; proposta Numia sulle commissioni POS; pagamento CBILL al Comune di Napoli dal conto di Ceraldi Vincenzo (28/06/2024, 101,37 €).
+- **3 F24 dal Cassetto fiscale con il testo cifrato**: ogni carattere vale 288 meno il suo codice (per esempio «Ü¿¬¿æ» = «Data:»). Nel testo in archivio però mancano gli zeri (il carattere dello zero viene scartato dall'estrazione), quindi vanno riletti dal PDF. Sono F24 singoli, non elenchi: restano dove sono, segnati nel tipo. Stesso cifrario nel pagamento CBILL.
+- Nomi: vista `censimento_nomi_presenze_proposta` e funzione `censimento_nomi_presenze()`: 584 fogli presenze si chiamano «Presenze 2025-04 - COGNOME NOME (stampa di controllo | foglio del Libro unico)».
+- `censimento_approva_spostamenti()` non approva più da sola gli spostamenti fuori da «99 Copie da eliminare» (aveva ripreso i 2 modelli F24 del 2004 lasciati fermi: fermati prima dello spostamento).
