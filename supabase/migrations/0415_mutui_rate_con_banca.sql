@@ -1,4 +1,4 @@
--- 0413: rate dei mutui collegate anche al movimento di banca (la descrizione scrive «MUTUO N.1788 <numero> RATA gg/mm/aaaa»).
+-- 0415: rate dei mutui collegate anche al movimento di banca (la descrizione scrive «MUTUO N.1788 <numero> RATA gg/mm/aaaa»).
 create or replace view public.mutui_rate_elenco with (security_invoker = true) as
 with ultimo as (
   select distinct on (chiave, fase) chiave, fase, documento_id from public.mutui_piano

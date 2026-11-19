@@ -1,4 +1,4 @@
--- 0411: mutui letti dentro i PDF (19/11/2026): piani di ammortamento, quietanze di pagamento rata e rendiconti annuali.
+-- 0413: mutui letti dentro i PDF (19/11/2026): piani di ammortamento, quietanze di pagamento rata e rendiconti annuali.
 -- Nessun dato inventato: ogni cifra viene dal testo del documento; cosa non è scritto resta vuoto.
 -- Chiave del finanziamento = ultime 7 cifre del numero (1788/0005217466 e «Numero delibera 905217466» → 5217466).
 

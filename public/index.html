@@ -5337,14 +5337,14 @@
 
   /* MUTUI (19/11/2026): finanziamenti, rata per rata, rendiconti e documenti, letti dai PDF della banca */
   const MU_VISTE = [["fin", "Finanziamenti"], ["rate", "Rata per rata"], ["rend", "Rendiconti annuali"], ["doc", "Documenti"]];
-  let muVista = "fin", muFin = [], muRate = [], muRend = [], muDoc = [], muPag = [], muSel = "";
+  let muVista = "fin", muFin = [], muRate = [], muRend = [], muDoc = [], muAdd = [], muSel = "";
   async function caricaMutui() {
     avviso("");
     const [a, b, c, d, e] = await Promise.all([db.from("mutui_elenco").select("*").order("data_stipula", { ascending: false, nullsFirst: false }).limit(50),
       tutteLePagine(() => db.from("mutui_rate_elenco").select("*").order("chiave").order("fase").order("rata_n")), db.from("mutui_rendiconti").select("*").order("data_rendiconto").limit(200),
-      tutteLePagine(() => db.from("mutui_documenti_elenco").select("*").order("nome_file")), tutteLePagine(() => db.from("mutui_pagamenti_elenco").select("*").order("data_contabile"))]);
+      tutteLePagine(() => db.from("mutui_documenti_elenco").select("*").order("nome_file")), tutteLePagine(() => db.from("mutui_addebiti_banca").select("*").order("scadenza"))]);
     const err = a.error || b.error || c.error || d.error || e.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    muFin = a.data || []; muRate = b.data || []; muRend = c.data || []; muDoc = d.data || []; muPag = e.data || []; disegnaMutui();
+    muFin = a.data || []; muRate = b.data || []; muRend = c.data || []; muDoc = d.data || []; muAdd = e.data || []; disegnaMutui();
   }
   function disegnaMutui() {
     skTabs("mu-tabs", MU_VISTE, muVista, (k) => { muVista = k; }, disegnaMutui); const box = $("mu-corpo"); box.replaceChildren();
@@ -5353,29 +5353,30 @@
     const oggi = new Date().toISOString().slice(0, 10), dr = (id) => muDoc.find((y) => y.documento_id === id) || {};
     if (muVista === "fin") {
       const somma = (k) => muFin.reduce((t, x) => t + Number(x[k] || 0), 0);
-      box.append(cifreGC([["Finanziamenti", String(muFin.length)], ["Rate con quietanza", String(somma("n_quietanze"))], ["Pagato (quietanze)", euro(somma("totale_pagato"))], ["Interessi pagati", euro(somma("interessi_pagati"))]]));
+      box.append(cifreGC([["Finanziamenti", String(muFin.length)], ["Rate addebitate in banca", String(somma("n_addebiti_banca"))], ["Addebitato in banca", euro(somma("totale_addebiti_banca"))], ["Interessi (quietanze)", euro(somma("interessi_pagati"))]]));
       box.append(tabellaGC([
         { t: "Finanziamento", forte: true, v: (x) => x.numero || x.chiave }, { t: "Tipo", v: (x) => x.tipo || "" },
         { t: "Importo", n: true, v: (x) => (x.importo_accordato == null ? "" : euro(x.importo_accordato)) }, { t: "Tasso", n: true, v: (x) => (x.tasso == null ? "" : String(Number(x.tasso)).replace(".", ",") + " %") },
         { t: "Dal", v: (x) => (x.data_stipula ? data(x.data_stipula) : "") }, { t: "Fino al", v: (x) => (x.data_scadenza ? data(x.data_scadenza) : "") },
-        { t: "Pagato", n: true, v: (x) => (x.totale_pagato == null ? "" : euro(x.totale_pagato)) },
+        { t: "Addebitato in banca", n: true, v: (x) => (x.totale_addebiti_banca == null ? "" : euro(x.totale_addebiti_banca) + " (" + x.n_addebiti_banca + " rate)") },
         { t: "Debito residuo (ultima quietanza)", n: true, v: (x) => (x.debito_residuo == null ? "" : euro(x.debito_residuo) + " al " + data(x.ultimo_addebito)) },
-        { t: "Stato", v: (x) => (x.estinto_il ? etichettaGC("estinto il " + data(x.estinto_il), "neutro") : !x.rate_nel_piano ? etichettaGC("piano non letto", "giallo") : x.rate_scadute_senza_addebito > 0 ? etichettaGC(x.rate_scadute_senza_addebito + " rate senza addebito", "rosso") : etichettaGC("rate scadute tutte addebitate", "fatto")) },
+        { t: "Stato", v: (x) => (x.estinto_il ? etichettaGC("estinto il " + data(x.estinto_il), "neutro") : !x.rate_nel_piano ? etichettaGC(x.n_addebiti_banca ? "piano non letto, rate solo in banca" : "piano non letto", "giallo") : x.rate_scadute_senza_addebito > 0 ? etichettaGC(x.rate_scadute_senza_addebito + " rate senza addebito", "rosso") : etichettaGC("rate scadute tutte addebitate", "fatto")) },
       ], muFin, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.nota || "Nessuna nota."),
-        el("p", { class: "muted" }, [x.garanzia ? "garanzia: " + x.garanzia : "", x.capitale_pagato != null ? "capitale pagato " + euro(x.capitale_pagato) : "", x.interessi_pagati != null ? "interessi " + euro(x.interessi_pagati) : "", x.spese_pagate != null ? "spese incasso rata " + euro(x.spese_pagate) : "", x.rate_nel_piano ? x.rate_nel_piano + " rate nel piano" : "", x.rate_scadute_senza_quietanza ? x.rate_scadute_senza_quietanza + " rate scadute senza quietanza nell'archivio (" + (x.rate_scadute_senza_addebito || 0) + " anche senza addebito in banca)" : "", x.n_rendiconti ? x.n_rendiconti + " rendiconti annuali" : ""].filter(Boolean).join(" · ") || "Nessun dettaglio letto."))); } }));
+        el("p", { class: "muted" }, [x.garanzia ? "garanzia: " + x.garanzia : "", x.capitale_pagato != null ? "capitale delle quietanze " + euro(x.capitale_pagato) : "", x.interessi_pagati != null ? "interessi delle quietanze " + euro(x.interessi_pagati) : "", x.spese_pagate != null ? "spese incasso rata " + euro(x.spese_pagate) : "", x.n_quietanze ? x.n_quietanze + " quietanze lette per " + euro(x.totale_pagato) : "", x.rate_nel_piano ? x.rate_nel_piano + " rate nel piano" : "", x.rate_scadute_senza_quietanza ? x.rate_scadute_senza_quietanza + " rate scadute senza quietanza nell'archivio (" + (x.rate_scadute_senza_addebito || 0) + " anche senza addebito in banca)" : "", x.n_rendiconti ? x.n_rendiconti + " rendiconti annuali" : ""].filter(Boolean).join(" · ") || "Nessun dettaglio letto."))); } }));
       return;
     }
     if (muVista === "rate") {
-      const combos = [...new Set(muRate.map((x) => x.chiave + "|" + x.fase)), ...muFin.filter((f) => !muRate.some((x) => x.chiave === f.chiave) && muPag.some((q) => q.chiave === f.chiave)).map((f) => f.chiave + "|quietanze")];
+      const combos = [...new Set(muRate.map((x) => x.chiave + "|" + x.fase)), ...muFin.filter((f) => !muRate.some((x) => x.chiave === f.chiave) && muAdd.some((q) => q.chiave === f.chiave)).map((f) => f.chiave + "|addebiti")];
       if (!combos.length) { box.append(el("p", { class: "muted" }, "Nessuna rata letta.")); return; }
       if (!combos.includes(muSel)) muSel = combos[0];
       const sel = el("select", { "aria-label": "Finanziamento" }, ...combos.map((c) => { const [k, f] = c.split("|"); return el("option", { value: c }, nome(k) + " · " + f); }));
       sel.value = muSel; box.append(skFiltro(["Finanziamento", sel])); const out = el("div", {}); box.append(out);
       const vai = () => { muSel = sel.value; out.replaceChildren(); const [k, f] = muSel.split("|");
-        if (f === "quietanze") {
-          const q = muPag.filter((y) => y.chiave === k);
-          out.append(el("p", { class: "muted" }, "Per questo finanziamento non c'è un piano letto: sono elencate le quietanze trovate."));
-          out.append(tabellaGC([{ t: "Rata", forte: true, v: (y) => y.rata_n }, { t: "Scadenza", v: (y) => (y.scadenza ? data(y.scadenza) : "") }, { t: "Addebitato", n: true, v: (y) => euro(y.totale) }, { t: "Capitale", n: true, v: (y) => (y.capitale == null ? "" : euro(y.capitale)) }, { t: "Interessi", n: true, v: (y) => (y.interessi == null ? "" : euro(y.interessi)) }, { t: "Debito residuo", n: true, v: (y) => (y.debito_residuo == null ? "" : euro(y.debito_residuo)) }, { t: "Banca", v: (y) => (y.movimento_id ? etichettaGC("trovato " + data(y.data_banca), "fatto") : etichettaGC("non trovato", "giallo")) }, { t: "Originale", az: true, v: (y) => skOriginale(y, "Apri quietanza") }], q));
+        if (f === "addebiti") {
+          const q = muAdd.filter((y) => y.chiave === k);
+          out.append(el("p", { class: "muted" }, "Per questo finanziamento non c'è un piano letto: sono elencati gli addebiti trovati nell'estratto conto («MUTUO N.1788 … RATA …»). Capitale, interessi e debito residuo ci sono solo dove esiste la quietanza."));
+          out.append(cifreGC([["Addebiti in banca", String(q.length)], ["Totale addebitato", euro(q.reduce((t, y) => t + Number(y.banca_importo || 0), 0))], ["Con quietanza", String(q.filter((y) => y.quietanza_id).length)]]));
+          out.append(tabellaGC([{ t: "Scadenza", forte: true, v: (y) => (y.scadenza ? data(y.scadenza) : "") }, { t: "Addebitato", n: true, v: (y) => euro(y.banca_importo) + " il " + data(y.banca_data) }, { t: "Rata", n: true, v: (y) => (y.rata_n == null ? "" : y.rata_n) }, { t: "Capitale", n: true, v: (y) => (y.capitale == null ? "" : euro(y.capitale)) }, { t: "Interessi", n: true, v: (y) => (y.interessi == null ? "" : euro(y.interessi)) }, { t: "Debito residuo", n: true, v: (y) => (y.debito_residuo == null ? "" : euro(y.debito_residuo)) }, { t: "Quietanza", v: (y) => (y.quietanza_id ? etichettaGC("letta", "fatto") : etichettaGC("manca", "giallo")) }, { t: "Originale", az: true, v: (y) => skOriginale(y, "Apri quietanza") }], q));
           return; }
         const r = muRate.filter((y) => y.chiave === k && y.fase === f), pagate = r.filter((y) => y.quietanza_id || y.banca_id).length, scadute = r.filter((y) => y.scadenza <= oggi), senza = scadute.filter((y) => !y.quietanza_id && !y.banca_id).length;
         out.append(cifreGC([["Rate nel piano", String(r.length)], ["Scadute", String(scadute.length)], ["Con addebito o quietanza", String(pagate)], ["Scadute senza nulla", String(senza)]]));

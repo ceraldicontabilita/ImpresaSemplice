@@ -1,4 +1,4 @@
--- 0412: mutuo BNL (letto dal piano BNL del 16/06/2021) e viste di lettura per la pagina Mutui (19/11/2026).
+-- 0414: mutuo BNL (letto dal piano BNL del 16/06/2021) e viste di lettura per la pagina Mutui (19/11/2026).
 
 -- BNL: solo i dati scritti nel documento «piano d'ammortamento» della BNL (pratica 01 6112810).
 insert into public.mutui_finanziamenti (chiave, numero, tipo, importo_accordato, tasso, data_stipula, data_scadenza, estinto_il, nota)
