@@ -1044,3 +1044,7 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## F24 2014 dal cassetto fiscale e Google Drive (19/11/2026)
 - `0351`: caricati così come sono i 37 versamenti F24 del 2014 dal cassetto fiscale (123 righe); date e protocolli mancano nel file. Confronto con l'archivio nelle viste `f24_cassetto_*`.
 - `0352`: preparata l'autorizzazione di Google Drive con l'account del titolare (funzione `google-autorizza`, `posta-leggi` v3, cron posta ogni 30 minuti, promemoria 64).
+
+## Dichiarazioni già in archivio (19/11/2026)
+- Cartella delle dichiarazioni controllata sul contenuto: 35 PDF già nel gestionale; 4 LIPE doppie; IVA 2023 identica a due altre copie su Drive. Nessun file spostato.
+- `0354`: le dichiarazioni presenti contano come fonte dei tributi (221 → 142 «Manca la fonte originaria»). `0355`: promemoria 63 corretto.
