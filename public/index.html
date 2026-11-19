@@ -1558,6 +1558,10 @@
       <div class="tabs" id="rd-tabs" role="group" aria-label="Viste della riconciliazione documenti"></div>
       <div id="rd-corpo"></div>
     </div>
+    <div id="p-cataloghi" hidden>
+      <p class="muted">Il catalogo di ogni fornitore: gli articoli che compaiono nelle sue fatture, con l'ultimo prezzo pagato, il nome nostro associato e, se esiste, il prezzo del listino per lo stesso nome nostro. Scegli un fornitore per vedere i suoi articoli. Il confronto dei prezzi tra fornitori è in «Confronto prezzi».</p>
+      <div id="cg-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -4860,6 +4864,60 @@
     sa.addEventListener("change", vai); vai();
   }
 
+  /* CATALOGHI FORNITORI (19/11/2026) */
+  let cgForn = [], cgScelto = null, cgArt = [], cgSoloMerce = true, cgCercaF = "", cgStato = "", cgCercaA = "", cgSoloPrezzo = false;
+  async function caricaCataloghi() {
+    avviso(""); const r = await tutteLePagine(() => db.from("cataloghi_fornitori_riepilogo").select("*").order("denominazione"));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } cgForn = r.data || []; cgScelto = null; disegnaCataloghi();
+  }
+  function disegnaCataloghi() { const box = $("cg-corpo"); box.replaceChildren(); (cgScelto ? cgCatalogo : cgFornitori)(box); }
+  function cgFornitori(box) {
+    const solo = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px", id: "cg-merce" }); solo.checked = cgSoloMerce;
+    const ce = el("input", { type: "search", placeholder: "Cerca un fornitore", autocomplete: "off", "aria-label": "Cerca un fornitore" }); ce.value = cgCercaF;
+    box.append(el("label", { style: "display:flex;align-items:center;margin:4px 0 8px" }, solo, "Solo fornitori di merce (non bollette e servizi)"), skFiltro(["Cerca", ce]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { cgSoloMerce = solo.checked; cgCercaF = ce.value; out.replaceChildren(); const q = cgCercaF.trim().toLowerCase();
+      const r = cgForn.filter((x) => (!cgSoloMerce || x.stato_fornitore === "merce") && (!q || (x.denominazione || "").toLowerCase().includes(q))).sort((a, b) => b.articoli - a.articoli);
+      out.append(cifreGC([["Fornitori", String(r.length)], ["Articoli", num(r.reduce((t, x) => t + Number(x.articoli), 0))], ["Associati a un nome nostro", num(r.reduce((t, x) => t + Number(x.associati), 0))], ["Da associare", num(r.reduce((t, x) => t + Number(x.da_associare), 0))]]));
+      out.append(el("div", { class: "row" }, pulsanteGC("Confronto prezzi tra fornitori ›", () => vaiA("s14/comparatore"), "btn small")));
+      out.append(tabellaGC([
+        { t: "Fornitore", forte: true, v: (x) => (x.denominazione || "").replace(/^"|"$/g, "") }, { t: "Articoli", n: true, v: (x) => num(x.articoli) }, { t: "Associati", n: true, v: (x) => num(x.associati) }, { t: "Da associare", n: true, v: (x) => num(x.da_associare) },
+        { t: "Listino", v: (x) => (Number(x.righe_listino) ? etichettaGC(x.righe_listino + " righe", "fatto") : "") }, { t: "Ultimo acquisto", v: (x) => (x.ultima_data ? data(x.ultima_data) : "") },
+        { t: "Azione", az: true, v: (x) => pulsanteGC("Apri il catalogo ›", () => { cgScelto = x; cgArt = []; cgStato = ""; cgCercaA = ""; cgSoloPrezzo = false; caricaCatalogoForn(); }, "btn small") },
+      ], r.slice(0, 200), { clic: (x) => { cgScelto = x; cgArt = []; cgStato = ""; cgCercaA = ""; cgSoloPrezzo = false; caricaCatalogoForn(); } }));
+      if (r.length > 200) out.append(el("p", { class: "muted" }, "Mostro i primi 200 fornitori: restringi con la ricerca.")); };
+    solo.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+  async function caricaCatalogoForn() {
+    avviso(""); const box = $("cg-corpo"); box.replaceChildren(el("p", { class: "muted" }, "Carico il catalogo…"));
+    const r = await tutteLePagine(() => db.from("cataloghi_fornitori_articoli").select("*").eq("soggetto_id", cgScelto.soggetto_id).order("descrizione").order("id"));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); cgScelto = null; disegnaCataloghi(); return; } cgArt = r.data || []; disegnaCataloghi();
+  }
+  const cgDiff = (x) => { if (x.prezzo_confronto == null || x.prezzo_listino_base == null) return null; if (!x.unita_confronto || x.unita_confronto !== x.unita_listino_base) return null; const l = Number(x.prezzo_listino_base); return l > 0 ? (Number(x.prezzo_confronto) - l) / l * 100 : null; };
+  function cgCatalogo(box) {
+    const f = cgScelto; const indietro = el("button", { type: "button", class: "sec" }, "← Tutti i fornitori"); indietro.addEventListener("click", () => { cgScelto = null; disegnaCataloghi(); });
+    box.append(el("div", { class: "row" }, indietro), el("h3", {}, (f.denominazione || "").replace(/^"|"$/g, "")));
+    const ss = el("select", { "aria-label": "Stato" }, el("option", { value: "" }, "Tutti gli articoli"), el("option", { value: "associato" }, "Associati"), el("option", { value: "da_associare" }, "Da associare"), el("option", { value: "escluso" }, "Esclusi")), ce = el("input", { type: "search", placeholder: "Cerca un articolo", autocomplete: "off", "aria-label": "Cerca un articolo" });
+    const sp = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px" }); sp.checked = cgSoloPrezzo; ss.value = cgStato; ce.value = cgCercaA;
+    box.append(skFiltro(["Stato", ss], ["Cerca", ce]), el("label", { style: "display:flex;align-items:center;margin:4px 0 8px" }, sp, "Solo articoli con un prezzo pagato"));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { cgStato = ss.value; cgCercaA = ce.value; cgSoloPrezzo = sp.checked; out.replaceChildren(); const q = cgCercaA.trim().toLowerCase();
+      const r = cgArt.filter((x) => (!cgStato || x.stato === cgStato) && (!cgSoloPrezzo || x.prezzo_unitario != null) && (!q || ((x.descrizione || "") + " " + (x.nome_nostro || "")).toLowerCase().includes(q)));
+      out.append(cifreGC([["Articoli", String(r.length)], ["Con prezzo pagato", String(r.filter((x) => x.prezzo_unitario != null).length)], ["Con prezzo di listino", String(r.filter((x) => x.prezzo_listino != null).length)], ["Da associare", String(r.filter((x) => x.stato === "da_associare").length)]]));
+      out.append(el("p", { class: "muted" }, r.length > 300 ? "Mostro i primi 300 articoli: restringi con i filtri." : "Tutti gli articoli scelti."));
+      out.append(tabellaGC([
+        { t: "Articolo", forte: true, v: (x) => x.descrizione },
+        { t: "Ultimo prezzo", n: true, v: (x) => (x.prezzo_unitario == null ? "—" : euro(x.prezzo_unitario) + (x.unita_prezzo ? " / " + x.unita_prezzo : "")) },
+        { t: "Del", v: (x) => (x.data_prezzo ? data(x.data_prezzo) : "") },
+        { t: "Listino", n: true, v: (x) => (x.prezzo_listino == null ? "" : euro(x.prezzo_listino) + (x.unita_listino ? " / " + x.unita_listino : "")) },
+        { t: "Pagato vs listino", n: true, v: (x) => { const d = cgDiff(x); return d == null ? "" : etichettaGC((d > 0 ? "+" : "") + d.toLocaleString("it-IT", { maximumFractionDigits: 1 }) + " %", d > 2 ? "rosso" : d < -2 ? "fatto" : "neutro"); } },
+        { t: "Nome nostro", v: (x) => (x.nome_nostro ? x.nome_nostro : x.stato === "escluso" ? etichettaGC("escluso", "neutro") : etichettaGC("da associare", "giallo")) },
+        { t: "Acquistato", n: true, v: (x) => (x.righe ? x.righe + " volte" : "") },
+      ], r.slice(0, 300), { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.fattura ? "Ultima fattura " + x.fattura : "", x.prima_data ? "primo acquisto " + data(x.prima_data) : "", x.ultima_data ? "ultimo " + data(x.ultima_data) : "", x.unita_misura ? "unità " + x.unita_misura : ""].filter(Boolean).join(" · ") || "Nessun altro dato."),
+        x.prezzo_confronto != null ? el("p", {}, "Prezzo per confronto: " + euro(x.prezzo_confronto) + (x.unita_confronto ? " / " + x.unita_confronto : "") + (x.prezzo_listino_base != null ? " · listino " + euro(x.prezzo_listino_base) + (x.unita_listino_base ? " / " + x.unita_listino_base : "") + (x.data_listino ? " del " + data(x.data_listino) : "") : "") + ".") : "")); } })); };
+    ss.addEventListener("change", vai); sp.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+
   /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
   async function caricaHrPortale() {
     avviso("");
@@ -7167,7 +7225,8 @@
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
       { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna" },
-      { id: "comparatore", nome: "Comparatore prezzi", pannello: "ordini", tab: "confronta" },
+      { id: "cataloghi", nome: "Cataloghi fornitori", pannello: "cataloghi" },
+      { id: "comparatore", nome: "Confronto prezzi", pannello: "ordini", tab: "confronta" },
       { id: "scorte", nome: "Scorte minime", pannello: "scorte" } ] },
     { id: "s15", nome: "HACCP e Lotti: registri e controlli", schede: [
       { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
@@ -7328,11 +7387,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
