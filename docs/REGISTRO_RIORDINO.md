@@ -1145,3 +1145,9 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## Bilanci depositati (19/11/2026)
 - Letti 24 bilanci depositati in Camera di Commercio (21 da PDF, 3 da XBRL); tutti quadrano. Nessun file spostato o cancellato. Migrazione `0386`. Scheda «Bilanci depositati» nella pagina Bilancio.
+
+## Revisione dei 143 «il testo non conferma la categoria» (19/11/2026)
+- Letti tutti (`0388`), ogni giudizio in `categorie_correzioni` con il motivo.
+- **8 cambiati e spostati**: 5 progetti formativi di tirocinio da «Personale - contratti» a «Tirocini»; 2 verbali dell'assemblea dei soci da «Camera di Commercio» ad «Atti societari» (corretto anche il tipo letto); 1 ticket INPS da «F24» (cartella «Varie») a «INPS - comunicazioni».
+- **135 confermati**: 102 ricevute della banca per accrediti Satispay e 1 giroconto dalla carta SumUp restano in «POS e pagamenti elettronici» (la regola li scambiava per bonifici qualsiasi); 24 estratti PayPal; 6 fatture SumUp estere; 1 richiesta sul Durc interno; 1 UniLav di un tirocinio. 133 hanno preso il nome dal contenuto.
+- Lo stato «il testo non conferma la categoria» ora è a 0.
