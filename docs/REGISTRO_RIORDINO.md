@@ -1106,3 +1106,13 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## Scheletro: Riconciliazione stipendi e documenti (19/11/2026)
 - `0378`: viste `collegamenti_riepilogo` e `attese_documentali_elenco`. Due pagine in sola lettura (stipendi e documenti), provate con Chromium a 390 e 840 px con dati finti; nessun dato scritto.
+
+## Censimento dal contenuto, nomi dei file e script Gemini (19/11/2026)
+- **Regola del titolare**: vietato classificare, spostare o rinominare guardando solo il titolo. Scritta in `CLAUDE.md` e in `docs/AGENT_RULES.md` (sezione «Riconoscere un documento»).
+- **Trovato**: `riconosci_documenti` passava `nome_file` a `classifica_testo` (una regola usava il nome). Ora passa `null`.
+- `0380` (sul database `0380a`-`0380e`): tabella `censimento_contenuto`, funzioni `censisci_contenuto`, `cartella_di_categoria`, `nome_pulito`, `euro_testo`, `censimento_approva_sicuri`, `censimento_approva_spostamenti`, vista `censimento_confronto`; la vista `drive_da_spostare` accoglie i censiti approvati; cron `censimento-contenuto` (ogni minuto) e `censimento-approva` (ogni 5 minuti).
+- **Numeri**: 25.075 documenti censiti (tutti quelli letti o conservati con un file su Drive). Il contenuto conferma il tipo per 18.366; 152 hanno un testo che fa pensare a un'altra categoria (103 «POS» che sembrano bonifici, 24 PayPal); 6.557 non hanno una conferma dal contenuto (scansioni, testo corto, nessuna regola).
+- **Rinomine**: 17.439 file approvati, nome scritto dal contenuto; prova su 6 file controllata su Drive. La coda lavora da sola (150 al minuto, circa 2 ore).
+- **Spostamenti**: 98 file spostati nella cartella che dice il contenuto (bilanci in Camera di Commercio, TARI, 770 per anno, verbali, bollette, parcelle). Restano fermi: 103 verso «95 File personali» e 32 atti legali (promemoria 48), circa 600 dove la cartella attuale è più precisa della mappa («Varie», «senza anno»), 37 nel Cestino, circa 300 file non PDF mai spostati (Word, e-mail, fogli).
+- **Script Gemini** per Drive: `strumenti/drive_censimento_gemini.gs` (Apps Script; legge il contenuto, scrive il foglio «Censimento Gemini», rinomina e sposta solo con sicurezza alta). Da installare dal titolare: promemoria 68.
+- Spiegazione completa: `docs/CENSIMENTO_CONTENUTO.md`.

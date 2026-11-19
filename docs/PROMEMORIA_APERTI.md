@@ -199,3 +199,9 @@ Dopo il passo 4 la posta parte da sola ogni 30 minuti. In alternativa, più lung
 ## Codici delle stampe di presenza dello studio paghe (19/11/2026) — promemoria 66
 Nelle 333 stampe di controllo ogni giorno può avere un codice: AI (~1.680), AH (~1.040), FE (~380), RL (~60), PN (7), MO (4), PL (3). Probabili: FE = ferie, RL = ROL. Da spiegare: AI, AH, PN, MO, PL. Si risponde in HR › Foglio presenze › «Codici dello studio».
 
+
+## Censimento dal contenuto: script Gemini e casi da guardare (19/11/2026) — promemoria 68
+Tutti i documenti sono stati censiti dal contenuto; nomi nuovi e spostamenti sicuri sono in corso. Da fare dal titolare:
+1) installare lo script `strumenti/drive_censimento_gemini.gs` su script.google.com con la chiave `GEMINI_API_KEY` (legge scansioni e immagini che il gestionale non legge); passaggi in `docs/CENSIMENTO_CONTENUTO.md`;
+2) dire se spostare i file personali e gli atti legali (promemoria 48): per ora restano fermi;
+3) guardare i 143 documenti con stato «il testo non conferma la categoria» (103 sono «POS» che sembrano bonifici).

@@ -27,6 +27,7 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 | `CENSIMENTO_VECCHIO_DRIVE.md`, `ANALISI_CESTINO_DRIVE.md` | storico (14/11), sola lettura |
 | `ANTEPRIMA_*.md` (19 file) | storico: ognuno è l'anteprima di un passo del riordino, già applicato; l'esito è nel registro. Lo stato è scritto in cima a ciascun file |
 | `SCRIPT_DA_ESEGUIRE.md` | in uso: script Drive da lanciare sul PC, uno alla volta |
+| `CENSIMENTO_CONTENUTO.md` | in uso: censimento dei file dal contenuto (nomi e cartelle), script Gemini per Drive (`strumenti/drive_censimento_gemini.gs`) |
 
 ## 4. Vecchio gestionale e pagine da costruire
 | File | Stato |
