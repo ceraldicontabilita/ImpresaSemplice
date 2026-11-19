@@ -1194,3 +1194,11 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0406`: `nome_pulito` accetta fino a 200 caratteri (prima 150) e, se deve tagliare, taglia a fine parola con «…»; il tipo di documento non viene più tagliato a 60 o 70 caratteri; nei bonifici la controparte si taglia a fine parola (fino a 60 caratteri, prima 45 a metà parola).
 - 1.385 nomi ricalcolati: 7 che erano tagliati in fondo, 174 con il tipo tagliato, gli altri sono bonifici con la controparte lunga. Il nome più lungo ora è di 182 caratteri; nessun doppione; un secondo giro non cambia niente.
 - Resta un difetto che non è un taglio: in molti bonifici la controparte letta contiene anche l'ordinante o l'indirizzo (per esempio «CERALDI GROUP S.R.L. … PIAZZA NAZIONALE»). Dipende dal lettore dei bonifici (`banca_documenti_letti`), non dal nome.
+
+## Lettore dei bonifici: controparte corretta (19/11/2026, sera)
+- **Errore trovato in `leggi_banca`**: la ricerca della controparte aveva un «?» prima del pezzo «il più corto possibile»; in PostgreSQL questo rende ingorda tutta l'espressione, quindi veniva preso tutto fino all'ultimo «IBAN / VIA / PIAZZA / CAP». Stesso errore nei bonifici online.
+- `0407`: funzioni `controparte_ricevuta_bpm` e `controparte_bonifico_online`; `leggi_banca` riscritta cambiando solo le due righe della controparte (chi la ricrea deve tenere le due chiamate); aggiornata la colonna `controparte` di `banca_documenti_letti` per i due tipi, il resto dei dati non è stato toccato.
+- La controparte è l'altro soggetto, non l'intestatario del conto: nelle ricevute del vecchio formato i due nomi sono mescolati, e l'intestatario si toglie (letto nell'intestazione, o dal numero del conto).
+- Risultato: 1.881 ricevute Banco BPM, nessuna vuota, nessuna con indirizzo, IBAN o codici dentro; 113 bonifici online, nessuno vuoto. I nomi dei file dei bonifici sono stati ricalcolati.
+- Restano limiti del PDF: parole spezzate dall'andata a capo («AMAZO N», «GE STI») e nomi ripetuti due volte.
+- **Notato**: 260 ricevute sono di conti personali (214 del conto 5459 di Ceraldi Vincenzo, 46 del conto 5471 di Ceraldi Valerio) e stanno tra i bonifici della società; altre 10 sono del conto 5691, di cui non è stato letto l'intestatario. Da decidere con il promemoria 48.
