@@ -211,3 +211,5 @@ Tutti i documenti sono stati censiti dal contenuto; nomi nuovi e spostamenti sic
 
 ## Documenti del personale senza persona (19/11/2026, promemoria DB, migrazione 0387)
 337 file «Personale» non legati a una persona, letti dal contenuto: 82 riguardano 36 persone non in anagrafica (ex dipendenti): serve il via libera per creare le loro schede «non più in servizio» e legare i file. 192 «prospetti paghe» non sono cedolini di una persona (76 stampe dello studio Ferrantini, 116 senza intestazione): restano «da leggere». 3 bilanci finiti in «contratti».
+
+Aggiunta del 19/11/2026 (sera) al promemoria 68: due pagamenti CBILL ad Agenzia delle entrate-Riscossione (20/09/2021, 62,79 €; 13/09/2022, 89,50 €) sono addebitati su conti intestati a persone. Sono rimasti in «Riscossione e cartelle»: dire se sono della società o personali.
