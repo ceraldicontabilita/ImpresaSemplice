@@ -11,11 +11,10 @@ Vedi `docs/HANDOFF.md`. Restano segnaposto in «archivio salari e controlli» le
 **Già nel sito**: Dashboard, Da fare, Alert, Inserisci, Importa, Fatture, Fatture estere (+ verifica), Fatture emesse, Righe acquisti, Corrispettivi, Fornitori, Listini, Atti amministrativi, Scheda protocollo, Posta in arrivo, Prima nota, Verifica prima nota, Conti, Da collegare, Riconciliazione banca, Cassa, Coerenza POS, Assegni, Da pagare, Finanziaria, Controllo mensile, Analitiche, Tributi, F24 (con scheda), 770 e dichiarazioni, Cedolini.
 **Fatte il 19/11/2026 (migrazione 0375, solo lettura)**: IVA (LIPE mese per mese + credito per anno), INPS (versato per anno, diffide e inviti, tutte le comunicazioni), Verbali dei noleggi (esito pagamento), PayPal (movimenti dell'estratto), Dividendi ai soci (movimenti e finanziamenti).
 **Fatta il 19/11/2026 (migrazione 0376, solo lettura)**: Avvisi e cartelle, Riscossione, Agenzia Riscossione (erp-073/083/092/093): cartelle e avvisi per famiglia (cartelle, rateizzazioni, rottamazioni, INPS, Agenzia delle Entrate, ricorsi, pagamenti), atti pagati con F24 (codice atto, 9001 e 9002), tributi locali (TARI, COSAP, IMU, multe PagoPA).
+**Fatte il 19/11/2026 (migrazione 0377)**: Bonifici, Distinta bonifici, Archivio bonifici (erp-036/066): operazioni bancarie lette dai PDF con controllo «trovato in banca»; **Regole banca** (erp-062): regole fisse e regole insegnate dal titolare (con anteprima prima di salvare; una regola sbagliata si annulla).
 **Segnaposto con dati già nel database (da fare per primi)**
 | Pagina dello scheletro | Dati disponibili |
 | --- | --- |
-| Bonifici, Distinta bonifici, Archivio bonifici (erp-036/066) | `ricevute_bonifico_mb`, `elenco_bonifici_titolare`, `bonifici_excel_abbinamenti` |
-| Regole banca (erp-062) | `regole_riconoscimento` |
 | Riconciliazione stipendi e documenti (erp-034/035) | `relazione_stipendi`, `conciliazioni_pagamenti`, `partitario_stipendi` |
 | Noleggi: Auto e conducenti, Costi, Fascicoli (erp-010/012/063/075) | `verbali_*`, `assicurazioni_pagamenti`; manca l'elenco veicoli (non è nelle fonti lette) |
 | Archivio documenti (erp-041) | `documenti`, `drive_inventario` (grande: serve paginazione sul server) |
@@ -31,7 +30,6 @@ Nel sito: Magazzino, Ricette, Costi acquistati, Produzione, Ordini (richieste, c
 Nel sito: Vetrina, Prodotti, Carta e QR, area titolare e albergatore del B&B, pagina ospite, banco. Tabelle B&B vuote (nessuna struttura inserita). Mancano: Privacy e Cookie, Da completare, Ordini del locale (c'è `menu_ordini`, 1 riga), Immagini dei prodotti.
 
 ## Ordine proposto per i prossimi passi (si parte solo dopo il «Sì» del titolare)
-1. ERP: Bonifici, Distinta bonifici, Regole banca.
-2. ERP: Riconciliazione stipendi e documenti.
-3. Lotti: cataloghi fornitori e Confronto prezzi.
-4. Menu: Privacy, Cookie, Da completare, Ordini del locale.
+1. ERP: Riconciliazione stipendi e documenti.
+2. Lotti: cataloghi fornitori e Confronto prezzi.
+3. Menu: Privacy, Cookie, Da completare, Ordini del locale.
