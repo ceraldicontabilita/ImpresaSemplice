@@ -1097,3 +1097,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 ## Scheletro: pagine ERP con dati nel database nuovo (19/11/2026)
 - Confronto di tutte le 262 pagine dello scheletro con il sito: `docs/CONFRONTO_SCHELETRO.md`.
 - `0375`: viste con il link all'originale per INPS, verbali e PayPal; regola di lettura per `lipe_periodi`. Pagine nuove: IVA, INPS, Verbali dei noleggi, PayPal, Dividendi ai soci (solo lettura). Provate con Chromium a 390 e 840 px con dati finti; nessun dato scritto.
+
+## Scheletro: Avvisi e cartelle (19/11/2026)
+- `0376`: viste `riscossione_elenco` e `tributi_locali_elenco` con famiglia e link all'originale. Pagina `#/s5/avvisi` (cartelle e avvisi, atti pagati con F24, tributi locali), solo lettura. Provata con Chromium a 390 e 840 px con dati finti; nessun dato scritto.
