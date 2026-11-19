@@ -5332,11 +5332,26 @@
 
   /* VEICOLI E NOLEGGI (19/11/2026): fascicolo per targa e multe per veicolo */
   const VV_VISTE = [["fascicoli", "Fascicoli"], ["contratti", "Contratti e offerte"], ["costi", "Multe per veicolo"]], VV_MAP = { "fascicoli-noleggio": "fascicoli", "costi-dei-noleggi": "costi" };
-  let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [], vvContratti = [], vvOfferte = [];
+  let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [], vvContratti = [], vvOfferte = [], vvRic = [], vvFat = [], vvPag = [];
   async function caricaVeicoli() {
     avviso(""); vvVista = VV_MAP[ricorda("scheda_s8")] || "fascicoli";
-    const [a, b, c, o] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100)]);
-    const err = a.error || b.error || c.error || o.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; vvContratti = c.data || []; vvOfferte = o.data || []; disegnaVeicoli();
+    const [a, b, c, o, r, f, pg] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200)]);
+    const err = a.error || b.error || c.error || o.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; vvContratti = c.data || []; vvOfferte = o.data || []; vvRic = r.data || []; vvFat = f.data || []; vvPag = pg.data || []; disegnaVeicoli();
+  }
+  // Pagamenti Leasys e fatture di una targa (riconciliazione): cifre dalla vista, righe dalle tabelle.
+  function riconciliazioneVeicolo(targa) {
+    const r = vvRic.find((y) => y.targa === targa), fat = vvFat.filter((y) => y.targa === targa), pag = vvPag.filter((y) => y.targa === targa);
+    if (!r || (!fat.length && !pag.length)) return el("span");
+    const citata = (n) => pag.some((y) => (y.fatture_citate || []).includes(n)), n2 = (v) => (v == null ? "" : euro(v));
+    const w = el("div", {}, el("h4", {}, "Pagamenti e fatture della targa"));
+    if (r.diffida_data) w.append(el("p", {}, "Diffida del " + data(r.diffida_data) + " per " + n2(r.diffida_importo) + ". Pagato dopo la diffida (bonifici): " + n2(r.pagato_dopo_diffida) + (Number(r.differenza_su_diffida) ? " (" + (Number(r.differenza_su_diffida) > 0 ? "+" : "") + euro(r.differenza_su_diffida) + " rispetto alla diffida)" : "") + "."));
+    w.append(cifreGC([["Fatture della targa", n2(r.totale_fatture) + " (" + r.n_fatture + ")"], ["Bonifici fatti", n2(r.totale_bonifici)], ["Pagato per la targa", n2(r.pagato_della_targa)], ["Fatture senza pagamento", n2(r.fatture_non_pagate)]]));
+    w.append(el("p", { class: "muted" }, "Dei bonifici, " + n2(r.pagato_altre_fatture) + " pagano fatture di altre targhe o di prima. Sulle fatture citate nelle causali mancano " + n2(r.mancano_sulle_fatture_citate) + ". Addebiti automatici non attribuiti: " + n2(r.pagato_non_attribuito) + "."));
+    w.append(el("h4", {}, "Pagamenti"));
+    w.append(tabellaGC([{ t: "Data", v: (y) => data(y.data_pagamento) }, { t: "Tipo", v: (y) => y.tipo }, { t: "Importo", n: true, v: (y) => euro(y.importo) }, { t: "Per la targa", n: true, v: (y) => (y.quota_targa == null ? "non attribuito" : euro(y.quota_targa)) }, { t: "Causale / nota", v: (y) => [y.causale, y.nota].filter(Boolean).join(" — ") }], pag));
+    w.append(el("h4", {}, "Fatture"));
+    w.append(tabellaGC([{ t: "Data", v: (y) => data(y.data) }, { t: "Numero", forte: true, v: (y) => y.numero }, { t: "Tipo", v: (y) => y.tipo }, { t: "Importo targa", n: true, v: (y) => euro(y.importo_targa) }, { t: "Pagamento", v: (y) => (citata(y.numero) ? etichettaGC("citata in un bonifico", "fatto") : etichettaGC("senza pagamento", "giallo")) }, { t: "Fonte", v: (y) => y.fonte + (y.nota ? " — " + y.nota : "") }], fat));
+    return w;
   }
   function disegnaVeicoli() {
     skTabs("vv-tabs", VV_VISTE, vvVista, (k) => { vvVista = k; }, disegnaVeicoli); const box = $("vv-corpo"); box.replaceChildren();
@@ -5350,6 +5365,7 @@
         { t: "Stato", v: (x) => x.stato || "" }, { t: "Canone al mese (IVA esclusa)", n: true, v: (x) => (x.canone_mensile_imponibile == null ? "" : euro(x.canone_mensile_imponibile)) },
       ], vvContratti, { dettaglio: (x, td) => { td.replaceChildren(); const d = vvDocs.filter((y) => (x.fonti || []).includes(y.documento_id));
         td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || "Nessuna nota."), el("p", { class: "muted" }, [x.numero_contratto ? "contratto " + x.numero_contratto : "", x.codice_cliente ? "codice cliente " + x.codice_cliente : "", x.durata_mesi ? x.durata_mesi + " mesi" : "", x.km_contrattuali ? x.km_contrattuali + " km" : "", x.data_inizio ? "dal " + data(x.data_inizio) : "", x.data_fine ? "al " + data(x.data_fine) : "", x.km_restituzione ? x.km_restituzione + " km alla restituzione" : ""].filter(Boolean).join(" · ") || "Nessun numero di contratto letto."),
+          riconciliazioneVeicolo(x.targa),
           d.length ? tabellaGC([{ t: "Documento", forte: true, v: (y) => y.nome_file }, { t: "Originale", az: true, v: (y) => skOriginale(y) }], d) : el("p", { class: "muted" }, (x.fonti || []).length + " documenti di origine (apri il fascicolo del veicolo per vederli).")));
       } }));
       if (vvOfferte.length) { box.append(el("h3", {}, "Offerte di noleggio ricevute"));
