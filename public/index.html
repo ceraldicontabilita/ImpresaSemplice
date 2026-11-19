@@ -1616,6 +1616,14 @@
       <div id="rg-corpo"></div>
       <dialog class="as-dialog" id="rg-dialog" aria-label="Scheda assegno"></dialog>
     </div>
+    <div id="p-collegamenti" hidden>
+      <p class="muted">Lo stato di Drive, posta e aggiornamenti dei conti: quanti file e messaggi sono stati letti e quando è stato l'ultimo controllo. Sola lettura: non si vedono mai chiavi o password.</p>
+      <div id="cgm-corpo"></div>
+    </div>
+    <div id="p-conducenti" hidden>
+      <p class="muted">Le auto con verbali. I documenti dicono a chi è intestato il verbale, non chi guidava: il conducente lo scrivi tu, con il periodo e la fonte. Nessun nome è inventato.</p>
+      <div id="cd-corpo"></div>
+    </div>
     <div id="p-mutui" hidden>
       <p class="muted">I mutui letti dentro i PDF della banca: piani di ammortamento, quietanze di ogni rata, rendiconti di fine anno. Ogni rata è confrontata con l'addebito trovato nell'estratto conto. Una cella vuota vuol dire che il documento non lo scrive. Non ci sono i cespiti: nessun documento letto li elenca.</p>
       <div class="tabs" id="mu-tabs" role="group" aria-label="Viste dei mutui"></div>
@@ -5711,6 +5719,74 @@
     corpo.append(ss2); if (!dlg.open) dlg.showModal();
   }
 
+  /* COLLEGAMENTI e AUTO E CONDUCENTI (19/11/2026) */
+  const CL_STATO = { ok: ["In regola", "fatto"], attenzione: ["Da guardare", "giallo"], fermo: ["Fermo", "rosso"] };
+  async function caricaCollegamenti() {
+    avviso(""); const box = $("cgm-corpo"); box.replaceChildren();
+    const r = await db.rpc("collegamenti_stato");
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    const righe = r.data || [];
+    const aree = [...new Set(righe.map((x) => x.area))];
+    box.append(cifreGC([["Voci controllate", String(righe.length)], ["Da guardare", String(righe.filter((x) => x.stato === "attenzione").length)], ["Ferme", String(righe.filter((x) => x.stato === "fermo").length)]]));
+    aree.forEach((a) => {
+      box.append(el("h3", { style: "margin:1rem 0 .4rem" }, a));
+      box.append(tabellaGC([
+        { t: "Voce", forte: true, v: (x) => x.voce },
+        { t: "Valore", n: true, v: (x) => el("b", {}, x.valore) },
+        { t: "Stato", v: (x) => etichettaGC((CL_STATO[x.stato] || [x.stato, "neutro"])[0], (CL_STATO[x.stato] || [x.stato, "neutro"])[1]) },
+      ], righe.filter((x) => x.area === a), { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.nota || "Nessuna nota."), x.aggiornato ? el("p", { class: "muted" }, "Aggiornato: " + new Date(x.aggiornato).toLocaleString("it-IT", { timeZone: "Europe/Rome" })) : "")); } }));
+    });
+  }
+
+  let cdRighe = [], cdCerca = "";
+  async function caricaConducenti() {
+    avviso("");
+    const r = await db.from("veicoli_conducenti_elenco").select("*").order("verbali", { ascending: false, nullsFirst: false });
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } cdRighe = r.data || []; disegnaConducenti();
+  }
+  function disegnaConducenti() {
+    const box = $("cd-corpo"); box.replaceChildren();
+    const ce = el("input", { type: "search", placeholder: "Targa o intestatario", autocomplete: "off", "aria-label": "Cerca" }); ce.value = cdCerca; box.append(skFiltro(["Cerca", ce]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { cdCerca = ce.value; out.replaceChildren(); const q = cdCerca.trim().toLowerCase();
+      const r = cdRighe.filter((x) => !q || ((x.targa || "") + " " + (x.intestatari || "")).toLowerCase().includes(q));
+      out.append(cifreGC([["Targhe", String(r.length)], ["Verbali", String(r.reduce((t, x) => t + Number(x.verbali || 0), 0))], ["Verbali senza conducente indicato", String(r.reduce((t, x) => t + Number(x.verbali_senza_conducente || 0), 0))]]));
+      out.append(tabellaGC([
+        { t: "Targa", forte: true, v: (x) => x.targa },
+        { t: "Intestato a", v: (x) => (x.intestatari || "—") + (x.veicolo_personale ? " (personale)" : "") },
+        { t: "Verbali", n: true, v: (x) => x.verbali || 0 },
+        { t: "Conducente", v: (x) => (x.conducente_attuale ? etichettaGC(x.conducente_attuale, "fatto") : etichettaGC("non indicato", "giallo")) },
+        { t: "Senza conducente", n: true, v: (x) => x.verbali_senza_conducente || 0 },
+      ], r, { dettaglio: (x, td) => cdDettaglio(x, td) })); };
+    ce.addEventListener("input", vai); vai();
+  }
+  async function cdDettaglio(x, td) {
+    td.replaceChildren(el("p", { class: "muted" }, "Carico…"));
+    const r = await db.from("veicoli_conducenti").select("*").eq("targa", x.targa).is("annullato_il", null).order("dal", { ascending: false });
+    if (r.error) { td.replaceChildren(el("p", { class: "muted" }, "Lettura non riuscita: " + r.error.message)); return; }
+    const lista = r.data || [], dov = el("div", { class: "fp-dett" });
+    dov.append(el("p", { class: "muted" }, "I documenti dicono solo a chi è intestato il verbale, non chi guidava. Qui scrivi chi guidava, il periodo e da dove lo sai."));
+    if (lista.length) dov.append(tabellaGC([
+      { t: "Conducente", forte: true, v: (c) => c.conducente },
+      { t: "Dal", v: (c) => data(c.dal) }, { t: "Al", v: (c) => (c.al ? data(c.al) : "in corso") },
+      { t: "Fonte", v: (c) => c.fonte + (c.nota ? " · " + c.nota : "") },
+      { t: "Azioni", az: true, v: (c) => { const w = el("span", {});
+        if (!c.al) w.append(pulsanteGC("Chiudi", async () => { const d = prompt("Fino a che giorno guidava? (aaaa-mm-gg)", new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })); if (!d) return; const e = await db.rpc("conducente_chiudi", { p_id: c.id, p_al: d }); if (e.error) { avviso("Non chiuso: " + e.error.message); return; } await caricaConducenti(); }, "btn small"), " ");
+        w.append(pulsanteGC("Annulla", async () => { const m = prompt("Perché annulli? (resta nello storico)"); if (!m) return; const e = await db.rpc("conducente_annulla", { p_id: c.id, p_motivo: m }); if (e.error) { avviso("Non annullato: " + e.error.message); return; } await caricaConducenti(); }, "btn small"));
+        return w; } },
+    ], lista));
+    else dov.append(el("p", {}, "Nessun conducente scritto per questa targa."));
+    const nome = el("input", { type: "text", placeholder: "Nome e cognome", "aria-label": "Conducente" }), dal = el("input", { type: "date", "aria-label": "Dal" }), al = el("input", { type: "date", "aria-label": "Al (vuoto = in corso)" }),
+      fonte = el("input", { type: "text", placeholder: "Fonte: documento, messaggio, parola del titolare", "aria-label": "Fonte" }), nota = el("input", { type: "text", placeholder: "Nota (facoltativa)", "aria-label": "Nota" });
+    const salva = pulsanteGC("Salva conducente", async (b) => {
+      if (!nome.value.trim() || !dal.value || !fonte.value.trim()) { avviso("Servono nome, data di inizio e fonte."); return; }
+      b.disabled = true; const e = await db.rpc("conducente_assegna", { p_targa: x.targa, p_conducente: nome.value, p_dal: dal.value, p_al: al.value || null, p_fonte: fonte.value, p_nota: nota.value || null });
+      if (e.error) { b.disabled = false; avviso("Non salvato: " + e.error.message); return; }
+      avviso("Conducente salvato.", true); await caricaConducenti(); }, "btn small");
+    dov.append(el("h4", { style: "margin:.6rem 0 .3rem" }, "Aggiungi chi guidava"), skFiltro(["Conducente", nome], ["Dal", dal], ["Al (vuoto = in corso)", al], ["Fonte (obbligatoria)", fonte], ["Nota", nota]), salva);
+    td.replaceChildren(dov);
+  }
+
   /* ARCHIVIO DOLCE (19/11/2026): ricettario sorgente immutabile (public/archivio_dolce.json, 217 ricette + 32 preparazioni base) */
   let adDati = null, adItems = [], adPerId = new Map(), adColl = [], adOper = [], adCostruito = false, adAperto = "";
   const ad = { q: "", scope: "recipe", fonte: "", tipo: "", ord: "number", visibili: 30, tema: "chiaro" };
@@ -8303,14 +8379,14 @@
       { id: "carnet", nome: "Carnet", pannello: "assegnicarnet" },
       { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
-      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", vuota: VUOTA("PagoPA", "Avvisi PagoPA e ricevute pagate, collegati ai verbali e alle cartelle.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
+      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", pannello: "pagopa" }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
       { id: "bilancio", nome: "Bilancio", pannello: "bilancio" },
       { id: "piano-dei-conti", nome: "Piano dei conti", pannello: "pianoconti" },
       { id: "finanziaria", nome: "Finanziaria", pannello: "finanziaria" },
       { id: "controllomese", nome: "Controllo mensile", pannello: "controllomese" },
       { id: "dividendi", nome: "Dividendi ai soci", pannello: "soci" }, { id: "analitiche", nome: "Analitiche", pannello: "analitiche" },
-      { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Registrazioni.", "Da costruire.") },
+      { id: "previsioni", nome: "Previsioni", vuota: VUOTA("Previsioni", "Budget, utile obiettivo, acquisti previsti e dati ISA.", "Nessuno: nei documenti letti non ci sono budget, utile obiettivo né dati ISA.", "Senza dati. Non invento previsioni: servono i documenti del consulente.") },
       { id: "beni", nome: "Mutui e finanziamenti", pannello: "mutui" } ] },
     { id: "s5", nome: "Tributi e cartelle", schede: [
       { id: "tributi", nome: "Tributi", pannello: "tributi" },
@@ -8322,17 +8398,17 @@
       { id: "iva", nome: "IVA", pannello: "iva" },
       { id: "inps", nome: "INPS", pannello: "inps" } ] },
     { id: "s7", nome: "Vecchie voci fiscali", schede: [
-      { id: "vecchie-voci-fiscali", nome: "Vecchie voci fiscali", vuota: VUOTA("Vecchie voci fiscali", "Le voci fiscali del vecchio gestionale, da portare nella struttura nuova.", "Vecchio gestionale, sola lettura.", "Da costruire.") } ] },
+      { id: "vecchie-voci-fiscali", nome: "Vecchie voci fiscali", vuota: VUOTA("Vecchie voci fiscali", "Le voci fiscali del vecchio gestionale, da portare nella struttura nuova.", "Il vecchio gestionale non è collegato a questo database.", "Senza dati. Serve l'esportazione del vecchio gestionale: finché non c'è, non si mostra nulla.") } ] },
     { id: "s8", nome: "Noleggi e veicoli", schede: [
       { id: "fascicoli-noleggio", nome: "Fascicoli noleggio", pannello: "veicoli" },
-      { id: "auto-e-conducenti", nome: "Auto e conducenti", vuota: VUOTA("Auto e conducenti", "Chi guidava quale auto e in quale periodo, con le fonti.", "Da costruire", "Da costruire.") },
+      { id: "auto-e-conducenti", nome: "Auto e conducenti", pannello: "conducenti" },
       { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", pannello: "verbali" },
       { id: "costi-dei-noleggi", nome: "Costi dei noleggi", pannello: "veicoli" } ] },
     { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
       { id: "controlli-e-consulente", nome: "Controlli e consulente", pannello: "controlli" } ] },
     { id: "s10", nome: "Impostazioni e integrazioni", schede: [
       { id: "utenti", nome: "Utenti e accessi", pannello: "utentiacc" },
-      { id: "collegamenti", nome: "Collegamenti", vuota: VUOTA("Collegamenti", "Drive, posta, notifiche.", "Configurazione.", "Da costruire.") },
+      { id: "collegamenti", nome: "Collegamenti", pannello: "collegamenti" },
       { id: "sistema", nome: "Sistema", pannello: "sistema" } ] },
     { id: "s11", nome: "Collaboratori e paghe: persone", tutte: true, schede: [
       { id: "anagrafica", nome: "Anagrafica", pannello: "dipendenti" },
@@ -8385,9 +8461,9 @@
       { id: "smaltimenti", nome: "Smaltimenti", pannello: "smaltimenti" },
       { id: "etichette", nome: "Etichette", pannello: "etichette" } ] },
     { id: "s16", nome: "HACCP e Lotti: impostazioni", schede: [
-      { id: "impostazioni-haccp", nome: "Impostazioni HACCP", vuota: VUOTA("Impostazioni HACCP", "Frigoriferi, soglie di riordino, ingredienti da normalizzare e attività HACCP.", "Da costruire", "Da costruire.") } ] },
+      { id: "impostazioni-haccp", nome: "Impostazioni HACCP", vuota: VUOTA("Impostazioni HACCP", "Frigoriferi, soglie di riordino, ingredienti da normalizzare e attività HACCP.", "Tabella dei punti di controllo (haccp_punti): vuota.", "Senza dati. Frigoriferi e soglie vanno scritti dal titolare con la fonte; non li invento.") } ] },
     { id: "s17", nome: "Home operativa dei reparti: tablet", schede: [
-      { id: "home-reparti", nome: "Home reparti", vuota: VUOTA("Home reparti", "Pasticceria, rosticceria, bar e produzioni al banco, per i tablet dei reparti.", "Da costruire", "Da costruire.") } ] },
+      { id: "home-reparti", nome: "Home reparti", vuota: VUOTA("Home reparti", "Pasticceria, rosticceria, bar e produzioni al banco, per i tablet dei reparti.", "Pagine già pronte in Lotti, HACCP e Produzione.", "Da progettare: serve scegliere quali azioni vanno sul tablet di ogni reparto.") } ] },
     { id: "s18", nome: "Menu digitale: carta e servizio", schede: [
       { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
       { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
@@ -8539,11 +8615,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();

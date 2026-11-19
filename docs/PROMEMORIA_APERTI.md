@@ -250,3 +250,7 @@ Aggiunta del 19/11/2026 (sera) al promemoria 68: 251 documenti che stavano tra i
 - **Domanda 2: come sono stati pagati Vandemoortele (9 fatture), Scaramuzza, Saima, Ciervo FPR 8/26, Marotta, Divise & Divise, Monals (2.900 su 5.800), Gelinova (2.000 su 2.864,32)?** Nessun movimento in banca con quei nomi o importi.
 - Differenze piccole su fatture pagate in parte: Europa 23 (4,92 e 23,94), Siro 14,09, Big Food 16,88, Scaramuzza 122,12 e 25,38, Vandemoortele 58,71, Leroy Merlin 42,75, Rondinella 58,00.
 
+## Auto e conducenti: chi guidava le auto? (19/11/2026, promemoria DB, migrazione 0444)
+- Nei documenti c'è solo l'intestatario del verbale, non il conducente.
+- **Domanda: per GG782PN (13 verbali), GW980EP (12), GE911SC (10), GA304TA (8), GG262JA (5) e le altre, chi guidava e da quando a quando?** Si scrive nella pagina, con la fonte.
+
