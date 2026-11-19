@@ -1426,3 +1426,12 @@ Richiesta del titolare: «cerca la PEC del 29/04/2025 nella casella Gmail».
 ### Decisioni del titolare su SumUp, ricevute Banco BPM e File personali (18/11/2026, migrazione `0330`)
 - Promemoria 60 chiuso con la risposta: bonifici SumUp nel partitario; 103 ricevute Banco BPM da spostare da POS a «Banca - bonifici e contabili» con correzione di Drive; File personali restano su Drive e fuori dal gestionale.
 - **Nessuna modifica ai dati è stata fatta ancora**: né partitario, né categorie, né Drive. Il lavoro è descritto in `docs/HANDOFF.md`, sezione 6, punto 0a. Da chiarire il numero «137» detto dal titolare (File personali nel database: 347). Ultimo numero di migrazione usato: `0330`.
+
+## 19/11/2026 (notte) - PEC del Comune sulla TARI caricata su Drive
+Richiesta del titolare: «carica la PEC intera su Drive».
+- Caricati in «04 Tributi e contributi/TARI» due file, con il nome scritto dal contenuto:
+  - il **messaggio originale** della PEC del 29/04/2025 (`.eml`, 1,3 MB, con firma e allegati: l'avviso del saldo 2024 e i due allegati della richiesta della società del 17/01/2025), id Drive `1otmYnPPdjkqlmv8yQMjfd11vNA-UM1hC`;
+  - una **stampa in PDF del testo** (una pagina, per leggerla dal telefono e perché il gestionale legge i PDF), id Drive `1P1ph3A2yVTRFu-p1lWgjx0nA5-xEeEBH`. Il testo è ricopiato dal messaggio originale: la stampa lo dice in fondo.
+- Nessuna modifica al database: i due file entrano nell'archivio con il normale giro dell'inventario di Drive.
+- Attenzione: il `.eml` contiene anche la copia di un documento d'identità (era allegato alla richiesta della società). Resta nella cartella TARI della società.
+
