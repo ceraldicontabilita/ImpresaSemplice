@@ -30,6 +30,8 @@ Stato: **in uso**. Regola del titolare: un file si classifica, si rinomina e si 
 - `Bonifico inviato 2025-01-15 - a FORNITORE SRL - 5.000,00 EUR [e5f2a2].pdf` (da `bonifici_elenco`, funzione `censimento_nomi_ricchi`, `0382`)
 - `Bolletta gas o luce (Eni) 2023-09-15 - n. 2334482965 - 50,56 EUR [449f21].pdf`
 
+Il nome può arrivare a 200 caratteri; se è più lungo si taglia a fine parola con «…» (`nome_pulito`).
+
 Il codice tra parentesi quadre sono le prime 6 lettere dell'impronta del file: rende il nome unico e dice che il nome viene dal contenuto. L'estensione è quella del file (formato). **Il nome originale non si perde**: resta in `drive_pdf.nome` e `drive_file.nome`; il nome messo è in `titolo`.
 
 ## Che cosa NON viene toccato da solo
