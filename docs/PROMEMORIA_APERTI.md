@@ -218,3 +218,5 @@ Aggiunta del 19/11/2026 (sera) al promemoria 68: due pagamenti CBILL ad Agenzia 
 Bonifici 9.781,51 €; fatture della targa 11.685,00 €. Domande aperte: (1) addebito automatico del 02/11/2026 di 1.131,68 € (canone + 12,20 €?); (2) canone di settembre non nell'archivio; (3) fattura 202512038938 (2.130,63 €) e residuo 89,10 € della 202511784332: di quale targa?; (4) canoni di agosto, ottobre, novembre e fattura 156,60 € senza pagamento: sono da pagare?; (5) 4 XML dei canoni in «Da eliminare - Fatture XML doppie» che non sono doppie: spostarle?
 
 Aggiornamento del 19/11/2026 (sera) al promemoria 48: il titolare ha detto di spostare i file personali e gli atti legali. Fatto (122 file personali, 36 atti legali in «07 Società/Atti legali e contenzioso»). Resta aperto solo il punto 2: i verbali intestati ad Antonietta sono dell'azienda o personali?
+
+Aggiornamento del 19/11/2026 (sera) al promemoria 48, punto 2: chiuso. Decide la targa: DW730ZF e DW203YV sono veicoli personali. Restano 13 solleciti del Comune intestati ad Antonietta senza targa letta, lasciati in «Verbali e sanzioni».
