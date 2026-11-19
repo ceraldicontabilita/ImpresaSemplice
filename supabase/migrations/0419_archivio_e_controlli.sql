@@ -1,4 +1,4 @@
--- 0418: pagine «Archivio» e «Controlli e consulente» (19/11/2026). Solo viste e una funzione di ricerca: nessun dato nuovo, nessun file toccato.
+-- 0419: pagine «Archivio» e «Controlli e consulente» (19/11/2026). Solo viste e una funzione di ricerca: nessun dato nuovo, nessun file toccato.
 
 -- Archivio: tutti i documenti con il tipo letto dal contenuto (categoria/sottotipo) o, per i file strutturati, il tipo di lettura.
 create or replace view public.archivio_elenco with (security_invoker = true) as
