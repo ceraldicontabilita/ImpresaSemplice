@@ -1526,7 +1526,7 @@
       <div id="pp-corpo"></div>
     </div>
     <div id="p-veicoli" hidden>
-      <p class="muted">I veicoli che compaiono nei verbali letti, con tutti i documenti che citano la targa (contratti, lettere del noleggiatore, assicurazioni, cartelle). Non c'è un elenco ufficiale dei veicoli: una targa entra qui solo se è in almeno un verbale. Noleggiatore, modello, canone e conducente non sono stati dedotti dai documenti: servono i contratti letti uno per uno.</p>
+      <p class="muted">I veicoli che compaiono nei verbali letti, con tutti i documenti che citano la targa (contratti, lettere del noleggiatore, assicurazioni, cartelle). Non c'è un elenco ufficiale dei veicoli: una targa entra qui se è in un verbale o in un contratto letto. Noleggiatore, modello, durata e canone sono scritti solo quando il documento li riporta; il conducente non è in nessun documento letto.</p>
       <div class="tabs" id="vv-tabs" role="group" aria-label="Viste dei veicoli"></div>
       <div id="vv-corpo"></div>
     </div>
@@ -5331,21 +5331,36 @@
   }
 
   /* VEICOLI E NOLEGGI (19/11/2026): fascicolo per targa e multe per veicolo */
-  const VV_VISTE = [["fascicoli", "Fascicoli"], ["costi", "Multe per veicolo"]], VV_MAP = { "fascicoli-noleggio": "fascicoli", "costi-dei-noleggi": "costi" };
-  let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [];
+  const VV_VISTE = [["fascicoli", "Fascicoli"], ["contratti", "Contratti e offerte"], ["costi", "Multe per veicolo"]], VV_MAP = { "fascicoli-noleggio": "fascicoli", "costi-dei-noleggi": "costi" };
+  let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [], vvContratti = [], vvOfferte = [];
   async function caricaVeicoli() {
     avviso(""); vvVista = VV_MAP[ricorda("scheda_s8")] || "fascicoli";
-    const [a, b] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file"))]);
-    const err = a.error || b.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; disegnaVeicoli();
+    const [a, b, c, o] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100)]);
+    const err = a.error || b.error || c.error || o.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; vvContratti = c.data || []; vvOfferte = o.data || []; disegnaVeicoli();
   }
   function disegnaVeicoli() {
     skTabs("vv-tabs", VV_VISTE, vvVista, (k) => { vvVista = k; }, disegnaVeicoli); const box = $("vv-corpo"); box.replaceChildren();
     const periodo = (x) => (x.primo_verbale ? data(x.primo_verbale) + (x.ultimo_verbale && x.ultimo_verbale !== x.primo_verbale ? " – " + data(x.ultimo_verbale) : "") : "");
-    if (!vvVeicoli.length) { box.append(el("p", { class: "muted" }, "Nessun veicolo trovato nei verbali letti.")); return; }
+    if (!vvVeicoli.length && !vvContratti.length) { box.append(el("p", { class: "muted" }, "Nessun veicolo trovato nei verbali letti.")); return; }
+    if (vvVista === "contratti") {
+      box.append(cifreGC([["Contratti letti", String(vvContratti.length)], ["Con canone letto", String(vvContratti.filter((x) => x.canone_mensile_imponibile != null).length)], ["Offerte", String(vvOfferte.length)]]));
+      box.append(el("p", { class: "muted" }, "Ogni riga è letta dai documenti indicati: tocca per vedere cosa dicono. Una cella vuota vuol dire che il documento non lo scrive."));
+      box.append(tabellaGC([
+        { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Noleggiatore", v: (x) => x.noleggiatore || "non scritto" }, { t: "Veicolo", v: (x) => x.marca_modello || "" },
+        { t: "Stato", v: (x) => x.stato || "" }, { t: "Canone al mese (IVA esclusa)", n: true, v: (x) => (x.canone_mensile_imponibile == null ? "" : euro(x.canone_mensile_imponibile)) },
+      ], vvContratti, { dettaglio: (x, td) => { td.replaceChildren(); const d = vvDocs.filter((y) => (x.fonti || []).includes(y.documento_id));
+        td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || "Nessuna nota."), el("p", { class: "muted" }, [x.numero_contratto ? "contratto " + x.numero_contratto : "", x.codice_cliente ? "codice cliente " + x.codice_cliente : "", x.durata_mesi ? x.durata_mesi + " mesi" : "", x.km_contrattuali ? x.km_contrattuali + " km" : "", x.data_inizio ? "dal " + data(x.data_inizio) : "", x.data_fine ? "al " + data(x.data_fine) : "", x.km_restituzione ? x.km_restituzione + " km alla restituzione" : ""].filter(Boolean).join(" · ") || "Nessun numero di contratto letto."),
+          d.length ? tabellaGC([{ t: "Documento", forte: true, v: (y) => y.nome_file }, { t: "Originale", az: true, v: (y) => skOriginale(y) }], d) : el("p", { class: "muted" }, (x.fonti || []).length + " documenti di origine (apri il fascicolo del veicolo per vederli).")));
+      } }));
+      if (vvOfferte.length) { box.append(el("h3", {}, "Offerte di noleggio ricevute"));
+        box.append(tabellaGC([{ t: "Offerta", forte: true, v: (x) => x.offerta }, { t: "Veicolo", v: (x) => x.veicolo || "" }, { t: "Canone al mese", n: true, v: (x) => euro(x.canone_mensile) }, { t: "Durata", n: true, v: (x) => x.durata_mesi + " mesi" }, { t: "Km totali", n: true, v: (x) => x.km_totali }, { t: "Esito", v: (x) => (x.accettata ? etichettaGC("accettata", "fatto") : etichettaGC("proposta", "neutro")) }], vvOfferte, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || ""), el("p", { class: "muted" }, ["listino " + (x.listino == null ? "non letto" : euro(x.listino)), x.anticipo != null ? "anticipo " + euro(x.anticipo) + " + IVA" : "", x.valida_fino ? "valida fino al " + data(x.valida_fino) : ""].filter(Boolean).join(" · ")))); } })); }
+      return;
+    }
     if (vvVista === "fascicoli") {
       box.append(cifreGC([["Veicoli", String(vvVeicoli.length)], ["Intestati a persone", String(vvVeicoli.filter((x) => x.intestatario_persona).length)], ["Documenti collegati", String(vvDocs.length)]]));
       box.append(tabellaGC([
-        { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Intestatario", v: (x) => (x.intestatari || "") + (x.intestatario_persona ? " " : ""), },
+        { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Intestatario", v: (x) => x.intestatari || "" },
+        { t: "Noleggiatore", v: (x) => { const c = vvContratti.find((y) => y.targa === x.targa); return c ? (c.noleggiatore || "non scritto") + (c.marca_modello ? " · " + c.marca_modello : "") : ""; } },
         { t: "Verbali", n: true, v: (x) => x.verbali }, { t: "Periodo dei verbali", v: periodo }, { t: "Documenti del noleggio", n: true, v: (x) => x.documenti_noleggio },
         { t: "Persona", v: (x) => (x.intestatario_persona ? etichettaGC("a nome di persona", "giallo") : "") },
       ], vvVeicoli, { dettaglio: (x, td) => { td.replaceChildren(); const d = vvDocs.filter((y) => y.targa === x.targa);
@@ -5355,7 +5370,7 @@
     } else {
       const pag = vvVeicoli.reduce((t, x) => t + Number(x.pagato_verbali || 0), 0);
       box.append(cifreGC([["Multe (verbali)", String(vvVeicoli.reduce((t, x) => t + Number(x.verbali || 0), 0))], ["Con un pagamento trovato", String(vvVeicoli.reduce((t, x) => t + Number(x.verbali_con_pagamento || 0), 0))], ["Pagato (multe)", euro(pag)]]));
-      box.append(el("p", { class: "muted" }, "Qui ci sono solo le multe. Canoni, servizi e danni non sono stati letti dai contratti e dalle fatture dei noleggiatori: finché non sono letti non compaiono. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che nell'archivio non c'è la quietanza."));
+      box.append(el("p", { class: "muted" }, "Qui ci sono solo le multe. I canoni sono nella scheda «Contratti e offerte» e solo dove un documento li scrive (per ora una sola fattura di noleggio, quella LeasePlan del 2018); servizi e danni non sono stati letti. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che nell'archivio non c'è la quietanza."));
       box.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Multe", n: true, v: (x) => x.verbali }, { t: "Con pagamento", n: true, v: (x) => x.verbali_con_pagamento },
         { t: "Pagato", n: true, v: (x) => euro(x.pagato_verbali) }, { t: "Periodo", v: periodo }, { t: "Intestatario", v: (x) => x.intestatari || "" },
