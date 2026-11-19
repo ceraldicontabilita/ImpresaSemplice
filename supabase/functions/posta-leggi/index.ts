@@ -1,14 +1,18 @@
 // Posta in arrivo: legge la casella in SOLA LETTURA (IMAP, EXAMINE) e prende solo i messaggi
 // dei mittenti attivi in mittenti_attendibili. Scarica gli allegati PDF e XML e li mette in «00 DA LEGGERE».
 // Non etichetta, non sposta e non cancella nulla. I messaggi già letti si ricordano in posta_letti.
-// Accesso: solo utente ammesso (JWT + ammesso()). Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili).
+// Accesso: utente ammesso (JWT + ammesso()) oppure la chiave del giro (header x-chiave = impostazioni.chiave_giro), per il cron quotidiano.
+// Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili).
+// Pubblicata (versione 2 su Supabase) con verify_jwt = false: l'accesso è controllato qui dentro (19/11/2026).
+// NOTA: questa copia ha in più il lettore robusto della chiave Google (versione 3), NON ancora pubblicata. La funzione non è in uso: l'account di servizio
+// non ha spazio su Drive (errore 403 «Service Accounts do not have storage quota») e non può creare file in «00 DA LEGGERE». Vedi docs/HANDOFF.md.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const ORIGINE = "https://impresasemplice.onrender.com";
-const CORS = { "Access-Control-Allow-Origin": ORIGINE, "Access-Control-Allow-Headers": "content-type, authorization, apikey", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
+const CORS = { "Access-Control-Allow-Origin": ORIGINE, "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-chiave", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
 const MAX_MESSAGGI = 25;
 const DAL = "01-Jan-2026"; // dal 2026 in avanti (regola 10)
 
@@ -31,8 +35,16 @@ async function segreto(nome: string): Promise<string | undefined> {
 }
 
 async function ammesso(auth: string): Promise<boolean> {
+  if (!auth) return false;
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ammesso`, { method: "POST", headers: { apikey: ANON_KEY, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
   return r.ok && (await r.json()) === true;
+}
+
+// Chiamata dal database (cron): la chiave del giro è nella tabella impostazioni.
+async function chiaveGiroValida(req: Request): Promise<boolean> {
+  const c = req.headers.get("x-chiave"); if (!c) return false;
+  const r = await db("impostazioni?chiave=eq.chiave_giro&select=valore");
+  return Array.isArray(r) && r.length > 0 && r[0].valore === c;
 }
 
 // ── IMAP minimale su TLS, solo comandi di lettura ──
@@ -95,26 +107,22 @@ function parametro(valore: string | undefined, nome: string): string | undefined
 }
 type Allegato = { nome: string; tipo: string; bytes: Uint8Array };
 function allegati(raw: string, out: Allegato[] = []): Allegato[] {
-  const cut = raw.indexOf("\r\n\r\n") >= 0 ? raw.indexOf("\r\n\r\n") : raw.indexOf("\n\n");
+  const fineIntest = raw.indexOf("\r\n\r\n");
+  const cut = fineIntest >= 0 ? fineIntest : raw.indexOf("\n\n");
   const intest = intestazioni(cut >= 0 ? raw.slice(0, cut) : raw);
-  const corpo = cut >= 0 ? raw.slice(cut + (raw.indexOf("\r\n\r\n") >= 0 ? 4 : 2)) : "";
+  const corpo = cut >= 0 ? raw.slice(cut + (fineIntest >= 0 ? 4 : 2)) : "";
   const tipo = (intest["content-type"] ?? "text/plain").toLowerCase();
   if (tipo.startsWith("multipart/")) {
     const confine = parametro(intest["content-type"], "boundary"); if (!confine) return out;
     for (const parte of corpo.split("--" + confine)) { if (parte.trim() && !parte.startsWith("--")) allegati(parte.replace(/^\r?\n/, ""), out); }
     return out;
   }
-  const dispo = (intest["content-disposition"] ?? "").toLowerCase();
   const nome = parametro(intest["content-disposition"], "filename") ?? parametro(intest["content-type"], "name");
   const pdfOxml = /application\/pdf|application\/xml|text\/xml|application\/octet-stream/.test(tipo) && /\.(pdf|xml)$/i.test(nome ?? "");
-  if (nome && (dispo.startsWith("attachment") || pdfOxml) && pdfOxml) {
-    const cod = (intest["content-transfer-encoding"] ?? "").toLowerCase();
-    if (cod === "base64") {
-      const pulito = corpo.replace(/\s+/g, "");
-      const bin = atob(pulito); const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      out.push({ nome, tipo, bytes });
-    }
+  if (nome && pdfOxml && (intest["content-transfer-encoding"] ?? "").toLowerCase() === "base64") {
+    const bin = atob(corpo.replace(/\s+/g, "")); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    out.push({ nome, tipo, bytes });
   }
   return out;
 }
@@ -125,10 +133,12 @@ const b64url = (dati: Uint8Array | string) => {
   let s = ""; for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 };
-function leggiChiave(grezzo: string): { client_email?: string; private_key?: string } {
-  const t = grezzo.trim();
-  try { return JSON.parse(t); } catch { /* */ }
-  try { return JSON.parse(atob(t)); } catch { /* */ }
+function leggiChiave(g: string): { client_email?: string; private_key?: string } {
+  // Come nelle altre funzioni: JSON semplice, tra virgolette, oppure in base64 / base64url.
+  const t = g.trim(); const prove: string[] = [t];
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) { prove.push(t.slice(1, -1)); try { const i = JSON.parse(t); if (typeof i === "string") prove.push(i); } catch { /* */ } }
+  if (/^[A-Za-z0-9+/=_\-\s]+$/.test(t)) { try { prove.push(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); } catch { /* */ } }
+  for (const p of prove) { try { const j = JSON.parse(p); if (j && typeof j === "object") return j; } catch { /* */ } }
   throw new Error("chiave Google non leggibile");
 }
 async function tokenGoogle(): Promise<string> {
@@ -164,7 +174,7 @@ const pulisci = (s: string) => s.replace(/[^A-Za-z0-9@._-]+/g, "_").slice(0, 80)
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return risposta({ errore: "usare POST" }, 405);
-  if (!(await ammesso(req.headers.get("Authorization") || ""))) return risposta({ errore: "accesso non consentito" }, 403);
+  if (!(await chiaveGiroValida(req)) && !(await ammesso(req.headers.get("Authorization") || ""))) return risposta({ errore: "accesso non consentito" }, 403);
   const inizio = Date.now();
   const esito = { messaggi_nuovi: 0, allegati_caricati: 0, gia_letti: 0, errori: [] as string[] };
   let imap: Imap | null = null;
@@ -201,7 +211,8 @@ Deno.serve(async (req: Request) => {
           const corpo = await imap.comando(`UID FETCH ${uid} BODY.PEEK[]`);
           const parte = corpo.righe.find((r) => r.letterale);
           const raw = parte ? new TextDecoder("latin1").decode(parte.letterale!) : "";
-          const intest = intestazioni(raw.slice(0, raw.indexOf("\r\n\r\n") >= 0 ? raw.indexOf("\r\n\r\n") : 0));
+          const fine = raw.indexOf("\r\n\r\n");
+          const intest = intestazioni(fine >= 0 ? raw.slice(0, fine) : raw);
           const data = new Date(intest["date"] ?? "");
           const dataIso = isNaN(data.getTime()) ? "senza-data" : data.toISOString().slice(0, 10);
           const trovati = allegati(raw);

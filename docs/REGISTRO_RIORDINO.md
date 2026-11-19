@@ -1030,3 +1030,8 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0346`: le fatture pagate con PayPal si collegano da sole alla banca (primo caso: Aruba 36,48 €). La pagina «Da collegare» lo fa all'apertura.
 - SumUp e PayPal sincronizzati a mano (cron spenti): SumUp fino al 18/11, PayPal fino al 16/11.
 - Corrispettivi RT fermi al 05/10/2026: nessun processo li scarica; serve decidere la fonte con il titolare.
+
+## Sincronizzazioni, corrispettivi e riconciliazione (19/11/2026)
+- `0347`: accese 11 sincronizzazioni sicure (SumUp, PayPal, lettori, F24, XML nuovi da Drive, collega-PayPal). Posta non accesa: l'account di servizio non può creare file su Drive.
+- Caricati su Drive («02 Corrispettivi/2026») e nel gestionale 24 corrispettivi (06/10–05/11/2026); 5 erano già presenti.
+- `0348`: «Riconciliazione banca» spiega da sola i movimenti (fattura, F24, PayPal, POS, commissioni, stipendi) e mostra solo quelli senza motivo, raggruppati.
