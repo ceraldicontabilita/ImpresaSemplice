@@ -1393,3 +1393,8 @@ Richiesta del titolare: «cerca la PEC del 29/04/2025 nella casella Gmail».
 - Conseguenze: promemoria 76 **chiuso**; i 5 F24 del Comune del 2019 (TARI 2014-2018, 5.811,00 €) segnati `f24_modelli.non_da_pagare` con il motivo. Nella pagina Tributi la TARI 2014 e 2015 non risultano più «Da pagare».
 - Non fatto: la PEC intera non è stata caricata su Drive (in archivio resta la busta); il contenuto è scritto nel sottotipo del documento e in questo registro. Non si sa se i 5 F24 siano stati pagati o annullati dal Comune: si sa solo che il Comune considera regolari quegli anni.
 
+## Leasys HB411GV: secondo controllo (19/11/2026, migrazione 0448)
+- Residuo 89,10 € della fattura 202511784332: l'XML è tutto della Stelvio GG782PN.
+- SDD 02/11/2026 di 1.131,68 €: 12,20 € collegati alla fattura 202611517398; 1.119,48 € = un canone di mese non identificato.
+- Bozza a Fides aggiornata (non inviata).
+
