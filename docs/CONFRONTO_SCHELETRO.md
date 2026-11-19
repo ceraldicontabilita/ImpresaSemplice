@@ -12,10 +12,10 @@ Vedi `docs/HANDOFF.md`. Restano segnaposto in «archivio salari e controlli» le
 **Fatte il 19/11/2026 (migrazione 0375, solo lettura)**: IVA (LIPE mese per mese + credito per anno), INPS (versato per anno, diffide e inviti, tutte le comunicazioni), Verbali dei noleggi (esito pagamento), PayPal (movimenti dell'estratto), Dividendi ai soci (movimenti e finanziamenti).
 **Fatta il 19/11/2026 (migrazione 0376, solo lettura)**: Avvisi e cartelle, Riscossione, Agenzia Riscossione (erp-073/083/092/093): cartelle e avvisi per famiglia (cartelle, rateizzazioni, rottamazioni, INPS, Agenzia delle Entrate, ricorsi, pagamenti), atti pagati con F24 (codice atto, 9001 e 9002), tributi locali (TARI, COSAP, IMU, multe PagoPA).
 **Fatte il 19/11/2026 (migrazione 0377)**: Bonifici, Distinta bonifici, Archivio bonifici (erp-036/066): operazioni bancarie lette dai PDF con controllo «trovato in banca»; **Regole banca** (erp-062): regole fisse e regole insegnate dal titolare (con anteprima prima di salvare; una regola sbagliata si annulla).
+**Fatte il 19/11/2026 (migrazione 0378, solo lettura)**: Riconciliazione stipendi (quadro per anno, pagamenti da chiarire, esclusi; i saldi restano nel Fascicolo paghe) e Riconciliazione documenti (collegamenti per tipo, documenti attesi e non trovati, ricevute di bonifico senza movimento).
 **Segnaposto con dati già nel database (da fare per primi)**
 | Pagina dello scheletro | Dati disponibili |
 | --- | --- |
-| Riconciliazione stipendi e documenti (erp-034/035) | `relazione_stipendi`, `conciliazioni_pagamenti`, `partitario_stipendi` |
 | Noleggi: Auto e conducenti, Costi, Fascicoli (erp-010/012/063/075) | `verbali_*`, `assicurazioni_pagamenti`; manca l'elenco veicoli (non è nelle fonti lette) |
 | Archivio documenti (erp-041) | `documenti`, `drive_inventario` (grande: serve paginazione sul server) |
 | Dilazioni e diffide INPS (erp-081/082/090) | in parte già nella pagina INPS (tabs «Diffide e inviti»); le dilazioni vanno lette dai PDF |
@@ -30,6 +30,5 @@ Nel sito: Magazzino, Ricette, Costi acquistati, Produzione, Ordini (richieste, c
 Nel sito: Vetrina, Prodotti, Carta e QR, area titolare e albergatore del B&B, pagina ospite, banco. Tabelle B&B vuote (nessuna struttura inserita). Mancano: Privacy e Cookie, Da completare, Ordini del locale (c'è `menu_ordini`, 1 riga), Immagini dei prodotti.
 
 ## Ordine proposto per i prossimi passi (si parte solo dopo il «Sì» del titolare)
-1. ERP: Riconciliazione stipendi e documenti.
-2. Lotti: cataloghi fornitori e Confronto prezzi.
-3. Menu: Privacy, Cookie, Da completare, Ordini del locale.
+1. Lotti: cataloghi fornitori e Confronto prezzi.
+2. Menu: Privacy, Cookie, Da completare, Ordini del locale.

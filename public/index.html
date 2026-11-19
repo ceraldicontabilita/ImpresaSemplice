@@ -1548,6 +1548,16 @@
       <p class="muted">Come il gestionale spiega i movimenti della banca e quali restano da insegnare. Le prime sette regole sono quelle fisse; sotto trovi quelle che insegni tu. Prima di salvare una regola vedi quanti movimenti spiegherebbe. Una regola sbagliata si annulla (non si cancella).</p>
       <div id="rb-corpo"></div>
     </div>
+    <div id="p-riconcstip" hidden>
+      <p class="muted">Quanto resta da riconciliare tra cedolini e pagamenti degli stipendi. Il «dovuto» viene dai cedolini, il «pagato» dai pagamenti approvati nel partitario (con la prova: bonifico in banca, ricevuta o foglio). I saldi per persona sono nel Fascicolo paghe: qui vedi solo i pagamenti da chiarire e il quadro per anno.</p>
+      <div class="tabs" id="rs-tabs" role="group" aria-label="Viste della riconciliazione stipendi"></div>
+      <div id="rs-corpo"></div>
+    </div>
+    <div id="p-riconcdoc" hidden>
+      <p class="muted">Documenti e pagamenti collegati tra loro: quanti collegamenti ci sono (movimenti, ricevute, F24, fatture, prima nota), quali documenti ci aspettiamo e non abbiamo ancora trovato, e quali ricevute di bonifico non si trovano tra i movimenti della banca. Sola lettura: i collegamenti si fanno in «Da collegare».</p>
+      <div class="tabs" id="rd-tabs" role="group" aria-label="Viste della riconciliazione documenti"></div>
+      <div id="rd-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -4765,6 +4775,91 @@
     box.append(el("div", { class: "hp-forma card" }, el("b", {}, "Nuova regola"), el("p", { class: "muted" }, "Scrivi una parte della descrizione (per esempio «ENEL ENERGIA»). Per più testi separali con | ."), el("label", {}, "Testo da cercare"), pat, el("label", {}, "Categoria"), cat, dl, el("label", {}, "Nota (facoltativa)"), nota, anteprima, el("div", { class: "row", style: "margin-top:10px" }, prova, salva, chiudi)));
   }
 
+  /* RICONCILIAZIONE: STIPENDI E DOCUMENTI (19/11/2026) */
+  const RS_VISTE = [["anni", "Quadro per anno"], ["chiarire", "Pagamenti da chiarire"], ["escluse", "Escluse"]];
+  let rsVista = "anni", rsCed = [], rsPag = [], rsAnno = "";
+  async function caricaRiconcStip() {
+    avviso(""); const [c, p] = await Promise.all([tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")), tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data", { ascending: false }).order("partitario_id"))]);
+    const err = c.error || p.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } rsCed = c.data || []; rsPag = p.data || []; disegnaRiconcStip();
+  }
+  function disegnaRiconcStip() { skTabs("rs-tabs", RS_VISTE, rsVista, (k) => { rsVista = k; rsAnno = ""; }, disegnaRiconcStip); const box = $("rs-corpo"); box.replaceChildren(); ({ anni: rsAnni, chiarire: rsChiarire, escluse: rsEscluse })[rsVista](box); }
+  const rsAttivi = () => rsPag.filter((x) => !x.escluso);
+  function rsAnni(box) {
+    const anni = [...new Set([...rsCed.map((x) => x.anno), ...rsAttivi().map((x) => Number(x.data.slice(0, 4)))])].sort((a, b) => b - a);
+    const righe = anni.map((a) => { const ced = rsCed.filter((x) => x.anno === a), pag = rsAttivi().filter((x) => x.data.startsWith(String(a)));
+      return { anno: a, cedolini: ced.length, dovuto: ced.reduce((t, x) => t + Number(x.dovuto || 0), 0), pagamenti: pag.length, pagato: pag.reduce((t, x) => t + Number(x.importo || 0), 0), senzaMov: pag.filter((x) => !x.movimento_id).length, daConf: pag.filter((x) => x.certezza !== "certo").length }; });
+    const tot = (f) => righe.reduce((t, x) => t + x[f], 0);
+    box.append(cifreGC([["Pagamenti con bonifico in banca", String(rsAttivi().filter((x) => x.movimento_id).length)], ["Senza movimento in banca", String(rsAttivi().filter((x) => !x.movimento_id).length)], ["Da confermare", String(rsAttivi().filter((x) => x.certezza !== "certo").length)], ["Escluse dal calcolo", String(rsPag.filter((x) => x.escluso).length)]]));
+    box.append(tabellaGC([
+      { t: "Anno", forte: true, v: (x) => x.anno }, { t: "Cedolini", n: true, v: (x) => x.cedolini }, { t: "Dovuto", n: true, v: (x) => euro(x.dovuto) }, { t: "Pagamenti", n: true, v: (x) => x.pagamenti }, { t: "Pagato", n: true, v: (x) => euro(x.pagato) },
+      { t: "Senza banca", n: true, v: (x) => (x.senzaMov ? etichettaGC(String(x.senzaMov), "giallo") : "0") }, { t: "Da confermare", n: true, v: (x) => (x.daConf ? etichettaGC(String(x.daConf), "giallo") : "0") },
+    ], righe));
+    box.append(el("p", { class: "muted" }, "Totale dovuto " + euro(tot("dovuto")) + " · pagato " + euro(tot("pagato")) + ". Dovuto e pagato di un anno non si sottraggono: acconti, 13ª e 14ª, TFR, prestiti e pagamenti fatti in anni diversi li spostano. Il saldo vero, persona per persona, è nel Fascicolo paghe."));
+    box.append(el("div", { class: "row" }, pulsanteGC("Apri il Fascicolo paghe ›", () => vaiA("s12/fascicolo-paghe"), "btn small")));
+  }
+  function rsRighePag(box, righe) {
+    box.append(tabellaGC([
+      { t: "Data", v: (x) => data(x.data) }, { t: "Persona", forte: true, v: (x) => x.dipendente }, { t: "Importo", n: true, v: (x) => euro(x.importo) }, { t: "Causale", v: (x) => x.causale || "" },
+      { t: "Prova", v: (x) => (x.movimento_id ? etichettaGC("bonifico in banca", "fatto") : x.prova_tipo ? etichettaGC(avNome(x.prova_tipo), "info") : etichettaGC("nessuna", "giallo")) },
+      { t: "Certezza", v: (x) => (x.certezza === "certo" ? "certo" : etichettaGC(x.certezza || "da confermare", "giallo")) },
+      { t: "Originale", az: true, v: (x) => (x.prova_drive_id ? fpLink(x.prova_drive_id, "Apri prova") : "") },
+    ], righe, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.riferimento ? "Riferimento " + x.riferimento : "", x.mov_descrizione ? "movimento: " + x.mov_descrizione : "", x.fonti ? "fonti: " + x.fonti : ""].filter(Boolean).join(" · ") || "Nessun altro dato."), x.nota ? el("p", {}, x.nota) : "", x.motivo_esclusione ? el("p", {}, "Esclusa perché: " + x.motivo_esclusione) : "")); } }));
+  }
+  function rsChiarire(box) {
+    const r = rsAttivi().filter((x) => !x.movimento_id || x.certezza !== "certo");
+    box.append(cifreGC([["Pagamenti da chiarire", String(r.length)], ["Importo", euro(r.reduce((t, x) => t + Number(x.importo || 0), 0))], ["Senza movimento in banca", String(r.filter((x) => !x.movimento_id).length)], ["Da confermare", String(r.filter((x) => x.certezza !== "certo").length)]]));
+    box.append(el("p", { class: "muted" }, "Pagamenti degli stipendi che non hanno un bonifico trovato in banca, oppure che aspettano la tua conferma. Il pagamento è comunque nel partitario: qui vedi con quale prova. Le domande aperte sono nei promemoria."));
+    if (!r.length) { box.append(el("p", { class: "muted" }, "Tutti i pagamenti hanno il bonifico in banca e sono certi.")); return; }
+    rsRighePag(box, r);
+  }
+  function rsEscluse(box) {
+    const r = rsPag.filter((x) => x.escluso);
+    box.append(cifreGC([["Pagamenti esclusi", String(r.length)], ["Importo", euro(r.reduce((t, x) => t + Number(x.importo || 0), 0))]]));
+    box.append(el("p", { class: "muted" }, "Pagamenti presenti nei documenti ma lasciati fuori dal calcolo del dovuto, ognuno con il motivo (per esempio un bonifico poi riassegnato a un'altra persona)."));
+    if (!r.length) { box.append(el("p", { class: "muted" }, "Nessun pagamento escluso.")); return; }
+    rsRighePag(box, r);
+  }
+
+  const RD_VISTE = [["collegamenti", "Collegamenti"], ["attesi", "Documenti attesi"], ["ricevute", "Ricevute senza movimento"]];
+  let rdVista = "collegamenti", rdColl = [], rdAttese = [], rdRic = [], rdEsito = "", rdFam = "", rdAnno = "";
+  async function caricaRiconcDoc() {
+    avviso(""); const [c, a, r] = await Promise.all([db.from("collegamenti_riepilogo").select("*").order("n", { ascending: false }).limit(200), db.from("attese_documentali_elenco").select("*").order("famiglia").order("periodo").limit(500), tutteLePagine(() => db.from("bonifici_elenco").select("*").eq("sottotipo", "ricevuta_bonifico_banco_bpm").eq("trovato_in_banca", false).order("data_operazione", { ascending: false, nullsFirst: false }).order("documento_id"))]);
+    const err = c.error || a.error || r.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } rdColl = c.data || []; rdAttese = a.data || []; rdRic = r.data || []; disegnaRiconcDoc();
+  }
+  function disegnaRiconcDoc() { skTabs("rd-tabs", RD_VISTE, rdVista, (k) => { rdVista = k; rdEsito = ""; rdFam = ""; rdAnno = ""; }, disegnaRiconcDoc); const box = $("rd-corpo"); box.replaceChildren(); ({ collegamenti: rdCollegamenti, attesi: rdAttesi, ricevute: rdRicevute })[rdVista](box); }
+  const RD_TIPI = { movimento: "movimento bancario", documento: "documento", fattura: "fattura", prima_nota: "prima nota", f24: "F24", avviso: "avviso", ravvedimento: "ravvedimento", fascicolo_credito: "fascicolo del credito" };
+  function rdCollegamenti(box) {
+    const tot = rdColl.reduce((t, x) => t + Number(x.n), 0);
+    box.append(cifreGC([["Collegamenti in totale", num(tot)], ["Tipi di collegamento", String(rdColl.length)]]));
+    box.append(tabellaGC([
+      { t: "Da", v: (x) => RD_TIPI[x.da_tipo] || x.da_tipo }, { t: "A", v: (x) => RD_TIPI[x.a_tipo] || x.a_tipo }, { t: "Relazione", forte: true, v: (x) => x.relazione }, { t: "Collegamenti", n: true, v: (x) => num(x.n) },
+    ], rdColl));
+    box.append(el("p", { class: "muted" }, "Ogni collegamento unisce due cose già lette dai documenti: per esempio un movimento della banca e la sua ricevuta di bonifico."));
+  }
+  const RD_ESITI = { candidato: ["trovato un candidato", "info"], non_trovato: ["non trovato", "rosso"], da_chiedere: ["da chiedere", "giallo"] };
+  function rdAttesi(box) {
+    const fam = [...new Set(rdAttese.map((x) => x.famiglia))].sort(), se = el("select", { "aria-label": "Esito" }, el("option", { value: "" }, "Tutti gli esiti"), ...Object.entries(RD_ESITI).map(([k, v]) => el("option", { value: k }, v[0]))), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie"));
+    se.value = rdEsito; sf.value = rdFam; box.append(skFiltro(["Esito", se], ["Famiglia", sf]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { rdEsito = se.value; rdFam = sf.value; out.replaceChildren(); const r = rdAttese.filter((x) => (!rdEsito || x.esito === rdEsito) && (!rdFam || x.famiglia === rdFam));
+      out.append(cifreGC([["Documenti attesi", String(r.length)], ["Non trovati", String(r.filter((x) => x.esito === "non_trovato").length)], ["Da chiedere", String(r.filter((x) => x.esito === "da_chiedere").length)], ["Con un candidato", String(r.filter((x) => x.esito === "candidato").length)]]));
+      out.append(tabellaGC([
+        { t: "Famiglia", forte: true, v: (x) => avNome(x.famiglia) }, { t: "Periodo", v: (x) => x.periodo || "" }, { t: "Che cosa manca", v: (x) => x.attesa || "" },
+        { t: "Esito", v: (x) => { const e = RD_ESITI[x.esito] || [x.esito || "", "neutro"]; return etichettaGC(e[0], e[1]); } },
+        { t: "Candidati", az: true, v: (x) => { const b = el("span", { class: "row" }); (x.drive_ids || []).slice(0, 3).forEach((d, i) => b.append(fpLink(d, "Apri " + (i + 1)))); return b; } },
+      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || "Nessuna nota."), (x.drive_ids || []).length > 3 ? el("p", { class: "muted" }, "Candidati in tutto: " + x.drive_ids.length + ".") : "")); } })); };
+    se.addEventListener("change", vai); sf.addEventListener("change", vai); vai();
+  }
+  function rdRicevute(box) {
+    const anni = [...new Set(rdRic.map((x) => (x.data_operazione || "").slice(0, 4)).filter(Boolean))].sort().reverse(), sa = el("select", { "aria-label": "Anno" }, ...skOpzioni(anni, "Tutti gli anni")); sa.value = rdAnno; box.append(skFiltro(["Anno", sa]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { rdAnno = sa.value; out.replaceChildren(); const r = rdRic.filter((x) => !rdAnno || (x.data_operazione || "").startsWith(rdAnno));
+      out.append(cifreGC([["Ricevute senza movimento", String(r.length)], ["Importo", euro(r.reduce((t, x) => t + Number(x.importo || 0), 0))]]));
+      out.append(el("p", { class: "muted" }, "Ricevute di bonifico Banco BPM il cui codice MB non compare tra i movimenti dell'estratto conto: quasi sempre manca l'estratto di quel periodo. " + (r.length > 300 ? "Mostro le prime 300." : "")));
+      out.append(tabellaGC([{ t: "Data", v: (x) => (x.data_operazione ? data(x.data_operazione) : "") }, { t: "Controparte", forte: true, v: (x) => x.controparte || "" }, { t: "Causale", v: (x) => x.causale || "" }, { t: "Importo", n: true, v: (x) => (x.importo === null ? "" : (x.direzione === "uscita" ? "−" : "") + euro(x.importo)) }, { t: "Rif.", v: (x) => x.riferimento || "" }, { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri ricevuta") }], r.slice(0, 300))); };
+    sa.addEventListener("change", vai); vai();
+  }
+
   /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
   async function caricaHrPortale() {
     avviso("");
@@ -7003,7 +7098,7 @@
       { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" },
       { id: "assegni", nome: "Assegni", pannello: "assegni" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
-      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", vuota: VUOTA("Riconciliazione: stipendi", "Confronta quanto dovuto al collaboratore con bonifici e addebiti bancari, conservando persona, periodo e quote.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", vuota: VUOTA("Riconciliazione: documenti", "Ricevute e documenti di pagamento da associare alla banca, con il movimento e l'obbligo pagato.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", vuota: VUOTA("PagoPA", "Avvisi PagoPA e ricevute pagate, collegati ai verbali e alle cartelle.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
+      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", vuota: VUOTA("PagoPA", "Avvisi PagoPA e ricevute pagate, collegati ai verbali e alle cartelle.", "Movimenti bancari e documenti collegati.", "Da costruire.") }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
       { id: "bilancio", nome: "Bilancio", vuota: VUOTA("Bilancio", "Stato patrimoniale, conto economico, situazione finanziaria e chiusura dell'esercizio.", "Registrazioni.", "Da costruire.") },
       { id: "finanziaria", nome: "Finanziaria", pannello: "finanziaria" },
@@ -7233,11 +7328,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
