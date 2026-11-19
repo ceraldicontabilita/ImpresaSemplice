@@ -14,4 +14,5 @@ Regole che non si cambiano:
 - le domande per il titolare vanno in `promemoria_titolare` e in `docs/PROMEMORIA_APERTI.md`;
 - da un ramo non si cancella: il titolare cancella i rami a mano su GitHub;
 - i titoli dei file non si leggono mai: ogni dato si legge dentro il PDF;
+- **unire senza chiedere (titolare, 19/11/2026)**: quando un lavoro è completato e provato, apri la pull request e **uniscila subito in `main`** (merge), senza aspettare «unisci». Il titolare non vuole autorizzare ogni volta. Dopo l'unione riparti il ramo da `origin/main`, avvisa che Render pubblica in pochi minuti (poi Ctrl+F5) e non cancellare i rami. Fermati solo se ci sono conflitti, controlli falliti o modifiche al database non ancora applicate e salvate;
 - a fine lavoro aggiorna `docs/REGISTRO_RIORDINO.md`, fai commit e push su `main` (se la sessione ha un ramo assegnato, lavora su quello e apri una pull request) e aggiorna `docs/HANDOFF.md` (stato, da fare, data in cima) senza crearne un altro con la data nel nome.
