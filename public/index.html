@@ -1582,6 +1582,11 @@
       <p class="muted">L'elenco dei conti usati dallo studio, con codice e nome, ricavato dalle stampe del bilancio lette (2017–2025). Lo studio ha cambiato impianto dei conti nel 2021: scegli quale vuoi vedere. Per ogni conto vedi l'ultimo saldo e in quali anni compare. Un conto con saldo di segno contrario compare anche dall'altro lato (per esempio un conto banca a debito tra le passività).</p>
       <div id="pc-corpo"></div>
     </div>
+    <div id="p-hrcontrolli" hidden>
+      <p class="muted">Il quadro di controllo delle paghe e del personale: tutto letto dai dati già nel gestionale, solo lettura. Ogni scheda del menu «archivio salari e controlli» apre la sua vista; qui sotto puoi passare dall'una all'altra.</p>
+      <div class="tabs" id="hc-tabs" role="group" aria-label="Viste di controllo delle paghe"></div>
+      <div id="hc-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -5098,6 +5103,140 @@
     si.addEventListener("change", vai); ss.addEventListener("change", vai); sl.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
+  /* ARCHIVIO SALARI E CONTROLLI (19/11/2026): 13 schede del menu su un solo pannello */
+  const HC_VISTE = [["pannello", "Pannello"], ["diagnostica", "Diagnostica"], ["impostazioni", "Impostazioni"], ["riepilogo", "Riepilogo salari"], ["controllare", "Da controllare"], ["documenti", "Documenti azienda"], ["estratti", "Estratti"], ["finanziari", "Rapporti finanziari"], ["consulente", "Consulente"], ["pagamenti", "Pagamenti"], ["prove", "Prove bancarie"], ["acquisizioni", "Acquisizioni"]];
+  const HC_MAP = { "pannello-hr": "pannello", "diagnostica-hr": "diagnostica", "impostazioni-hr": "impostazioni", "riepilogo-salari": "riepilogo", "da-controllare": "controllare", "documenti-azienda": "documenti", "verifica-estratti": "estratti", "rapporti-finanziari": "finanziari", "consulente": "consulente", "riconciliazione-pagamenti": "pagamenti", "prove-bancarie": "prove", "acquisizioni-bancarie": "acquisizioni", "riconciliazione-estratti": "estratti" };
+  let hcVista = "pannello", hcD = null, hcCerca = "", hcAnno = "";
+  async function caricaHrControlli() {
+    avviso(""); hcVista = HC_MAP[ricorda("scheda_s22")] || "pannello"; hcCerca = ""; hcAnno = "";
+    const [an, ce, pa, ri, mi, se, tt, co, dsp, so, rec, inv, cu, ban, cn] = await Promise.all([
+      db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500), tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")),
+      tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data", { ascending: false }).order("partitario_id")), db.from("richieste_assenza").select("id,dipendente_id,stato,creata_il").eq("stato", "in attesa").limit(500),
+      db.from("missioni").select("id,stato,dal").eq("stato", "programmata").limit(500), db.from("sedi").select("*").order("nome").limit(100), db.from("turni_tipi").select("*").order("nome").limit(100), db.from("presenze_codici").select("*").limit(100),
+      tutteLePagine(() => db.from("documenti_senza_persona").select("documento_id,categoria,anno_riferimento,drive_id,creato_il").order("categoria").order("documento_id")), db.from("movimenti_soci").select("socio,categoria,data,importo,causale").in("categoria", ["prestito_personale", "rimborso_prestito"]).limit(500),
+      db.from("recuperi_acconto_cedolino").select("*").order("anno").order("mese").limit(500), db.from("presenze_invii").select("*").order("mese", { ascending: false }).limit(100),
+      tutteLePagine(() => db.from("presenze_consulente_ultimo").select("dipendente_id,data,documento_id,drive_id").order("data")), db.from("conti_riepilogo").select("*").limit(100), tutteLePagine(() => db.from("bonifici_elenco").select("sottotipo,gruppo,data_operazione,importo,direzione,drive_id,documento_id").eq("gruppo", "Stipendi: distinte ed esiti").order("data_operazione", { ascending: false, nullsFirst: false }))]);
+    const err = an.error || ce.error || pa.error || ri.error || mi.error || se.error || tt.error || co.error || dsp.error || so.error || rec.error || inv.error || cu.error || ban.error || cn.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    hcD = { pers: an.data || [], ced: ce.data || [], pag: pa.data || [], rich: ri.data || [], miss: mi.data || [], sedi: se.data || [], turni: tt.data || [], codici: co.data || [], docs: dsp.data || [], soci: so.data || [], rec: rec.data || [], inv: inv.data || [], cons: cu.data || [], conti: ban.data || [], acq: cn.data || [] }; disegnaHrControlli();
+  }
+  function disegnaHrControlli() { skTabs("hc-tabs", HC_VISTE, hcVista, (k) => { hcVista = k; hcCerca = ""; hcAnno = ""; }, disegnaHrControlli); const box = $("hc-corpo"); box.replaceChildren(); ({ pannello: hcPannello, diagnostica: hcDiagnostica, impostazioni: hcImpostazioni, riepilogo: hcRiepilogo, controllare: hcControllare, documenti: hcDocumenti, estratti: hcEstratti, finanziari: hcFinanziari, consulente: hcConsulente, pagamenti: hcPagamenti, prove: hcProve, acquisizioni: hcAcquisizioni })[hcVista](box); }
+  const hcAttivi = () => hcD.pers.filter((x) => x.attivo), hcAttivi_ = hcAttivi;
+  const hcPagAttivi = () => hcD.pag.filter((x) => !x.escluso), hcDaChiarire = () => hcPagAttivi().filter((x) => !x.movimento_id || x.certezza !== "certo");
+  const hcDoppi = () => { const m = new Map(); hcD.ced.filter((x) => x.tipo_cedolino === "mensile").forEach((x) => { const k = x.dipendente + "|" + x.anno + "|" + x.mese; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m.values()].filter((v) => v.length > 1); };
+  const hcLink = (testo, h) => pulsanteGC(testo, () => vaiA(h), "sec small");
+  function hcPannello(box) {
+    const at = hcAttivi(), oggi = hrOggi(), dc = hcDaChiarire();
+    box.append(cifreGC([["Collaboratori attivi", String(at.length)], ["Senza PIN per il portale", String(at.filter((x) => !x.pin_impostato).length)], ["Richieste di assenza in attesa", String(hcD.rich.length)], ["Missioni programmate", String(hcD.miss.length)]]));
+    const voci = [
+      ["Pagamenti degli stipendi da chiarire", dc.length, "s3/riconc-stipendi", dc.length ? "giallo" : "fatto"], ["Cedolini mensili doppi (stesso mese, stessa persona)", hcDoppi().length, "s12/fascicolo-paghe", hcDoppi().length ? "rosso" : "fatto"],
+      ["Contratti scaduti", at.filter((x) => x.contratto_scaduto_il).length, "s11/contratti", at.some((x) => x.contratto_scaduto_il) ? "giallo" : "fatto"], ["Richieste di assenza da decidere", hcD.rich.length, "s11/ferie", hcD.rich.length ? "giallo" : "fatto"],
+      ["Documenti del personale senza persona", hcD.docs.length, "s22/documenti-azienda", hcD.docs.length ? "giallo" : "fatto"], ["Sedi senza posizione (per le timbrature)", hcD.sedi.filter((x) => x.lat == null || x.lon == null).length + (hcD.sedi.length ? 0 : 1), "s11/timbrature", hcD.sedi.some((x) => x.lat != null && x.lon != null) ? "fatto" : "giallo"]];
+    box.append(el("h3", {}, "Da guardare"));
+    box.append(tabellaGC([{ t: "Cosa", forte: true, v: (x) => x[0] }, { t: "Quanti", n: true, v: (x) => etichettaGC(String(x[1]), x[3]) }, { t: "Azione", az: true, v: (x) => hcLink("Apri ›", x[2]) }], voci));
+    box.append(el("p", { class: "muted" }, "Oggi è " + data(oggi) + ". Ultimo cedolino letto: " + (hcD.ced.length ? (() => { const u = hcD.ced[hcD.ced.length - 1]; return MESI[u.mese - 1] + " " + u.anno; })() : "nessuno") + "."));
+  }
+  function hcDiagnostica(box) {
+    const at = hcAttivi(), nomi = new Set(hcD.pers.map((x) => (x.nominativo || "").toUpperCase())), orfani = [...new Set(hcD.ced.map((x) => x.dipendente))].filter((n) => !nomi.has((n || "").toUpperCase()));
+    const treMesi = new Date(); treMesi.setMonth(treMesi.getMonth() - 3); const lim = treMesi.toISOString().slice(0, 10);
+    const sette = new Date(); sette.setDate(sette.getDate() - 7);
+    const ctrl = [
+      ["Attivi senza codice fiscale", at.filter((x) => !x.codice_fiscale).map((x) => x.nominativo)], ["Attivi senza PIN", at.filter((x) => !x.pin_impostato).map((x) => x.nominativo)],
+      ["Attivi senza cedolino negli ultimi 3 mesi", at.filter((x) => !x.ultimo_cedolino || x.ultimo_cedolino < lim).map((x) => x.nominativo)], ["Contratti scaduti", at.filter((x) => x.contratto_scaduto_il).map((x) => x.nominativo + " (dal " + data(x.contratto_scaduto_il) + ")")],
+      ["Nomi dei cedolini senza persona in Anagrafica", orfani], ["Cedolini mensili doppi", hcDoppi().map((v) => v[0].dipendente + " " + v[0].mese + "/" + v[0].anno)],
+      ["Pagamenti senza bonifico e senza prova", hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id).map((x) => x.dipendente + " " + data(x.data) + " " + euro(x.importo))],
+      ["Richieste di assenza in attesa da più di 7 giorni", hcD.rich.filter((x) => new Date(x.creata_il) < sette).map((x) => "richiesta n. " + x.id)], ["Sedi senza posizione", hcD.sedi.filter((x) => x.lat == null).map((x) => x.nome)]];
+    box.append(tabellaGC([{ t: "Controllo", forte: true, v: (x) => x[0] }, { t: "Problemi", n: true, v: (x) => etichettaGC(x[1].length ? String(x[1].length) : "nessuno", x[1].length ? "giallo" : "fatto") }],
+      ctrl, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x[1].length ? x[1].slice(0, 40).join(" · ") + (x[1].length > 40 ? " …" : "") : "Tutto a posto."))); } }));
+  }
+  function hcImpostazioni(box) {
+    box.append(el("p", { class: "muted" }, "Come è impostato il personale. Qui si guarda soltanto: ogni voce si cambia nella sua pagina."));
+    box.append(el("h3", {}, "Sedi per le timbrature")); box.append(hcD.sedi.length ? tabellaGC([{ t: "Sede", forte: true, v: (x) => x.nome }, { t: "Posizione", v: (x) => (x.lat != null ? x.lat + ", " + x.lon : etichettaGC("manca", "giallo")) }, { t: "Raggio", n: true, v: (x) => (x.raggio_m ? x.raggio_m + " m" : "") }, { t: "Stato", v: (x) => (x.attiva ? "attiva" : "non attiva") }], hcD.sedi) : el("p", { class: "muted" }, "Nessuna sede impostata."));
+    box.append(el("div", { class: "row" }, hcLink("Imposta le sedi ›", "s11/timbrature")));
+    box.append(el("h3", {}, "Tipi di turno")); box.append(hcD.turni.length ? tabellaGC([{ t: "Turno", forte: true, v: (x) => x.nome }, { t: "Orario", v: (x) => String(x.inizio).slice(0, 5) + "–" + String(x.fine).slice(0, 5) }, { t: "Stato", v: (x) => (x.attivo ? "attivo" : "non attivo") }], hcD.turni) : el("p", { class: "muted" }, "Nessun tipo di turno creato."));
+    box.append(el("div", { class: "row" }, hcLink("Crea i turni ›", "s11/turni")));
+    box.append(el("h3", {}, "Codici delle presenze")); box.append(tabellaGC([{ t: "Codice", forte: true, v: (x) => x.codice }, { t: "Significato", v: (x) => x.voce || "" }, { t: "Certezza", v: (x) => (x.certo ? "certo" : etichettaGC("da confermare", "giallo")) }], hcD.codici));
+    box.append(el("h3", {}, "Accesso al portale")); box.append(el("p", {}, hcAttivi().filter((x) => x.pin_impostato).length + " attivi su " + hcAttivi().length + " hanno il PIN."), el("div", { class: "row" }, hcLink("PIN in Anagrafica ›", "s11/anagrafica"), hcLink("Portale ›", "s13/portale-collaboratori")));
+  }
+  function hcRiepilogo(box) {
+    const per = new Map(); const dai = (n) => { if (!per.has(n)) per.set(n, { n, ced: 0, dovuto: 0, pag: 0, pagato: 0, ultimoC: null, ultimoP: null }); return per.get(n); };
+    hcD.ced.forEach((x) => { const o = dai(x.dipendente); o.ced++; o.dovuto += Number(x.dovuto || 0); const k = x.anno * 100 + x.mese; if (!o.ultimoC || k > o.ultimoC) o.ultimoC = k; });
+    hcPagAttivi().forEach((x) => { const o = dai(x.dipendente); o.pag++; o.pagato += Number(x.importo || 0); if (!o.ultimoP || x.data > o.ultimoP) o.ultimoP = x.data; });
+    const r = [...per.values()].sort((a, b) => (a.n < b.n ? -1 : 1)); const tot = (f) => r.reduce((t, x) => t + x[f], 0);
+    box.append(cifreGC([["Persone", String(r.length)], ["Cedolini letti", String(tot("ced"))], ["Dovuto (cedolini)", euro(tot("dovuto"))], ["Pagato", euro(tot("pagato"))]]));
+    box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.n }, { t: "Cedolini", n: true, v: (x) => x.ced }, { t: "Dovuto", n: true, v: (x) => euro(x.dovuto) }, { t: "Pagamenti", n: true, v: (x) => x.pag }, { t: "Pagato", n: true, v: (x) => euro(x.pagato) },
+      { t: "Ultimo cedolino", v: (x) => (x.ultimoC ? MESI[(x.ultimoC % 100) - 1] + " " + Math.floor(x.ultimoC / 100) : "") }, { t: "Ultimo pagamento", v: (x) => (x.ultimoP ? data(x.ultimoP) : "") }], r));
+    box.append(el("p", { class: "muted" }, "Dovuto e pagato non si sottraggono: acconti, 13ª e 14ª, TFR e prestiti li spostano. Il saldo vero è nel Fascicolo paghe."), el("div", { class: "row" }, hcLink("Fascicolo paghe ›", "s12/fascicolo-paghe")));
+  }
+  function hcControllare(box) {
+    const dc = hcDaChiarire(), dop = hcDoppi(), es = hcD.pag.filter((x) => x.escluso);
+    box.append(cifreGC([["Pagamenti da chiarire", String(dc.length)], ["Cedolini doppi", String(dop.length)], ["Pagamenti esclusi", String(es.length)]]));
+    box.append(el("h3", {}, "Pagamenti da chiarire")); box.append(dc.length ? hcTabPag(dc.slice(0, 200)) : el("p", { class: "muted" }, "Nessuno."));
+    box.append(el("h3", {}, "Cedolini mensili doppi")); box.append(dop.length ? tabellaGC([{ t: "Persona", forte: true, v: (v) => v[0].dipendente }, { t: "Mese", v: (v) => MESI[v[0].mese - 1] + " " + v[0].anno }, { t: "Cedolini", n: true, v: (v) => v.length }, { t: "Importi", v: (v) => v.map((x) => euro(x.dovuto)).join(" · ") }, { t: "Originali", az: true, v: (v) => { const b = el("span", { class: "row" }); v.forEach((x, i) => { if (x.drive_id) b.append(fpLink(x.drive_id, "Apri " + (i + 1))); }); return b; } }], dop) : el("p", { class: "muted" }, "Nessun cedolino doppio."));
+    box.append(el("h3", {}, "Pagamenti esclusi dal calcolo")); box.append(es.length ? hcTabPag(es) : el("p", { class: "muted" }, "Nessuno."));
+  }
+  function hcTabPag(righe) {
+    return tabellaGC([{ t: "Data", v: (x) => data(x.data) }, { t: "Persona", forte: true, v: (x) => x.dipendente }, { t: "Importo", n: true, v: (x) => euro(x.importo) }, { t: "Causale", v: (x) => x.causale || "" },
+      { t: "Prova", v: (x) => (x.movimento_id ? etichettaGC("bonifico in banca", "fatto") : x.prova_tipo ? etichettaGC(avNome(x.prova_tipo), "info") : etichettaGC("nessuna", "giallo")) }, { t: "Certezza", v: (x) => (x.certezza === "certo" ? "certo" : etichettaGC(x.certezza || "da confermare", "giallo")) },
+      { t: "Originale", az: true, v: (x) => (x.prova_drive_id ? fpLink(x.prova_drive_id, "Apri prova") : "") }], righe, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.riferimento ? "Riferimento " + x.riferimento : "", x.mov_descrizione ? "movimento: " + x.mov_descrizione : "", x.fonti ? "fonti: " + x.fonti : ""].filter(Boolean).join(" · ") || "Nessun altro dato."), x.nota ? el("p", {}, x.nota) : "", x.motivo_esclusione ? el("p", {}, "Esclusa perché: " + x.motivo_esclusione) : "")); } });
+  }
+  function hcDocumenti(box) {
+    const g = new Map(); hcD.docs.forEach((x) => { if (!g.has(x.categoria)) g.set(x.categoria, []); g.get(x.categoria).push(x); }); const r = [...g.entries()].sort((a, b) => b[1].length - a[1].length);
+    box.append(cifreGC([["Documenti senza persona", String(hcD.docs.length)], ["Categorie", String(r.length)]]));
+    box.append(el("p", { class: "muted" }, "Documenti del personale che riguardano la società e non una persona (prospetti, fogli presenze, elenchi): nel testo non c'è un codice fiscale di un solo collaboratore. Si riconoscono dal contenuto, non dal nome del file."));
+    box.append(tabellaGC([{ t: "Categoria", forte: true, v: (x) => x[0] }, { t: "Documenti", n: true, v: (x) => x[1].length }, { t: "Anni", v: (x) => [...new Set(x[1].map((d) => d.anno_riferimento).filter(Boolean))].sort().join(", ") }],
+      r, { dettaglio: (x, td) => { td.replaceChildren(); const w = el("div", { class: "fp-dett row", style: "flex-wrap:wrap;gap:6px" }); x[1].slice(0, 30).forEach((d, i) => { if (d.drive_id) w.append(fpLink(d.drive_id, "Apri " + (i + 1) + (d.anno_riferimento ? " (" + d.anno_riferimento + ")" : ""))); }); if (x[1].length > 30) w.append(el("span", { class: "muted" }, "… e altri " + (x[1].length - 30))); td.append(w); } }));
+  }
+  function hcEstratti(box) {
+    const m = new Map(); hcPagAttivi().forEach((x) => { const k = x.data.slice(0, 7); if (!m.has(k)) m.set(k, { k, n: 0, banca: 0, importo: 0, bancaImp: 0 }); const o = m.get(k); o.n++; o.importo += Number(x.importo || 0); if (x.movimento_id) { o.banca++; o.bancaImp += Number(x.importo || 0); } });
+    const r = [...m.values()].sort((a, b) => (a.k < b.k ? 1 : -1));
+    box.append(cifreGC([["Pagamenti con bonifico trovato in banca", String(hcPagAttivi().filter((x) => x.movimento_id).length)], ["Senza movimento in banca", String(hcPagAttivi().filter((x) => !x.movimento_id).length)], ["Mesi con pagamenti", String(r.length)]]));
+    box.append(el("h3", {}, "Mese per mese"));
+    box.append(tabellaGC([{ t: "Mese", forte: true, v: (x) => nomeMese(x.k + "-01") }, { t: "Pagamenti", n: true, v: (x) => x.n }, { t: "In banca", n: true, v: (x) => x.banca }, { t: "Senza banca", n: true, v: (x) => (x.n - x.banca ? etichettaGC(String(x.n - x.banca), "giallo") : "0") }, { t: "Importo", n: true, v: (x) => euro(x.importo) }, { t: "Di cui trovato in banca", n: true, v: (x) => euro(x.bancaImp) }], r));
+    box.append(el("h3", {}, "Estratti conto letti")); box.append(hcD.conti.length ? tabellaGC([{ t: "Banca", forte: true, v: (x) => x.banca }, { t: "Dal", v: (x) => (x.dal ? data(x.dal) : "") }, { t: "Al", v: (x) => (x.al ? data(x.al) : "") }, { t: "Movimenti", n: true, v: (x) => num(x.movimenti) }, { t: "Salti di saldo", n: true, v: (x) => (x.salti_di_saldo > 0 ? etichettaGC(String(x.salti_di_saldo), "giallo") : "0") }], hcD.conti) : el("p", { class: "muted" }, "Nessun conto."));
+    box.append(el("p", { class: "muted" }, "Un mese con pagamenti «senza banca» di solito vuol dire che manca l'estratto conto di quel periodo o che il pagamento è stato fatto in altro modo (la prova è nella scheda Pagamenti)."));
+  }
+  function hcFinanziari(box) {
+    const per = new Map(); hcD.soci.forEach((x) => { if (!per.has(x.socio)) per.set(x.socio, { s: x.socio, prest: 0, rimb: 0 }); const o = per.get(x.socio); if (x.categoria === "prestito_personale") o.prest += Number(x.importo || 0); else o.rimb += Number(x.importo || 0); });
+    const r = [...per.values()];
+    box.append(el("p", { class: "muted" }, "«Prestito» = somma anticipata dalla società a una persona. Il rimborso è quanto è tornato (bonifici, trattenute, compensazione con il TFR). Se il rimborsato supera il prestato, la differenza è negativa: può dipendere da rimborsi di più prestiti o da movimenti non ancora distinti (da controllare sui documenti)."));
+    box.append(r.length ? tabellaGC([{ t: "Persona", forte: true, v: (x) => x.s }, { t: "Prestato", n: true, v: (x) => euro(x.prest) }, { t: "Rimborsato", n: true, v: (x) => euro(x.rimb) }, { t: "Prestato meno rimborsato", n: true, v: (x) => el("b", {}, euro(x.prest - x.rimb)) }], r) : el("p", { class: "muted" }, "Nessun prestito registrato."));
+    box.append(el("h3", {}, "Recuperi di acconto sul cedolino"));
+    const rr = new Map(); hcD.rec.forEach((x) => { const k = x.dipendente; if (!rr.has(k)) rr.set(k, { d: k, n: 0, tot: 0 }); const o = rr.get(k); o.n++; o.tot += Number(x.importo || 0); });
+    box.append(rr.size ? tabellaGC([{ t: "Persona", forte: true, v: (x) => x.d }, { t: "Trattenute", n: true, v: (x) => x.n }, { t: "Totale recuperato", n: true, v: (x) => euro(x.tot) }], [...rr.values()].sort((a, b) => (a.d < b.d ? -1 : 1))) : el("p", { class: "muted" }, "Nessun recupero."));
+    box.append(el("div", { class: "row" }, hcLink("Dividendi e finanziamenti dei soci ›", "s4/dividendi")));
+  }
+  function hcConsulente(box) {
+    const m = new Map(); hcD.cons.forEach((x) => { const k = x.data.slice(0, 7); if (!m.has(k)) m.set(k, { k, righe: 0, pers: new Set(), docs: new Map() }); const o = m.get(k); o.righe++; o.pers.add(x.dipendente_id); if (x.documento_id && x.drive_id) o.docs.set(x.documento_id, x.drive_id); });
+    const r = [...m.values()].sort((a, b) => (a.k < b.k ? 1 : -1));
+    box.append(cifreGC([["Mesi con la stampa dello studio", String(r.length)], ["Invii registrati", String(hcD.inv.length)]]));
+    box.append(el("p", { class: "muted" }, "Le stampe di controllo delle presenze che lo studio paghe manda ogni mese (una per persona). L'ultima lettura di ogni giorno è quella che vale."));
+    box.append(tabellaGC([{ t: "Mese", forte: true, v: (x) => nomeMese(x.k + "-01") }, { t: "Persone", n: true, v: (x) => x.pers.size }, { t: "Giorni letti", n: true, v: (x) => x.righe }, { t: "Stampe", az: true, v: (x) => { const b = el("span", { class: "row" }); [...x.docs.values()].slice(0, 3).forEach((d, i) => b.append(fpLink(d, "Apri " + (i + 1)))); return b; } }], r.slice(0, 120)));
+    box.append(el("h3", {}, "Invii allo studio")); box.append(hcD.inv.length ? tabellaGC([{ t: "Mese", v: (x) => nomeMese(x.mese) }, { t: "Inviato il", v: (x) => new Date(x.inviato_il).toLocaleDateString("it-IT") }, { t: "Come", v: (x) => x.canale || "" }, { t: "Nota", v: (x) => x.nota || "" }], hcD.inv) : el("p", { class: "muted" }, "Nessun invio registrato: i fogli presenze non sono ancora stati mandati dal gestionale."));
+    box.append(el("div", { class: "row" }, hcLink("Foglio presenze e confronto ›", "s11/presenze")));
+  }
+  function hcPagamenti(box) {
+    const anni = [...new Set(hcD.pag.map((x) => x.data.slice(0, 4)))].sort().reverse(), sa = el("select", { "aria-label": "Anno" }, ...skOpzioni(anni, "Tutti gli anni")), ce = el("input", { type: "search", placeholder: "Persona o causale", autocomplete: "off", "aria-label": "Cerca" }); sa.value = hcAnno; ce.value = hcCerca; box.append(skFiltro(["Anno", sa], ["Cerca", ce]));
+    const out = el("div", {}); box.append(out);
+    const vai = () => { hcAnno = sa.value; hcCerca = ce.value; out.replaceChildren(); const q = hcCerca.trim().toLowerCase(); const r = hcD.pag.filter((x) => (!hcAnno || x.data.startsWith(hcAnno)) && (!q || ((x.dipendente || "") + " " + (x.causale || "")).toLowerCase().includes(q)));
+      out.append(cifreGC([["Pagamenti", String(r.length)], ["Importo", euro(r.filter((x) => !x.escluso).reduce((t, x) => t + Number(x.importo || 0), 0))]])); out.append(el("p", { class: "muted" }, r.length > 200 ? "Mostro i primi 200: restringi con i filtri." : "Tutti i pagamenti scelti.")); out.append(hcTabPag(r.slice(0, 200))); };
+    sa.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+  function hcProve(box) {
+    const g = new Map(); hcPagAttivi().forEach((x) => { const k = x.movimento_id ? "bonifico in banca" : x.prova_tipo ? avNome(x.prova_tipo) : "nessuna prova"; if (!g.has(k)) g.set(k, { k, n: 0, imp: 0, con: 0 }); const o = g.get(k); o.n++; o.imp += Number(x.importo || 0); if (x.prova_drive_id) o.con++; });
+    const r = [...g.values()].sort((a, b) => b.n - a.n);
+    box.append(cifreGC([["Pagamenti", String(hcPagAttivi().length)], ["Con la prova su Drive", String(hcPagAttivi().filter((x) => x.prova_drive_id).length)], ["Senza prova", String(hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id).length)]]));
+    box.append(tabellaGC([{ t: "Tipo di prova", forte: true, v: (x) => x.k }, { t: "Pagamenti", n: true, v: (x) => x.n }, { t: "Importo", n: true, v: (x) => euro(x.imp) }, { t: "Con file", n: true, v: (x) => x.con }], r));
+    box.append(el("h3", {}, "Pagamenti senza prova")); const sp = hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id); box.append(sp.length ? hcTabPag(sp.slice(0, 100)) : el("p", { class: "muted" }, "Tutti i pagamenti hanno una prova."));
+  }
+  function hcAcquisizioni(box) {
+    const m = new Map(); hcD.acq.forEach((x) => { const k = (x.data_operazione || "senza data").slice(0, 7); if (!m.has(k)) m.set(k, { k, n: 0, tipi: new Set() }); const o = m.get(k); o.n++; o.tipi.add(avNome(x.sottotipo)); });
+    const r = [...m.values()].sort((a, b) => (a.k < b.k ? 1 : -1));
+    box.append(cifreGC([["Documenti della banca letti", String(hcD.acq.length)], ["Mesi coperti", String(r.length)], ["Ultimo letto", hcD.acq.length && hcD.acq[0].data_operazione ? data(hcD.acq[0].data_operazione) : "—"]]));
+    box.append(el("p", { class: "muted" }, "Distinte e esiti dei pagamenti degli stipendi che la banca ha prodotto e che sono già stati letti dai PDF."));
+    box.append(tabellaGC([{ t: "Mese", forte: true, v: (x) => (x.k === "senza data" ? x.k : nomeMese(x.k + "-01")) }, { t: "Documenti", n: true, v: (x) => x.n }, { t: "Tipi", v: (x) => [...x.tipi].join(", ") }], r));
+    box.append(el("div", { class: "row" }, hcLink("Bonifici e distinte ›", "s3/distinta-bonifici")));
+  }
+
   /* PORTALE COLLABORATORI (HR passo 7b): indirizzo, chi può entrare, richieste e timbrature arrivate dal portale */
   async function caricaHrPortale() {
     avviso("");
@@ -7384,19 +7523,19 @@
     { id: "s13", nome: "Portale collaboratori", tutte: true, schede: [
       { id: "portale-collaboratori", nome: "Portale collaboratori", pannello: "hrportale" } ] },
     { id: "s22", nome: "Collaboratori e paghe: archivio salari e controlli", tutte: true, schede: [
-      { id: "pannello-hr", nome: "Pannello di controllo", vuota: VUOTA("Pannello di controllo", "Il quadro del personale: avvisi e scadenze, cedolini con residuo, ferie e missioni da approvare, presenze del mese.", "Tutte le pagine HR già costruite.", "Da costruire: pagina del catalogo dello scheletro (hr-113).") },
-      { id: "diagnostica-hr", nome: "Diagnostica", vuota: VUOTA("Diagnostica", "Controlli di coerenza dei dati del personale.", "Tabelle del personale.", "Da costruire: pagina del catalogo dello scheletro (hr-114).") },
-      { id: "impostazioni-hr", nome: "Impostazioni", vuota: VUOTA("Impostazioni", "Impostazioni del personale: sedi, turni, voci, PIN.", "Anagrafica, sedi e turni già nel gestionale.", "Da costruire: pagina del catalogo dello scheletro (hr-115).") },
-      { id: "riepilogo-salari", nome: "Riepilogo salari", vuota: VUOTA("Riepilogo salari", "Riepilogo dell'archivio completo salari: persone, cedolini, bonifici e saldi in un colpo d'occhio.", "Cedolini, partitario e bonifici già nel gestionale.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "da-controllare", nome: "Da controllare", vuota: VUOTA("Da controllare", "Le anomalie delle paghe da guardare: residui, cedolini mancanti, pagamenti dubbi.", "Fascicolo paghe e Paghe (netti).", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "documenti-azienda", nome: "Documenti azienda", vuota: VUOTA("Documenti azienda", "Documenti del personale che riguardano la società e non una persona (prospetti, QR code presenze, curriculum).", "Documenti senza persona (già nel gestionale).", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "verifica-estratti", nome: "Verifica estratti", vuota: VUOTA("Verifica estratti", "Controllo dei bonifici di stipendio contro gli estratti conto.", "Estratti conto e partitario stipendi.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "rapporti-finanziari", nome: "Rapporti finanziari", vuota: VUOTA("Rapporti finanziari", "Prestiti e finanziamenti infruttiferi tra società e collaboratori.", "Pagamenti esclusi dagli stipendi (prestiti) e finanziamenti soci.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "consulente", nome: "Consulente", vuota: VUOTA("Consulente", "Scambio con lo studio paghe: invii, differenze, richieste.", "Foglio presenze (invii e confronto) e posta.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "riconciliazione-pagamenti", nome: "Riconciliazione pagamenti", vuota: VUOTA("Riconciliazione pagamenti", "Abbinamento dei bonifici ai cedolini.", "Partitario stipendi e pagamenti_riferimenti.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "prove-bancarie", nome: "Prove bancarie", vuota: VUOTA("Prove bancarie", "Le prove di ogni pagamento (ricevute e estratti).", "Ricevute dei bonifici e estratti conto su Drive.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "acquisizioni-bancarie", nome: "Acquisizioni bancarie", vuota: VUOTA("Acquisizioni bancarie", "Ingresso dei pagamenti letti dalla banca.", "Estratti conto letti.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") },
-      { id: "riconciliazione-estratti", nome: "Riconciliazione estratti", vuota: VUOTA("Riconciliazione estratti", "Estratti conto e stipendi a confronto.", "Estratti conto letti e partitario.", "Da costruire: pagina del catalogo dello scheletro, da leggere sul vecchio gestionale e rifare qui.") } ] },
+      { id: "pannello-hr", nome: "Pannello di controllo", pannello: "hrcontrolli" },
+      { id: "diagnostica-hr", nome: "Diagnostica", pannello: "hrcontrolli" },
+      { id: "impostazioni-hr", nome: "Impostazioni", pannello: "hrcontrolli" },
+      { id: "riepilogo-salari", nome: "Riepilogo salari", pannello: "hrcontrolli" },
+      { id: "da-controllare", nome: "Da controllare", pannello: "hrcontrolli" },
+      { id: "documenti-azienda", nome: "Documenti azienda", pannello: "hrcontrolli" },
+      { id: "verifica-estratti", nome: "Verifica estratti", pannello: "hrcontrolli" },
+      { id: "rapporti-finanziari", nome: "Rapporti finanziari", pannello: "hrcontrolli" },
+      { id: "consulente", nome: "Consulente", pannello: "hrcontrolli" },
+      { id: "riconciliazione-pagamenti", nome: "Riconciliazione pagamenti", pannello: "hrcontrolli" },
+      { id: "prove-bancarie", nome: "Prove bancarie", pannello: "hrcontrolli" },
+      { id: "acquisizioni-bancarie", nome: "Acquisizioni bancarie", pannello: "hrcontrolli" },
+      { id: "riconciliazione-estratti", nome: "Riconciliazione estratti", pannello: "hrcontrolli" } ] },
     { id: "s14", nome: "HACCP e Lotti: produzione, scorte, acquisti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
@@ -7569,11 +7708,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();

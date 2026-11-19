@@ -5,7 +5,7 @@ Aggiornato il 19/11/2026. Fonte: `documentazione/pagine.csv` e `mappa-pagine.jso
 Regola di lavoro: una pagina dello scheletro si costruisce qui solo se nel database nuovo c'è il dato letto da un originale. Senza dato resta «Da costruire» (segnaposto nel menu), mai con cifre inventate.
 
 ## HR (37 pagine): finite
-Vedi `docs/HANDOFF.md`. Restano segnaposto in «archivio salari e controlli» le 13 pagine di diagnostica e riconciliazione bancaria (sezione `s22`).
+Vedi `docs/HANDOFF.md`. Le 13 schede di «archivio salari e controlli» (sezione `s22`) sono state fatte il 19/11/2026 su un solo pannello `hrcontrolli` con 12 viste (pannello, diagnostica, impostazioni, riepilogo salari, da controllare, documenti azienda, estratti, rapporti finanziari, consulente, pagamenti, prove bancarie, acquisizioni): ogni scheda del menu apre la sua vista.
 
 ## ERP (95 pagine)
 **Già nel sito**: Dashboard, Da fare, Alert, Inserisci, Importa, Fatture, Fatture estere (+ verifica), Fatture emesse, Righe acquisti, Corrispettivi, Fornitori, Listini, Atti amministrativi, Scheda protocollo, Posta in arrivo, Prima nota, Verifica prima nota, Conti, Da collegare, Riconciliazione banca, Cassa, Coerenza POS, Assegni, Da pagare, Finanziaria, Controllo mensile, Analitiche, Tributi, F24 (con scheda), 770 e dichiarazioni, Cedolini.

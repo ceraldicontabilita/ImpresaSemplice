@@ -1139,3 +1139,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - 3.365 nomi ricchi in più. Esempi: «Mutuo avviso di addebito della rata - 2024-10-17 - n. … - 4.558,42 EUR», «Modello 770 (copia dal cassetto fiscale) - imposta 2017 - presentata 2018-10-30».
 - Restano con il nome semplice 1.167 documenti: nessun lettore ne ha estratto data o importo (prospetti paghe 226, PagoPA 64, ordini e preventivi 62, contratti 57, schede tecniche 51, e altri). Per questi serve un lettore nuovo o lo script Gemini.
 - Da migliorare: le CU prendono «imposta anno» ma non ancora il nome della persona (la vista sceglie la dichiarazione prima di `cu_percipienti`).
+
+## HR: archivio salari e controlli (19/11/2026)
+- 13 schede della sezione `s22` su un solo pannello `hrcontrolli` con 12 viste, solo lettura dai dati già nel gestionale (nessuna migrazione). Provate con Chromium a 390 e 840 px con dati finti; nessun dato scritto.
