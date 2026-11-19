@@ -1435,3 +1435,9 @@ Richiesta del titolare: «carica la PEC intera su Drive».
 - Nessuna modifica al database: i due file entrano nell'archivio con il normale giro dell'inventario di Drive.
 - Attenzione: il `.eml` contiene anche la copia di un documento d'identità (era allegato alla richiesta della società). Resta nella cartella TARI della società.
 
+## 19/11/2026 (notte) - I 4 F24 della TARI 2015: non scaricabili dal gestionale (`0449`)
+Richiesta del titolare: «scarica dal Cassetto fiscale i 4 F24 TARI 2015 mancanti».
+- **Non fatto, non si può**: il Cassetto fiscale chiede SPID o CIE del titolare; il gestionale non ha (e non deve avere) quelle credenziali.
+- Cercato nella posta Gmail della società tra settembre 2015 e maggio 2016 (parole TARI, rifiuti, 3944, F24, quietanza): non ci sono. In quel periodo ci sono solo F24 mandati dallo studio per altri tributi (IMU, ravvedimenti, INPS).
+- Scritto il promemoria 81 con i passi per scaricarli e le 4 date e importi da cercare.
+
