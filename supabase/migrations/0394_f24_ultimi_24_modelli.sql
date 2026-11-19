@@ -1,4 +1,4 @@
--- 0393: ultimi 24 modelli F24 non letti, letti uno per uno (19/11/2026, richiesta del titolare).
+-- 0394: ultimi 24 modelli F24 non letti, letti uno per uno (19/11/2026, richiesta del titolare).
 -- Già applicato sul database il 19/11/2026 (migrazioni f24_modelli_importi_attaccati_generale, f24_modelli_etichette_e_rata_doppia, f24_modelli_rata_doppia_su_riga,
 -- f24_modelli_decimali_a_cifre_sparse, f24_modelli_tributi_locali_piu_caselle, f24_sportello_data_con_etichetta, f24_sportello_saldo_finale_variante_2006,
 -- f24_ultimi_modelli_motivi_e_promemoria, f24_motivi_ripetuti_dopo_riletture); questo file le conserva. Ogni blocco si applica solo se la correzione non c'è già. Nessuna parola di cancellazione.
