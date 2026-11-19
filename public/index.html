@@ -4491,16 +4491,32 @@
   }
 
   // INPS
-  const IP_VISTE = [["versato", "Versato per anno"], ["diffide", "Diffide e inviti"], ["tutte", "Tutte le comunicazioni"]];
-  let ipVista = "versato", ipRiep = [], ipDocF24 = [], ipCom = [], ipTipo = "", ipCerca = "";
+  const IP_VISTE = [["versato", "Versato per anno"], ["dilazioni", "Dilazioni"], ["diffide", "Diffide e inviti"], ["tutte", "Tutte le comunicazioni"]];
+  let ipVista = "versato", ipRiep = [], ipDocF24 = [], ipCom = [], ipTipo = "", ipCerca = "", ipDil = [], ipRate = [];
   const IP_DILIGENTI = ["diffida INPS", "invito a regolarizzare (regolarità contributiva)", "comunicazione di pagamento su avviso di addebito", "nota di rettifica denuncia mensile (DM10)", "assegno ordinario FIS: reiezione"];
   async function caricaInps() {
     avviso("");
-    const [r, f, c] = await Promise.all([db.from("inps_f24_riepilogo_annuo").select("*").order("anno", { ascending: false }).limit(200), db.from("inps_f24_documenti_elenco").select("*").limit(200), tutteLePagine(() => db.from("inps_comunicazioni_elenco").select("*").order("data_documento", { ascending: false, nullsFirst: false }))]);
-    const err = r.error || f.error || c.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    ipRiep = r.data || []; ipDocF24 = f.data || []; ipCom = c.data || []; disegnaInps();
+    const [r, f, c, dz, rt] = await Promise.all([db.from("inps_f24_riepilogo_annuo").select("*").order("anno", { ascending: false }).limit(200), db.from("inps_f24_documenti_elenco").select("*").limit(200), tutteLePagine(() => db.from("inps_comunicazioni_elenco").select("*").order("data_documento", { ascending: false, nullsFirst: false })), db.from("inps_dilazioni_elenco").select("*").order("data_domanda", { ascending: false }).limit(100), db.from("inps_dilazioni_rate_stato").select("*").order("scadenza").limit(500)]);
+    const err = r.error || f.error || c.error || dz.error || rt.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    ipRiep = r.data || []; ipDocF24 = f.data || []; ipCom = c.data || []; ipDil = dz.data || []; ipRate = rt.data || []; disegnaInps();
   }
-  function disegnaInps() { skTabs("ip-tabs", IP_VISTE, ipVista, (k) => { ipVista = k; }, disegnaInps); const box = $("ip-corpo"); box.replaceChildren(); ({ versato: ipVersato, diffide: ipDiffide, tutte: ipTutte })[ipVista](box); }
+  function disegnaInps() { skTabs("ip-tabs", IP_VISTE, ipVista, (k) => { ipVista = k; }, disegnaInps); const box = $("ip-corpo"); box.replaceChildren(); ({ versato: ipVersato, dilazioni: ipDilazioni, diffide: ipDiffide, tutte: ipTutte })[ipVista](box); }
+  function ipDilazioni(box) {
+    const acc = ipDil.filter((x) => x.esito !== "domanda"), oggi = hrOggi(), mancano = ipRate.filter((x) => !x.pagata_il && x.scadenza < oggi).length;
+    box.append(cifreGC([["Dilazioni lette", String(ipDil.length)], ["Rate nei piani", String(ipRate.length)], ["Rate scadute senza F24 trovato", String(mancano)]]));
+    if (!ipDil.length) { box.append(el("p", { class: "muted" }, "Nessuna dilazione letta.")); return; }
+    box.append(el("p", { class: "muted" }, "Domande di rateazione dei contributi INPS, lettere di accoglimento col piano delle rate e revoche. Ogni rata è cercata tra gli F24 dell'azienda (sezione INPS, causale RC01, stesso importo, vicino alla scadenza): «F24 non trovato» non vuol dire non pagata, vuol dire che non c'è un F24 con quell'importo. Tocca una riga per vedere le rate."));
+    const esito = (x) => (x.esito === "accolta" ? etichettaGC("accolta", "fatto") : x.esito === "revocata" ? etichettaGC("revocata il " + data(x.data_revoca), "rosso") : etichettaGC("solo domanda", "giallo"));
+    box.append(tabellaGC([
+      { t: "Domanda del", forte: true, v: (x) => (x.data_domanda ? data(x.data_domanda) : "") }, { t: "Esito", v: esito },
+      { t: "Totale debito", n: true, v: (x) => (x.totale_debito == null ? (x.importo_domanda == null ? "" : euro(x.importo_domanda) + " (domanda)") : euro(x.totale_debito)) },
+      { t: "Rate", n: true, v: (x) => (x.rate_nel_piano || x.rate_richieste || "") }, { t: "Tasso", n: true, v: (x) => (x.tasso == null ? "" : String(x.tasso).replace(".", ",") + " %") },
+      { t: "Originali", az: true, v: (x) => el("span", {}, skOriginale({ drive_id: x.drive_domanda }, "Domanda"), " ", skOriginale({ drive_id: x.drive_accoglimento }, "Piano"), " ", skOriginale({ drive_id: x.drive_revoca }, "Revoca")) },
+    ], ipDil, { dettaglio: (x, td) => { td.replaceChildren(); const r = ipRate.filter((y) => y.protocollo === x.protocollo);
+      td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.sanzioni_civili != null ? " · contributi " + euro(x.contributi) + ", sanzioni " + euro(x.sanzioni_civili) + (x.interessi != null ? ", interessi " + euro(x.interessi) : "") : "")),
+        r.length ? tabellaGC([{ t: "Rata", v: (y) => y.n }, { t: "Scadenza", v: (y) => data(y.scadenza) }, { t: "Totale", n: true, v: (y) => euro(y.totale) }, { t: "Capitale", n: true, v: (y) => euro(y.quota_capitale) }, { t: "Interessi", n: true, v: (y) => euro(y.quota_interessi) }, { t: "F24", v: (y) => (y.pagata_il ? etichettaGC("versato il " + data(y.pagata_il), "fatto") : y.scadenza < hrOggi() ? etichettaGC("F24 non trovato", "giallo") : etichettaGC("da scadere", "neutro")) }], r) : el("p", { class: "muted" }, x.esito === "domanda" ? "C'è solo la domanda: la lettera di accoglimento con il piano non è tra i documenti." : "Piano non letto con sicurezza.") ));
+    } }));
+  }
   function ipVersato(box) {
     const tot = ipRiep.reduce((t, x) => t + Number(x.importo_pagato || 0), 0);
     box.append(cifreGC([["Versato in totale (cassetto)", euro(tot)], ["Anni letti", String(ipRiep.length)]]));
