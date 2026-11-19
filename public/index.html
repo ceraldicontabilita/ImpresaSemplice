@@ -1502,6 +1502,11 @@
       <div id="xf-cifre"></div>
       <div id="xf-corpo"></div>
     </div>
+    <div id="p-hrcontr" hidden>
+      <p class="muted">I dati del rapporto di ogni collaboratore, letti dall'ultimo cedolino (livello, mansione, codice CNEL, paga oraria) e dal contratto archiviato (mansione, livello, qualifica, CCNL, ore, paga, inizio e fine). Dato mancante = «—». «Genera contratto» compila uno dei modelli del titolare con i dati della persona: è una bozza da far controllare al consulente del lavoro prima della firma.</p>
+      <div class="tabs" id="ct-tabs" role="group" aria-label="Viste di assunzione e contratti"></div>
+      <div id="ct-corpo"></div>
+    </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
       <div class="card">
@@ -4344,6 +4349,79 @@
   $("xf-mese").addEventListener("change", caricaHrF24);
   const xfSposta = (d) => { const [a, mm] = xfMese().split("-").map(Number), n = new Date(a, mm - 1 + d, 1); $("xf-mese").value = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0"); caricaHrF24(); };
   $("xf-prec").addEventListener("click", () => xfSposta(-1)); $("xf-succ").addEventListener("click", () => xfSposta(1));
+  // ── HR: Assunzione e contratti ──
+  // Dati: vista rapporti_dettaglio (cedolino più recente e contratto archiviato), modelli: tabella contratti_modelli (testo dei contratti del titolare, migrazione 0373).
+  const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
+  let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
+  async function caricaHrContr() {
+    avviso("");
+    const [ra, an, mo] = await Promise.all([db.from("rapporti_dettaglio").select("*").order("nominativo").limit(500), db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500), db.from("contratti_modelli").select("*").order("tipo")]);
+    const err = ra.error || an.error || mo.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    ctRap = ra.data || []; ctAna = new Map((an.data || []).map((x) => [x.id, x])); ctModelli = mo.data || []; disegnaHrContr();
+  }
+  function disegnaHrContr() {
+    const t = $("ct-tabs"); t.replaceChildren();
+    CT_VISTE.forEach(([k, n]) => { const b = el("button", { type: "button", class: k === ctVista ? "on" : "" }, n); b.addEventListener("click", () => { ctVista = k; disegnaHrContr(); }); t.append(b); });
+    const box = $("ct-corpo"); box.replaceChildren();
+    ({ rapporti: ctRapporti, genera: ctGenera, modelli: ctModelliVista })[ctVista](box);
+  }
+  const ctDataIt = (d) => (d ? hrData(String(d).slice(0, 10)) : "");
+  function ctRapporti(box) {
+    const righe = ctRap.map((r) => ({ r, a: ctAna.get(r.dipendente_id) || {} })).sort((x, y) => (x.a.attivo === y.a.attivo ? (x.r.nominativo < y.r.nominativo ? -1 : 1) : x.a.attivo ? -1 : 1));
+    box.append(tabellaGC([
+      { t: "Persona", forte: true, v: (x) => x.r.nominativo + (x.a.attivo ? "" : " (cessato)") },
+      { t: "Contratto", v: (x) => [x.a.contratto, x.a.orario].filter(Boolean).join(" · ") || "—" },
+      { t: "Mansione", v: (x) => x.r.contratto_mansione || x.r.mansione_cedolino || "—" },
+      { t: "Livello", v: (x) => x.r.livello_cedolino || (x.r.contratto_livello ? "livello " + x.r.contratto_livello + (x.r.contratto_qualifica ? " qualifica " + x.r.contratto_qualifica : "") : "—") },
+      { t: "CCNL", v: (x) => x.r.contratto_ccnl || (x.r.cnel ? "codice CNEL " + x.r.cnel : "—") },
+      { t: "Paga oraria", n: true, v: (x) => (x.r.paga_oraria_cedolino ? Number(x.r.paga_oraria_cedolino).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 5 }) + " €" : x.r.contratto_paga_ora ? euro(x.r.contratto_paga_ora) : "—") },
+      { t: "Dal / al", v: (x) => (x.a.assunzione ? ctDataIt(x.a.assunzione) : "—") + (x.a.cessazione ? " - " + ctDataIt(x.a.cessazione) : "") },
+      { t: "Originali", az: true, v: (x) => { const w = el("span", {}); if (x.r.drive_contratto) w.append(fpLink(x.r.drive_contratto, "Contratto"), " "); if (x.r.drive_cedolino) w.append(fpLink(x.r.drive_cedolino, "Ultimo cedolino")); return w; } },
+    ], righe, { classe: (x) => (x.a.attivo ? "" : "giallo"), dettaglio: (x, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" }), r = x.r;
+      d.append(el("p", {}, el("b", {}, "Dal cedolino di " + (r.cedolino_mese ? String(r.cedolino_mese).padStart(2, "0") + "/" + r.cedolino_anno : "—") + ": "), "livello " + (r.livello_cedolino || "—") + " · mansione " + (r.mansione_cedolino || "—") + " · codice CNEL " + (r.cnel || "—") + " · paga oraria " + (r.paga_oraria_cedolino ? r.paga_oraria_cedolino + " €" : "—")));
+      d.append(el("p", {}, el("b", {}, "Dal contratto archiviato: "), [r.contratto_tipo, r.contratto_mansione && "mansione " + r.contratto_mansione, r.contratto_livello && "livello " + r.contratto_livello, r.contratto_qualifica && "qualifica " + r.contratto_qualifica, r.contratto_ccnl && "CCNL " + r.contratto_ccnl, r.contratto_dal && "dal " + ctDataIt(r.contratto_dal), r.contratto_al && "al " + ctDataIt(r.contratto_al), r.contratto_ore && r.contratto_ore + " ore settimanali", r.contratto_paga_ora && "paga " + euro(r.contratto_paga_ora) + " l'ora"].filter(Boolean).join(" · ") || "nessun contratto letto"));
+      d.append(el("p", { class: "muted" }, "Il contratto archiviato è l'ultimo letto per la persona, così come è scritto (anche con i campi lasciati in bianco o con errori). Se cedolino e contratto non coincidono vale il cedolino, che è più recente."));
+      td.append(d); } }));
+  }
+  const CT_TITOLI = ["Datore di lavoro:", "Lavoratore:", "CONVENGONO", "OGGETTO, MANSIONI, INQUADRAMENTO", "PATTO DI PROVA", "PATTO DI STABILITÀ\\*", "LUOGO E ORARIO DI LAVORO", "TRATTAMENTO ECONOMICO", "[0-9]{1,2}\\. [A-ZÀ-Ü]", "SICUREZZA", "Napoli [0-9{][0-9/A-Z_{}]* Datore", "ALLEGATI"];
+  const ctParagrafi = (testo) => testo.replace(new RegExp("([.;:)a-zA-ZÀ-ü0-9»”*]) (" + CT_TITOLI.join("|") + ")", "g"), "$1\n\n$2").split("\n\n");
+  function ctGenera(box) {
+    if (!ctModelli.length) { box.append(el("p", { class: "muted" }, "Non ci sono modelli di contratto.")); return; }
+    const f = ctForm, vuoto = "………………";
+    const campo = (id, etichetta, tipo = "text", extra = {}) => { const i = el("input", Object.assign({ type: tipo, "aria-label": etichetta, autocomplete: "off", value: f[id] || "" }, extra)); i.addEventListener("input", () => { f[id] = i.value; }); return el("div", {}, el("label", {}, etichetta), i); };
+    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scrivi i dati a mano"), ...ctRap.map((r) => el("option", { value: r.dipendente_id }, r.nominativo))); pers.value = f.persona || "";
+    pers.addEventListener("change", () => { f.persona = pers.value; const r = ctRap.find((x) => x.dipendente_id === pers.value), a = r ? ctAna.get(r.dipendente_id) : null;
+      if (r) { f.nome = r.nominativo.toLowerCase().replace(/(^|[\s'])(\S)/g, (m, s, c) => s + c.toUpperCase()); f.cf = (a && a.codice_fiscale) || ""; f.mansione = r.contratto_mansione || ""; f.livello = r.contratto_livello || ""; f.qualifica = r.contratto_qualifica || ""; f.ccnl = r.contratto_ccnl || "PUBBLICI ESERCIZI"; f.ore = r.contratto_ore || ""; f.paga = r.contratto_paga_ora ? String(r.contratto_paga_ora).replace(".", ",") : ""; f.dal = a && a.assunzione || ""; }
+      disegnaHrContr(); });
+    const mod = el("select", { "aria-label": "Modello" }, ...ctModelli.map((m) => el("option", { value: m.id }, m.nome))); mod.value = f.modello || ctModelli[0].id; f.modello = mod.value; mod.addEventListener("change", () => { f.modello = mod.value; disegnaHrContr(); });
+    const gen = el("select", { "aria-label": "Maschile o femminile" }, el("option", { value: "m" }, "Lavoratore (maschile)"), el("option", { value: "f" }, "Lavoratrice (femminile)")); gen.value = f.genere || "m"; gen.addEventListener("change", () => { f.genere = gen.value; });
+    const m = ctModelli.find((x) => x.id === f.modello), det = m.tipo === "determinato";
+    if (!f.rapp) f.rapp = "Sig. Vincenzo Ceraldi nato a Napoli il 15/07/1974"; if (!f.ccnl) f.ccnl = "PUBBLICI ESERCIZI"; if (!f.firma) f.firma = hrOggi();
+    const form = el("div", { class: "hp-forma card" }, el("b", {}, "Dati del contratto"), el("label", {}, "Persona"), pers, el("label", {}, "Modello"), mod, el("label", {}, "Lavoratore o lavoratrice"), gen,
+      campo("nome", "Cognome e nome (come nel contratto)"), el("div", { class: "hp-barra" }, campo("natoA", "Nato/a a"), campo("natoIl", "Nato/a il", "date")), campo("residenza", "Residente in (via e città)"), campo("cf", "Codice fiscale", "text", { maxlength: "16" }),
+      campo("mansione", "Mansioni"), el("div", { class: "hp-barra" }, campo("livello", "Livello"), campo("qualifica", "Qualifica")), campo("ccnl", "CCNL"),
+      el("div", { class: "hp-barra" }, campo("dal", "Assunzione dal", "date"), det ? campo("al", "Fino al", "date") : null), el("div", { class: "hp-barra" }, campo("ore", "Ore settimanali del contratto", "text", { inputmode: "numeric" }), campo("oreOrario", "Ore nella clausola dell'orario", "text", { inputmode: "numeric", placeholder: "come le ore del contratto" })),
+      campo("paga", "Paga oraria (euro, per esempio 8,28)", "text", { inputmode: "decimal" }), campo("firma", "Data di firma", "date"), campo("rapp", "Legale rappresentante"));
+    if (m.tipo === "indeterminato") form.append(el("label", {}, "Retribuzione del CCNL (tabella)"), (() => { const t = el("textarea", { "aria-label": "Retribuzione del CCNL", style: "width:100%;min-height:80px;font:inherit;padding:10px;border:1.5px solid var(--field);border-radius:10px" }); t.value = f.retr || ""; t.addEventListener("input", () => { f.retr = t.value; }); return t; })());
+    const crea = el("button", { type: "button" }, "Crea la bozza"); crea.addEventListener("click", () => { f.pronta = true; disegnaHrContr(); }); form.append(el("div", { class: "row", style: "margin-top:10px" }, crea));
+    box.append(form);
+    if (!f.pronta) return;
+    const v = (x) => (String(x || "").trim() || vuoto), d = (x) => (x ? hrData(x) : vuoto), fem = f.genere === "f";
+    const lavoratore = v(f.nome) + ", " + (fem ? "nata" : "nato") + " a " + v(f.natoA) + " il " + d(f.natoIl) + ", residente in " + v(f.residenza) + " con C.F. " + v(f.cf).toUpperCase();
+    const oggetto = (fem ? "La Signora " : "Il Signor ") + v(f.nome) + (fem ? " è assunta" : " è assunto") + " da CERALDI GROUP SRL con assegnazione delle seguenti mansioni di " + v(f.mansione) + (fem ? " inquadrata" : " inquadrato") + " nel livello " + v(f.livello) + " e con qualifica " + v(f.qualifica) + " del Ccnl " + v(f.ccnl) + " L’assunzione decorre dal " + d(f.dal) + (det ? " al " + d(f.al) + " di " + v(f.ore) + " ore settimanali" : "");
+    let testo = m.testo.replace("{{RAPPRESENTANTE}}", v(f.rapp)).replace("{{LAVORATORE}}", lavoratore).replace("{{OGGETTO}}", oggetto).replace("{{ORE_ORARIO}}", v(f.oreOrario || f.ore)).replace("{{PAGA}}", v(f.paga)).replace("{{DATA_FIRMA}}", d(f.firma)).replace("{{RETRIBUZIONE_CCNL}}", (f.retr || "").trim() || "[DA COMPLETARE: tabella retributiva del CCNL in vigore]");
+    const out = el("div", { class: "card", id: "ct-stampa" }, el("div", { class: "msg" }, "BOZZA da far controllare al consulente del lavoro prima della firma. I campi senza dato sono lasciati con ………………."));
+    ctParagrafi(testo).forEach((p, i) => out.append(el("p", { style: i === 0 ? "font-weight:800;font-size:1.1rem" : "margin:8px 0" }, p.trim())));
+    const stampa = el("button", { type: "button" }, "Stampa o salva in PDF"), copia = el("button", { type: "button", class: "sec" }, "Copia il testo");
+    stampa.addEventListener("click", () => { const w = window.open("", "_blank"); if (!w) { avviso("Il telefono ha bloccato la finestra di stampa: consenti i pop-up e riprova."); return; }
+      const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      w.document.write("<!doctype html><meta charset=utf-8><title>Contratto di lavoro</title><body style=\"font:14px/1.5 Georgia,serif;margin:2cm\"><p style=\"font-weight:bold;color:#a00\">BOZZA da far controllare al consulente del lavoro prima della firma</p>" + ctParagrafi(testo).map((p, i) => "<p" + (i === 0 ? " style=\"font-weight:bold;font-size:16px\"" : "") + ">" + esc(p.trim()) + "</p>").join("") + "</body>"); w.document.close(); w.focus(); setTimeout(() => w.print(), 300); }); copia.addEventListener("click", async () => { try { await navigator.clipboard.writeText(ctParagrafi(testo).join("\n\n")); copia.textContent = "Copiato"; } catch { avviso("Copia non riuscita: seleziona il testo e copialo a mano."); } });
+    box.append(el("div", { class: "row", style: "margin:8px 0" }, stampa, copia), out);
+  }
+  function ctModelliVista(box) {
+    box.append(el("p", { class: "muted" }, "I modelli sono ricavati dal testo dei contratti già archiviati dal titolare: sono cambiati solo i dati della persona e le cifre, che nel testo sono segnaposto. Nel modello a tempo indeterminato la tabella retributiva del CCNL è quella del 2018 e non si ripropone: si completa a mano."));
+    box.append(tabellaGC([{ t: "Modello", forte: true, v: (m) => m.nome }, { t: "Tipo", v: (m) => m.tipo }, { t: "Lunghezza", n: true, v: (m) => String(m.testo.length).replace(/\B(?=(\d{3})+$)/g, ".") + " caratteri" }], ctModelli, { dettaglio: (m, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" }); ctParagrafi(m.testo).forEach((p) => d.append(el("p", {}, p.trim()))); td.append(d); } }));
+  }
   async function caricaLavMag() {
     avviso("");
     const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000)]);
@@ -6502,7 +6580,7 @@
     { id: "s11", nome: "Collaboratori e paghe: persone", tutte: true, schede: [
       { id: "anagrafica", nome: "Anagrafica", pannello: "dipendenti" },
       { id: "documenti-personali", nome: "Documenti personali", pannello: "docpers" },
-      { id: "contratti", nome: "Assunzione e contratti", vuota: VUOTA("Assunzione e contratti", "Dati del rapporto: contratto collettivo, livello, mansione, ore settimanali, paga, inizio e fine, 13ª e 14ª; contratto da modello.", "Comunicazioni obbligatorie (UNILAV) e contratti già archiviati.", "Da costruire (passo 7).") },
+      { id: "contratti", nome: "Assunzione e contratti", pannello: "hrcontr" },
       { id: "presenze", nome: "Foglio presenze", pannello: "hrpresenze" },
       { id: "turni", nome: "Turni", pannello: "hrturni" },
       { id: "ferie", nome: "Ferie e permessi", pannello: "hrferie" },
@@ -6700,11 +6778,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
