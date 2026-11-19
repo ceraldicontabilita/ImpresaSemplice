@@ -1,0 +1,14 @@
+-- 0423 - I 3 F24 dal Cassetto fiscale con il testo cifrato, riletti dal PDF (titolare, 19/11/2026)
+-- Solo dati, già applicati sul database. Nessuna struttura nuova.
+-- Il testo in archivio era cifrato (carattere = 288 - codice) e senza gli zeri. Il testo che dà Drive
+-- (lettura del PDF) ha anche gli zeri: decifrato a mano e confrontato riga per riga con gli F24 registrati.
+-- Sono tre «F24 allo sportello, copia per chi versa», stampati dal Cassetto fiscale il 13/05/2024:
+--   34a79f28-…  versato il 20/12/2019, saldo 2.738,28  = protocollo B0100503400201219/8907434 (11 righe uguali)
+--   8a37ce92-…  versato il 23/12/2019, saldo     0,01  = protocollo B0100503400231219/8739785 (10 righe uguali)
+--   fd8819c2-…  versato il 18/03/2019, saldo 3.599,17  = protocollo B0100503400180319/7307503 (5 righe uguali)
+-- Non sono stati registrati di nuovo in f24 (sarebbero doppioni). Fatto:
+--   documenti: tipo 'f24', esito_lettura 'scartato', categoria 'F24', sottotipo e motivo con il protocollo uguale;
+--   categorie_correzioni: 3 righe (da «F24 - elenchi del Cassetto fiscale» a «F24») con il motivo;
+--   censimento_contenuto: tipo «F24 copia per chi versa (già registrato)», cartella
+--   «04 Tributi e contributi/F24/Quietanze/2019», nome dal contenuto, coerente = true, approvato.
+select 1;

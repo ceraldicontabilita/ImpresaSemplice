@@ -1266,3 +1266,12 @@ Risposta del titolare: «vale il foglio con 6,40, vale questo se è cambiato il 
 - Correzione a quanto scritto sopra: la sigla «PN» ha già il suo significato (permesso non retribuito, promemoria 66 chiuso).
 - **Regola di lavoro**: prima di fare una domanda al titolare su due documenti che non tornano, guardare se è cambiato il rapporto (assunzione, cessazione, trasformazione, orario) nei dati già letti.
 
+## 19/11/2026 (notte) - I 3 F24 con il testo cifrato riletti dal PDF (`0423`)
+Richiesta del titolare: «rileggi dal PDF i 3 F24 con il testo cifrato».
+- Letti da Drive (lettura del PDF): lì il testo è cifrato allo stesso modo (carattere = 288 − codice) ma ha anche gli zeri, che nel testo in archivio mancavano. Decifrati tutti e tre.
+- Sono tre «F24 allo sportello, copia per chi versa» stampati dal Cassetto fiscale il 13/05/2024: versamenti del 18/03/2019 (3.599,17), del 20/12/2019 (2.738,28) e del 23/12/2019 (0,01), banca 01005/03400.
+- Confronto riga per riga con `f24_righe`: **uguali** a tre F24 già registrati (5, 11 e 10 righe; saldi e totali uguali). Non registrati di nuovo: sarebbero doppioni.
+- Documenti segnati come copia (`esito_lettura = 'scartato'`, categoria «F24», motivo con il protocollo uguale), 3 righe in `categorie_correzioni`.
+- Nome dal contenuto («F24 copia per chi versa 2019-12-20 - saldo 2.738,28 EUR - stampa dal Cassetto del 2024-05-13 […].pdf») e spostamento da «F24/Elenchi Cassetto fiscale» a «F24/Quietanze/2019», approvati.
+- Non fatto: il testo in archivio (`documenti_testo`) è rimasto quello cifrato; il lettore automatico `carica_f24_sportello` non decifra da solo (3 file in tutto, non serviva).
+
