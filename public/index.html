@@ -853,19 +853,18 @@
     </div>
     <div id="p-coerenza" hidden>
       <h3 id="co-titolo-controllare" style="margin:.2rem 0 .4rem">Da controllare</h3>
-      <p class="muted" id="co-nota-controllare">Giorni in cui l'elettronico dell'XML è più basso del POS oltre 0,50 €. Si confrontano con lo scontrino di chiusura cartaceo; poi si segna «Controllato» con una nota.</p>
+      <p class="muted" id="co-nota-controllare">Giorni in cui il battuto (XML) è sotto il POS oltre 0,50 €. Confronta con lo scontrino di chiusura cartaceo, poi segna «Controllato».</p>
       <div id="lista-da-controllare"></div>
       <h3 style="margin:1rem 0 .4rem">Mese per mese</h3>
       <select id="mese-coerenza" aria-label="Mese"></select>
       <div class="tot">
         <div><span>Elettronico (XML)</span><b id="co-xml">–</b></div>
-        <div><span>POS NUMIA</span><b id="co-numia">–</b></div>
-        <div><span>POS SumUp</span><b id="co-sumup">–</b></div>
+        <div><span>POS</span><b id="co-pos">–</b></div>
         <div><span>Giorni da verificare</span><b id="co-da-verificare">–</b></div>
       </div>
       <p id="co-nota" class="muted"></p>
       <div id="lista-coerenza"></div>
-      <p class="muted">XML contro POS del giorno, con tolleranza di 0,50 €. Un XML più alto del POS è coerente. Un XML più basso oltre tolleranza: pagamenti con carta non coperti dallo scontrino, da controllare. Il POS senza XML aspetta la chiusura dell'RT; il giorno oltre l'ultimo estratto bancario letto non ha ancora un dato.</p>
+      <p class="muted">Battuto = incasso dell'XML. Battuto > POS: corretto. Battuto < POS oltre 0,50 €: da controllare con lo scontrino cartaceo. POS senza battuto: aspetta la chiusura dell'RT. Estratto mancante: il giorno oltre l'ultimo estratto letto non ha ancora un dato.</p>
     </div>
     <div id="p-collegare" hidden>
       <div class="tot">
@@ -1882,9 +1881,8 @@
       { t: "Giorno", forte: true, v: (g) => { const t = el("span", {}, data(g.data)); if (fatto(g)) t.append(etichettaGC("controllato", "info")); return t; } },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
       { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
-      { t: "NUMIA / SumUp", n: true, v: (g) => euro(g.numia) + " / " + euro(g.sumup) },
       { t: "Differenza", n: true, v: (g) => el("b", {}, euro(g.differenza)) },
-      { t: "Motivo", v: (g) => g.motivo || "" },
+      { t: "Motivo", v: motivoBreveCoerenza },
       { t: "Nota", v: (g) => { const k = String(g.data), c = coerenzaControlli.get(k);
         const nota = el("input", { type: "text", placeholder: "Nota (es. scontrino cartaceo guardato)", value: c?.nota || "", "aria-label": "Nota del " + k }); note.set(k, nota); return nota; } },
       { t: "Controllo", az: true, v: (g) => { const k = String(g.data), ok = fatto(g);
@@ -1905,6 +1903,18 @@
     pos_senza_xml: ["In attesa XML", "giallo"],
     chiusa_col_giorno_dopo: ["Chiusa col giorno dopo", "giallo"],
     fonte_bancaria_mancante: ["Estratto mancante", "giallo"],
+  };
+  // Motivo in due parole (richiesta del titolare, 19/11/2026). «Battuto» = incasso dell'XML (chiusura del registratore telematico).
+  // Il testo lungo resta nel database (colonna motivo); qui si mostra solo il confronto: > corretto, < da controllare.
+  const motivoBreveCoerenza = (g) => {
+    const m = String(g.motivo || "");
+    if (g.esito === "coerente_xml_sopra") return "Battuto > POS";
+    if (g.esito === "quadra") return "Battuto = POS";
+    if (g.esito === "da_verificare") return /più basso/.test(m) ? "Battuto < POS" : "Senza POS";
+    if (g.esito === "pos_senza_xml") return "POS senza battuto";
+    if (g.esito === "chiusa_col_giorno_dopo") return "Chiusa il giorno dopo";
+    if (g.esito === "fonte_bancaria_mancante") return "Estratto mancante";
+    return m;
   };
   async function caricaCoerenza() {
     avviso("");
@@ -1928,8 +1938,7 @@
     const somma = (k) => giorni.reduce((s, x) => s + Number(x[k] || 0), 0);
     const daVerificare = giorni.filter((x) => x.esito === "da_verificare").length;
     $("co-xml").textContent = euro(somma("xml_elettronico"));
-    $("co-numia").textContent = euro(somma("numia"));
-    $("co-sumup").textContent = euro(somma("sumup"));
+    $("co-pos").textContent = euro(somma("pos_totale"));
     $("co-da-verificare").textContent = daVerificare + " di " + giorni.length;
     $("co-nota").textContent = giorni.filter((x) => x.esito === "fonte_bancaria_mancante").length
       ? "Dopo l'ultimo estratto bancario letto i giorni non hanno ancora un dato POS: non sono zero."
@@ -1943,9 +1952,8 @@
         return etichettaGC(testo + (verificato ? " · controllato" : ""), verificato ? "info" : colore || "fatto"); } },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
       { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
-      { t: "NUMIA / SumUp", n: true, v: (g) => euro(g.numia) + " / " + euro(g.sumup) },
       { t: "Differenza", n: true, v: (g) => g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? euro(g.differenza) : "" },
-      { t: "Motivo", v: (g) => g.motivo || "" },
+      { t: "Motivo", v: motivoBreveCoerenza },
     ], giorni, { classe: (g) => (ESITO_COERENZA[g.esito] || [])[1] === "rosso" ? "rosso" : "" }));
   }
 

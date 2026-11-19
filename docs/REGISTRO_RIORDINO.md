@@ -999,3 +999,11 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - `0342`: lettore dei contatti del fornitore dalla fattura XML (solo campi vuoti), agganciato a `carica_fattura_xml`; avviso `fornitore_da_completare` per i fornitori nuovi; coda e avvio per rileggere gli XML da Drive. `0343`: correzione (il lettore si fermava quando trovava un dato). `0344`: coda con una fattura per fornitore.
 - Funzione di servizio `fornitori-contatti` (nuova, nel deposito). Rilettura fatta: 463 fornitori, 140 con almeno un dato nuovo (88 telefoni, 90 email, 14 PEC, 55 IBAN). Nessun dato esistente sovrascritto.
 - Sito: prezzo migliore in verde nei Listini fornitori; tolta la pagina Archivio documenti. Provato in un browser con dati finti.
+
+## Coerenza POS: una sola colonna POS (19/11/2026, solo sito)
+- Richiesta del titolare (con la schermata): «anziché avere 2 colonne con il POS mettine una sola, eliminiamo dati dalle pagine, troppa confusione».
+- `public/index.html`, pagina Fisco › Coerenza POS (cassa, banca e pagamenti): tolta la colonna «NUMIA / SumUp» dalle due tabelle («Da controllare» e «Mese per mese»); i due totali «POS NUMIA» e «POS SumUp» sono diventati un solo totale «POS». Il dato non cambia: su tutti i 1.309 giorni `pos_totale` è esattamente Numia più SumUp (1.146.247,25 € contro 1.146.247,25 €). Nessuna modifica al database.
+- Provato in un browser con dati finti (colonne e totale); non provato con i dati veri.
+- Regola nuova annotata nel passaggio di consegne: un dato si mostra una volta sola.
+- Coerenza POS, colonna «Motivo» in due parole (richiesta del titolare, 19/11/2026; «battuto» = incasso dell'XML): «Battuto > POS» (corretto), «Battuto = POS» (quadra), «Battuto < POS» (da controllare), «Senza POS», «POS senza battuto», «Chiusa il giorno dopo», «Estratto mancante». Le note sotto le tabelle sono state accorciate. Il testo lungo resta nel database (colonna `motivo` di `coerenza_pos_giornaliera`), nessuna migrazione.
+
