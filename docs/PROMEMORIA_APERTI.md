@@ -207,7 +207,7 @@ Pagine pubbliche /privacy.html e /cookie.html scritte su quello che la carta fa 
 Tutti i documenti sono stati censiti dal contenuto; nomi nuovi e spostamenti sicuri sono in corso. Da fare dal titolare:
 1) installare lo script `strumenti/drive_censimento_gemini.gs` su script.google.com con la chiave `GEMINI_API_KEY` (legge scansioni e immagini che il gestionale non legge); passaggi in `docs/CENSIMENTO_CONTENUTO.md`;
 2) dire se spostare i file personali e gli atti legali (promemoria 48): per ora restano fermi;
-3) guardare i 143 documenti con stato «il testo non conferma la categoria» (103 sono «POS» che sembrano bonifici).
+3) ~~guardare i 143 documenti con stato «il testo non conferma la categoria»~~ fatto il 19/11/2026: 8 spostati, 135 confermati.
 
 ## Documenti del personale senza persona (19/11/2026, promemoria DB, migrazione 0387)
 337 file «Personale» non legati a una persona, letti dal contenuto: 82 riguardano 36 persone non in anagrafica (ex dipendenti): serve il via libera per creare le loro schede «non più in servizio» e legare i file. 192 «prospetti paghe» non sono cedolini di una persona (76 stampe dello studio Ferrantini, 116 senza intestazione): restano «da leggere». 3 bilanci finiti in «contratti».
