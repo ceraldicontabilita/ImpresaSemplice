@@ -186,6 +186,7 @@
   .hp-grid td.hp-fine{background:#f1eee6}
   .hp-grid button.hp-c{width:100%;height:100%;min-height:48px;border:0;border-radius:0;background:transparent;color:var(--ink);box-shadow:none;padding:0;font-size:.95rem;font-weight:700}
   .hp-grid button.hp-c.sel{outline:3px solid var(--accent);outline-offset:-3px}
+  .hp-grid button.hp-c:disabled{opacity:1;cursor:default}
   .hp-grid button.hp-c:hover,.hp-grid button.hp-c:active{background:rgba(63,90,78,.14);color:var(--ink);transform:none;box-shadow:none}
   .hp-v0{background:#d6eed9!important;color:#1b5e20!important}
   .hp-v1{background:#fde0e0!important;color:#8f1d1d!important}
@@ -1451,6 +1452,30 @@
       <div class="tabs" id="ht-tabs" role="group" aria-label="Viste dei turni"></div>
       <div id="ht-ed"></div>
       <div id="ht-corpo"></div>
+    </div>
+    <div id="p-hrferie" hidden>
+      <p class="muted">Ferie e permessi: il calendario del mese, le richieste (da approvare o rifiutare) e la nuova richiesta. Una richiesta approvata scrive i giorni anche nel Foglio presenze (restano com'erano i giorni di riposo, chiusura e festività). Il riepilogo dell'anno conta le voci del Foglio presenze.</p>
+      <div class="hp-barra" id="hf-barra">
+        <button type="button" class="sec" id="hf-prec" aria-label="Mese precedente">◀</button>
+        <div><label for="hf-mese">Mese</label><input type="month" id="hf-mese"></div>
+        <button type="button" class="sec" id="hf-succ" aria-label="Mese successivo">▶</button>
+      </div>
+      <div class="tabs" id="hf-tabs" role="group" aria-label="Viste di ferie e permessi"></div>
+      <div id="hf-corpo"></div>
+    </div>
+    <div id="p-hrtimb" hidden>
+      <p class="muted">Le timbrature dei collaboratori: quelle del giorno, il riepilogo delle ore del mese, le sedi con il raggio ammesso. Una timbratura fuori dal raggio della sede è segnata «fuori raggio». Qui il titolare può scrivere o annullare una timbratura (correzione); le timbrature dei collaboratori col PIN arriveranno dal portale.</p>
+      <div class="hp-barra">
+        <button type="button" class="sec" id="hb-prec" aria-label="Giorno precedente">◀</button>
+        <div><label for="hb-giorno">Giorno</label><input type="date" id="hb-giorno"></div>
+        <button type="button" class="sec" id="hb-succ" aria-label="Giorno successivo">▶</button>
+      </div>
+      <div class="tabs" id="hb-tabs" role="group" aria-label="Viste delle timbrature"></div>
+      <div id="hb-corpo"></div>
+    </div>
+    <div id="p-hrmiss" hidden>
+      <p class="muted">Le missioni dei collaboratori: dove vanno, quando, perché e le spese. Si scrive la missione, poi si segna «conclusa» o «annullata».</p>
+      <div id="hm-corpo"></div>
     </div>
     <div id="p-lavmag" hidden>
       <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
@@ -3904,6 +3929,251 @@
   $("ht-sett").addEventListener("change", () => { htSel = null; caricaHrTurni(); });
   const htSposta = (n) => { $("ht-sett").value = htPiu(htLunedi($("ht-sett").value || hrOggi()), n); htSel = null; caricaHrTurni(); };
   $("ht-prec").addEventListener("click", () => htSposta(-7)); $("ht-succ").addEventListener("click", () => htSposta(7));
+  // ── HR: Ferie e permessi ──
+  const HF_TIPI = ["ferie", "permesso", "permesso non retribuito", "ROL", "malattia"];
+  const HF_VISTE = [["calendario", "Calendario"], ["richieste", "Richieste"], ["nuova", "Nuova richiesta"], ["anno", "Riepilogo anno"]];
+  let hfVista = "calendario", hfPers = [], hfRich = [], hfPres = new Map(), hfSoloAttesa = true, hfAnno = null;
+  const hfMese = () => { const v = $("hf-mese").value; return /^\d{4}-\d{2}$/.test(v) ? v : hrOggi().slice(0, 7); };
+  const hfGiorniTra = (dal, al) => Math.round((new Date(al + "T12:00:00") - new Date(dal + "T12:00:00")) / 86400000) + 1;
+  async function caricaHrFerie() {
+    avviso("");
+    if (!$("hf-mese").value) $("hf-mese").value = hrOggi().slice(0, 7);
+    const m = hfMese(), da = m + "-01", a = hpData(m, hpGiorni(m));
+    const [pe, ri, pr] = await Promise.all([
+      db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
+      db.from("richieste_assenza").select("*").order("creata_il", { ascending: false }).limit(400),
+      tutteLePagine(() => db.from("presenze").select("dipendente_id,data,voce").gte("data", da).lte("data", a).order("data").order("id")),
+    ]);
+    const err = pe.error || ri.error || pr.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    hfPers = (pe.data || []).filter((x) => x.attivo); hfRich = ri.data || [];
+    hfPres = new Map((pr.data || []).filter((x) => x.voce && x.voce !== "presente").map((x) => [x.dipendente_id + "|" + x.data, x.voce]));
+    disegnaHrFerie();
+  }
+  function disegnaHrFerie() {
+    const t = $("hf-tabs"); t.replaceChildren();
+    HF_VISTE.forEach(([k, n]) => { const attesa = k === "richieste" ? hfRich.filter((x) => x.stato === "in attesa").length : 0; const b = el("button", { type: "button", class: k === hfVista ? "on" : "" }, n + (attesa ? " (" + attesa + ")" : "")); b.addEventListener("click", () => { hfVista = k; disegnaHrFerie(); }); t.append(b); });
+    $("hf-barra").hidden = hfVista !== "calendario";
+    const box = $("hf-corpo"); box.replaceChildren();
+    ({ calendario: hfCalendario, richieste: hfRichieste, nuova: hfNuova, anno: hfAnnoVista })[hfVista](box);
+  }
+  const hfNome = (id) => { const x = hfPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
+  function hfCalendario(box) {
+    const m = hfMese(), n = hpGiorni(m);
+    const attesa = hfRich.filter((x) => x.stato === "in attesa");
+    box.append(hpLegenda(), el("p", { class: "muted" }, "Il «?» è una richiesta ancora da approvare."));
+    if (!hfPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
+    const salvo = hpPers; hpPers = hfPers;
+    box.append(hpGriglia(m, (p, d) => {
+      const v = hfPres.get(p.id + "|" + d), i = v ? hpIdx(v) : -1, inAttesa = attesa.find((x) => x.dipendente_id === p.id && x.dal <= d && x.al >= d);
+      const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : ""), style: inAttesa && i < 0 ? "border:2px dashed var(--warn)" : "", disabled: "" }, i >= 0 ? HP_VOCI[i][1] : inAttesa ? "?" : "");
+      b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : v || ""; return b; }));
+    hpPers = salvo;
+  }
+  function hfRichieste(box) {
+    const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
+    cb.checked = hfSoloAttesa; cb.addEventListener("change", () => { hfSoloAttesa = cb.checked; disegnaHrFerie(); }); lab.append(cb, "Solo le richieste in attesa"); box.append(lab);
+    const lista = hfRich.filter((x) => !hfSoloAttesa || x.stato === "in attesa");
+    if (!lista.length) { box.append(el("p", { class: "muted" }, hfSoloAttesa ? "Nessuna richiesta in attesa." : "Nessuna richiesta.")); return; }
+    const scrivi = async (fn, args) => { const r = await db.rpc(fn, args); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrFerie(); };
+    box.append(tabellaGC([
+      { t: "Persona", forte: true, v: (x) => hfNome(x.dipendente_id) },
+      { t: "Tipo", v: (x) => x.tipo + (x.ore ? " · " + x.ore + " h" : "") },
+      { t: "Periodo", v: (x) => (x.dal === x.al ? hrData(x.dal) : hrData(x.dal) + " - " + hrData(x.al)) + " (" + hfGiorniTra(x.dal, x.al) + (hfGiorniTra(x.dal, x.al) === 1 ? " giorno)" : " giorni)") },
+      { t: "Motivo", v: (x) => x.motivo || "—" },
+      { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "approvata" ? "fatto" : x.stato === "in attesa" ? "giallo" : "neutro") },
+      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); if (x.stato !== "in attesa") return x.nota_decisione ? el("span", { class: "muted" }, x.nota_decisione) : w;
+        w.append(pulsanteGC("Approva", () => { if (confirm("Approvi " + x.tipo + " di " + hfNome(x.dipendente_id) + " dal " + hrData(x.dal) + " al " + hrData(x.al) + "? I giorni si scrivono anche nel Foglio presenze.")) scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: true, p_nota: null }); }, "small"), " ",
+          pulsanteGC("Rifiuta", () => { const n = prompt("Perché la rifiuti? (facoltativo)", ""); if (n === null) return; scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: false, p_nota: n }); }, "small sec"), " ",
+          pulsanteGC("Annulla", () => { if (confirm("Annullare questa richiesta?")) scrivi("richiesta_assenza_annulla", { p_id: x.id }); }, "small sec")); return w; } },
+    ], lista));
+  }
+  function hfNuova(box) {
+    let tipo = "ferie";
+    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hfPers.map((p) => el("option", { value: p.id }, p.nominativo)));
+    const dal = el("input", { type: "date", value: hrOggi(), "aria-label": "Dal" }), al = el("input", { type: "date", value: hrOggi(), "aria-label": "Al" });
+    const ore = el("input", { type: "text", inputmode: "decimal", placeholder: "Per esempio 2,5", autocomplete: "off", "aria-label": "Ore" }), motivo = el("input", { type: "text", placeholder: "Facoltativo", autocomplete: "off", "aria-label": "Motivo" });
+    const appr = el("input", { type: "checkbox", style: "width:auto;min-height:0" }), giorni = el("p", { class: "muted" });
+    const oreBox = el("div", {}, el("label", {}, "Ore (facoltativo, per i permessi)"), ore);
+    const vv = el("div", { class: "hp-vv" }), bt = [];
+    const agg = () => { bt.forEach((b) => b.classList.toggle("on", b.dataset.v === tipo)); oreBox.hidden = !(tipo === "permesso" || tipo === "permesso non retribuito" || tipo === "ROL"); };
+    const calc = () => { giorni.textContent = dal.value && al.value && al.value >= dal.value ? "Giorni: " + hfGiorniTra(dal.value, al.value) : "Controlla le date."; };
+    HF_TIPI.forEach((t) => { const b = el("button", { type: "button", "data-v": t, class: "hp-v" + hpIdx(t) }, t); b.addEventListener("click", () => { tipo = t; agg(); }); bt.push(b); vv.append(b); });
+    dal.addEventListener("change", () => { if (al.value < dal.value) al.value = dal.value; calc(); }); al.addEventListener("change", calc); agg(); calc();
+    const salva = el("button", { type: "button" }, "Salva la richiesta");
+    salva.addEventListener("click", async () => {
+      if (!pers.value) { avviso("Scegli la persona."); return; } if (!dal.value || !al.value || al.value < dal.value) { avviso("Controlla le date."); return; }
+      const h = ore.value.trim() ? Number(ore.value.replace(",", ".")) : null; if (h !== null && !(h > 0 && h <= 24)) { avviso("Le ore non sono valide."); return; }
+      if (appr.checked && !confirm("La richiesta si approva subito e i giorni si scrivono nel Foglio presenze. Continuo?")) return;
+      salva.disabled = true; const r = await db.rpc("richiesta_assenza_crea", { p_dip: pers.value, p_tipo: tipo, p_dal: dal.value, p_al: al.value, p_ore: h, p_motivo: motivo.value, p_approva: appr.checked });
+      if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hfVista = "richieste"; hfSoloAttesa = !appr.checked; await caricaHrFerie();
+    });
+    box.append(el("div", { class: "hp-forma card" }, el("b", {}, "Nuova richiesta"), el("label", {}, "Persona"), pers, el("label", {}, "Che cosa"), vv,
+      el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Dal"), dal), el("div", {}, el("label", {}, "Al"), al)), giorni, oreBox, el("label", {}, "Motivo"), motivo,
+      el("label", { style: "display:flex;align-items:center;gap:8px;margin-top:10px" }, appr, "Già approvata: scrivila subito nel Foglio presenze"), el("div", { class: "row", style: "margin-top:10px" }, salva)));
+  }
+  async function hfAnnoVista(box) {
+    const anno = hfAnno || Number(hrOggi().slice(0, 4)); hfAnno = anno;
+    const inp = el("input", { type: "text", inputmode: "numeric", value: String(anno), maxlength: "4", "aria-label": "Anno", style: "max-width:120px" });
+    inp.addEventListener("change", () => { const v = Number(inp.value); if (v >= 2000 && v <= 2100) { hfAnno = v; disegnaHrFerie(); } });
+    box.append(el("div", { class: "hp-barra" }, el("div", { style: "flex:0 0 140px" }, el("label", {}, "Anno"), inp)));
+    const voci = ["ferie", "malattia", "assente", "chiuso", "permesso", "permesso non retribuito", "ROL", "assenza ingiustificata"];
+    const q = await tutteLePagine(() => db.from("presenze").select("dipendente_id,data,voce").gte("data", anno + "-01-01").lte("data", anno + "-12-31").in("voce", voci).order("data").order("id"));
+    if (q.error) { avviso("Lettura non riuscita: " + q.error.message); return; }
+    const per = new Map(); q.data.forEach((x) => { if (!per.has(x.dipendente_id)) per.set(x.dipendente_id, {}); const o = per.get(x.dipendente_id); o[x.voce] = (o[x.voce] || 0) + 1; });
+    const righe = [...per.entries()].map(([id, o]) => ({ nome: hfNome(id), o })).sort((a, b) => (a.nome < b.nome ? -1 : 1));
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nel Foglio presenze del " + anno + " non ci sono ancora ferie, malattie o permessi.")); return; }
+    box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.nome }, ...voci.map((v) => ({ t: v === "permesso non retribuito" ? "Perm. non retr." : v === "assenza ingiustificata" ? "Ass. ingiust." : v, n: true, v: (x) => x.o[v] || "—" }))], righe));
+  }
+  $("hf-mese").addEventListener("change", caricaHrFerie);
+  const hfSposta = (d) => { const [a, mm] = hfMese().split("-").map(Number), n = new Date(a, mm - 1 + d, 1); $("hf-mese").value = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0"); caricaHrFerie(); };
+  $("hf-prec").addEventListener("click", () => hfSposta(-1)); $("hf-succ").addEventListener("click", () => hfSposta(1));
+
+  // ── HR: Timbrature ──
+  const HB_VISTE = [["giorno", "Timbrature del giorno"], ["mese", "Ore del mese"], ["nuova", "Nuova timbratura"], ["sedi", "Sedi"]];
+  let hbVista = "giorno", hbPers = [], hbSedi = [], hbTimb = [], hbSedeMod = null;
+  const hbGiorno = () => { const v = $("hb-giorno").value; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : hrOggi(); };
+  const hbOraTxt = (iso) => new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  const hbFmt = (min) => Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0") + " min";
+  function hbCalcola(ev) {
+    let tot = 0, aperto = null, inc = 0;
+    ev.forEach((e) => { const t = new Date(e.momento).getTime(); if (e.tipo === "entrata") { if (aperto !== null) inc++; aperto = t; } else if (aperto !== null) { tot += t - aperto; aperto = null; } else inc++; });
+    if (aperto !== null) inc++; return { min: Math.round(tot / 60000), inc };
+  }
+  async function caricaHrTimb() {
+    avviso("");
+    if (!$("hb-giorno").value) $("hb-giorno").value = hrOggi();
+    const g = hbGiorno(), m = g.slice(0, 7);
+    const da = hbVista === "mese" ? new Date(m + "-01T00:00:00") : new Date(g + "T00:00:00"), a = hbVista === "mese" ? new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1) : new Date(da.getTime() + 86400000);
+    const [pe, se, ti] = await Promise.all([
+      db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
+      db.from("sedi").select("*").order("nome"),
+      tutteLePagine(() => db.from("timbrature").select("*").eq("annullata", false).gte("momento", da.toISOString()).lt("momento", a.toISOString()).order("momento").order("id")),
+    ]);
+    const err = pe.error || se.error || ti.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    hbPers = pe.data || []; hbSedi = se.data || []; hbTimb = ti.data || [];
+    disegnaHrTimb();
+  }
+  function disegnaHrTimb() {
+    const t = $("hb-tabs"); t.replaceChildren();
+    HB_VISTE.forEach(([k, n]) => { const b = el("button", { type: "button", class: k === hbVista ? "on" : "" }, n); b.addEventListener("click", () => { const rico = (k === "mese") !== (hbVista === "mese"); hbVista = k; if (rico) caricaHrTimb(); else disegnaHrTimb(); }); t.append(b); });
+    const box = $("hb-corpo"); box.replaceChildren();
+    ({ giorno: hbGiornoVista, mese: hbMeseVista, nuova: hbNuova, sedi: hbSediVista })[hbVista](box);
+  }
+  const hbNome = (id) => { const x = hbPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
+  function hbGruppi() { const per = new Map(); hbTimb.forEach((x) => { if (!per.has(x.dipendente_id)) per.set(x.dipendente_id, []); per.get(x.dipendente_id).push(x); }); return per; }
+  function hbGiornoVista(box) {
+    const per = hbGruppi(), righe = [...per.entries()].map(([id, ev]) => ({ id, nome: hbNome(id), ev, ...hbCalcola(ev) })).sort((a, b) => (a.nome < b.nome ? -1 : 1));
+    box.append(cifreGC([["Persone che hanno timbrato", String(righe.length)], ["Fuori raggio", String(hbTimb.filter((x) => x.fuori_raggio).length)]]));
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna timbratura in questo giorno.")); return; }
+    box.append(tabellaGC([
+      { t: "Persona", forte: true, v: (x) => x.nome },
+      { t: "Timbrature", v: (x) => x.ev.map((e) => hbOraTxt(e.momento) + (e.tipo === "entrata" ? " ▶" : " ■")).join("  ") },
+      { t: "Ore", v: (x) => hbFmt(x.min) },
+      { t: "Esito", v: (x) => { const w = el("span", {}); if (x.inc) w.append(etichettaGC("Incompleta", "giallo")); if (x.ev.some((e) => e.fuori_raggio)) w.append(etichettaGC("Fuori raggio", "rosso")); return w.childNodes.length ? w : etichettaGC("A posto", "fatto"); } },
+    ], righe, { dettaglio: (x, td) => {
+      td.replaceChildren(); const d = el("div", { class: "fp-dett" });
+      x.ev.forEach((e) => { const sede = hbSedi.find((s) => s.id === e.sede_id);
+        d.append(el("p", {}, hbOraTxt(e.momento) + " · " + e.tipo + (sede ? " · " + sede.nome : "") + (e.distanza_m !== null && e.distanza_m !== undefined ? " · a " + e.distanza_m + " m" : "") + " · " + e.fonte + (e.nota ? " · " + e.nota : "") + " ", e.fuori_raggio ? etichettaGC("Fuori raggio", "rosso") : null, " ",
+          pulsanteGC("Annulla", async () => { const n = prompt("Perché annulli questa timbratura?", ""); if (n === null) return; const r = await db.rpc("timbratura_annulla", { p_id: e.id, p_nota: n }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrTimb(); }, "small sec"))); });
+      td.append(d); } }));
+  }
+  function hbMeseVista(box) {
+    const m = hbGiorno().slice(0, 7), per = new Map();
+    hbTimb.forEach((x) => { const id = x.dipendente_id, g = new Date(x.momento); const k = g.getFullYear() + "-" + String(g.getMonth() + 1).padStart(2, "0") + "-" + String(g.getDate()).padStart(2, "0"); if (!per.has(id)) per.set(id, new Map()); const gg = per.get(id); if (!gg.has(k)) gg.set(k, []); gg.get(k).push(x); });
+    const righe = [...per.entries()].map(([id, gg]) => { let min = 0, inc = 0; gg.forEach((ev) => { const c = hbCalcola(ev); min += c.min; inc += c.inc; }); return { nome: hbNome(id), giorni: gg.size, min, inc }; }).sort((a, b) => (a.nome < b.nome ? -1 : 1));
+    box.append(el("h2", {}, "Ore di " + nomeMese(m + "-01")), cifreGC([["Ore totali", hbFmt(righe.reduce((t, x) => t + x.min, 0))], ["Persone", String(righe.length)]]));
+    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna timbratura in questo mese.")); return; }
+    box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.nome }, { t: "Giorni", n: true, v: (x) => x.giorni }, { t: "Ore", n: true, v: (x) => hbFmt(x.min) }, { t: "Da controllare", v: (x) => (x.inc ? etichettaGC(x.inc + " incomplete", "giallo") : "—") }], righe));
+  }
+  function hbPosizione(lat, lon, stato) {
+    const b = el("button", { type: "button", class: "sec" }, "Usa la mia posizione");
+    b.addEventListener("click", () => { if (!navigator.geolocation) { avviso("Questo telefono non dà la posizione."); return; } stato.textContent = "Cerco la posizione…";
+      navigator.geolocation.getCurrentPosition((p) => { lat.value = p.coords.latitude.toFixed(6); lon.value = p.coords.longitude.toFixed(6); stato.textContent = "Posizione presa (precisione circa " + Math.round(p.coords.accuracy) + " m)."; }, () => { stato.textContent = "Posizione non disponibile: scrivi le coordinate a mano."; }, { enableHighAccuracy: true, timeout: 15000 }); });
+    return b;
+  }
+  const hbNum = (v) => (String(v).trim() ? Number(String(v).replace(",", ".")) : null);
+  function hbNuova(box) {
+    let tipo = "entrata";
+    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hbPers.filter((p) => p.attivo).map((p) => el("option", { value: p.id }, p.nominativo)));
+    const adesso = new Date(); const ora = adesso.getFullYear() + "-" + String(adesso.getMonth() + 1).padStart(2, "0") + "-" + String(adesso.getDate()).padStart(2, "0") + "T" + String(adesso.getHours()).padStart(2, "0") + ":" + String(adesso.getMinutes()).padStart(2, "0");
+    const quando = el("input", { type: "datetime-local", value: ora, "aria-label": "Quando" }), nota = el("input", { type: "text", placeholder: "Per esempio: ha dimenticato di timbrare", autocomplete: "off", "aria-label": "Nota" });
+    const sede = el("select", { "aria-label": "Sede" }, el("option", { value: "" }, "Nessuna sede"), ...hbSedi.filter((x) => x.attiva).map((x) => el("option", { value: x.id }, x.nome)));
+    const lat = el("input", { type: "text", inputmode: "decimal", placeholder: "Latitudine", "aria-label": "Latitudine" }), lon = el("input", { type: "text", inputmode: "decimal", placeholder: "Longitudine", "aria-label": "Longitudine" }), st = el("p", { class: "muted" });
+    const vv = el("div", { class: "hp-vv" }), bt = [], agg = () => bt.forEach((b) => b.classList.toggle("on", b.dataset.v === tipo));
+    ["entrata", "uscita"].forEach((t) => { const b = el("button", { type: "button", "data-v": t }, t); b.addEventListener("click", () => { tipo = t; agg(); }); bt.push(b); vv.append(b); }); agg();
+    const salva = el("button", { type: "button" }, "Salva la timbratura");
+    salva.addEventListener("click", async () => {
+      if (!pers.value) { avviso("Scegli la persona."); return; } if (!quando.value) { avviso("Scegli giorno e ora."); return; }
+      salva.disabled = true; const r = await db.rpc("timbratura_registra", { p_dip: pers.value, p_momento: new Date(quando.value).toISOString(), p_tipo: tipo, p_nota: nota.value, p_sede: sede.value || null, p_lat: hbNum(lat.value), p_lon: hbNum(lon.value) });
+      if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } $("hb-giorno").value = quando.value.slice(0, 10); hbVista = "giorno"; await caricaHrTimb();
+    });
+    box.append(el("div", { class: "hp-forma card" }, el("b", {}, "Nuova timbratura (correzione del titolare)"), el("label", {}, "Persona"), pers, el("label", {}, "Che cosa"), vv, el("label", {}, "Giorno e ora"), quando,
+      el("label", {}, "Sede (facoltativa)"), sede, el("label", {}, "Posizione (facoltativa: serve per la distanza dalla sede)"), el("div", { class: "hp-barra" }, el("div", {}, lat), el("div", {}, lon)), hbPosizione(lat, lon, st), st, el("label", {}, "Nota"), nota, el("div", { class: "row", style: "margin-top:10px" }, salva)));
+  }
+  function hbSediVista(box) {
+    const m = hbSedeMod, nome = el("input", { type: "text", value: m ? m.nome : "", placeholder: "Per esempio Laboratorio", autocomplete: "off", "aria-label": "Nome della sede" }),
+      lat = el("input", { type: "text", inputmode: "decimal", value: m && m.lat !== null ? String(m.lat) : "", placeholder: "Latitudine", "aria-label": "Latitudine" }), lon = el("input", { type: "text", inputmode: "decimal", value: m && m.lon !== null ? String(m.lon) : "", placeholder: "Longitudine", "aria-label": "Longitudine" }),
+      raggio = el("input", { type: "text", inputmode: "numeric", value: m && m.raggio_m ? String(m.raggio_m) : "", placeholder: "Metri, per esempio 100", "aria-label": "Raggio ammesso in metri" }), st = el("p", { class: "muted" });
+    const salva = el("button", { type: "button" }, m ? "Salva le modifiche" : "Aggiungi la sede");
+    salva.addEventListener("click", async () => {
+      const r = hbNum(raggio.value); if (r !== null && !(r >= 10 && r <= 5000)) { avviso("Il raggio va da 10 a 5000 metri."); return; }
+      const x = await db.rpc("sede_salva", { p_id: m ? m.id : null, p_nome: nome.value, p_lat: hbNum(lat.value), p_lon: hbNum(lon.value), p_raggio: r, p_attiva: m ? m.attiva : true });
+      if (x.error) { avviso("Non salvata: " + x.error.message); return; } hbSedeMod = null; await caricaHrTimb();
+    });
+    const form = el("div", { class: "hp-forma card" }, el("b", {}, m ? "Modifica la sede" : "Nuova sede"), el("label", {}, "Nome"), nome, el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Latitudine"), lat), el("div", {}, el("label", {}, "Longitudine"), lon)), hbPosizione(lat, lon, st), st,
+      el("label", {}, "Raggio ammesso (metri)"), raggio, el("div", { class: "row", style: "margin-top:10px" }, salva));
+    if (m) { const an = el("button", { type: "button", class: "sec" }, "Lascia stare"); an.addEventListener("click", () => { hbSedeMod = null; disegnaHrTimb(); }); form.lastChild.append(an); }
+    box.append(form);
+    if (!hbSedi.length) { box.append(el("p", { class: "muted" }, "Nessuna sede: scrivi la prima. Stai nel posto di lavoro e tocca «Usa la mia posizione».")); return; }
+    box.append(tabellaGC([
+      { t: "Sede", forte: true, v: (x) => x.nome }, { t: "Posizione", v: (x) => (x.lat !== null && x.lon !== null ? x.lat + ", " + x.lon : "—") }, { t: "Raggio", n: true, v: (x) => (x.raggio_m ? x.raggio_m + " m" : "—") },
+      { t: "Stato", v: (x) => etichettaGC(x.attiva ? "In uso" : "Non in uso", x.attiva ? "fatto" : "giallo") },
+      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); w.append(pulsanteGC("Modifica", () => { hbSedeMod = x; disegnaHrTimb(); }, "small"), " ", pulsanteGC(x.attiva ? "Metti non in uso" : "Rimetti in uso", async () => { const r = await db.rpc("sede_salva", { p_id: x.id, p_nome: x.nome, p_lat: x.lat, p_lon: x.lon, p_raggio: x.raggio_m, p_attiva: !x.attiva }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrTimb(); }, "small sec")); return w; } },
+    ], hbSedi));
+  }
+  $("hb-giorno").addEventListener("change", caricaHrTimb);
+  const hbSposta = (n) => { const d = new Date(hbGiorno() + "T12:00:00"); d.setDate(d.getDate() + n); $("hb-giorno").value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); caricaHrTimb(); };
+  $("hb-prec").addEventListener("click", () => hbSposta(-1)); $("hb-succ").addEventListener("click", () => hbSposta(1));
+
+  // ── HR: Missioni ──
+  let hmPers = [], hmLista = [], hmSoloAperte = true, hmMod = null;
+  async function caricaHrMiss() {
+    avviso("");
+    const [pe, mi] = await Promise.all([db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500), db.from("missioni").select("*").order("dal", { ascending: false }).order("id", { ascending: false }).limit(500)]);
+    const err = pe.error || mi.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    hmPers = pe.data || []; hmLista = mi.data || []; disegnaHrMiss();
+  }
+  const hmNome = (id) => { const x = hmPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
+  function disegnaHrMiss() {
+    const box = $("hm-corpo"); box.replaceChildren(); const m = hmMod;
+    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hmPers.filter((p) => p.attivo || (m && m.dipendente_id === p.id)).map((p) => el("option", { value: p.id }, p.nominativo))); pers.value = m ? m.dipendente_id : "";
+    const dove = el("input", { type: "text", value: m ? m.destinazione : "", placeholder: "Per esempio Roma, fiera", autocomplete: "off", "aria-label": "Dove" }), motivo = el("input", { type: "text", value: m && m.motivo ? m.motivo : "", placeholder: "Facoltativo", autocomplete: "off", "aria-label": "Motivo" });
+    const dal = el("input", { type: "date", value: m ? m.dal : hrOggi(), "aria-label": "Dal" }), al = el("input", { type: "date", value: m ? m.al : hrOggi(), "aria-label": "Al" });
+    const spese = el("input", { type: "text", inputmode: "decimal", value: m && m.spese !== null ? String(m.spese).replace(".", ",") : "", placeholder: "Euro, facoltativo", autocomplete: "off", "aria-label": "Spese" }), nota = el("input", { type: "text", value: m && m.nota ? m.nota : "", placeholder: "Facoltativa", autocomplete: "off", "aria-label": "Nota" });
+    dal.addEventListener("change", () => { if (al.value < dal.value) al.value = dal.value; });
+    const salva = el("button", { type: "button" }, m ? "Salva le modifiche" : "Salva la missione");
+    salva.addEventListener("click", async () => {
+      if (!pers.value) { avviso("Scegli la persona."); return; } if (!dove.value.trim()) { avviso("Scrivi dove va."); return; } if (!dal.value || !al.value || al.value < dal.value) { avviso("Controlla le date."); return; }
+      const sp = spese.value.trim() ? Number(spese.value.replace(",", ".")) : null; if (sp !== null && !(sp >= 0)) { avviso("Le spese non sono valide."); return; }
+      salva.disabled = true; const r = await db.rpc("missione_salva", { p_id: m ? m.id : null, p_dip: pers.value, p_dal: dal.value, p_al: al.value, p_destinazione: dove.value, p_motivo: motivo.value, p_spese: sp, p_nota: nota.value });
+      if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hmMod = null; await caricaHrMiss();
+    });
+    const riga = el("div", { class: "row", style: "margin-top:10px" }, salva); if (m) { const an = el("button", { type: "button", class: "sec" }, "Lascia stare"); an.addEventListener("click", () => { hmMod = null; disegnaHrMiss(); }); riga.append(an); }
+    box.append(el("div", { class: "hp-forma card" }, el("b", {}, m ? "Modifica la missione" : "Nuova missione"), el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
+      el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Dal"), dal), el("div", {}, el("label", {}, "Al"), al)), el("label", {}, "Motivo"), motivo, el("label", {}, "Spese (euro)"), spese, el("label", {}, "Nota"), nota, riga));
+    const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
+    cb.checked = hmSoloAperte; cb.addEventListener("change", () => { hmSoloAperte = cb.checked; disegnaHrMiss(); }); lab.append(cb, "Solo le missioni programmate"); box.append(lab);
+    const lista = hmLista.filter((x) => !hmSoloAperte || x.stato === "programmata");
+    if (!lista.length) { box.append(el("p", { class: "muted" }, hmSoloAperte ? "Nessuna missione programmata." : "Nessuna missione.")); return; }
+    const stato = async (x, s) => { const r = await db.rpc("missione_stato", { p_id: x.id, p_stato: s }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrMiss(); };
+    box.append(tabellaGC([
+      { t: "Persona", forte: true, v: (x) => hmNome(x.dipendente_id) }, { t: "Dove", v: (x) => x.destinazione }, { t: "Periodo", v: (x) => (x.dal === x.al ? hrData(x.dal) : hrData(x.dal) + " - " + hrData(x.al)) },
+      { t: "Motivo", v: (x) => x.motivo || "—" }, { t: "Spese", n: true, v: (x) => (x.spese !== null && x.spese !== undefined ? euro(x.spese) : "—") },
+      { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "conclusa" ? "fatto" : x.stato === "programmata" ? "info" : "neutro") },
+      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); w.append(pulsanteGC("Modifica", () => { hmMod = x; disegnaHrMiss(); window.scrollTo({ top: 0 }); }, "small sec"));
+        if (x.stato === "programmata") w.append(" ", pulsanteGC("Conclusa", () => stato(x, "conclusa"), "small"), " ", pulsanteGC("Annulla", () => { if (confirm("Annullare questa missione?")) stato(x, "annullata"); }, "small sec")); return w; } },
+    ], lista));
+  }
   async function caricaLavMag() {
     avviso("");
     const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000)]);
@@ -6065,9 +6335,9 @@
       { id: "contratti", nome: "Assunzione e contratti", vuota: VUOTA("Assunzione e contratti", "Dati del rapporto: contratto collettivo, livello, mansione, ore settimanali, paga, inizio e fine, 13ª e 14ª; contratto da modello.", "Comunicazioni obbligatorie (UNILAV) e contratti già archiviati.", "Da costruire (passo 7).") },
       { id: "presenze", nome: "Foglio presenze", pannello: "hrpresenze" },
       { id: "turni", nome: "Turni", pannello: "hrturni" },
-      { id: "ferie", nome: "Ferie e permessi", vuota: VUOTA("Ferie e permessi", "Calendario e nuova richiesta di ferie o permesso.", "Richieste dei collaboratori dal portale.", "Da costruire (passo 5).") },
-      { id: "timbrature", nome: "Timbrature", vuota: VUOTA("Timbrature", "Sede con raggio ammesso, timbrature del giorno, riepilogo ore del mese.", "Timbrature dei collaboratori.", "Da costruire (passo 5).") },
-      { id: "missioni", nome: "Missioni", vuota: VUOTA("Missioni", "Elenco delle missioni e nuova missione.", "Inserite dal titolare.", "Da costruire (passo 5).") } ] },
+      { id: "ferie", nome: "Ferie e permessi", pannello: "hrferie" },
+      { id: "timbrature", nome: "Timbrature", pannello: "hrtimb" },
+      { id: "missioni", nome: "Missioni", pannello: "hrmiss" } ] },
     { id: "s12", nome: "Collaboratori e paghe: retribuzioni", tutte: true, schede: [
       { id: "fascicolo-paghe", nome: "Fascicolo paghe", pannello: "fascpaghe" },
       { id: "cedolini", nome: "Paghe (netti)", pannello: "cedolini" },
@@ -6246,11 +6516,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
