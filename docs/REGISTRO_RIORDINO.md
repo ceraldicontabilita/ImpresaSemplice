@@ -1106,3 +1106,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## Scheletro: Riconciliazione stipendi e documenti (19/11/2026)
 - `0378`: viste `collegamenti_riepilogo` e `attese_documentali_elenco`. Due pagine in sola lettura (stipendi e documenti), provate con Chromium a 390 e 840 px con dati finti; nessun dato scritto.
+
+## Scheletro: Cataloghi fornitori (19/11/2026)
+- `0379`: viste `cataloghi_fornitori_riepilogo` e `cataloghi_fornitori_articoli`. Pagina in sola lettura, provata con Chromium a 390 e 840 px con dati finti; nessun dato scritto. La scheda «Comparatore prezzi» si chiama ora «Confronto prezzi».
