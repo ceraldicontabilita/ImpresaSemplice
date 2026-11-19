@@ -1242,3 +1242,13 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 - **3 F24 dal Cassetto fiscale con il testo cifrato**: ogni carattere vale 288 meno il suo codice (per esempio «Ü¿¬¿æ» = «Data:»). Nel testo in archivio però mancano gli zeri (il carattere dello zero viene scartato dall'estrazione), quindi vanno riletti dal PDF. Sono F24 singoli, non elenchi: restano dove sono, segnati nel tipo. Stesso cifrario nel pagamento CBILL.
 - Nomi: vista `censimento_nomi_presenze_proposta` e funzione `censimento_nomi_presenze()`: 584 fogli presenze si chiamano «Presenze 2025-04 - COGNOME NOME (stampa di controllo | foglio del Libro unico)».
 - `censimento_approva_spostamenti()` non approva più da sola gli spostamenti fuori da «99 Copie da eliminare» (aveva ripreso i 2 modelli F24 del 2004 lasciati fermi: fermati prima dello spostamento).
+
+## 19/11/2026 (notte) - Fogli del Libro unico dentro il Foglio presenze (`0418`)
+Richiesta del titolare: «carica i 251 fogli del Libro unico nel Foglio presenze».
+- `presenze_consulente_leggi()` corretta: nei fogli del Libro unico manca la riga «STAMPA DI CONTROLLO», quindi la lettura dei giorni ora si ferma anche a «Modello per procedure» (piede della pagina). Senza il taglio le sigle del piede finivano sull'ultimo giorno del mese. La funzione ora si può lanciare anche dal database (il controllo `ammesso()` resta per chi entra dalla pagina).
+- Prova a secco prima di scrivere: 251 fogli, 6.490 giorni, nessun pezzo scartato, nessun foglio incompleto. Poi lanciata: **6.490 righe nuove** in `presenze_consulente` (ora 12.914 righe, 584 documenti, 9.326 giorni-persona distinti, da gennaio 2023 a maggio 2026). 28 persone, 213 mesi-persona che prima non c'erano.
+- **30 righe vecchie corrette** (39 stampe di controllo senza la riga finale avevano lo stesso difetto: sigle del piede sull'ultimo giorno; in 12 il codice del giorno era sbagliato).
+- Vista `presenze_consulente_ultimo`: se per la stessa persona e lo stesso giorno ci sono più fogli, vale il foglio del Libro unico (stampa definitiva), poi il documento più recente.
+- Confronto dove ci sono tutti e due i fogli (1.892 giorni): uguali, tranne 22 giorni di aprile 2023 (8 persone) dove il Libro unico ha in più la sigla «PN» (significato ancora da dire, promemoria 66).
+- Da guardare: per novembre 2023 una persona ha due fogli del Libro unico con ore diverse (6,40 e 4,00 al giorno, 25 giorni): domanda al titolare nel promemoria 68.
+
