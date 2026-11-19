@@ -1255,3 +1255,11 @@ Richiesta del titolare: «carica i 251 fogli del Libro unico nel Foglio presenze
 - Confronto dove ci sono tutti e due i fogli (1.892 giorni): uguali, tranne 22 giorni di aprile 2023 (8 persone) dove il Libro unico ha in più la sigla «PN» (significato ancora da dire, promemoria 66).
 - Da guardare: per novembre 2023 una persona ha due fogli del Libro unico con ore diverse (6,40 e 4,00 al giorno, 25 giorni): domanda al titolare nel promemoria 68.
 
+## 19/11/2026 (notte) - Presenze: due fogli nello stesso mese, vale il rapporto in corso (`0421`)
+Risposta del titolare: «vale il foglio con 6,40, vale questo se è cambiato il contratto, sono domande che dovresti farti tu».
+- Controllato sui dati: la persona è cessata il 18/11/2023 (6,40 ore al giorno) ed è stata riassunta il 25/11/2023 (4,00 ore al giorno; comunicazione di assunzione del 24/11/2023 in `rapporto_eventi`, 4,00 ore da dicembre 2023 in poi). I due fogli di novembre 2023 sono giusti tutti e due: uno per rapporto. Le date sono scritte in testa ai fogli («Cessato il», «Assunto il»).
+- `presenze_consulente`: colonne nuove `assunto_il` e `cessato_il`; funzione `presenze_consulente_rapporto()` che le legge dal testo (2.098 righe, 86 fogli); `presenze_consulente_leggi()` la chiama da sola.
+- Vista `presenze_consulente_ultimo`: per ogni giorno vale 1) il foglio del rapporto in corso quel giorno, 2) la riga senza «AH» (fuori dal rapporto), 3) il Libro unico, 4) il documento più recente. Novembre 2023 ora mostra 6,40 fino al 24 e 4,00 dal 25.
+- Correzione a quanto scritto sopra: la sigla «PN» ha già il suo significato (permesso non retribuito, promemoria 66 chiuso).
+- **Regola di lavoro**: prima di fare una domanda al titolare su due documenti che non tornano, guardare se è cambiato il rapporto (assunzione, cessazione, trasformazione, orario) nei dati già letti.
+

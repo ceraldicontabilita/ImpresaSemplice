@@ -1856,3 +1856,4 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 - «Cedolini prima del 2023 in Copie da eliminare»: superato dalla lettura dei cedolini storici 2011-2022.
 - Il «sì per ogni spostamento su Drive» del 13/11: superato dagli spostamenti in massa del 15/11.
 - Conteggi del 12 e 13 novembre, elenco delle migrazioni `0028`-`0153` e «da fare» di quei giorni: cronaca, non portare.
+- **Prima di chiedere al titolare (19/11/2026)**: se due documenti della stessa persona non tornano (ore, paga, fogli doppi), controlla prima nei dati già letti se è cambiato il rapporto: assunzione, cessazione, trasformazione, orario. La domanda si fa solo se i dati non bastano.
