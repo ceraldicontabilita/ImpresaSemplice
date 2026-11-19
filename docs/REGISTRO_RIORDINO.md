@@ -1103,3 +1103,6 @@ Fonti lette oggi: tre archivi caricati dal titolare (`bon.zip` 150 PDF, `Nuova c
 
 ## Scheletro: Bonifici e Regole banca (19/11/2026)
 - `0377`: vista `bonifici_elenco`; tabella `banca_regole` con funzioni di anteprima, salvataggio e annullamento; `banca_movimenti_spiegati` usa le regole come ultima spiegazione. Prova SQL annullata (nessun dato scritto): anteprima, regola doppia rifiutata, annullo, chiamata anonima rifiutata. Pagine provate con Chromium a 390 e 840 px con dati finti.
+
+## Scheletro: Riconciliazione stipendi e documenti (19/11/2026)
+- `0378`: viste `collegamenti_riepilogo` e `attese_documentali_elenco`. Due pagine in sola lettura (stipendi e documenti), provate con Chromium a 390 e 840 px con dati finti; nessun dato scritto.
