@@ -1883,3 +1883,9 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 - Se il titolare chiede un estratto (conto corrente, carta Nexi/BNL, PayPal, SumUp, POS) si dà **sempre il PDF o il link al Drive**; un file Excel di riepilogo da solo non basta.
 - Nel gestionale: sezione **Estratti** (`#/s3/estratti-tutti`), vista `estratti_documenti`: per società e per mese crescente, pulsanti «Scarica» e «Apri». Il PDF viene da `documenti_posizioni` (`drive_id`); se manca si vede «PDF non su Drive».
 - Quando il titolare manda un PDF in chat: leggerne il contenuto, caricarlo con la procedura di lettura (es. `carica_carta_nexi`), metterlo su Drive nella cartella del tipo (vedi `mappa_documenti_drive`) con un nome scritto dal contenuto e collegarlo in `documenti_posizioni`.
+
+## PayPal e SumUp: si scaricano dalle API (titolare, 20/11/2026, migrazioni `0531`, `0532`)
+- Per PayPal e SumUp non si chiedono estratti al titolare: i movimenti arrivano dalle API (`paypal-sync`, `sumup-sync`, ogni ora). Il collegamento PayPal della sessione (`list_transactions`, massimo 31 giorni) serve per controllare che i dati del database siano completi.
+- I PDF ufficiali PayPal si scaricano solo dal portale: dove mancano si fanno riepiloghi mensili dai dati API, con nome «riepilogo da API» e l'avviso «non è il PDF ufficiale»; vanno su Drive in `03 Banca e pagamenti/Estratti PayPal` e si collegano in `documenti_posizioni`.
+- Fatture estere: se il PDF ha «Amount Due 0,00» ma la riga pagamenti dice PAID con un importo, il totale vero è l'importo pagato (caso MongoDB 20/08/2026).
+- Se nella posta della società non c'è nessuna fattura di un fornitore (OpenAI), nel file si scrive «senza fattura, non arriva per email».

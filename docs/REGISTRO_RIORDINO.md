@@ -1697,3 +1697,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Sezione Estratti con PDF (20/11/2026)
 - Migrazioni `0529` (vista `estratti_documenti`) e `0530` (PDF Nexi di ottobre su Drive). Nuova pagina Estratti in Cassa, banca e pagamenti. Nessuna cancellazione.
+
+## MongoDB agosto 2026 e riepiloghi PayPal da API (20/11/2026)
+- Migrazione `0531`: fattura estera MongoDB 6a6d5e3b0f53ede4ad15ee33 corretta a 184,31 $ e collegata al PayPal del 20/08/2026. Migrazione `0532`: 9 riepiloghi mensili PayPal (marzo–novembre 2026) fatti dalle API, su Drive e nella sezione Estratti. Nessuna cancellazione.
