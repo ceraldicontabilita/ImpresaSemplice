@@ -1709,3 +1709,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Elenco pagamenti lug–set 2026 con la «Natura» (20/11/2026)
 - File `docs/ESTRAZIONE_PAGAMENTI_LUG_SET_2026.xlsx` rifatto: colonna «Natura» su ogni riga, beneficiari dei bonifici confermati, aggiunto il bonifico a Valerio del 03/08. Nessuna modifica al database.
+
+## Riconciliazione PayPal 2025–2026 dallo zip del titolare (20/11/2026)
+- Migrazioni `0539` (aprile 2026 caricato, copia di settembre 2025 doppia, 2 date corrette, 3 caricamenti agganciati alla banca) e `0540` (11 pagamenti PayPal 2025 collegati alle fatture). File `docs/RICONCILIAZIONE_PAYPAL_2025_2026.xlsx`. Nessuna cancellazione.
