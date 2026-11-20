@@ -1658,3 +1658,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Fornitori: Mantovani 000528/26 collegata (20/11/2026)
 - Migrazione `0503`: fattura 000528/26 del 19/02/2026 (101,05 €) collegata all'addebito SDD PayPal del 20/02/2026 (101,04 €), su conferma del titolare. Stato: pagata con differenza minima. Nessuna cancellazione.
+
+## Fornitori «misto»: Cilatte e Siro (20/11/2026)
+- Migrazioni `0504` e `0505`: solo testo nel promemoria. Cilatte 506 pagata con assegno; Siro in attesa dell'estratto conto. Nessuna cancellazione.

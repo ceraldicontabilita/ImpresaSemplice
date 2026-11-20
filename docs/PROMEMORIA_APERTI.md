@@ -353,6 +353,8 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Fornitori: 24 fatture «misto da decidere» (20/11/2026, migrazione 0499)
 - 12.267 € senza collegamento: per ogni fornitore assegno, contanti, bonifico o ancora da pagare? Kimbo: «non lo so».
+- Cilatte 506 (1.384,72 €, 31/10/2026): pagata con assegno (risposta del 20/11/2026). Il titolare manda l'estratto conto: poi si collega la fattura.
+- Siro 2/3293 (672,00 €) e 2/3362 (610,00 €): «attendi estratto conto» (20/11/2026).
 
 ## Fornitori «misto da decidere»: Kimbo risolto in parte (20/11/2026, migrazione 0501)
 - 2 fatture Kimbo compensate da note di credito (pallet); restano 22 fatture, tra cui la Kimbo 0070037401 (11/11) senza nota di credito.
