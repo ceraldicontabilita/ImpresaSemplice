@@ -4702,7 +4702,7 @@
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } vbRighe = r.data || [];
     const m = await db.from("verbali_senza_pagamento").select("numero,motivo,veicolo_personale"); vbMotivo = {}; (m.data || []).forEach((x) => { vbMotivo[x.numero] = x; });
     const cd = await db.from("verbali_conducente").select("numero,conducente"); vbCond = {}; (cd.data || []).forEach((x) => { if (x.conducente) vbCond[x.numero] = x.conducente; });
-    const vg = await db.from("verbali_vecchio_gestionale").select("*").order("data_infrazione", { ascending: false, nullsFirst: false }); vbVecchi = vg.error ? [] : (vg.data || []);
+    const vg = await db.from("verbali_altri").select("*").order("pagato_il", { ascending: false, nullsFirst: false }); vbVecchi = vg.error ? [] : (vg.data || []);
     disegnaVerbali();
   }
   const vbTag = (e) => etichettaGC(e.startsWith("ok") ? "pagato" : e.startsWith("ritardo") ? "differenza da pagare" : e === "nessun pagamento trovato" ? "nessun pagamento trovato" : e, e.startsWith("ok") ? "fatto" : e.startsWith("ritardo") ? "rosso" : "giallo");
@@ -4728,15 +4728,14 @@
       ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.ente ? "Ente: " + x.ente : "", x.articolo ? "articolo " + x.articolo : "", x.intestatario ? "intestatario " + x.intestatario : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
         el("p", {}, "Notificato " + (x.data_notifica ? data(x.data_notifica) : "—") + " · a ruolo " + (x.importo_ruolo === null ? "—" : euro(x.importo_ruolo)) + " · pagamenti trovati: " + (x.n_pagamenti || 0) + (x.prima_data ? " (dal " + data(x.prima_data) + " al " + data(x.ultima_data) + ", " + x.giorni + " giorni dalla notifica)" : "") + (x.differenza && Number(x.differenza) ? " · differenza " + euro(x.differenza) : "") + "."), vbMotivo[x.numero] ? el("p", {}, "Perché non c'è pagamento: " + vbMotivo[x.numero].motivo + ". «Nessun pagamento trovato» non vuol dire «non pagato».") : "", vbCond[x.numero] ? el("p", {}, "Conducente in quella data: " + vbCond[x.numero] + " (periodi scritti in Auto e conducenti).") : "")); } }));
       if (vbVecchi.length && !vbEsito && !q) {
-        out.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Solo nel vecchio gestionale (" + vbVecchi.length + ")"));
-        out.append(el("p", { class: "muted" }, "Verbali che il file del vecchio gestionale elenca e che non sono tra quelli letti dai documenti. Il pagamento è «verificato» solo se c'è una ricevuta PagoPA o un movimento in banca con la stessa data e lo stesso importo."));
+        out.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Altri verbali (" + vbVecchi.length + ")"));
+        out.append(el("p", { class: "muted" }, "Numeri di verbale che risultano dai documenti (ricevute di bonifico, avvisi PagoPA) o dal file del vecchio gestionale, ma senza il documento del verbale. Il pagamento è «provato» solo da una ricevuta letta; «in banca» vuol dire che c'è anche un movimento con lo stesso importo e la stessa data. «Nessun pagamento» non vuol dire «non pagato»."));
         out.append(tabellaGC([
-          { t: "Verbale", forte: true, v: (x) => x.numero }, { t: "Targa", v: (x) => x.targa || "" },
+          { t: "Verbale", forte: true, v: (x) => x.numero }, { t: "Targa", v: (x) => (x.targa || "") + (x.veicolo_personale ? " (personale)" : "") },
           { t: "Infrazione", v: (x) => (x.data_infrazione ? data(x.data_infrazione) : "") },
-          { t: "Importo", n: true, v: (x) => (x.importo === null ? "" : euro(x.importo)) },
-          { t: "Pagamento dichiarato", v: (x) => (x.pagamento_dichiarato_il ? data(x.pagamento_dichiarato_il) + (x.metodo ? " · " + x.metodo : "") : "—") },
-          { t: "Verifica", v: (x) => etichettaGC(x.verifica_pagamento.startsWith("verificato") ? "verificato" : x.verifica_pagamento.startsWith("non verificato") ? "non verificato" : "nessun pagamento", x.verifica_pagamento.startsWith("verificato") ? "fatto" : x.verifica_pagamento.startsWith("non verificato") ? "rosso" : "giallo") },
-        ], vbVecchi));
+          { t: "Pagato", n: true, v: (x) => (x.pagato_il ? data(x.pagato_il) + " · " + euro(x.importo_pagato) : "—") },
+          { t: "Prova", v: (x) => (x.prova ? etichettaGC(x.prova.startsWith("solo") ? "non provato" : x.movimento_in_banca ? "ricevuta + banca" : "ricevuta letta", x.prova.startsWith("solo") ? "rosso" : "fatto") : etichettaGC("nessun pagamento", "giallo")) },
+        ], vbVecchi, { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, "Documenti: " + (x.documenti || "nessuno") + " (" + x.n_documenti + ")." + (x.nel_vecchio_gestionale ? " Presente anche nel vecchio gestionale" + (x.driver_nel_file ? " (driver " + x.driver_nel_file + ")" : "") + "." : "") + (x.prova ? " Prova: " + x.prova + "." : "")))); } }));
       } };
     se.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
@@ -6192,6 +6191,19 @@
         { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Multe", n: true, v: (x) => x.verbali }, { t: "Con pagamento", n: true, v: (x) => x.verbali_con_pagamento },
         { t: "Pagato", n: true, v: (x) => euro(x.pagato_verbali) }, { t: "Periodo", v: periodo }, { t: "Intestatario", v: (x) => x.intestatari || "" },
       ], vvVeicoli));
+      const cc = el("div", {}); box.append(cc);
+      db.from("noleggi_costi_verificati").select("*").order("targa").order("data_fattura").then((r) => {
+        if (r.error || !(r.data || []).length) return; const rr = r.data;
+        const diff = (x) => (x.pagata_nel_file && x.pagamento_da_noi.startsWith("nessun") ? "file: pagata, in banca no" : !x.pagata_nel_file && !x.pagamento_da_noi.startsWith("nessun") ? "file: non pagata, in banca sì" : "concorda");
+        cc.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Canoni, bolli e riparazioni 2026 (vecchio gestionale, confrontati)"));
+        cc.append(el("p", { class: "muted" }, "Righe del file del vecchio gestionale, confrontate con le nostre fatture e con la banca. «Concorda» = il file e noi diciamo la stessa cosa sul pagamento."));
+        cc.append(cifreGC([["Righe", String(rr.length)], ["Concordano", String(rr.filter((x) => diff(x) === "concorda").length)], ["Da guardare", String(rr.filter((x) => diff(x) !== "concorda").length)], ["Totale righe", euro(rr.reduce((t, x) => t + Number(x.totale || 0), 0))]]));
+        cc.append(tabellaGC([
+          { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Tipo", v: (x) => x.categoria }, { t: "Fattura", v: (x) => x.fattura + " · " + data(x.data_fattura) },
+          { t: "Totale", n: true, v: (x) => euro(x.totale) }, { t: "Pagamento (noi)", v: (x) => x.pagamento_da_noi },
+          { t: "Confronto", v: (x) => etichettaGC(diff(x), diff(x) === "concorda" ? "fatto" : "giallo") },
+        ], rr));
+      });
     }
   }
 
