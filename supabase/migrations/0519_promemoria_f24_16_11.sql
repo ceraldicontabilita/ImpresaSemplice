@@ -1,0 +1,7 @@
+-- 0519: promemoria 95 (delega INPS settembre 2026) e promemoria sulle ritenute: dalla lista movimenti BPM 5462 del 20/11/2026 risultano 4 pagamenti F24 addebitati il 18/11/2026 (valuta 16/11). Solo testo.
+update public.promemoria_titolare
+set dettaglio = dettaglio || E'\n\nAGGIORNAMENTO del 20/11/2026 (lista movimenti BPM del 20/11): il 18/11/2026, con valuta 16/11, sono usciti 4 pagamenti «I24 Agenzia Entrate»: 6.614,46 €, 46,97 €, 8.656,69 € e 68,83 € (15.386,95 € in tutto). Nessuno è uguale ai 6.647,39 € della delega del 16/10 (settembre) e non ci sono quietanze né modelli F24 con scadenza 16/11 in archivio. Probabilmente sono i versamenti di ottobre e/o ravvedimenti di settembre: serve scaricare le 4 quietanze dal Cassetto fiscale (o chiederle al commercialista) per sapere che cosa hanno pagato. Pagamenti già con quietanza: 16/10 (7.142,22 + 3.287,77 + 157,49) e 21/10 (475,45 + 5.446,98 + 9.274,70 + 9.402,00).'
+where id = 95 and dettaglio not like '%AGGIORNAMENTO del 20/11/2026 (lista movimenti BPM del 20/11)%';
+update public.promemoria_titolare
+set dettaglio = dettaglio || E'\n\nAGGIORNAMENTO del 20/11/2026: il 18/11/2026 sono usciti 4 F24 dalla banca (6.614,46; 46,97; 8.656,69; 68,83 €) senza quietanza in archivio: tra questi possono esserci le ritenute 1040 di ottobre (210 €) e agosto. Con le quietanze del Cassetto fiscale si chiude anche questa domanda.'
+where argomento like 'Ritenute d''acconto: agosto e ottobre 2026%' and dettaglio not like '%AGGIORNAMENTO del 20/11/2026: il 18/11/2026 sono usciti 4 F24%';
