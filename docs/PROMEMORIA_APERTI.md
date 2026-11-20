@@ -338,3 +338,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Salari: tutto lo storico e cedolini agganciati (20/11/2026, migrazioni 0486-0488)
 - Cambio regola del titolare eseguito. Da guardare nella scheda «Cedolini e bonifici»: i cedolini «pagati in parte» e «senza pagamento» (2018-2025) e i bonifici senza cedolino.
+
+## Salari: cedolini senza pagamento (20/11/2026, migrazione 0492)
+- Liuzza 2025 (9.932 €), Valerio e Vincenzo ago-ott 2026 e Antonietta: NON pagati (risposte del titolare). Da guardare: i «pagati in parte» e i bonifici senza cedolino nella scheda «Cedolini e bonifici».

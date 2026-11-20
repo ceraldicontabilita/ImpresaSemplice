@@ -1628,3 +1628,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Salari: tutto lo storico, filtro della regola del 06/11/2026, cedolini agganciati ai bonifici (20/11/2026, migrazioni 0486-0488)
 - 971 cedolini storici nel partitario (24 di dicembre 2022 in perimetro); tabella cedolini_abbinamenti e funzione abbina_cedolini_pagamenti; viste paghe_* con nel_perimetro; scheda «Cedolini e bonifici» e filtro nel Fascicolo paghe. Prima del 2018 bonifici non registrati.
+
+## Collegamenti cedolini-bonifici affinati (20/11/2026, migrazioni 0490-0492)
+- Finestra a 45 giorni prima, passo «tardivo», risposte del titolare su Liuzza, soci e Antonietta (non pagati). Promemoria «Salari: cedolini senza pagamento dopo i collegamenti».

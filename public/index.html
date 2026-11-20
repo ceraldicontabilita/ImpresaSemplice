@@ -3874,7 +3874,7 @@
     const sp = pag.filter((x) => x.non_abbinato > 0.005);
     $("fp-cifre").append(cifreGC([["Pagati", String(conta("pagato").length)], ["In parte", String(conta("pagato in parte").length)], ["Senza pagamento", String(conta("senza pagamento").length)], ["Da pagare", euro(fpSomma(ced.filter((x) => x.stato === "pagato in parte" || x.stato === "senza pagamento"), "residuo"))], ["Bonifici senza cedolino", euro(fpSomma(sp, "non_abbinato"))]]));
     const agg = pulsanteGC("Aggiorna i collegamenti", async () => { const { error } = await db.rpc("abbina_cedolini_pagamenti"); if (error) { avviso("Non aggiornato: " + error.message); return; } await caricaFascPaghe(); }, "small sec");
-    box.append(el("p", { class: "muted" }, "Ogni cedolino è agganciato ai bonifici che lo pagano: prima il bonifico uguale al netto, poi due bonifici che sommati fanno il netto, poi i bonifici restanti in ordine di data. Se arrivano nuovi cedolini o bonifici, premi «Aggiorna i collegamenti». "), agg);
+    box.append(el("p", { class: "muted" }, "Ogni cedolino è agganciato ai bonifici che lo pagano: prima il bonifico uguale al netto, poi due bonifici che sommati fanno il netto, poi i bonifici restanti in ordine di data (fino a 45 giorni prima e 120 dopo), infine quelli arrivati più tardi, segnati «in ritardo». Se arrivano nuovi cedolini o bonifici, premi «Aggiorna i collegamenti». "), agg);
     const tabs = el("div", { class: "tabs", role: "group", "aria-label": "Quali mostrare" });
     FP_ABB.forEach(([k, nome]) => { const b = el("button", { type: "button", class: k === fpAbbStato ? "on" : "" }, nome); b.addEventListener("click", () => { fpAbbStato = k; fpLimite = 150; disegnaFascPaghe(); }); tabs.append(b); });
     box.append(tabs);
@@ -3898,7 +3898,7 @@
       { t: "Pagato", n: true, v: (x) => euro(x.pagato) },
       { t: "Residuo", n: true, v: (x) => (Number(x.residuo) > 0.005 ? euro(x.residuo) : "—") },
       { t: "Stato", v: (x) => fpEtStato(x.stato) },
-      { t: "Bonifici", v: (x) => (x.n_pagamenti ? x.n_pagamenti + (x.n_pagamenti === 1 ? " bonifico del " : " bonifici dal ") + data(String(x.prima_data).slice(0, 10)) + (x.n_pagamenti > 1 && x.ultima_data !== x.prima_data ? " al " + data(String(x.ultima_data).slice(0, 10)) : "") : "—") },
+      { t: "Bonifici", v: (x) => (x.n_pagamenti ? x.n_pagamenti + (x.n_pagamenti === 1 ? " bonifico del " : " bonifici dal ") + data(String(x.prima_data).slice(0, 10)) + (x.n_pagamenti > 1 && x.ultima_data !== x.prima_data ? " al " + data(String(x.ultima_data).slice(0, 10)) : "") + (Number(x.n_lontani) ? " (in ritardo di oltre 120 giorni)" : "") : "—") },
     ], lista));
   }
 
