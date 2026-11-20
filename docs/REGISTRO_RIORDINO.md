@@ -1581,3 +1581,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - **371 2012 00047648 48** (notifica 28/05/2012): DM10 ottobre 2011 1.891,00 + 76,10; novembre 2011 1.419,00 + 49,52; dicembre 2011 1.931,00 + 56,73. Carico 5.427,46 (con 4,11 di notifica); pagato 1.259,11; residuo carico 4.168,35; mora 307,55; oneri 461,17; totale residuo 4.937,07, tutto sospeso.
 - Stampe del portale del 03/01/2023: già «Sospensione SI». Il 28/06/2023 due dichiarazioni di sospensione legale (SL1, legge 228/2012, commi 537-544) per prescrizione, con allegata la sospensione amministrativa dell'INPS. Nessun esito in archivio né in Gmail.
 - Nessuna modifica ai dati: aperto il promemoria 91.
+
+## Bonifici SumUp: ultime risposte (20/11/2026, migrazione 0477)
+- Vincenzo 26/10 e bonifici del 01/11 = rimborso finanziamento (esclusi dal partitario, in finanziamenti_soci); Iazzetta 11/09 = agosto; Vandemoortele 995,95 quadra con 5 righe di Prima nota (riga 931 portata da banca/da_verificare a sumup/dichiarato). Aperto solo il cedolino di fine rapporto di Pocci.

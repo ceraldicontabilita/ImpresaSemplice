@@ -317,3 +317,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 - Aperto, da riproporre il 21/11/2026. Sul portale della riscossione al 16/10/2026: **avviso 371 2011 20001963 21** (notificato il 06/07/2011, contributi di ottobre 2010 e di un altro mese del 2010: carico 3.280,99, pagato zero, residuo con mora e oneri 4.110,12 €) e **avviso 371 2012 00047648 48** (notificato il 28/05/2012, contributi di ottobre-dicembre 2011: carico 5.427,46, pagato 1.259,11, residuo con mora e oneri 4.937,07 €). Tutti e due sospesi: oggi non c'è niente da pagare, nessuna procedura attiva.
 - Il 28/06/2023 è stata presentata per tutti e due la dichiarazione di sospensione legale (modello SL1) per prescrizione. In archivio e in posta non c'è la risposta.
 - **Da chiedere al consulente del lavoro o al commercialista**: l'INPS ha risposto? Se non ha risposto entro 220 giorni la legge prevede l'annullamento: va chiesto il discarico dei due avvisi.
+
+## Bonifici SumUp: chiusi i 4 punti (20/11/2026, migrazione 0477)
+- Risposte del titolare applicate. Aperto solo «Pocci: manca il cedolino di fine rapporto»: il titolare deve mettere il cedolino finale (e il TFR) in «00 DA LEGGERE».
