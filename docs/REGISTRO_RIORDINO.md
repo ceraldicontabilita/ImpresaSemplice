@@ -1700,3 +1700,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## MongoDB agosto 2026 e riepiloghi PayPal da API (20/11/2026)
 - Migrazione `0531`: fattura estera MongoDB 6a6d5e3b0f53ede4ad15ee33 corretta a 184,31 $ e collegata al PayPal del 20/08/2026. Migrazione `0532`: 9 riepiloghi mensili PayPal (marzo–novembre 2026) fatti dalle API, su Drive e nella sezione Estratti. Nessuna cancellazione.
+
+## Genera estratto conto PayPal (20/11/2026)
+- Migrazioni `0533` (riepiloghi PayPal con fatture su Drive, vecchi spostati e segnati «Da eliminare»), `0534` e `0535` (funzione `paypal_estratto_mese`). Nuovo pulsante nella pagina Estratti. Nessuna cancellazione.

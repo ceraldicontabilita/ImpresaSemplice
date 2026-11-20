@@ -3514,6 +3514,13 @@
     const righe = d || [], c = $("et-corpo"); c.replaceChildren();
     const senza = righe.filter((x) => !x.drive_id).length;
     c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF su Drive", String(righe.length - senza)], ["PDF non su Drive", String(senza)]]));
+    // Genera estratto conto PayPal del mese, dai dati contabili (movimenti PayPal + fatture pagate associate): funzione paypal_estratto_mese
+    const gen = el("div", { class: "card" }, el("h3", { style: "margin:.2rem 0" }, "Genera estratto conto PayPal"),
+      el("p", { class: "muted" }, "Sceglie un mese e crea un documento dai dati del gestionale: ogni pagamento PayPal con l'addebito sul conto BPM e la fattura pagata (o il motivo se non c'è). Si stampa o si salva in PDF."));
+    const adesso = new Date(), meseSel = el("select", { id: "et-mese" });
+    for (let a = adesso.getFullYear(), m = adesso.getMonth() + 1; a > 2023 || (a === 2023 && m >= 2); m--) { if (m === 0) { m = 12; a--; } meseSel.append(el("option", { value: a + "-" + String(m).padStart(2, "0") }, ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"][m - 1] + " " + a)); }
+    const rigaGen = el("div", { class: "row" }, meseSel, pulsanteGC("Genera estratto conto PayPal", () => generaEstrattoPaypal(meseSel.value)));
+    gen.append(rigaGen); c.append(gen);
     const soc = [...new Set(righe.map((x) => x.gruppo + "|" + x.societa))];
     const filtro = el("div", { class: "row" });
     const sel = el("select", {}, el("option", { value: "" }, "Tutte le società"), ...soc.map((k) => el("option", { value: k }, k.split("|")[1] === k.split("|")[0] ? k.split("|")[1] : k.split("|")[1] + " (" + k.split("|")[0] + ")")));
@@ -3543,6 +3550,54 @@
       });
     }
     [sel, anno, soloSenza].forEach((e) => e.addEventListener("change", disegna)); disegna();
+  }
+
+  // Documento «Estratto conto PayPal» del mese, dai dati contabili (20/11/2026): le righe arrivano da paypal_estratto_mese(anno, mese)
+  async function generaEstrattoPaypal(valore) {
+    avviso("");
+    const [anno, mese] = valore.split("-").map(Number);
+    const w = window.open("", "_blank");
+    const { data: d, error } = await db.rpc("paypal_estratto_mese", { p_anno: anno, p_mese: mese });
+    if (error) { if (w) w.close(); avviso("Lettura non riuscita: " + error.message); return; }
+    const righe = d || [];
+    if (!righe.length) { if (w) w.close(); avviso("Nessun movimento PayPal in questo mese."); return; }
+    const NOMI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+    const h = (t) => String(t === null || t === undefined ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const n2 = (v) => Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const dd = (iso) => (iso ? String(iso).slice(8, 10) + "/" + String(iso).slice(5, 7) + "/" + String(iso).slice(0, 4) : "");
+    const tipoEt = (t) => /^Bonifico bancario sul conto/i.test(t) ? "Caricamento dal conto BPM" : /^Conversione di valuta/i.test(t) ? "Conversione di valuta" : /^codice T0403/i.test(t) ? "Movimento in uscita (codice T0403)" : /^Versamento generico con carta/i.test(t) ? "Versamento con carta" : t;
+    const fattTxt = (f) => "<b>" + h(f.fornitore) + "</b> n. " + h(f.numero) + " del " + dd(f.data) + ", totale " + n2(f.totale) + " " + h(f.valuta) + (f.estera ? " - fattura estera (" + h(f.iva) + "), inversione contabile" : "");
+    const paid = [], senza = [], tot = {};
+    const corpo = righe.map((x) => {
+      const ff = x.fatture || [];
+      const imp = Number(x.importo), t = tot[x.valuta] || (tot[x.valuta] = { pag: 0, car: 0, rim: 0, conv: 0, altro: 0 });
+      if (/^Pagamento/i.test(x.tipo)) t.pag += imp; else if (/^Bonifico bancario sul conto/i.test(x.tipo)) t.car += imp; else if (/^Rimborso/i.test(x.tipo)) t.rim += imp; else if (/^Conversione/i.test(x.tipo)) t.conv += imp; else t.altro += imp;
+      let fcol = ff.map(fattTxt).join("<br>");
+      if (ff.length) ff.forEach((f) => paid.push({ f, ora: x.ora, imp: n2(imp) + " " + x.valuta }));
+      else if (x.senza_fattura) { fcol = /fattura/i.test(x.senza_fattura) ? h(x.senza_fattura.charAt(0).toUpperCase() + x.senza_fattura.slice(1)) : "Nessuna fattura: " + h(x.senza_fattura); senza.push({ ora: x.ora, a: x.descrizione, imp: n2(imp) + " " + x.valuta, m: x.senza_fattura }); }
+      if (x.nota) fcol += (fcol ? "<br>" : "") + "<b>" + h(x.nota) + "</b>";
+      const banca = x.banca_mov ? "BPM " + dd(x.banca_data) + ": " + n2(Math.abs(x.banca_importo)) + " (mov. " + x.banca_mov + ")" : "";
+      return "<tr><td>" + h(x.ora) + "</td><td>" + h(tipoEt(x.tipo)) + "</td><td>" + h(x.descrizione) + "</td><td>" + h(x.valuta) + "</td><td class=n>" + n2(imp) + "</td><td>" + h(x.transaction_id) + "</td><td>" + h(banca) + "</td><td>" + fcol + "</td></tr>";
+    }).join("");
+    const totRighe = Object.entries(tot).map(([v, t]) => "<tr><td>" + h(v) + "</td><td class=n>" + n2(t.pag) + "</td><td class=n>" + n2(t.car) + "</td><td class=n>" + n2(t.rim) + "</td><td class=n>" + n2(t.conv) + "</td><td class=n>" + n2(t.altro) + "</td></tr>").join("");
+    const paidRighe = paid.map((p) => "<tr><td>" + h(p.f.fornitore) + "</td><td>" + h(p.f.numero) + "</td><td>" + dd(p.f.data) + "</td><td class=n>" + n2(p.f.totale) + " " + h(p.f.valuta) + "</td><td>" + h(String(p.ora).slice(0, 10)) + "</td><td class=n>" + h(p.imp) + "</td></tr>").join("");
+    const senzaRighe = senza.map((s2) => "<tr><td>" + h(String(s2.ora).slice(0, 10)) + "</td><td>" + h(s2.a) + "</td><td class=n>" + h(s2.imp) + "</td><td>" + h(s2.m) + "</td></tr>").join("");
+    const titolo = "Estratto conto PayPal - " + NOMI[mese - 1] + " " + anno;
+    const html = '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h(titolo) + '</title><style>'
+      + '@page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111;margin:12px}h1{font-size:18px;margin:0 0 4px}h3{font-size:13px;margin:14px 0 4px}p{margin:3px 0}'
+      + 'table{border-collapse:collapse;width:100%;margin:4px 0}th,td{border:1px solid #999;padding:3px 5px;vertical-align:top;text-align:left}th{background:#1f4e78;color:#fff}td.n{text-align:right;white-space:nowrap}'
+      + '.verde th{background:#e2efda;color:#111}.giallo th{background:#fff2cc;color:#111}.az{margin:10px 0}.az button{font-size:16px;padding:10px 16px}@media print{.az{display:none}}</style></head><body>'
+      + '<div class="az"><button onclick="window.print()">Stampa / Salva come PDF</button></div>'
+      + '<h1>' + h(titolo) + ' con le fatture pagate</h1><p>Ceraldi Group S.R.L. - conto PayPal - mese di ' + NOMI[mese - 1] + ' ' + anno + '. Generato il ' + new Date().toLocaleDateString("it-IT") + ' dal gestionale.</p>'
+      + '<p>Non è il PDF ufficiale di PayPal: è l\'estratto fatto dai dati contabili del gestionale (movimenti PayPal, addebiti sul conto Banco BPM, fatture collegate). Per ogni pagamento si vede l\'addebito sul conto BPM e la fattura pagata; se non c\'è la fattura è scritto il motivo.</p>'
+      + '<table><thead><tr><th>Data e ora</th><th>Tipo</th><th>Descrizione</th><th>Val.</th><th>Importo</th><th>Id PayPal</th><th>Addebito in banca (BPM)</th><th>Fattura pagata / nota</th></tr></thead><tbody>' + corpo + '</tbody></table>'
+      + '<h3>Totali del mese</h3><table style="width:auto"><thead><tr><th>Valuta</th><th>Pagamenti</th><th>Caricamenti dal conto BPM</th><th>Rimborsi ricevuti</th><th>Conversioni (netto)</th><th>Altri movimenti</th></tr></thead><tbody>' + totRighe + '</tbody></table>'
+      + '<h3>Fatture pagate con PayPal in questo mese: ' + paid.length + '</h3>' + (paid.length ? '<table class="verde"><thead><tr><th>Fornitore</th><th>Numero</th><th>Data fattura</th><th>Totale fattura</th><th>Pagata il</th><th>Importo PayPal</th></tr></thead><tbody>' + paidRighe + '</tbody></table>' : '<p>Nessuna fattura collegata.</p>')
+      + '<h3>Pagamenti PayPal senza fattura collegata: ' + senza.length + '</h3>' + (senza.length ? '<table class="giallo"><thead><tr><th>Pagato il</th><th>A chi</th><th>Importo</th><th>Perché senza fattura</th></tr></thead><tbody>' + senzaRighe + '</tbody></table>' : '<p>Tutti i pagamenti hanno una fattura.</p>')
+      + '</body></html>';
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    if (w) { w.location.href = url; avviso("Documento aperto in una nuova scheda: usa «Stampa / Salva come PDF»."); }
+    else { const c = $("et-corpo"); c.prepend(el("p", {}, el("a", { class: "btn", href: url, target: "_blank", rel: "noopener" }, "Apri l'estratto di " + NOMI[mese - 1] + " " + anno))); avviso("Il browser ha bloccato la nuova scheda: tocca «Apri l'estratto»."); }
   }
 
   // ── Calendario e scadenze (20/11/2026): vista calendario_scadenze ──
