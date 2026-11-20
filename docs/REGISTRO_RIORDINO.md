@@ -1667,3 +1667,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Fornitori: Siro e Kimbo pagati con bonifico SumUp (20/11/2026)
 - Migrazioni `0510` e `0511`: 3 fatture (Siro 2/3293 e 2/3362, Kimbo 0070037401) registrate come pagate con bonifico SumUp, trovate nel resoconto SumUp e nel backup dell'app «Fatture Ceraldi». Nessuna cancellazione.
+
+## Fornitori: 7 fatture «miste» pagate in contanti (20/11/2026)
+- Migrazione `0512`: 7 fatture segnate pagate in contanti su risposta del titolare. Nessuna cancellazione.
