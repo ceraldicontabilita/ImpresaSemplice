@@ -299,3 +299,6 @@ Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo cont
 
 Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»: **chiuso il punto 3**: i solleciti di Antonietta e l'auto FC540LS sono personali (decisione del titolare). **Punto 4 (ASIA)**: il titolare dice che la risposta c'è, sul Drive o in posta: non l'ho trovata; **in attesa della cartella con i verbali inseriti dopo**. Restano aperti i punti 1 (6 verbali dell'azienda, 578,80 €) e 2 (dati del conducente di Minturno S792724).
 
+
+## Bonifici dal conto SumUp: prova fatta, serve il tuo sì e 4 risposte (20/11/2026)
+- Aperto, da riproporre il 27/11/2026. Domande: (1) cosa comprende il pagamento a Pocci di 4.062,76 € (+1.071,00 sul dovuto)? (2) i 3 bonifici da 1.500 € ai soci con causale «Rimborso finanziamento infruttifero» vanno tra i finanziamenti dei soci? e quello di Valerio del 01/09 senza causale? (3) quali altre fatture Vandemoortele paga il bonifico di 995,95 € (differenza 455,68)? (4) dove registro i 4 pagamenti legali (Comune di Napoli 625,00, MM 2.328,26, Sudmetro 2.659,37, Generali 3.208,25)? Dettaglio nel database (`promemoria_titolare`).

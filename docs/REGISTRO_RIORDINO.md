@@ -1513,6 +1513,9 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - ASIA: risposta alle contestazioni non trovata in Gmail né in Drive; il titolare darà la cartella dei verbali inseriti dopo.
 
 
+## Prova sui bonifici SumUp (20/11/2026, migrazione 0466)
+- Sola lettura: 39 ricevute = 36 pagamenti (3 doppie). Dipendenti e soci già nel partitario (0220); da agganciare le ricevute. Anomalie e domande nel promemoria; nessun dato di lavoro scritto, attesa del sì del titolare.
+
 ## Pagina Tributi: INPS DM10 pagata in ritardo come RC01 (20/11/2026, migrazione 0465)
 - Richiesta del titolare. I contributi INPS pagati dopo la scadenza hanno sulla quietanza la causale «RC01» invece di «DM10», con qualche euro in più. La vista `tributi_dovuto_versato` teneva le due causali separate: il DM10 del modello restava «Scaduto da verificare».
 - Regola (CTE `inps_mod` e `inps_dm10_pagati`): una riga RC01 a debito di una quietanza conta come DM10 dello stesso mese se c'è un modello con DM10 per quel mese, nessun modello chiede RC01 per quel mese, nessuna quietanza ha già pagato DM10 per quel mese.
