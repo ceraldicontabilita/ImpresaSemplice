@@ -1622,3 +1622,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - 1 PDF senza testo (2012, f.ferrantini): «da leggere», da guardare come immagine.
 - Dopo: 31.340 censiti, 0 senza censimento. Approvazioni invariate (18.994). Coda di spostamento su Drive: 0. Nessun file spostato.
 - Limite: i duplicati e gli 8 + 1 documenti non hanno Drive: il censimento li registra ma non li sposta.
+
+## Promemoria 95: INPS settembre 2026 (20/11/2026, migrazione 0486)
+- Su richiesta del titolare («sì, segnala»): la delega di settembre 2026 da 6.647,39 € è segnata come da pagare nei promemoria. Nessun dato cambiato.

@@ -329,3 +329,9 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Saldi dipendenti (20/11/2026, migrazioni 0483 e 0484)
 - Aperto «Saldi dipendenti: controllo del 20/11/2026»: Antonietta non pagata (debito 19.721 € dal 2024); residui vecchi di pagato-in-più per 10 dipendenti (pagamenti 2023-2025).
+
+
+## INPS settembre 2026: delega di 6.647,39 € non risulta pagata (promemoria 95, 20/11/2026)
+- Aperto, da riproporre il 21/11/2026. Delega con scadenza 16/10/2026: INPS DM10 settembre 2026 4.588,00 € e CXX 2.101,80 €, più ritenute e addizionali, meno crediti.
+- Nessuna quietanza in archivio. Nessun addebito in banca fino all'11/11/2026.
+- Se non è stata pagata va sentito il commercialista per la scadenza. Se è stata pagata va caricata la quietanza.
