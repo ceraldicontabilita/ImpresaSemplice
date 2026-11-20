@@ -1566,3 +1566,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
   - 14/02/2020: 11 rate, piano 15.721,00, pagato 15.741,16; una rata pagata in due pezzi (533,16 il 03/07/2020 e 799,00 il 13/10/2020), segnata a mano con nota.
   - 10/05/2023: 5 rate, 3.601,00. 24/02/2026: 4 rate, 5.175,00.
   - 10/09/2025: 4 rate, piano 5.903,00, **pagato 5.888,00**: tre rate da 1.477,00 pagate 1.472,00, 15,00 € in meno (aggiunto al promemoria 89).
+
+## Bonifici SumUp scritti (20/11/2026, migrazione 0475)
+- Dopo le risposte del titolare: 4 bonifici ai soci esclusi dal partitario (rimborso finanziamento), Valerio in finanziamenti_soci e movimenti_soci, 25 ricevute agganciate ai pagamenti, 10 righe di Prima nota dei fornitori con la ricevuta, 4 pagamenti legali in Prima nota (8.820,88 €). Restano 4 punti nel promemoria.
