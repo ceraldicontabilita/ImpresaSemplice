@@ -1679,3 +1679,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Pagina Ritenute (20/11/2026)
 - Migrazione `0516` e pagina `#/s6/ritenute`: ritenute d'acconto delle fatture dei professionisti confrontate con i versamenti F24 1040. Solo lettura, nessuna cancellazione.
+
+## Calendario e scadenze (20/11/2026)
+- Migrazione `0517` e pagina `#/s6/calendario`: scadenze di tributi, mutui, INPS e avvisi in un solo elenco. Solo lettura, nessuna cancellazione.
