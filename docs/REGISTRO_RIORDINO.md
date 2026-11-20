@@ -1584,3 +1584,10 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Bonifici SumUp: ultime risposte (20/11/2026, migrazione 0477)
 - Vincenzo 26/10 e bonifici del 01/11 = rimborso finanziamento (esclusi dal partitario, in finanziamenti_soci); Iazzetta 11/09 = agosto; Vandemoortele 995,95 quadra con 5 righe di Prima nota (riga 931 portata da banca/da_verificare a sumup/dichiarato). Aperto solo il cedolino di fine rapporto di Pocci.
+
+## INPS aprile 2023: i 620,00 € di differenza vengono da una bozza (20/11/2026, migrazione 0478)
+- La pagina Tributi mostrava DM10 aprile 2023 dovuto 5.061,00, pagato 4.441,00. Il dovuto veniva dal modello «Stampa modello F24 Scadenza 05-2023 di controllo» (saldo 7.033,74).
+- La delega pagata il 16/05/2023 (protocollo 23051612362132402/000001, saldo 6.790,21) è diversa in due righe: DM10 4.441,00 (−620,00) e 1001 1.701,52 (−340,53); in più ha la prima rata della dilazione (717,00). Le addizionali sono identiche.
+- Riscontri: il 770/2024 dichiara per aprile 2023 ritenute 1001 di 1.701,52 (come la delega pagata, non come la bozza); la lista F24 del Cassetto previdenziale riporta DM10 04/2023 versato 4.441,00; l'invito a regolarizzare INPS del 09/12/2024 elenca le irregolarità e non contiene aprile 2023; nessuna comunicazione INPS su quel mese.
+- Il modello è stato segnato `non_da_pagare` (bozza superata). Aprile 2023 ora è «Pagato (quietanza)». Righe con residuo 82 (62.653,70 €).
+- Limite: il DM10 denunciato all'INPS per aprile 2023 (UniEmens) non è in archivio; la conclusione viene dai riscontri sopra.
