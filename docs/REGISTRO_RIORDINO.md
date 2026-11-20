@@ -1670,3 +1670,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Fornitori: 7 fatture «miste» pagate in contanti (20/11/2026)
 - Migrazione `0512`: 7 fatture segnate pagate in contanti su risposta del titolare. Nessuna cancellazione.
+
+## Fornitori: Ciervo compensata, Pratiche.it, email a Valerio (20/11/2026)
+- Migrazione `0513`: FPR 8/26 compensata dalla nota di credito FPR 10/26; Pratiche.it 26B0048986 collegata all'addebito PayPal del 07/10. Email a Valerio con i dati da controllare nell'app. Nessuna cancellazione.
