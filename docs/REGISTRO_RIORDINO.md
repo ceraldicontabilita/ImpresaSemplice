@@ -1513,7 +1513,7 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - ASIA: risposta alle contestazioni non trovata in Gmail né in Drive; il titolare darà la cartella dei verbali inseriti dopo.
 
 
-## Prova sui bonifici SumUp (20/11/2026, migrazione 0465)
+## Prova sui bonifici SumUp (20/11/2026, migrazione 0466)
 - Sola lettura: 39 ricevute = 36 pagamenti (3 doppie). Dipendenti e soci già nel partitario (0220); da agganciare le ricevute. Anomalie e domande nel promemoria; nessun dato di lavoro scritto, attesa del sì del titolare.
 
 ## Pagina Tributi: INPS DM10 pagata in ritardo come RC01 (20/11/2026, migrazione 0465)

@@ -1,4 +1,4 @@
--- 0465: PROVA (senza scrivere nulla) sui 39 bonifici del conto SumUp (ricevute in sumup_bonifici_inviati), 20/11/2026.
+-- 0466: PROVA (senza scrivere nulla) sui 39 bonifici del conto SumUp (ricevute in sumup_bonifici_inviati), 20/11/2026.
 -- Esito della prova e domande per il titolare. Solo il promemoria: nessun dato di lavoro è stato toccato.
 insert into public.promemoria_titolare (da_riproporre_il, argomento, dettaglio, stato)
 select '2026-11-27', 'Bonifici dal conto SumUp: prova fatta, serve il tuo sì e 4 risposte (20/11/2026)',
