@@ -41,3 +41,5 @@ Le pagine dello scheletro con dati nel database nuovo sono state portate nel sit
 **Fatta il 20/11/2026 (migrazione 0516)**: Ritenute (`#/s6/ritenute`). Restano con dati nel database: Verifica coerenza, Calendario e scadenze, Mittenti email attendibili.
 
 **Fatta il 20/11/2026**: Mittenti email attendibili (`#/s10/mittenti`). Verifica coerenza esiste già (Controlli e consulente). Resta con dati: Calendario e scadenze.
+
+**Fatta il 20/11/2026 (migrazione 0517)**: Calendario e scadenze (`#/s6/calendario`). Tutte le pagine con dati nel database sono fatte.
