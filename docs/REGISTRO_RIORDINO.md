@@ -1688,3 +1688,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Saldo di cassa iniziale modificabile (20/11/2026)
 - Migrazioni `0525` e `0526`: saldo di cassa al 01/01/2026 = 3.500 € (modificabile dalla pagina Cassa), vista del saldo giornaliero, rimborso Cromo spostato al 19/04/2026 (la riga del 24/04 è annullata, non cancellata).
+
+## Estratti Nexi, PayPal, SumUp e assegno 481 (20/11/2026)
+- Migrazione `0527`: assegno 0208769481 del 31/08/2026 (778,54 €) collegato alle fatture Big Food V1058209 e V1058376 (dal backup fatture del titolare). Nuovo file `docs/ESTRATTI_NEXI_PAYPAL_SUMUP_2026.xlsx`; corretto `docs/ESTRAZIONE_PAGAMENTI_LUG_SET_2026.xlsx` (MongoDB, OpenAI, InfoCert). Nessuna cancellazione.
