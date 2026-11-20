@@ -1706,3 +1706,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Estratti PayPal ufficiali giugno–ottobre 2026 e riferimenti (20/11/2026)
 - Migrazioni `0536` (5 estratti ufficiali letti, 2 movimenti di agosto aggiunti), `0537` (PDF su Drive, tabella `paypal_conto`, funzione `paypal_estratto_documento`), `0538` (vecchi riepiloghi superati, non cancellati). Il documento generato ha i riferimenti dell'estratto ufficiale. Nessuna cancellazione.
+
+## Elenco pagamenti lug–set 2026 con la «Natura» (20/11/2026)
+- File `docs/ESTRAZIONE_PAGAMENTI_LUG_SET_2026.xlsx` rifatto: colonna «Natura» su ogni riga, beneficiari dei bonifici confermati, aggiunto il bonifico a Valerio del 03/08. Nessuna modifica al database.
