@@ -286,3 +286,6 @@ Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo cont
 - La pagina mostrava 66 verbali; altri 68 risultano da ricevute e avvisi, senza il documento del verbale.
 - **Domanda: i verbali con importo ridotto (18,20 €, 26 €) sono tutti chiusi, o ce ne sono di non pagati? (20 non hanno nessun pagamento)** Inoltre i 3 canoni HB411GV di luglio-settembre segnati «pagati» dal file senza prova in banca.
 
+## Altri verbali: 18 senza pagamento, cosa sono (20/11/2026, promemoria DB, migrazione 0457)
+- **Domande: (1) i 6 verbali dell'azienda (578,80 € entro 60 giorni) sono stati pagati in altro modo? (2) per S792724 (Minturno) sono stati comunicati i dati del conducente? (3) i solleciti di Antonietta e l'auto FC540LS sono personali? (4) ASIA ha risposto alle contestazioni?**
+
