@@ -1,0 +1,5 @@
+-- Dilazioni INPS del 2012 e del 2016 senza piano: nota con la ricostruzione (titolare, 20/11/2026)
+update public.inps_dilazioni set note = case protocollo
+ when 'INPS.5100.21/01/2016.0027027' then 'Piano non in archivio. Domanda per i 12 mesi del 2015 (33.869,00). Pagate 24 rate allo sportello dal 04/02/2016 al 04/01/2018: la prima 1.538,00, poi 23 da 1.536,00 = 36.866,00. Dilazione conclusa (ricostruita dai pagamenti il 20/11/2026).'
+ when 'INPS.5100.21/11/2012.0258155' then 'Piano e accoglimento non in archivio; nessuna rata RC01 trovata. Domanda per marzo-ottobre 2012 (14.267,00). Marzo, maggio e giugno 2012 sono finiti nell''avviso di addebito 371 2012 00166218 43 (31/01/2013, 4.126,57: riscosso 3.243,20, pagato dopo la consegna 737,00, sgravio 146,37, residuo zero). Luglio-ottobre 2012 nell''avviso 371 2013 00034947 71 (12/04/2013, 9.659,72): sgravato quasi per intero (9.620,12), riscosso 39,60, residuo zero. Aprile 2012 (800,00) non compare in nessun avviso. Non si sa se la dilazione è stata accolta (ricostruita dalle schede INPS il 20/11/2026).' end
+where protocollo in ('INPS.5100.21/01/2016.0027027','INPS.5100.21/11/2012.0258155');
