@@ -1649,3 +1649,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Fornitori: 24 fatture «misto da decidere» in promemoria (20/11/2026, migrazione 0499)
 - Elenco per fornitore e domanda aperta; Kimbo «non lo so».
+
+## Kimbo: fatture compensate da note di credito (20/11/2026, migrazioni 0500 e 0501)
+- Tabella fatture_compensate e stato compensata_nota_credito; 2 fatture Kimbo compensate; assegni ricontrollati.
