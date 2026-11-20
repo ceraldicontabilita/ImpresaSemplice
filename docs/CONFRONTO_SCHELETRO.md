@@ -39,3 +39,5 @@ Le pagine dello scheletro con dati nel database nuovo sono state portate nel sit
 **Fatte il 19/11/2026 (sera)**: Mutui (`#/s4/beni`), Archivio (`#/s2/archivio`), Controlli e consulente (`#/s9/controlli-e-consulente`). Restano segnaposto: Utenti e accessi, Collegamenti, Sistema, Previsioni, Auto e conducenti, Vecchie voci fiscali.
 
 **Fatta il 20/11/2026 (migrazione 0516)**: Ritenute (`#/s6/ritenute`). Restano con dati nel database: Verifica coerenza, Calendario e scadenze, Mittenti email attendibili.
+
+**Fatta il 20/11/2026**: Mittenti email attendibili (`#/s10/mittenti`). Verifica coerenza esiste già (Controlli e consulente). Resta con dati: Calendario e scadenze.
