@@ -1574,3 +1574,10 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - **2012** (domanda INPS.5100.21/11/2012.0258155): chiede 24 rate per marzo-ottobre 2012, 14.267,00 €. Nessun accoglimento, nessun piano, nessuna rata RC01 in archivio (del 2012-2014 ci sono pochi F24). Dalle schede INPS: marzo, maggio e giugno 2012 nell'avviso 371 2012 00166218 43 (4.126,57, residuo zero); luglio-ottobre 2012 nell'avviso 371 2013 00034947 71 (9.659,72, sgravato per 9.620,12, residuo zero). Aprile 2012 (800,00) non compare in nessun avviso. Non si sa se la dilazione è stata accolta.
 - Le due ricostruzioni sono scritte nella colonna `note` di `inps_dilazioni`.
 - Visto di passaggio, non approfondito: due avvisi INPS vecchi risultano «sospesi» con residuo sulle schede INPS del 17/10/2026: 371 2011 20001963 21 (ottobre 2010 e altro, 3.280,99) e 371 2012 00047648 48 (ottobre-dicembre 2011, residuo 4.168,35).
+
+## Due avvisi di addebito INPS vecchi ancora sospesi (20/11/2026, migrazione 0477)
+- Letti i dettagli del portale AdER del 16/10/2026, le schede INPS del 17/10/2026 e le dichiarazioni SL1.
+- **371 2011 20001963 21** (notifica 06/07/2011): DM10 ottobre 2010 1.375,00 + sanzioni 61,02; secondo atto (mese non scritto nel dettaglio AdER) 1.776,00 + 68,97. Carico 3.280,99; pagato 0; mora 489,77; oneri 339,36; totale residuo 4.110,12, tutto sospeso.
+- **371 2012 00047648 48** (notifica 28/05/2012): DM10 ottobre 2011 1.891,00 + 76,10; novembre 2011 1.419,00 + 49,52; dicembre 2011 1.931,00 + 56,73. Carico 5.427,46 (con 4,11 di notifica); pagato 1.259,11; residuo carico 4.168,35; mora 307,55; oneri 461,17; totale residuo 4.937,07, tutto sospeso.
+- Stampe del portale del 03/01/2023: già «Sospensione SI». Il 28/06/2023 due dichiarazioni di sospensione legale (SL1, legge 228/2012, commi 537-544) per prescrizione, con allegata la sospensione amministrativa dell'INPS. Nessun esito in archivio né in Gmail.
+- Nessuna modifica ai dati: aperto il promemoria 91.
