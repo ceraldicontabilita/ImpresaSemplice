@@ -1533,3 +1533,10 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Effetto: pagati ottobre e dicembre 2019, febbraio e agosto 2020. Righe con residuo da 100 a 96; residuo da 126.183,24 a 105.764,24 €. Totale INPS pagato invariato salvo arrotondamenti.
 - Non toccate (nessun mese DM10 scoperto nel periodo): rateazioni «1 2015 12 2015» e «2 2022 11 2022».
 - Limite: gli importi pagati per mese sono una divisione in proporzione, non un dato scritto sulle quietanze.
+
+## Rateazioni INPS 2015 e 2022; quietanze doppie e RC01 del mese (20/11/2026, migrazione 0470)
+- **Rateazione «1 2015 – 12 2015»**: 24 rate pagate allo sportello dal 04/02/2016 al 04/01/2018 (la prima 1.538,00, poi 23 da 1.536,00) = 36.866,00 €. Chiusa. Sulle copie il periodo è scritto in tre modi («1 2015 12 2015» le prime tre, poi «1 2015 1 2015», una «12 2015 12 2015»): per questo nella pagina compaiono due righe RC01 (35.330,00 e 1.536,00). Non ci sono modelli DM10 del 2015 in archivio, quindi non si sa quali mesi copre.
+- **Rateazione «2 2022 – 11 2022»**: in archivio 5 rate dal 16/05/2023 al 18/09/2023 (717,00 + 4 da 721,00 = 3.601,00 €). Non ci sono quietanze dopo settembre 2023 né il piano di rateazione: non si sa se le rate erano solo 5. Nessun mese DM10 del 2022 risulta scoperto nel periodo.
+- **Difetti trovati e corretti**: 1) la stessa quietanza salvata da due PDF con le righe in ordine diverso contava due volte (giugno 2022 DM10 14.344,00 invece di 7.172,00; gennaio 2022 RC01 2.306,00 invece di 1.153,00); 2) nelle righe «RC01 ... 11 202211 2022» il mese restava vuoto (novembre 2022 risultava non pagato: 3.055,00 dovuti, 3.063,43 pagati il 20/12/2022 e il 16/01/2023); 3) l'RC01 del solo mese è lo stesso debito del DM10: il pagamento conta sul DM10 anche se c'è un modello RC01 (gennaio 2021, gennaio 2022, ottobre 2023 e altri).
+- Effetto: righe con residuo da 96 a 83; residuo da 105.764,24 a 63.273,70 €.
+- INPS ancora scoperta secondo l'archivio: ottobre 2014 (2.360,00), aprile 2023 (620,00 di differenza), giugno e luglio 2024 (2.485,00 e 1.476,00), novembre 2025 (20,00), settembre 2026 (4.588,00).
