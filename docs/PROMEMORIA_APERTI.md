@@ -289,3 +289,7 @@ Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo cont
 ## Altri verbali: 18 senza pagamento, cosa sono (20/11/2026, promemoria DB, migrazione 0457)
 - **Domande: (1) i 6 verbali dell'azienda (578,80 € entro 60 giorni) sono stati pagati in altro modo? (2) per S792724 (Minturno) sono stati comunicati i dati del conducente? (3) i solleciti di Antonietta e l'auto FC540LS sono personali? (4) ASIA ha risposto alle contestazioni?**
 
+## 86 - Cartelle: 0,14 € rimasti e una cartella del 2026 ancora aperta (20/11/2026)
+1. **Ritenute di dicembre 2019 (5.963,56 €)**: nel 770/2020 risultano versate il 16/01/2020, ma l'F24 non è mai stato pagato (in archivio c'è solo il modello). Sono finite nella cartella 071 2024 00571434 49 (9.378,64 €, notificata il 01/04/2024), rateizzata il 05/12/2024 in 18 rate e, secondo il portale della riscossione al 18/10/2026, pagata per intero. **Resta un residuo di 0,14 € di interessi di mora: conviene pagarlo dal portale per chiudere la cartella.**
+2. **Cartella 071 2026 00472218 30 ancora aperta**: carico 32.036,19 €, sgravio 25.556,10 €, pagato zero, **residuo 6.528,86 €** al 16/10/2026, non rateizzata. Da guardare: che cosa c'è dentro e se va pagata o rateizzata.
+

@@ -7660,6 +7660,8 @@
       const c = x.cartella;
       rigaCalcolo(t, "Cartella esattoriale", euro(c.importo), "cartella n. " + c.numero_cartella + (c.ente_creditore ? " (" + c.ente_creditore + ")" : "") + ", riga " + c.riga + ", codice " + c.codice_ruolo
         + " · " + (c.ha_ricevuta ? "pagata il " + data(c.data_pagamento) + (c.importo_pagato !== null ? ", " + euro(c.importo_pagato) + " in tutto" : "") + ": ricevuta in archivio"
+          : c.pagata && c.pagato_portale !== null && c.pagato_portale !== undefined ? "pagata per intero secondo il portale della riscossione al " + data(c.data_portale) + (c.rateizzata ? ", con rateizzazione" : "")
+            + " (pagato " + euro(c.pagato_portale) + (Number(c.sgravio_portale) > 0 ? ", sgravato " + euro(c.sgravio_portale) : "") + ")" + (Number(c.residuo_portale) > 0 ? "; restano " + euro(c.residuo_portale) + " di interessi o oneri" : "")
           : c.pagata ? "chiusa: il portale della riscossione dice residuo zero (pagata o annullata, la ricevuta non è in archivio)" : "non risulta pagata")
         + " · abbinata per anno, codice e importo");
     }
