@@ -360,7 +360,7 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 - 2 fatture Kimbo compensate da note di credito (pallet); restano 22 fatture, tra cui la Kimbo 0070037401 (11/11) senza nota di credito.
 
 ## Carte personali (20/11/2026, migrazione 0515)
-- Cromo ET2070 (424,56 €): pagata con la carta di Valerio; rimborso REGISTRATO il 20/11/2026 con data 24/04/2026 (primo giorno con disponibilità di cassa dopo il pagamento del 20/03, regola del titolare). Chiuso.
+- Cromo ET2070 (424,56 €): pagata con la carta di Valerio; rimborso REGISTRATO il 20/11/2026 con data 19/04/2026 (primo giorno con disponibilità di cassa dopo il pagamento del 20/03, con il saldo iniziale di 3.500 €). Chiuso.
 - Da controllare nell'app da parte di Valerio (email del 20/11/2026): Distillerie Camel 7454/9 (nota di credito da 180 €), F.lli Fiorentino 1/4023 (918,06 €, non nell'app).
 
 ## Ritenute e posta (20/11/2026, migrazione 0518)

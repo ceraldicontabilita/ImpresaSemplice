@@ -969,6 +969,7 @@
       <div id="lista"></div>
     </div>
     <div id="p-cassa" hidden>
+      <div id="cs-riporto"></div>
       <select id="mese-cassa" aria-label="Mese"></select>
       <div class="tot">
         <div><span>Venduto del mese</span><b id="cs-venduto">–</b></div>
@@ -2234,8 +2235,24 @@
   }
 
   let mesiCassa = [];
+  // Saldo di cassa iniziale modificabile e saldo calcolato (20/11/2026): tabella cassa_riporti e vista cassa_saldo_giornaliero
+  async function disegnaRiportoCassa() {
+    const box = $("cs-riporto"); box.replaceChildren();
+    const [r, g] = await Promise.all([db.from("cassa_riporti").select("*").eq("anno", 2026).is("annullato_il", null).limit(1), db.from("cassa_saldo_giornaliero").select("data,saldo").order("data", { ascending: false }).limit(1)]);
+    if (r.error || g.error) { box.append(el("p", { class: "muted" }, "Saldo di cassa non letto: " + (r.error || g.error).message)); return; }
+    const rip = (r.data || [])[0], oggi = (g.data || [])[0];
+    box.append(cifreGC([["Saldo di cassa al 01/01/2026", rip ? euro(rip.importo) : "non indicato"], ["Saldo di cassa calcolato al " + (oggi ? data(oggi.data) : "oggi"), oggi ? euro(oggi.saldo) : "non calcolabile"]]));
+    const inp = el("input", { type: "text", inputmode: "decimal", "aria-label": "Saldo di cassa al 1 gennaio 2026", value: rip ? String(rip.importo).replace(".", ",") : "" });
+    const nota = el("input", { type: "text", "aria-label": "Nota", placeholder: "Nota (facoltativa)" });
+    box.append(el("div", { class: "row" }, el("label", {}, "Saldo di cassa al 01/01/2026 € ", inp), nota, pulsanteGC("Modifica il saldo iniziale", async () => {
+      const v = Number(inp.value.replace(",", ".")); if (inp.value.trim() === "" || !Number.isFinite(v)) { avviso("Scrivi l'importo del saldo di cassa."); return; }
+      const x = await db.rpc("cassa_riporto_imposta", { p_anno: 2026, p_importo: v, p_nota: nota.value || null }); if (x.error) { avviso(x.error.message); return; }
+      avviso("Saldo di cassa iniziale aggiornato a " + euro(v) + ". Il vecchio valore resta nello storico."); disegnaRiportoCassa();
+    }, "btn small")));
+    box.append(el("p", { class: "muted" }, "Il saldo calcolato = saldo iniziale + contanti dei corrispettivi + movimenti della Prima nota cassa − contanti versati in banca. Si usa per la data dei rimborsi delle carte personali."));
+  }
   async function caricaCassa() {
-    avviso("");
+    avviso(""); disegnaRiportoCassa();
     const { data: d, error } = await db.from("corrispettivi_mesi").select("*").order("mese", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     mesiCassa = d || [];
