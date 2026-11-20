@@ -1534,6 +1534,9 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Non toccate (nessun mese DM10 scoperto nel periodo): rateazioni «1 2015 12 2015» e «2 2022 11 2022».
 - Limite: gli importi pagati per mese sono una divisione in proporzione, non un dato scritto sulle quietanze.
 
+## 58 documenti classificati dal contenuto (20/11/2026, migrazione 0471)
+- 44 Libro unico del lavoro, 1 presenze, 10 PEC cartelle, 1 PEC cartella personale, 1 PEC INPS, 1 PEC consulenti. Nessun titolo usato. Restano 2 da guardare a mano (promemoria).
+
 ## Rateazioni INPS 2015 e 2022; quietanze doppie e RC01 del mese (20/11/2026, migrazione 0470)
 - **Rateazione «1 2015 – 12 2015»**: 24 rate pagate allo sportello dal 04/02/2016 al 04/01/2018 (la prima 1.538,00, poi 23 da 1.536,00) = 36.866,00 €. Chiusa. Sulle copie il periodo è scritto in tre modi («1 2015 12 2015» le prime tre, poi «1 2015 1 2015», una «12 2015 12 2015»): per questo nella pagina compaiono due righe RC01 (35.330,00 e 1.536,00). Non ci sono modelli DM10 del 2015 in archivio, quindi non si sa quali mesi copre.
 - **Rateazione «2 2022 – 11 2022»**: in archivio 5 rate dal 16/05/2023 al 18/09/2023 (717,00 + 4 da 721,00 = 3.601,00 €). Non ci sono quietanze dopo settembre 2023 né il piano di rateazione: non si sa se le rate erano solo 5. Nessun mese DM10 del 2022 risulta scoperto nel periodo.
