@@ -1,8 +1,30 @@
 # Passaggio di consegne (unico)
 
-Aggiornato il **20/11/2026**. È l'unico passaggio di consegne del progetto: sostituisce i vecchi file `HANDOFF_2026-11-13`, `HANDOFF_2026-11-15`, `HANDOFF_2026-11-16`, `HANDOFF_2026-11-16_STIPENDI` e `PASSAGGIO_DI_CONSEGNE.md` (restano nella cronologia di Git). Non contiene password né chiavi.
+Aggiornato il **20/11/2026** (sera: riepilogo in testa). È l'unico passaggio di consegne del progetto: sostituisce i vecchi file `HANDOFF_2026-11-13`, `HANDOFF_2026-11-15`, `HANDOFF_2026-11-16`, `HANDOFF_2026-11-16_STIPENDI` e `PASSAGGIO_DI_CONSEGNE.md` (restano nella cronologia di Git). Non contiene password né chiavi.
 
 Serve a continuare il lavoro in una chat nuova **senza ricominciare da capo**: tutto quello che è stato fatto è già nel database, su Drive e in `docs/`.
+
+## Riepilogo di oggi (20/11/2026): cosa è fatto, cosa resta
+
+**Fatto oggi (tutto nel database e in `main`):**
+- **Pagina Tributi**: INPS DM10 pagata come RC01 (`0465`); rateazioni INPS divise sui mesi scoperti (`0467`); quietanze doppie, mese RC01 letto male, RC01 del mese sul DM10 (`0470`); avvisi di addebito INPS collegati a giugno e luglio 2024 (`0472`); versamenti INPS dal Cassetto previdenziale per ottobre 2014 (`0480`).
+- **Bozze superate segnate come `non_da_pagare`**: aprile 2023 (+620 €, `0478`) e novembre 2025 (+20 €, `0482`).
+- **Dilazioni INPS**: rate abbinate una a una, con un pagamento per rata e colonna dell'importo pagato (`0474`); ricostruzione delle dilazioni 2012 e 2016 nelle note (`0476`).
+- **Cartelle**: 6 cartelle INPS (2 avvisi di addebito sospesi del 2011-2012, 9.047,19 €) nel promemoria 91.
+- **Censimento**: tutti i 31.340 documenti hanno un censimento (`0485`). 6.237 sono duplicati senza cartella e senza approvazione. Approvati: 18.994, invariati. Coda di spostamento Drive: 0.
+
+**Da fare (le domande per il titolare sono nei promemoria, `promemoria_titolare`):**
+- Consulente del lavoro o commercialista: 148 € pagati due volte (promemoria 89); 15 € in meno sulla dilazione 2025 (89); discarico dei due avvisi sospesi (91); cartella 2026 00472218 30, 6.528,86 € (86); gennaio 2017 pagato due volte (75); addizionale comunale dicembre 2018 (75); ottobre 2014, 260 € di differenza.
+- Delega INPS di settembre 2026, 6.647,39 €: nessuna quietanza in archivio (promemoria 95). Va pagata o va caricata la quietanza.
+- Titolare: 4 F24 TARI 2015 da scaricare dal Cassetto fiscale (servono SPID o CIE, promemoria 81); chiavi in chiaro nei file del vecchio gestionale (47); link «password dimenticata» che porta a localhost (61).
+- Un PDF senza testo del 2012 (f.ferrantini): va guardato come immagine. È l'unico «da leggere» del censimento.
+- Stipendi: saldi di Antonietta, Valerio e Vincenzo (promemoria 34-36, 49, 50, 94).
+- Controllo visivo: le pagine Tributi e Dilazioni vanno ricaricate con Ctrl+F5 e guardate in produzione. Oggi sono state controllate solo sui dati.
+
+**Note per chi riprende:**
+- Il numero di migrazione va verificato con `ls supabase/migrations` prima di scrivere il nuovo file: più chat lavorano in parallelo, e oggi ci sono stati due conflitti di numerazione (`0486` e il passaggio di consegne).
+- Nel database resta la tabella di prova `_prova_tdv_prima`, creata per errore. Non si può cancellare con le regole del progetto.
+- Il passaggio automatico del censimento gira ogni minuto e prende i nuovi arrivi.
 
 ## 0. Come iniziare
 
