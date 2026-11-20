@@ -1889,3 +1889,8 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 - I PDF ufficiali PayPal si scaricano solo dal portale: dove mancano si fanno riepiloghi mensili dai dati API, con nome «riepilogo da API» e l'avviso «non è il PDF ufficiale»; vanno su Drive in `03 Banca e pagamenti/Estratti PayPal` e si collegano in `documenti_posizioni`.
 - Fatture estere: se il PDF ha «Amount Due 0,00» ma la riga pagamenti dice PAID con un importo, il totale vero è l'importo pagato (caso MongoDB 20/08/2026).
 - Se nella posta della società non c'è nessuna fattura di un fornitore (OpenAI), nel file si scrive «senza fattura, non arriva per email».
+
+## Estratto conto PayPal generato dai dati contabili (titolare, 20/11/2026, migrazioni `0534`, `0535`)
+- Nella pagina Estratti il pulsante «Genera estratto conto PayPal» crea il documento del mese scelto con la funzione `paypal_estratto_mese(anno, mese)`: movimenti PayPal + addebito sul conto BPM + fattura pagata (italiana: `banca_collegamenti` del movimento che ha caricato PayPal; estera: `fatture_estere.paypal_id`) + rimborsi + motivo se manca la fattura.
+- La logica sta nel database, non nel browser e non negli script: se cambia (nuove regole di collegamento, nuovi motivi) si modifica la funzione con una migrazione e il documento cambia da solo. Pagamento e caricamento dal conto si accoppiano per data, valuta e importo, in ordine di orario.
+- Non è il PDF ufficiale PayPal: il documento lo dice sempre in alto.
