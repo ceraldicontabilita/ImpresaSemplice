@@ -1903,3 +1903,8 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 ## Elenchi di pagamenti: sempre la «Natura» (titolare, 20/11/2026)
 - In ogni elenco di pagamenti dato al titolare, ogni riga dice la **natura**: stipendio (anche acconto), finanziamento soci, prestito, rimborso, pagamento fornitore, abbonamento, tributo, spese carta… Per i bonifici a persone (soci, dipendenti) è obbligatoria e si scrive da dove arriva (partitario stipendi, `finanziamenti_soci`, `prima_nota`); se non è certa si scrive «da confermare» e si chiede.
 - Un bonifico che compare in banca e non nell'elenco del titolare si aggiunge comunque, segnato «non nel tuo elenco».
+
+## Riconciliazione PayPal (titolare, 20/11/2026, migrazioni `0539`, `0540`)
+- Quando arrivano estratti PayPal ufficiali: (1) leggere il testo e confrontare movimento per movimento (id, data, importo, valuta) con `paypal_movimenti`; (2) caricarli se il periodo non c'è già; (3) controllare che ogni caricamento dal conto sia agganciato a un addebito SDD della banca (`movimento_banca_id`); (4) collegare ai pagamenti le fatture con la regola prudente: importo uguale al centesimo, fornitore uguale al beneficiario, fattura da 5 giorni prima a 30 dopo, una sola possibilità, pagamento passato dalla banca, niente note di credito. Il resto va in un elenco «da verificare»; non si collega a occhio.
+- Pagamenti PayPal pagati con la carta collegata (`finanziamento = 'carta'`) non hanno un movimento banca: si chiudono con l'estratto della carta.
+- Se due PDF dello stesso mese hanno date diverse per lo stesso movimento, si controlla con l'estratto della carta o della banca e si corregge la data (caso Aruba 17/09/2025).
