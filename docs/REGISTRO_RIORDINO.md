@@ -1523,6 +1523,9 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Da guardare: febbraio 2020 ha pagato 6.198,00 contro 3.591,00 del modello (RC01 del 03/02/2022): importo molto più alto, non verificato.
 - Restano non pagati secondo l'archivio: delega di settembre 2026 (saldo 6.647,39, scadenza 16/10/2026: nessuna quietanza, nessun addebito in banca fino all'11/11/2026) e 1040 di agosto 2026 (310,00).
 
+## Ricevute Banco BPM fuori da POS (20/11/2026, migrazioni 0467-0469)
+- 103 ricevute di bonifico lette dal testo (tutte a favore di Ceraldi Group): categoria da «POS e pagamenti elettronici» a «Banca - bonifici e contabili», 103 righe in `categorie_correzioni`, cartella del censimento cambiata e spostamento Drive avviato con `avvia_ordina`. Le 25 copie non toccate. La 0467 non ha avuto effetto (le ricevute erano già nel censimento approvato).
+
 ## Pagina Tributi: rateazioni INPS, RC01 con periodo «da ... a» (20/11/2026, migrazione 0467)
 - Richiesta del titolare: febbraio 2020 pagato 6.198,00 contro 3.591,00. Letto nelle quietanze: le righe RC01 hanno il periodo «2 2020 8 2020». Sono 9 rate di una rateazione INPS (14/12/2020: 758,00; poi 7 da 756,00 dal 02/02/2021 al 28/12/2021; 03/02/2022: 148,00), non il solo mese di febbraio. Mesi scoperti nel periodo: febbraio 3.591,00 e agosto 2.275,00 = 5.866,00; in più 332,00 di sanzioni e interessi.
 - Stessa cosa per «10 2019 12 2019»: 12 rate dal 02/03/2020 al 27/11/2020 = 15.741,16; mesi scoperti ottobre 4.203,00 e dicembre 11.029,00 = 15.232,00.
