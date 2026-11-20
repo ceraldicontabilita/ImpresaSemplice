@@ -4735,7 +4735,7 @@
           { t: "Infrazione", v: (x) => (x.data_infrazione ? data(x.data_infrazione) : "") },
           { t: "Pagato", n: true, v: (x) => (x.pagato_il ? data(x.pagato_il) + " · " + euro(x.importo_pagato) : "—") },
           { t: "Prova", v: (x) => (x.prova ? etichettaGC(x.prova.startsWith("solo") ? "non provato" : x.movimento_in_banca ? "ricevuta + banca" : "ricevuta letta", x.prova.startsWith("solo") ? "rosso" : "fatto") : etichettaGC("nessun pagamento", "giallo")) },
-        ], vbVecchi, { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, "Documenti: " + (x.documenti || "nessuno") + " (" + x.n_documenti + ")." + (x.nel_vecchio_gestionale ? " Presente anche nel vecchio gestionale" + (x.driver_nel_file ? " (driver " + x.driver_nel_file + ")" : "") + "." : "") + (x.prova ? " Prova: " + x.prova + "." : "")))); } }));
+        ], vbVecchi, { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, "Documenti: " + (x.documenti || "nessuno") + " (" + x.n_documenti + ")." + (x.nel_vecchio_gestionale ? " Presente anche nel vecchio gestionale" + (x.driver_nel_file ? " (driver " + x.driver_nel_file + ")" : "") + "." : "") + (x.prova ? " Prova: " + x.prova + "." : "") + (x.situazione ? " Situazione: " + x.situazione + "." : "")))); } }));
       } };
     se.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
@@ -7532,7 +7532,7 @@
     const chiaveT = (x) => [x.sezione, x.codice, x.natura, x.anno, x.mese].join("|");
     const fasc = new Map((rf.data || []).map((x) => [chiaveT(x), x]));
     tributi = (d || []).map((x) => ({ ...x, fasc: fasc.get(chiaveT(x)) || null }));
-    // Cartelle esattoriali (migrazione 0455): un tributo senza quietanza può essere finito in una cartella.
+    // Cartelle esattoriali (migrazione 0458): un tributo senza quietanza può essere finito in una cartella.
     // Si abbina per anno, codice e importo uguale al residuo; ogni riga di cartella si usa una volta sola.
     // Se le cartelle non si leggono, la pagina resta come prima.
     const righeCartella = rk.error ? [] : (rk.data || []);

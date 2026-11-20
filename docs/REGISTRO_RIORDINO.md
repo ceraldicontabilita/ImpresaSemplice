@@ -1466,7 +1466,11 @@ Richiesta del titolare: «guarda il caso di gennaio 2017 pagato due volte».
 - `import_noleggi_costi` + vista `noleggi_costi_verificati` (36 righe confrontate con fatture e banca) nella scheda Costi dei noleggi.
 - Non importati con motivo: Collegamenti, Documenti trovati, Documenti senza verbale, Non scaricabili (Drive ID di un'altra copia di Drive, numeri già nei nostri documenti), Verbali senza documenti (segnaposto).
 
-## 20/11/2026 - Cartelle esattoriali collegate ai tributi nella pagina Tributi (`0455`)
+## Altri verbali senza pagamento: guardati uno per uno (20/11/2026, migrazioni 0455-0457)
+- 2 pagati (bonifici 18,20 € del 18/12/2023); restano 18 con la situazione: 6 dell'azienda senza pagamento (578,80 € entro 60 giorni), 5 solleciti di Antonietta senza targa, 4 sanzioni al bar contestate, 1 avviso FC540LS, 2 personali.
+- Importi di S792714 e S792724 (Minturno) letti dal testo e salvati in `verbali_letti`.
+
+## 20/11/2026 - Cartelle esattoriali collegate ai tributi nella pagina Tributi (`0458`)
 Richiesta del titolare: «collega le cartelle ai tributi nella pagina Tributi».
 - **Database**: tabella `cartelle_righe` con le righe del dettaglio degli addebiti lette dal testo delle cartelle di pagamento (anno, codice del ruolo, descrizione, importo): 528 righe da 34 cartelle. Funzione `cartelle_righe_leggi()` (legge solo le cartelle nuove), lanciata ogni ora dal cron `cartelle-righe`. Vista `cartelle_stato` (una riga per cartella: importo, notifica, se è chiusa, se c'è la ricevuta, data e importo pagato). Vista `cartelle_righe_tributi` (righe con il codice F24 corrispondente: 1001 e 905A → 1001; 914A → 3802; 9361 → 3848/3847; 1012 → 1012; 937C → 1713/1712).
 - **Pagina** (`public/index.html`): la pagina Tributi carica anche `cartelle_righe_tributi` e abbina ogni tributo con residuo a una riga di cartella con stesso anno, stesso codice e importo uguale al residuo (ogni riga di cartella si usa una volta). Stati nuovi: «Con cartella» (cartella chiusa) e «In cartella» (aperta, resta tra le cose da guardare). Nel dettaglio c'è la riga «Cartella esattoriale» con numero, ente, data e importo pagato, e dice che l'abbinamento è per anno, codice e importo.
