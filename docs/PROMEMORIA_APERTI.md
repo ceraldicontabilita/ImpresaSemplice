@@ -326,3 +326,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Pocci 1.071,00 €: tralasciato (20/11/2026, migrazione 0481)
 - Il titolare: «Possono essere anche soldi arretrati. Tralasciamo». Promemoria chiuso, nessuna scrittura.
+
+## Saldi dipendenti (20/11/2026, migrazioni 0483 e 0484)
+- Aperto «Saldi dipendenti: controllo del 20/11/2026»: Antonietta non pagata (debito 19.721 € dal 2024); residui vecchi di pagato-in-più per 10 dipendenti (pagamenti 2023-2025).
