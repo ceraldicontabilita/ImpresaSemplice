@@ -1625,3 +1625,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Promemoria 95: INPS settembre 2026 (20/11/2026, migrazione 0486)
 - Su richiesta del titolare («sì, segnala»): la delega di settembre 2026 da 6.647,39 € è segnata come da pagare nei promemoria. Nessun dato cambiato.
+
+## Salari: tutto lo storico, filtro della regola del 06/11/2026, cedolini agganciati ai bonifici (20/11/2026, migrazioni 0486-0488)
+- 971 cedolini storici nel partitario (24 di dicembre 2022 in perimetro); tabella cedolini_abbinamenti e funzione abbina_cedolini_pagamenti; viste paghe_* con nel_perimetro; scheda «Cedolini e bonifici» e filtro nel Fascicolo paghe. Prima del 2018 bonifici non registrati.
