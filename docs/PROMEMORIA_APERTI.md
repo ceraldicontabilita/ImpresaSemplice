@@ -341,3 +341,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Salari: cedolini senza pagamento (20/11/2026, migrazione 0492)
 - Liuzza 2025 (9.932 €), Valerio e Vincenzo ago-ott 2026 e Antonietta: NON pagati (risposte del titolare). Da guardare: i «pagati in parte» e i bonifici senza cedolino nella scheda «Cedolini e bonifici».
+
+## Stipendi: bonifici mancanti 2023-2024 (20/11/2026, migrazione 0493)
+- Gennaio 2024: 2 bonifici su 11 cedolini; estratti 5627 e BNL 3192 finiscono a dicembre 2023. Il titolare non sa da quale conto: servono gli estratti 2024 o sapere di contanti/assegni.

@@ -1631,3 +1631,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Collegamenti cedolini-bonifici affinati (20/11/2026, migrazioni 0490-0492)
 - Finestra a 45 giorni prima, passo «tardivo», risposte del titolare su Liuzza, soci e Antonietta (non pagati). Promemoria «Salari: cedolini senza pagamento dopo i collegamenti».
+
+## Bonifici stipendi mancanti 2023-2024 (20/11/2026, migrazione 0493)
+- Cedolini e bonifici ci sono; mancano i bonifici dei conti senza estratto dal 2024 (BPM 5627, BNL 3192). Promemoria aperto.
