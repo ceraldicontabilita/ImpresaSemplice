@@ -1899,3 +1899,7 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 - Gli estratti ufficiali PayPal («84B9EHMDDE6B4-MSR-AAAAMMGG…») si caricano con la procedura normale (testo con `pdftotext -layout`, `documenti` + `documenti_testo`, `carica_paypal_estratto`) e si mettono su Drive in `03 Banca e pagamenti/Estratti PayPal`.
 - Il documento generato dal gestionale riporta sempre i riferimenti scritti nei PDF ufficiali (tabella `paypal_conto`: codice conto commerciante, ID PayPal, intestatario, gestore, sede, R.C.S.) e il mandato SEPA (SDD) dell'addebito sulla banca, e se esiste l'estratto ufficiale del mese lo confronta (numero di movimenti e saldi): se non coincide lo scrive.
 - Dove le API PayPal e l'estratto ufficiale differiscono vale l'estratto ufficiale: va caricato e i movimenti mancanti entrano da lì (caso agosto 2026: 2 trasferimenti).
+
+## Elenchi di pagamenti: sempre la «Natura» (titolare, 20/11/2026)
+- In ogni elenco di pagamenti dato al titolare, ogni riga dice la **natura**: stipendio (anche acconto), finanziamento soci, prestito, rimborso, pagamento fornitore, abbonamento, tributo, spese carta… Per i bonifici a persone (soci, dipendenti) è obbligatoria e si scrive da dove arriva (partitario stipendi, `finanziamenti_soci`, `prima_nota`); se non è certa si scrive «da confermare» e si chiede.
+- Un bonifico che compare in banca e non nell'elenco del titolare si aggiunge comunque, segnato «non nel tuo elenco».
