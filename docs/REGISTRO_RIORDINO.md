@@ -1591,3 +1591,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Riscontri: il 770/2024 dichiara per aprile 2023 ritenute 1001 di 1.701,52 (come la delega pagata, non come la bozza); la lista F24 del Cassetto previdenziale riporta DM10 04/2023 versato 4.441,00; l'invito a regolarizzare INPS del 09/12/2024 elenca le irregolarità e non contiene aprile 2023; nessuna comunicazione INPS su quel mese.
 - Il modello è stato segnato `non_da_pagare` (bozza superata). Aprile 2023 ora è «Pagato (quietanza)». Righe con residuo 82 (62.653,70 €).
 - Limite: il DM10 denunciato all'INPS per aprile 2023 (UniEmens) non è in archivio; la conclusione viene dai riscontri sopra.
+
+## Cedolino di Pocci cercato in posta (20/11/2026, migrazione 0479)
+- Trovato il cedolino di agosto 2026 (cessato 31/08/2026, netto 1.769,76 €), già nel database. TFR solo accantonato; prospetto di liquidazione non trovato. Promemoria aggiornato: restano da spiegare 1.071,00 €.

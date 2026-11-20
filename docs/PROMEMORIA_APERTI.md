@@ -320,3 +320,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Bonifici SumUp: chiusi i 4 punti (20/11/2026, migrazione 0477)
 - Risposte del titolare applicate. Aperto solo «Pocci: manca il cedolino di fine rapporto»: il titolare deve mettere il cedolino finale (e il TFR) in «00 DA LEGGERE».
+
+## Pocci: cedolino trovato, restano 1.071,00 € (20/11/2026, migrazione 0479)
+- Il cedolino di agosto (cessato 31/08/2026, netto 1.769,76 €) c'è già. Il bonifico del 06/11 (4.062,76 €) supera di 1.071,00 € i cedolini; sul cedolino il TFR non è pagato. Domanda: sono il TFR liquidato? Serve il prospetto dello studio Ferrantini.
