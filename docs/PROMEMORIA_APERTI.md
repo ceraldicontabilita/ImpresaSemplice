@@ -370,6 +370,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 ## F24 addebitati il 18/11/2026 (migrazione 0519)
 - La lista movimenti BPM del 20/11 mostra 4 F24 usciti il 18/11 (valuta 16/11): 6.614,46; 46,97; 8.656,69; 68,83 € (15.386,95 €). Nessuna quietanza in archivio, nessun modello con scadenza 16/11. Scaricare le quietanze dal Cassetto fiscale (SPID/CIE) o chiederle al commercialista: dicono se sono le ritenute 1040 di ottobre, l'INPS di ottobre o il ravvedimento di settembre (promemoria 95 e ritenute).
 
-## Corrispettivi mancanti nel 2026 (20/11/2026, migrazione 0522)
-- Corrispettivi inseriti: dal 02/01 al 05/11/2026 (244 giorni). **Buchi**: 26/01–06/03 (40 giorni di fila), 06/11–19/11 (non ancora caricati), 15–22/08 (8 giorni, ferie?), e 16 giorni singoli (08/03, 03/04, 05/04, 23/05, 08/09, 10/09, 14/09, 17/09, 22/09, 11/10, 13/10, 16/10, 20/10, 26/10, 28/10, 01/11). I file sono nel Drive («02 Corrispettivi»)? Il locale era chiuso quei giorni? Senza questi giorni il saldo di cassa calcolato non è affidabile.
-
+## Corrispettivi mancanti nel 2026 (20/11/2026, migrazioni 0522 e 0523)
+- Risposte del titolare: **26/01–06/03/2026 locale chiuso**, **15–22/08 chiuso**: non sono errori.
+- Controllo del Drive: 252 file «Corrispettivi 2026-…», dal 02/01 al 05/11, tutti letti. **Non ci sono file** per i 16 giorni singoli (08/03, 03/04, 05/04, 23/05, 08/09, 10/09, 14/09, 17/09, 22/09, 11/10, 13/10, 16/10, 20/10, 26/10, 28/10, 01/11) né dal 06/11 al 19/11. Restano da chiarire: quei 16 giorni erano chiusi? I corrispettivi dal 06/11 vanno caricati nel Drive.

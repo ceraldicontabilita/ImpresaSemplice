@@ -1,0 +1,4 @@
+-- 0523: risposte del titolare sui corrispettivi mancanti (20/11/2026) e controllo del Drive. Solo testo. Nessun drop, nessuna cancellazione.
+update public.promemoria_titolare
+set dettaglio = dettaglio || E'\n\nRISPOSTE del titolare (20/11/2026): dal 26/01 al 06/03/2026 il locale era CHIUSO (nessun corrispettivo: il buco non è un errore); dal 15 al 22/08/2026 CHIUSO. CONTROLLO del Drive (tabella drive_file, 252 file «Corrispettivi 2026-…» dal 02/01 al 05/11/2026, tutti letti): per i 16 giorni singoli (08/03, 03/04, 05/04, 23/05, 08/09, 10/09, 14/09, 17/09, 22/09, 11/10, 13/10, 16/10, 20/10, 26/10, 28/10, 01/11) NON c''è nessun file nel Drive, e per dal 06/11 al 19/11 nemmeno: i file arrivano dalla cassa/commercialista. Restano da chiarire solo quei 16 giorni (chiusi o file mancanti?) e da caricare i corrispettivi dal 06/11.'
+where argomento like 'Corrispettivi mancanti nel 2026:%' and dettaglio not like '%RISPOSTE del titolare (20/11/2026): dal 26/01%';
