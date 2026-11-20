@@ -1661,3 +1661,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Fornitori «misto»: Cilatte e Siro (20/11/2026)
 - Migrazioni `0504` e `0505`: solo testo nel promemoria. Cilatte 506 pagata con assegno; Siro in attesa dell'estratto conto. Nessuna cancellazione.
+
+## Lista movimenti BPM del 20/11/2026 (documento ufficiale)
+- Migrazioni `0506`–`0509`: 18 movimenti nuovi (13–18/11/2026), saldo 1.000,09 € quadrato; vista assegni letta anche nella forma «prelievo assegno … num:»; Cilatte 506 e Perfetti Van Melle 0926346416 collegate; regola scritta in `docs/AGENT_RULES.md`. Nessuna cancellazione.
