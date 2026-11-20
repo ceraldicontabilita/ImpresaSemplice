@@ -1611,3 +1611,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Il modello è stato segnato `non_da_pagare` (bozza superata). Righe con residuo 80 (60.533,22 €).
 - Limite: non c'è un documento INPS che dica «denuncia sistemata»; lo si deduce dagli inviti successivi.
 - Visto di passaggio: nell'invito dell'11/02/2026 c'era il contributo CXX di giugno 2025 (1.751,50 + sanzioni 323,91); in quello del 12/03/2026 non c'è più. In archivio non trovo le quietanze del CXX di febbraio, giugno e luglio 2025.
+
+## Saldi dipendenti controllati (20/11/2026, migrazioni 0483 e 0484)
+- Iazzetta luglio (1.380 €) pagato con bonifico bancario del 06/08/2026: scritto nel partitario. Antonietta non pagata (nessuna scrittura). Ciclo 2026 a posto; residui vecchi nel promemoria.
