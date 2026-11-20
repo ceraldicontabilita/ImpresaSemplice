@@ -1567,7 +1567,9 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
   - 10/05/2023: 5 rate, 3.601,00. 24/02/2026: 4 rate, 5.175,00.
   - 10/09/2025: 4 rate, piano 5.903,00, **pagato 5.888,00**: tre rate da 1.477,00 pagate 1.472,00, 15,00 € in meno (aggiunto al promemoria 89).
 
-## Dilazioni INPS del 2012 e del 2016 senza piano (20/11/2026, migrazione 0475)
+## Bonifici SumUp scritti (20/11/2026, migrazione 0475)
+- Dopo le risposte del titolare: 4 bonifici ai soci esclusi dal partitario (rimborso finanziamento), Valerio in finanziamenti_soci e movimenti_soci, 25 ricevute agganciate ai pagamenti, 10 righe di Prima nota dei fornitori con la ricevuta, 4 pagamenti legali in Prima nota (8.820,88 €). Restano 4 punti nel promemoria.
+## Dilazioni INPS del 2012 e del 2016 senza piano (20/11/2026, migrazione 0476)
 - **2016** (domanda INPS.5100.21/01/2016.0027027): chiede 24 rate per i 12 mesi del 2015, 33.869,00 € (gennaio 4.257; febbraio 2.607; marzo 2.550; aprile 3.092; maggio 2.791; giugno 3.258; luglio 2.870; agosto 2.462; settembre 1.697; ottobre 1.338; novembre 1.465; dicembre 5.482). In archivio 24 rate pagate allo sportello dal 04/02/2016 al 04/01/2018 (1.538,00 + 23 da 1.536,00 = 36.866,00 €): conclusa. Mancano accoglimento e piano.
 - **2012** (domanda INPS.5100.21/11/2012.0258155): chiede 24 rate per marzo-ottobre 2012, 14.267,00 €. Nessun accoglimento, nessun piano, nessuna rata RC01 in archivio (del 2012-2014 ci sono pochi F24). Dalle schede INPS: marzo, maggio e giugno 2012 nell'avviso 371 2012 00166218 43 (4.126,57, residuo zero); luglio-ottobre 2012 nell'avviso 371 2013 00034947 71 (9.659,72, sgravato per 9.620,12, residuo zero). Aprile 2012 (800,00) non compare in nessun avviso. Non si sa se la dilazione è stata accolta.
 - Le due ricostruzioni sono scritte nella colonna `note` di `inps_dilazioni`.
