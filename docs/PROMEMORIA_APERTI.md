@@ -344,3 +344,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Stipendi: bonifici mancanti 2023-2024 (20/11/2026, migrazione 0493)
 - Gennaio 2024: 2 bonifici su 11 cedolini; estratti 5627 e BNL 3192 finiscono a dicembre 2023. Il titolare non sa da quale conto: servono gli estratti 2024 o sapere di contanti/assegni.
+
+## Promemoria 89 e 94 aggiornati (20/11/2026, migrazione 0494)
+- 89: PagoPA 144,48 del 20/10/2022 non trovata (serve la ricevuta); dilazione 14/02/2020 +20,16. 94: risposte del titolare (Antonietta, Liuzza, soci ago-ott 2026 non pagati) e cifre di Valerio e Vincenzo.
