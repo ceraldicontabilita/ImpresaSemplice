@@ -354,7 +354,7 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 ## Fornitori: 24 fatture «misto da decidere» (20/11/2026, migrazione 0499)
 - 12.267 € senza collegamento: per ogni fornitore assegno, contanti, bonifico o ancora da pagare? Kimbo: «non lo so».
 - Cilatte 506 (1.384,72 €): CHIUSA il 20/11/2026, collegata all'assegno 0208770013 del 18/11 (lista movimenti BPM).
-- Siro 2/3293 (672,00 €) e 2/3362 (610,00 €): nella lista movimenti BPM fino al 18/11/2026 non c'è nessun pagamento. Ancora da pagare o contanti? Dillo tu.
+- Siro 2/3293 (672,00 €), 2/3362 (610,00 €) e Kimbo 0070037401 (751,38 €): CHIUSE il 20/11/2026, erano bonifici SumUp (4, 11 e 12/11). Restano 17 fatture «miste»: vedi il promemoria 98.
 
 ## Fornitori «misto da decidere»: Kimbo risolto in parte (20/11/2026, migrazione 0501)
 - 2 fatture Kimbo compensate da note di credito (pallet); restano 22 fatture, tra cui la Kimbo 0070037401 (11/11) senza nota di credito.
