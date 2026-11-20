@@ -1558,3 +1558,11 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Avviso di addebito **371 2022 00002766 08 000** del 24/01/2022 (notificato il 18/03/2022) per agosto 2020: contributi 775,59, sanzioni 129,36, notifica 4,11 = 909,06. Sgravio 764,89 (756,00 contributi + 8,89 sanzioni). Resto 144,17 + 0,31 di mora = **144,48 pagati con PagoPA il 20/10/2022** (ricevuta in archivio). Residuo zero sul portale AdER e sulla scheda INPS.
 - Da verificare (promemoria 89): F24 del 03/02/2022 con RC01 «2/2020 – 8/2020» di 148,00 €, non compreso negli sgravi: possibile doppione.
 - Difetto notato, non corretto: `inps_dilazioni_rate_stato` abbina le rate 3 e 4 allo stesso pagamento del 17/02/2021 (copia allo sportello e quietanza) e mostra l'ottava rata pagata il 19/07/2021; in realtà è stata pagata il 28/12/2021.
+
+## Rate delle dilazioni INPS: abbinamento corretto (20/11/2026, migrazione 0474)
+- Richiesta del titolare. `inps_dilazioni_abbina()` riscritta: un pagamento vale una volta sola anche se in archivio c'è sia la quietanza sia la copia della banca; primo pagamento libero in ordine di data, da 40 giorni prima a 200 dopo la scadenza; importo entro l'1%. Colonne nuove `importo_pagato` e `nota` (anche nella vista `inps_dilazioni_rate_stato`).
+- Risultato sulle 32 rate lette: tutte pagate, ogni rata con un pagamento diverso.
+  - 02/12/2020: 8 rate, 6.050,00; ottava pagata il 28/12/2021 (prima risultava il 19/07/2021).
+  - 14/02/2020: 11 rate, piano 15.721,00, pagato 15.741,16; una rata pagata in due pezzi (533,16 il 03/07/2020 e 799,00 il 13/10/2020), segnata a mano con nota.
+  - 10/05/2023: 5 rate, 3.601,00. 24/02/2026: 4 rate, 5.175,00.
+  - 10/09/2025: 4 rate, piano 5.903,00, **pagato 5.888,00**: tre rate da 1.477,00 pagate 1.472,00, 15,00 € in meno (aggiunto al promemoria 89).
