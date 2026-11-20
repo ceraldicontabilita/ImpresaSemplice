@@ -1512,3 +1512,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Decisione del titolare: personali. `veicoli_personali` + FC540LS; `verbali_personali` (15 numeri); 13 documenti passati a «File personali - altri intestatari» e portati in «95 File personali».
 - ASIA: risposta alle contestazioni non trovata in Gmail né in Drive; il titolare darà la cartella dei verbali inseriti dopo.
 
+
+## Prova sui bonifici SumUp (20/11/2026, migrazione 0465)
+- Sola lettura: 39 ricevute = 36 pagamenti (3 doppie). Dipendenti e soci già nel partitario (0220); da agganciare le ricevute. Anomalie e domande nel promemoria; nessun dato di lavoro scritto, attesa del sì del titolare.
