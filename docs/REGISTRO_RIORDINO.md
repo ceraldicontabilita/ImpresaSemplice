@@ -1643,3 +1643,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Regole di riconoscimento per i documenti del 19/11/2026 (20/11/2026, migrazioni 0496 e 0497)
 - Libro unico, presenze, CU, UNICO società: 62 documenti «tipo da riconoscere» scesi a 1.
+
+## Cartella 2026: 48,77 € chiariti (20/11/2026, migrazione 0498)
+- 5,88 diritti di notifica + 42,89 mora e somme aggiuntive; promemoria 86 aggiornato.
