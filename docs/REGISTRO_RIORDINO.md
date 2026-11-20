@@ -1652,3 +1652,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Kimbo: fatture compensate da note di credito (20/11/2026, migrazioni 0500 e 0501)
 - Tabella fatture_compensate e stato compensata_nota_credito; 2 fatture Kimbo compensate; assegni ricontrollati.
+
+## Vandemoortele: fattura 37,09 compensata (20/11/2026, migrazione 0502)
+- Nota di credito 8528002056; fatture misto 21; credito Kimbo di 4.584,15 annotato.
