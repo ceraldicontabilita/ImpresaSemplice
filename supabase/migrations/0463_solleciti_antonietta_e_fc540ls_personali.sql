@@ -1,4 +1,4 @@
--- 0461: risposta del titolare (20/11/2026): i solleciti intestati ad Antonietta e l'auto FC540LS sono PERSONALI.
+-- 0463: risposta del titolare (20/11/2026): i solleciti intestati ad Antonietta e l'auto FC540LS sono PERSONALI.
 -- 1) FC540LS tra i veicoli personali (avviso PagoPA B24120182248 da 55,00 € intestato a Valerio).
 -- 2) Tabella verbali_personali: numeri di verbale personali senza targa letta (solleciti intestati ad Antonietta). Le viste «Altri verbali»
 --    e «Verbali senza pagamento» li trattano come personali.

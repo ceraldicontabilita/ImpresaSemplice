@@ -1,4 +1,4 @@
--- 0462: le viste «Altri verbali» e «Verbali senza pagamento» trattano come personali anche i numeri della tabella verbali_personali (0461). Nessun drop.
+-- 0464: le viste «Altri verbali» e «Verbali senza pagamento» trattano come personali anche i numeri della tabella verbali_personali (0463). Nessun drop.
 
 create or replace view public.verbali_senza_pagamento with (security_invoker = true) as
 select e.numero, e.targa, e.data_violazione, e.data_notifica, e.importo_5gg, e.importo_60gg, e.importo_ruolo,
