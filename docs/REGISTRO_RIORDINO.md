@@ -1614,3 +1614,11 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Saldi dipendenti controllati (20/11/2026, migrazioni 0483 e 0484)
 - Iazzetta luglio (1.380 €) pagato con bonifico bancario del 06/08/2026: scritto nel partitario. Antonietta non pagata (nessuna scrittura). Ciclo 2026 a posto; residui vecchi nel promemoria.
+
+## Censimento completo dei documenti (20/11/2026, migrazione 0485)
+- Richiesta del titolare: «censisci i 6.247». Prima: 31.340 documenti, 25.093 censiti, 6.247 senza censimento.
+- 6.237 duplicati scartati (stesso contenuto già letto in un altro file: fatture, F24, cedolini): censiti con il motivo dello scarto, senza cartella, non approvati.
+- 8 fatture XML e 1 estratto conto letti ma senza posizione su Drive: censiti dai dati letti (fornitore, numero, data, importo), senza cartella di destinazione.
+- 1 PDF senza testo (2012, f.ferrantini): «da leggere», da guardare come immagine.
+- Dopo: 31.340 censiti, 0 senza censimento. Approvazioni invariate (18.994). Coda di spostamento su Drive: 0. Nessun file spostato.
+- Limite: i duplicati e gli 8 + 1 documenti non hanno Drive: il censimento li registra ma non li sposta.
