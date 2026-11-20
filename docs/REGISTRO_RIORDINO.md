@@ -1682,3 +1682,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Calendario e scadenze (20/11/2026)
 - Migrazione `0517` e pagina `#/s6/calendario`: scadenze di tributi, mutui, INPS e avvisi in un solo elenco. Solo lettura, nessuna cancellazione.
+
+## Rimborso Cromo a Valerio (20/11/2026)
+- Migrazioni `0520` e `0521`: rimborso di 424,56 € in Prima nota cassa il 24/04/2026 (primo giorno con disponibilità di cassa dopo il pagamento), fattura Cromo ET2070 rimborsata; funzione che calcola la data. Nessuna cancellazione.
