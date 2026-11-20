@@ -1691,3 +1691,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Estratti Nexi, PayPal, SumUp e assegno 481 (20/11/2026)
 - Migrazione `0527`: assegno 0208769481 del 31/08/2026 (778,54 €) collegato alle fatture Big Food V1058209 e V1058376 (dal backup fatture del titolare). Nuovo file `docs/ESTRATTI_NEXI_PAYPAL_SUMUP_2026.xlsx`; corretto `docs/ESTRAZIONE_PAGAMENTI_LUG_SET_2026.xlsx` (MongoDB, OpenAI, InfoCert). Nessuna cancellazione.
+
+## Estratto carta Nexi di ottobre 2026 (20/11/2026)
+- Migrazione `0528`: estratto con chiusura 31/10/2026 (spese e addebito 76,77 €, 5 movimenti) letto dal PDF e caricato. Gli estratti di luglio, agosto e settembre erano già presenti. Nessuna cancellazione.
