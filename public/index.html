@@ -3568,7 +3568,7 @@
     const TRASF = /^(non riconosciuto|codice T0403|Trasferimento)/i;
     const tipoEt = (t) => /^Bonifico bancario sul conto/i.test(t) ? "Caricamento dal conto BPM (Bonifico bancario sul conto PayPal)" : /^Conversione di valuta/i.test(t) ? "Conversione di valuta" : TRASF.test(t) ? "Trasferimento avviato dall'utente" : /^Versamento generico con carta/i.test(t) ? "Versamento generico con carta" : t;
     const fattTxt = (f) => "<b>" + h(f.fornitore) + "</b> n. " + h(f.numero) + " del " + dd(f.data) + ", totale " + n2(f.totale) + " " + h(f.valuta) + (f.estera ? " - fattura estera (" + h(f.iva) + "), inversione contabile" : "");
-    const paid = [], senza = [], tot = {};
+    const paid = [], senza = [], pagopaL = [], tot = {};
     const corpo = righe.map((x) => {
       const ff = x.fatture || [], imp = Number(x.importo), tar = Number(x.tariffa || 0);
       const t = tot[x.valuta] || (tot[x.valuta] = { inv: 0, ric: 0, trasfAdd: 0, dep: 0, tar: 0, trasf: 0 });
@@ -3578,7 +3578,12 @@
       else if (/^Conversione/i.test(x.tipo)) t.trasf += imp;
       t.tar += tar;
       let fcol = ff.map(fattTxt).join("<br>");
+      const pp = x.pagopa || [];
       if (ff.length) ff.forEach((f) => paid.push({ f, ora: x.ora, imp: n2(imp) + " " + x.valuta }));
+      else if (pp.length) {
+        fcol = "<b>Pagamento di verbale PagoPA</b> (non è una fattura): " + pp.map((g) => (g.verbale ? "verbale " + h(g.verbale) : h(g.oggetto || "ricevuta senza numero")) + (g.targa ? ", targa " + h(g.targa) : "") + (g.ente ? ", " + h(g.ente) : "") + (g.conducente ? ", conducente " + h(g.conducente) : "") + " (" + n2(g.importo) + " + " + n2(g.commissione) + " di commissione = " + n2(g.totale) + ")").join(" / ") + (pp.length > 1 ? "<br>Due ricevute con stesso importo e data: da abbinare." : "") + "<br>Ricevuta PagoPA già registrata.";
+        pagopaL.push({ ora: x.ora, a: x.descrizione, imp: n2(imp) + " " + x.valuta, d: pp.map((g) => (g.verbale || g.oggetto || "senza numero") + (g.targa ? " " + g.targa : "") + (g.conducente ? " (" + g.conducente + ")" : "")).join(" / ") });
+      }
       else if (x.senza_fattura) { fcol = /fattura/i.test(x.senza_fattura) ? h(x.senza_fattura.charAt(0).toUpperCase() + x.senza_fattura.slice(1)) : "Nessuna fattura: " + h(x.senza_fattura); senza.push({ ora: x.ora, a: x.descrizione, imp: n2(imp) + " " + x.valuta, m: x.senza_fattura }); }
       if (x.nota) fcol += (fcol ? "<br>" : "") + "<b>" + h(x.nota) + "</b>";
       const banca = x.banca_mov ? "BPM " + dd(x.banca_data) + ": " + n2(Math.abs(x.banca_importo)) + " (mov. " + x.banca_mov + ")" + ((x.banca_descr || "").match(/SDD CORE: (\S+)/) ? "<br>Mandato SDD " + h((x.banca_descr.match(/SDD CORE: (\S+)/) || [])[1]) : "") : "";
@@ -3594,6 +3599,7 @@
       + rigaAtt("Pagamenti ricevuti", "ric") + rigaAtt("Pagamenti inviati", "inv") + rigaAtt("Trasferimenti e addebiti", "trasfAdd") + rigaAtt("Depositi e accrediti", "dep") + rigaAtt("Tariffe", "tar") + rigaAtt("Trasferimenti (conversioni di valuta)", "trasf")
       + "<tr><td>Saldo disponibile finale</td>" + valute.map((v) => "<td class=n>" + (uff && v === "EUR" ? sFin : "n.d.") + "</td>").join("") + "</tr></tbody></table>";
     const paidRighe = paid.map((p) => "<tr><td>" + h(p.f.fornitore) + "</td><td>" + h(p.f.numero) + "</td><td>" + dd(p.f.data) + "</td><td class=n>" + n2(p.f.totale) + " " + h(p.f.valuta) + "</td><td>" + h(String(p.ora).slice(0, 10)) + "</td><td class=n>" + h(p.imp) + "</td></tr>").join("");
+    const pagopaRighe = pagopaL.map((p2) => "<tr><td>" + h(String(p2.ora).slice(0, 10)) + "</td><td>" + h(p2.a) + "</td><td class=n>" + h(p2.imp) + "</td><td>" + h(p2.d) + "</td></tr>").join("");
     const senzaRighe = senza.map((s2) => "<tr><td>" + h(String(s2.ora).slice(0, 10)) + "</td><td>" + h(s2.a) + "</td><td class=n>" + h(s2.imp) + "</td><td>" + h(s2.m) + "</td></tr>").join("");
     const titolo = "Estratto conto PayPal - " + NOMI[mese - 1] + " " + anno;
     const rif = (e, v) => "<tr><th>" + e + "</th><td>" + v + "</td></tr>";
@@ -3615,6 +3621,7 @@
       + '<h3>Riepilogo</h3>' + riepAtt
       + '<h3>Cronologia transazioni</h3><table><thead><tr><th>Data e ora</th><th>Descrizione</th><th>Nome \\ Email</th><th>Val.</th><th>Lordo</th><th>Tariffa</th><th>Netto</th><th>ID PayPal</th><th>Addebito in banca (BPM)</th><th>Fattura pagata / nota</th></tr></thead><tbody>' + corpo + '</tbody></table>'
       + '<h3>Fatture pagate con PayPal in questo mese: ' + paid.length + '</h3>' + (paid.length ? '<table class="verde"><thead><tr><th>Fornitore</th><th>Numero</th><th>Data fattura</th><th>Totale fattura</th><th>Pagata il</th><th>Importo PayPal</th></tr></thead><tbody>' + paidRighe + '</tbody></table>' : '<p>Nessuna fattura collegata.</p>')
+      + '<h3>Pagamenti di verbali e tributi PagoPA (ricevute già registrate): ' + pagopaL.length + '</h3>' + (pagopaL.length ? '<table class="verde"><thead><tr><th>Pagato il</th><th>Tramite</th><th>Importo</th><th>Verbale, targa e conducente</th></tr></thead><tbody>' + pagopaRighe + '</tbody></table>' : '<p>Nessuno.</p>')
       + '<h3>Pagamenti PayPal senza fattura collegata: ' + senza.length + '</h3>' + (senza.length ? '<table class="giallo"><thead><tr><th>Pagato il</th><th>A chi</th><th>Importo</th><th>Perché senza fattura</th></tr></thead><tbody>' + senzaRighe + '</tbody></table>' : '<p>Tutti i pagamenti hanno una fattura.</p>')
       + '<p><small>' + h((conto.gestore || "") + ", " + (conto.sede_gestore || "") + ". " + (conto.registro_imprese_gestore || "")) + '</small></p></body></html>';
     const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));

@@ -1712,3 +1712,8 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Riconciliazione PayPal 2025–2026 dallo zip del titolare (20/11/2026)
 - Migrazioni `0539` (aprile 2026 caricato, copia di settembre 2025 doppia, 2 date corrette, 3 caricamenti agganciati alla banca) e `0540` (11 pagamenti PayPal 2025 collegati alle fatture). File `docs/RICONCILIAZIONE_PAYPAL_2025_2026.xlsx`. Nessuna cancellazione.
+
+## Verbali PagoPA nell'estratto PayPal, skill associa-pagamento, causale dei bonifici (20/11/2026)
+- Migrazioni `0541` (sezione «Pagamenti di verbali e tributi PagoPA» nel documento PayPal), `0542`/`0543` (funzione `documenti_candidati` e vista `movimenti_banca_senza_spiegazione`, ancora incompleta: mancano F24, mutuo 1788, carta Nexi), `0544` (note del partitario stipendi con la causale letta dalle ricevute della banca). Skill `.claude/skills/associa-pagamento`.
+- Corretto `docs/RICONCILIAZIONE_PAYPAL_2025_2026.xlsx`: 20 pagamenti Intesa/Mooney/Nexi erano verbali PagoPA già registrati, non «senza fattura».
+- Corretto `docs/ESTRAZIONE_PAGAMENTI_LUG_SET_2026.xlsx`: la «Natura acconto stipendio» veniva da una regola, non da un documento. Causali lette: 10/07 «stipendi», 15/07 solo il nome (da confermare), 03/08 «stip luglio 2026» (Vincenzo e Valerio).

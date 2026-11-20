@@ -6,6 +6,10 @@ Serve a continuare il lavoro in una chat nuova **senza ricominciare da capo**: t
 
 ## Riepilogo di oggi (20/11/2026): cosa è fatto, cosa resta
 
+**Ultime cose (sera 20/11/2026):**
+- Estratto PayPal con verbali PagoPA (`0541`), `documenti_candidati` + skill `associa-pagamento` (`0542`, `0543`), causale dei 4 bonifici letta dalle ricevute (`0544`). Regola nuova in `AGENT_RULES.md`: la natura si legge dal documento, mai da una regola.
+- **Da fare con il titolare**: (1) lista di documenti da rileggere uno per uno contro il parser (arriva entro lunedì 23/11); (2) 15/07 1.000 € a Vincenzo: causale solo il nome, natura da confermare; (3) secondo addebito InfoCert 32,94 € (mov. 4417) pagato per la socia Antonietta: proposto «prestito personale» in `movimenti_soci`, il titolare non ha ancora scelto; (4) decidere se salvare ogni mese su Drive il documento PayPal (e Nexi/SumUp); (5) completare `movimenti_banca_senza_spiegazione` (F24, mutuo, Nexi) prima di usarla nel controllo mattina.
+
 **Fatto oggi (tutto nel database e in `main`):**
 - **Pagina Tributi**: INPS DM10 pagata come RC01 (`0465`); rateazioni INPS divise sui mesi scoperti (`0467`); quietanze doppie, mese RC01 letto male, RC01 del mese sul DM10 (`0470`); avvisi di addebito INPS collegati a giugno e luglio 2024 (`0472`); versamenti INPS dal Cassetto previdenziale per ottobre 2014 (`0480`).
 - **Bozze superate segnate come `non_da_pagare`**: aprile 2023 (+620 €, `0478`) e novembre 2025 (+20 €, `0482`).
