@@ -1522,3 +1522,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Effetto: 14 mesi passati a pagati (dicembre 2017, gennaio e febbraio 2018, febbraio e luglio 2020, febbraio-aprile 2021, luglio-settembre 2025, giugno-agosto 2026). Righe con residuo: da 114 a 100; residuo totale da 179.965,24 a 126.183,24 €.
 - Da guardare: febbraio 2020 ha pagato 6.198,00 contro 3.591,00 del modello (RC01 del 03/02/2022): importo molto più alto, non verificato.
 - Restano non pagati secondo l'archivio: delega di settembre 2026 (saldo 6.647,39, scadenza 16/10/2026: nessuna quietanza, nessun addebito in banca fino all'11/11/2026) e 1040 di agosto 2026 (310,00).
+
+## Ricevute Banco BPM fuori da POS (20/11/2026, migrazioni 0467-0469)
+- 103 ricevute di bonifico lette dal testo (tutte a favore di Ceraldi Group): categoria da «POS e pagamenti elettronici» a «Banca - bonifici e contabili», 103 righe in `categorie_correzioni`, cartella del censimento cambiata e spostamento Drive avviato con `avvia_ordina`. Le 25 copie non toccate. La 0467 non ha avuto effetto (le ricevute erano già nel censimento approvato).
