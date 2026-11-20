@@ -1595,7 +1595,10 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 ## Cedolino di Pocci cercato in posta (20/11/2026, migrazione 0479)
 - Trovato il cedolino di agosto 2026 (cessato 31/08/2026, netto 1.769,76 €), già nel database. TFR solo accantonato; prospetto di liquidazione non trovato. Promemoria aggiornato: restano da spiegare 1.071,00 €.
 
-## INPS ottobre 2014: versato secondo il Cassetto previdenziale (20/11/2026, migrazione 0480)
+## Pocci 1.071,00 € tralasciato (20/11/2026, migrazione 0481)
+- Promemoria chiuso su indicazione del titolare; nessuna scrittura sui dati.
+
+## INPS ottobre 2014: versato secondo il Cassetto previdenziale (20/11/2026, migrazione 0481)
 - Modello del consulente (ricevuto il 12/11/2014, saldo 2.618,02): DM10 ottobre 2014 2.360,00. Nessuna quietanza F24 in archivio (del 2014 ci sono 7 F24).
 - La lista F24 del Cassetto previdenziale INPS (`inps_f24_righe`, due copie dello stesso elenco) riporta per 10/2014: RC01 versato il 09/12/2014, 2.100,00. Nessun avviso di addebito INPS per ottobre 2014 (quelli del 2014-2015 riguardano agosto 2014, sgravato).
 - Regola nuova in `tributi_dovuto_versato`: un versamento INPS del solo mese scritto nella lista del Cassetto conta come pagamento del DM10 quando c'è un modello con DM10 per quel mese, non c'è nessuna quietanza INPS in archivio per quel mese e il mese non è coperto da una rateazione. Oggi vale per un solo mese: ottobre 2014.

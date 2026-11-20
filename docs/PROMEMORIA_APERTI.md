@@ -323,3 +323,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Pocci: cedolino trovato, restano 1.071,00 € (20/11/2026, migrazione 0479)
 - Il cedolino di agosto (cessato 31/08/2026, netto 1.769,76 €) c'è già. Il bonifico del 06/11 (4.062,76 €) supera di 1.071,00 € i cedolini; sul cedolino il TFR non è pagato. Domanda: sono il TFR liquidato? Serve il prospetto dello studio Ferrantini.
+
+## Pocci 1.071,00 €: tralasciato (20/11/2026, migrazione 0481)
+- Il titolare: «Possono essere anche soldi arretrati. Tralasciamo». Promemoria chiuso, nessuna scrittura.
