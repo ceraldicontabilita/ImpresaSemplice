@@ -1676,3 +1676,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Controllo di ogni mattina e Carte personali (20/11/2026)
 - Migrazioni `0514` e `0515`; pagina «Carte personali» e voci nuove in «Da fare». Cromo ET2070 (424,56 €) segnata pagata con carta personale di Valerio, da rimborsare. Nessuna cancellazione.
+
+## Pagina Ritenute (20/11/2026)
+- Migrazione `0516` e pagina `#/s6/ritenute`: ritenute d'acconto delle fatture dei professionisti confrontate con i versamenti F24 1040. Solo lettura, nessuna cancellazione.
