@@ -363,3 +363,7 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 - Cromo ET2070 (424,56 €): pagata con la carta di Valerio, la società deve rimborsarlo. Quando dai i contanti a Valerio, registra il rimborso nella pagina «Carte personali» (si aggancia da solo).
 - Da controllare nell'app da parte di Valerio (email del 20/11/2026): Distillerie Camel 7454/9 (nota di credito da 180 €), F.lli Fiorentino 1/4023 (918,06 €, non nell'app).
 
+## Ritenute e posta (20/11/2026, migrazione 0518)
+- Ritenute d'acconto 1040: agosto 2026 = 520,00 € (il modello F24 dice 310,00 €, nessun versamento, scadenza 16/09); ottobre 2026 = 210,00 € (Ferrantini FPR 122/26, da versare entro il 16/11, nessun modello né versamento). Il commercialista le ha versate? Servono le quietanze F24 1040 di agosto e ottobre.
+- Posta: mittente «f.ferrantini@» (n. 12) incompleto e attivo; correggerlo in «f.ferrantini@email.it»?
+
