@@ -347,3 +347,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Promemoria 89 e 94 aggiornati (20/11/2026, migrazione 0494)
 - 89: PagoPA 144,48 del 20/10/2022 non trovata (serve la ricevuta); dilazione 14/02/2020 +20,16. 94: risposte del titolare (Antonietta, Liuzza, soci ago-ott 2026 non pagati) e cifre di Valerio e Vincenzo.
+
+## Promemoria 89: PagoPA 144,48 trovata (20/11/2026, migrazione 0495)
+- Ricevuta AdER del 20/10/2022 nel database: pagamento provato; non risulta l'addebito sui nostri conti.
