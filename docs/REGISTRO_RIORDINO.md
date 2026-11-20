@@ -1655,3 +1655,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Vandemoortele: fattura 37,09 compensata (20/11/2026, migrazione 0502)
 - Nota di credito 8528002056; fatture misto 21; credito Kimbo di 4.584,15 annotato.
+
+## Fornitori: Mantovani 000528/26 collegata (20/11/2026)
+- Migrazione `0503`: fattura 000528/26 del 19/02/2026 (101,05 €) collegata all'addebito SDD PayPal del 20/02/2026 (101,04 €), su conferma del titolare. Stato: pagata con differenza minima. Nessuna cancellazione.
