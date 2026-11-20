@@ -1533,3 +1533,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Effetto: pagati ottobre e dicembre 2019, febbraio e agosto 2020. Righe con residuo da 100 a 96; residuo da 126.183,24 a 105.764,24 €. Totale INPS pagato invariato salvo arrotondamenti.
 - Non toccate (nessun mese DM10 scoperto nel periodo): rateazioni «1 2015 12 2015» e «2 2022 11 2022».
 - Limite: gli importi pagati per mese sono una divisione in proporzione, non un dato scritto sulle quietanze.
+
+## 58 documenti classificati dal contenuto (20/11/2026, migrazione 0470)
+- 44 Libro unico del lavoro, 1 presenze, 10 PEC cartelle, 1 PEC cartella personale, 1 PEC INPS, 1 PEC consulenti. Nessun titolo usato. Restano 2 da guardare a mano (promemoria).
