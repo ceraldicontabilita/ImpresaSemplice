@@ -1703,3 +1703,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Genera estratto conto PayPal (20/11/2026)
 - Migrazioni `0533` (riepiloghi PayPal con fatture su Drive, vecchi spostati e segnati «Da eliminare»), `0534` e `0535` (funzione `paypal_estratto_mese`). Nuovo pulsante nella pagina Estratti. Nessuna cancellazione.
+
+## Estratti PayPal ufficiali giugno–ottobre 2026 e riferimenti (20/11/2026)
+- Migrazioni `0536` (5 estratti ufficiali letti, 2 movimenti di agosto aggiunti), `0537` (PDF su Drive, tabella `paypal_conto`, funzione `paypal_estratto_documento`), `0538` (vecchi riepiloghi superati, non cancellati). Il documento generato ha i riferimenti dell'estratto ufficiale. Nessuna cancellazione.
