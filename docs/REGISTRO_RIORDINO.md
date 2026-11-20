@@ -1685,3 +1685,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Rimborso Cromo a Valerio (20/11/2026)
 - Migrazioni `0520` e `0521`: rimborso di 424,56 € in Prima nota cassa il 24/04/2026 (primo giorno con disponibilità di cassa dopo il pagamento), fattura Cromo ET2070 rimborsata; funzione che calcola la data. Nessuna cancellazione.
+
+## Saldo di cassa iniziale modificabile (20/11/2026)
+- Migrazioni `0525` e `0526`: saldo di cassa al 01/01/2026 = 3.500 € (modificabile dalla pagina Cassa), vista del saldo giornaliero, rimborso Cromo spostato al 19/04/2026 (la riga del 24/04 è annullata, non cancellata).

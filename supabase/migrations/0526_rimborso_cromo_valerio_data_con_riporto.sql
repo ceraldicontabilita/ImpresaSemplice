@@ -1,0 +1,5 @@
+-- 0526: con il saldo di cassa iniziale di 3.500 € (0525) il primo giorno con disponibilità dopo il pagamento del 20/03/2026 non è più il 24/04 ma il 19/04/2026 (saldo 1.561,90 €; il 18/04 era 97,10 €).
+-- La riga di Prima nota cassa del 24/04 (id 1273) e il suo aggancio vengono ANNULLATI (restano nello storico con il motivo) e il rimborso è registrato di nuovo senza data: la funzione la calcola (19/04/2026). Prova fatta prima.
+update public.rimborsi_carte_personali set annullato_il = now(), annullato_motivo = 'data ricalcolata con il saldo di cassa iniziale di 3.500 € (20/11/2026)' where prima_nota_id = 1273 and annullato_il is null;
+update public.prima_nota set annullato_il = now(), annullato_motivo = 'data ricalcolata con il saldo di cassa iniziale di 3.500 € (20/11/2026): sostituita da una nuova riga' where id = 1273 and annullato_il is null;
+select public.rimborso_carte_personali_registra('Valerio Ceraldi', null, 424.56, 'Cromo ET2070: pagata il 20/03/2026 con la carta personale; data = primo giorno con disponibilità di cassa dopo il pagamento (regola del titolare 20/11/2026)');
