@@ -1640,3 +1640,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Zip «Nuova cartella (2)»: 21 ricevute SumUp e 4 verbali (20/11/2026, migrazione 0495)
 - Fornitori: 15 righe di Prima nota con la ricevuta. Soci: 3 rimborsi confermati dalla causale. PagoPA 144,48 del 20/10/2022 trovata nel database.
+
+## Regole di riconoscimento per i documenti del 19/11/2026 (20/11/2026, migrazioni 0496 e 0497)
+- Libro unico, presenze, CU, UNICO società: 62 documenti «tipo da riconoscere» scesi a 1.
