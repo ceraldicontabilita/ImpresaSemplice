@@ -1478,3 +1478,12 @@ Richiesta del titolare: «collega le cartelle ai tributi nella pagina Tributi».
 - **Controlli**: la somma delle righe lette è uguale al totale della cartella per 17 cartelle su 31; per le altre (soprattutto 2013-2016, disegno diverso) la lettura è parziale. Il codice della pagina è stato controllato come sintassi; l'abbinamento è stato provato sul database con gli stessi criteri. **La pagina non è stata aperta nel browser.**
 - **Limiti**: «chiusa» senza ricevuta vuol dire residuo zero sul portale della riscossione, cioè pagata oppure annullata (per esempio la cartella SAPNA del 2019 ha un ricorso). Il mese non c'è nelle cartelle: se due mesi dello stesso anno hanno lo stesso importo scoperto, l'abbinamento prende il primo. La vista `tributi_dovuto_versato` non è cambiata.
 
+## 20/11/2026 - Lettura delle cartelle vecchie sistemata (`0459`)
+Richiesta del titolare: «sistema la lettura delle cartelle vecchie del 2013-2016».
+- **Causa**: nelle cartelle vecchie ogni riga ha tre importi (a ruolo, compensi entro e oltre le scadenze) e, quando la descrizione va a capo, gli importi nel testo stanno sulla riga **sopra**. La lettura della `0458` lavorava sul testo tutto di fila: prendeva l'importo della riga dopo oppure saltava la riga.
+- **Lettore rifatto** (`cartelle_righe_leggi()`): legge una riga del testo alla volta; l'importo a ruolo è il primo degli importi in fondo alla riga; se la riga non ha importi li prende dalla riga sopra, altrimenti da quella sotto. Rilegge sempre tutte le cartelle e corregge le righe già scritte. Colonna nuova `cartelle_righe.valida` per non usare righe di una lettura vecchia che la nuova non trova più.
+- **Risultato**: 355 righe corrette o aggiunte; 509 righe valide in 31 cartelle. Una seconda lettura non cambia niente.
+- **Controllo sul totale**: per tutte le 31 cartelle la somma delle righe torna. Per 23 è uguale al «Totale» scritto; per 4 il «Totale» è stampato due volte ed è esattamente il doppio; per 4 non c'è una riga «Totale» leggibile e la somma torna con il totale della cartella meno compensi e notifica (controllate una per una). Esempi: cartella 071 2014 00906278 77, righe lette da 4.863,68 € a 15.066,72 €; cartella 071 2016 00385133 70, da 9.183,69 € (sbagliato in più) al valore giusto.
+- **Tributi abbinati nella pagina**: da 4 a 5. In più le ritenute 1001 di dicembre 2019 (5.963,56 €), nella cartella 071 2024 00571434 49.
+- La pagina non è stata toccata: legge la stessa vista.
+
