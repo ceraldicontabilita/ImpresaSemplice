@@ -1787,6 +1787,11 @@
       <p class="muted">Un solo elenco delle scadenze che chiedono un'azione: tributi non pagati, rate dei mutui, rate delle dilazioni INPS, avvisi aperti. «Scaduta» = la data è passata e il pagamento non risulta (non vuol dire non pagata: può mancare il documento).</p>
       <div id="ca-corpo"></div>
     </div>
+    <div id="p-estrattitutti" hidden>
+      <h2 style="margin:.2rem 0">Estratti</h2>
+      <p class="muted">Tutti gli estratti letti dal sistema (conti correnti, carte di credito, PayPal, SumUp, POS), per società e per mese, dal più vecchio al più recente. «Scarica» scarica il PDF originale dal Drive; «Apri» lo apre.</p>
+      <div id="et-corpo"></div>
+    </div>
     <div id="p-cartepers" hidden>
       <h2 style="margin:.2rem 0">Carte personali</h2>
       <p class="muted">Fatture pagate da una persona con la propria carta (la società le deve il rimborso). Il rimborso è un'uscita della Prima nota cassa «rimborso carte personali» (dal contante prelevato): il sistema la aggancia da solo ai pagamenti da rimborsare, ogni 15 minuti.</p>
@@ -3499,6 +3504,45 @@
       { t: "Canale", v: (x) => x.canale || "" }, { t: "Va a finire in", v: (x) => x.destinazione || "" },
       { t: "Stato", v: (x) => (!x.attivo ? etichettaGC("non attivo", "giallo") : /@$/.test(x.email) ? etichettaGC("indirizzo da completare", "rosso") : etichettaGC("attivo", "fatto")) },
     ], righe, { classe: (x) => (!x.attivo ? "giallo" : /@$/.test(x.email) ? "rosso" : "") }));
+  }
+
+  // ── Estratti (20/11/2026): vista estratti_documenti, per società e mese crescente, con PDF da scaricare ──
+  async function caricaEstrattiTutti() {
+    avviso("");
+    const { data: d, error } = await db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").limit(5000);
+    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
+    const righe = d || [], c = $("et-corpo"); c.replaceChildren();
+    const senza = righe.filter((x) => !x.drive_id).length;
+    c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF su Drive", String(righe.length - senza)], ["PDF non su Drive", String(senza)]]));
+    const soc = [...new Set(righe.map((x) => x.gruppo + "|" + x.societa))];
+    const filtro = el("div", { class: "row" });
+    const sel = el("select", {}, el("option", { value: "" }, "Tutte le società"), ...soc.map((k) => el("option", { value: k }, k.split("|")[1] === k.split("|")[0] ? k.split("|")[1] : k.split("|")[1] + " (" + k.split("|")[0] + ")")));
+    const anno = el("select", {}, el("option", { value: "" }, "Tutti gli anni"), ...[...new Set(righe.map((x) => String(x.mese).slice(0, 4)))].sort().reverse().map((a) => el("option", { value: a }, a)));
+    const soloSenza = el("label", {}, el("input", { type: "checkbox" }), " solo senza PDF");
+    filtro.append(sel, anno, soloSenza); c.append(filtro);
+    const lista = el("div"); c.append(lista);
+    const url = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
+    function disegna() {
+      lista.replaceChildren();
+      const f = righe.filter((x) => (!sel.value || x.gruppo + "|" + x.societa === sel.value) && (!anno.value || String(x.mese).startsWith(anno.value)) && (!soloSenza.firstChild.checked || !x.drive_id));
+      const per = new Map(); f.forEach((x) => { const k = x.gruppo + "|" + x.societa; if (!per.has(k)) per.set(k, []); per.get(k).push(x); });
+      if (!per.size) { lista.append(el("p", { class: "muted" }, "Nessun estratto con questi filtri.")); return; }
+      per.forEach((rr, k) => {
+        const det = el("details", {}); if (sel.value || per.size === 1) det.open = true;
+        det.append(el("summary", {}, el("b", {}, k.split("|")[1]), (k.split("|")[1] === k.split("|")[0] ? "" : " · " + k.split("|")[0]) + " · " + rr.length + " estratti" + (rr.some((x) => !x.drive_id) ? " · " + rr.filter((x) => !x.drive_id).length + " senza PDF" : "")));
+        det.append(tabellaGC([
+          { t: "Mese", forte: true, v: (x) => String(x.mese).slice(0, 7).split("-").reverse().join("/") },
+          { t: "Periodo", v: (x) => data(x.dal) + " – " + data(x.al) },
+          { t: "Documento", v: (x) => x.tipo + " · " + x.conto },
+          { t: "Dati letti", v: (x) => x.dettaglio },
+          { t: "PDF", az: true, v: (x) => x.drive_id
+            ? el("span", {}, el("a", { class: "btn small", href: url(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica"), " ", el("a", { class: "btn small sec", href: url(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri"))
+            : etichettaGC("PDF non su Drive", "giallo") },
+        ], rr));
+        lista.append(det);
+      });
+    }
+    [sel, anno, soloSenza].forEach((e) => e.addEventListener("change", disegna)); disegna();
   }
 
   // ── Calendario e scadenze (20/11/2026): vista calendario_scadenze ──
@@ -8709,6 +8753,7 @@
       { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
       { id: "cartepers", nome: "Carte personali", pannello: "cartepers" },
+      { id: "estratti-tutti", nome: "Estratti", pannello: "estrattitutti" },
       { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", pannello: "pagopa" }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
       { id: "bilancio", nome: "Bilancio", pannello: "bilancio" },
@@ -8948,11 +8993,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "cartepers", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "cartepers", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, cartepers: caricaCartePers, calendario: caricaCalendario, mittenti: caricaMittenti, ritenute: caricaRitenute, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, cartepers: caricaCartePers, estrattitutti: caricaEstrattiTutti, calendario: caricaCalendario, mittenti: caricaMittenti, ritenute: caricaRitenute, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();

@@ -1878,3 +1878,8 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 ## Fatture estere e italiane (titolare, 20/11/2026)
 - Il tipo di fornitore si decide dalla **partita IVA letta nella fattura**: IT = fattura normale; altro paese (es. MongoDB e OpenAI = Irlanda, SumUp = Irlanda/Olanda) = **fattura estera** (tabella `fatture_estere`, inversione contabile). InfoCert è italiana (IT07945211006).
 - Il backup delle fatture del titolare (`backup_fatture_ceraldi_*.json`) si usa per i dati mancanti (numero assegno, pagamenti di gruppo); il collegamento si fa solo se l'importo coincide al centesimo con il movimento in banca.
+
+## Estratti: sempre il PDF (titolare, 20/11/2026, migrazioni `0529`, `0530`)
+- Se il titolare chiede un estratto (conto corrente, carta Nexi/BNL, PayPal, SumUp, POS) si dà **sempre il PDF o il link al Drive**; un file Excel di riepilogo da solo non basta.
+- Nel gestionale: sezione **Estratti** (`#/s3/estratti-tutti`), vista `estratti_documenti`: per società e per mese crescente, pulsanti «Scarica» e «Apri». Il PDF viene da `documenti_posizioni` (`drive_id`); se manca si vede «PDF non su Drive».
+- Quando il titolare manda un PDF in chat: leggerne il contenuto, caricarlo con la procedura di lettura (es. `carica_carta_nexi`), metterlo su Drive nella cartella del tipo (vedi `mappa_documenti_drive`) con un nome scritto dal contenuto e collegarlo in `documenti_posizioni`.

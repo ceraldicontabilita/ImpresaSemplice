@@ -1694,3 +1694,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Estratto carta Nexi di ottobre 2026 (20/11/2026)
 - Migrazione `0528`: estratto con chiusura 31/10/2026 (spese e addebito 76,77 €, 5 movimenti) letto dal PDF e caricato. Gli estratti di luglio, agosto e settembre erano già presenti. Nessuna cancellazione.
+
+## Sezione Estratti con PDF (20/11/2026)
+- Migrazioni `0529` (vista `estratti_documenti`) e `0530` (PDF Nexi di ottobre su Drive). Nuova pagina Estratti in Cassa, banca e pagamenti. Nessuna cancellazione.
