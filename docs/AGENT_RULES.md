@@ -1874,3 +1874,7 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 - **Corrispettivi: giorni senza file (titolare, 20/11/2026, `0524`)**: un giorno senza corrispettivo nel Drive o con «nessuna attività» può essere una chiusura cassa NON inviata: il corrispettivo del giorno dopo comprende anche quel giorno e il suo importo è più alto del normale. Non è un buco di incassi e non va riempito. I giorni di chiusura vera (ferie, 26/01-06/03/2026 e 15-22/08/2026) non hanno corrispettivi.
 - **Saldo di cassa iniziale e giornaliero (titolare, 20/11/2026, migrazione `0525`)**: il saldo di cassa al 01/01/2026 è 3.500 € ed è MODIFICABILE dalla pagina Cassa (tabella `cassa_riporti`, funzione `cassa_riporto_imposta`: il vecchio valore si annulla e resta nello storico). Saldo giornaliero = riporto + contanti dei corrispettivi + movimenti della Prima nota cassa − contanti versati in banca (vista `cassa_saldo_giornaliero`). 08/03/2026 (domenica) e 05/04/2026 (Pasqua): chiusi (titolare).
 
+
+## Fatture estere e italiane (titolare, 20/11/2026)
+- Il tipo di fornitore si decide dalla **partita IVA letta nella fattura**: IT = fattura normale; altro paese (es. MongoDB e OpenAI = Irlanda, SumUp = Irlanda/Olanda) = **fattura estera** (tabella `fatture_estere`, inversione contabile). InfoCert è italiana (IT07945211006).
+- Il backup delle fatture del titolare (`backup_fatture_ceraldi_*.json`) si usa per i dati mancanti (numero assegno, pagamenti di gruppo); il collegamento si fa solo se l'importo coincide al centesimo con il movimento in banca.
