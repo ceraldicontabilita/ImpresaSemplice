@@ -1673,3 +1673,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Fornitori: Ciervo compensata, Pratiche.it, email a Valerio (20/11/2026)
 - Migrazione `0513`: FPR 8/26 compensata dalla nota di credito FPR 10/26; Pratiche.it 26B0048986 collegata all'addebito PayPal del 07/10. Email a Valerio con i dati da controllare nell'app. Nessuna cancellazione.
+
+## Controllo di ogni mattina e Carte personali (20/11/2026)
+- Migrazioni `0514` e `0515`; pagina «Carte personali» e voci nuove in «Da fare». Cromo ET2070 (424,56 €) segnata pagata con carta personale di Valerio, da rimborsare. Nessuna cancellazione.
