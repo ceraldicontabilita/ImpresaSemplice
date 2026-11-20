@@ -1461,3 +1461,8 @@ Richiesta del titolare: «guarda il caso di gennaio 2017 pagato due volte».
 - Conclusione: giugno 2017 è stato pagato con la cartella, con sanzioni piene; il secondo pagamento di gennaio è rimasto inutilizzato. Promemoria 75 aggiornato con la domanda per il commercialista (recupero ancora possibile? termini; credito INPS).
 - Non fatto: nella pagina Tributi giugno 2017 (1001, 3802, 3848) resta «Non trovato in archivio» anche se è stato pagato con la cartella; la vista non collega le cartelle ai tributi del 770.
 
+## Fogli rimasti del file noleggi (20/11/2026, migrazione 0454)
+- Vista `verbali_altri`: 68 numeri di verbale senza il documento del verbale (48 con prova di pagamento, 30 con movimento in banca, 12 personali, 20 senza pagamento).
+- `import_noleggi_costi` + vista `noleggi_costi_verificati` (36 righe confrontate con fatture e banca) nella scheda Costi dei noleggi.
+- Non importati con motivo: Collegamenti, Documenti trovati, Documenti senza verbale, Non scaricabili (Drive ID di un'altra copia di Drive, numeri già nei nostri documenti), Verbali senza documenti (segnaposto).
+

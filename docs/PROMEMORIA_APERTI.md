@@ -282,3 +282,7 @@ Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo cont
 - Importato il verificato; non importato il canone 594,11 della GW980EP (le fatture dicono 682,17).
 - **Domande: (1) FS135MG: il contratto è finito il 10/10/2019 o il 31/01/2020? (2) GX037HJ: cosa dicono le lettere di risoluzione del 17/09 e 24/11/2025, visto che i canoni sono pagati? (3) HB411GV: i canoni di luglio, agosto e settembre sono stati pagati in altro modo?**
 
+## Verbali: altri 68 numeri nei documenti, senza il verbale (20/11/2026, promemoria DB, migrazione 0454)
+- La pagina mostrava 66 verbali; altri 68 risultano da ricevute e avvisi, senza il documento del verbale.
+- **Domanda: i verbali con importo ridotto (18,20 €, 26 €) sono tutti chiusi, o ce ne sono di non pagati? (20 non hanno nessun pagamento)** Inoltre i 3 canoni HB411GV di luglio-settembre segnati «pagati» dal file senza prova in banca.
+
