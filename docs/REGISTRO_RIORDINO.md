@@ -1487,3 +1487,12 @@ Richiesta del titolare: «sistema la lettura delle cartelle vecchie del 2013-201
 - **Tributi abbinati nella pagina**: da 4 a 5. In più le ritenute 1001 di dicembre 2019 (5.963,56 €), nella cartella 071 2024 00571434 49.
 - La pagina non è stata toccata: legge la stessa vista.
 
+## 20/11/2026 - Le ritenute 1001 di dicembre 2019 finite in cartella (`0460`)
+Richiesta del titolare: «guarda le ritenute 1001 di dicembre 2019 finite in cartella».
+- **Che cosa è successo**: 5.963,56 € di ritenute di dicembre 2019. Il 770/2020 le dichiara versate il 16/01/2020, ma l'F24 non è mai stato pagato: in archivio c'è solo il modello del commercialista (saldo 16.380,12 €) e nessuna quietanza né F24 allo sportello per quel mese.
+- **La cartella**: 071 2024 00571434 49, «controllo modello 770» per il 2019, 9.378,64 € più 5,88 di notifica, notificata il 01/04/2024. Dentro: ritenute 5.963,56; sanzione 30% 1.789,08; interessi 971,15; due addizionali regionali da 153,29 con sanzioni e interessi; sanzioni per tardivi versamenti; recupero credito 1655 (sanzione 120,00 e interessi 11,53).
+- **Come è finita**: rateizzazione accolta il 05/12/2024 (istanza 812706, 18 rate mensili dal 17/12/2024, insieme al documento 37120240006692253 di 4.072,31 €). Il «dettaglio della cartella» del portale, stampato sei volte tra il 23/06/2026 e il 18/10/2026, dice sempre: importo già pagato 9.378,64, sgravio zero, **residuo 0,14 € di interessi di mora**, rateizzazione sì, procedure attive no.
+- **Correzione al gestionale**: la cartella non ha la ricevuta in archivio e la lettura non aveva il residuo, quindi la pagina Tributi la dava «In cartella» (aperta). Ora `cartelle_stato` legge dal dettaglio del portale carico, pagato, sgravio e residuo (nel testo il valore sta prima dell'etichetta) e li usa solo se si leggono tutti e quattro. La cartella risulta pagata e nel dettaglio del tributo la pagina scrive «pagata per intero secondo il portale… con rateizzazione; restano 0,14 €».
+- **Trovata di passaggio**: cartella 071 2026 00472218 30 ancora aperta, residuo 6.528,86 € (carico 32.036,19, sgravio 25.556,10). Promemoria 86.
+- Limite: il dettaglio del portale si legge per intero solo per 2 cartelle; per le altre il disegno del testo è diverso e i valori non sono affidabili, quindi non si usano.
+
