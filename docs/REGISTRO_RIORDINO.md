@@ -1452,3 +1452,12 @@ Richiesta del titolare: «scarica dal Cassetto fiscale i 4 F24 TARI 2015 mancant
 - Contratti: GW980EP inserito (canone 682,17 da fatture, non 594,11), campi vuoti riempiti, GG782PN cessata il 04/12/2025, GX037HJ attivo.
 - Fattura canone settembre HB411GV 0000202611470021 aggiunta (non in archivio).
 
+## 20/11/2026 - Gennaio 2017 pagato due volte: la storia intera (`0453`)
+Richiesta del titolare: «guarda il caso di gennaio 2017 pagato due volte».
+- **È un doppio pagamento vero.** Le due deleghe (16/02/2017, saldo 1.409,27 €; 04/04/2017, saldo 987,69 €) sono tutte e due nel Cassetto fiscale: in archivio ci sono le stampe del Cassetto del 03/12/2021 e dell'11/11/2026. Il 770/2018 dichiara il versamento del 16/02/2017: quello in più è il secondo.
+- **Il secondo F24 (04/04/2017)**: 1001 gennaio 183,72; 1713 dicembre 2016 12,87; addizionale regionale 168,50; comunale 23,66; sanzioni e interessi da ravvedimento 6,59; INPS RC01 gennaio 1.177,00; meno i crediti 1655 (480,00) e 6781 (104,65), usati una seconda volta. Tributi in più: 388,75 €.
+- **Mail del 03/12/2021** (posta inviata, «Re: Avviso 770/2018», al commercialista, con 20 F24 allegati tra cui le due deleghe di gennaio): il titolare scrive che l'avviso è «quasi tutto da sgravare» e che «1001 gennaio deve diventare giugno». Giugno 2017 infatti non risulta pagato in archivio: 1001 173,41; 3802 168,47; 3848 23,66. Gli importi del doppione di gennaio quasi coincidono.
+- **Lo spostamento non è stato fatto.** La comunicazione n. 35639101811 del 05/11/2020 (consegnata il 30/11/2021) è diventata la cartella 071 2023 00063004 67 «Controllo modello 770 anno 2017»: 2.822,50 €, notificata il 22/02/2023, **pagata il 14/02/2024 per 2.875,84 €** (ricevuta in archivio, residuo zero). Nel dettaglio della cartella: 1001 173,41 + sanzione 52,02 + interessi; addizionale regionale 168,47 due volte, con sanzioni al 30%; comunale 23,66; codice 905A 487,06; recupero del credito 1655 per 800,00 + 240,00 di sanzione (probabile effetto dei 480,00 usati due volte a gennaio); sanzioni per tardivo versamento.
+- Conclusione: giugno 2017 è stato pagato con la cartella, con sanzioni piene; il secondo pagamento di gennaio è rimasto inutilizzato. Promemoria 75 aggiornato con la domanda per il commercialista (recupero ancora possibile? termini; credito INPS).
+- Non fatto: nella pagina Tributi giugno 2017 (1001, 3802, 3848) resta «Non trovato in archivio» anche se è stato pagato con la cartella; la vista non collega le cartelle ai tributi del 770.
+
