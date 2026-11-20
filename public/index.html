@@ -1771,6 +1771,11 @@
       <div class="row"><select id="dp-stato" aria-label="Stato"><option value="">Tutte</option><option value="non_pagata_nel_rapporto">Non pagate secondo il rapporto</option><option value="nuova">Nuove</option><option value="da_verificare">Da verificare</option></select><input id="dp-cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca"></div>
       <div id="dp-lista"></div>
     </div>
+    <div id="p-cartepers" hidden>
+      <h2 style="margin:.2rem 0">Carte personali</h2>
+      <p class="muted">Fatture pagate da una persona con la propria carta (la società le deve il rimborso). Il rimborso è un'uscita della Prima nota cassa «rimborso carte personali» (dal contante prelevato): il sistema la aggancia da solo ai pagamenti da rimborsare, ogni 15 minuti.</p>
+      <div id="cp-corpo"></div>
+    </div>
     <div id="p-banca" hidden>
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
@@ -3318,13 +3323,20 @@
   async function caricaOggi() {
     avviso(""); $("og-data").textContent = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
     const ieri = new Date(oggiRoma() + "T12:00:00"); ieri.setDate(ieri.getDate() - 1); const ieriS = ieri.toISOString().slice(0, 10);
-    const [ar, ca, lv, bv, sc, fp, di] = await Promise.all([
+    const [ar, ca, lv, bv, sc, fp, di, cm, cp] = await Promise.all([
       db.from("magazzino_articoli").select("prima_data,nome_nostro_id").limit(3000), db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
       db.from("lavagna_magazzino").select("id").eq("stato", "da_prendere"), db.from("banco_giornata_elenco").select("chiuso,data").in("data", [oggiRoma(), ieriS]),
-      db.from("schede_tecniche_mancanti").select("nome_nostro_id"), db.from("fatture_da_pagare").select("importo,stato").limit(3000), db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500)]);
+      db.from("schede_tecniche_mancanti").select("nome_nostro_id"), db.from("fatture_da_pagare").select("importo,stato").limit(3000), db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500),
+      db.from("controllo_mattina").select("tipo,residuo").limit(3000), db.from("carte_personali_riepilogo").select("da_rimborsare")]);
     const n = (r) => (r.data || []).length, l = $("og-lista"); l.replaceChildren(); const pl = (k, u, m) => k + " " + (k === 1 ? u : m);
+    // Controllo di ogni mattina (20/11/2026): ancora da pagare e addebiti diretti (vista controllo_mattina, scritta ogni giorno in controllo_mattina_giorni)
+    const cmRighe = (t) => (cm.data || []).filter((x) => x.tipo === t), cmTot = (t) => cmRighe(t).reduce((a, x) => a + Number(x.residuo || 0), 0);
     const voci = [
       [pl(n(fp), "fattura", "fatture") + " del 2026 senza pagamento registrato (" + euro((fp.data || []).reduce((a, x) => a + Number(x.importo || 0), 0)) + ")", n(fp), "s3/pagare", "rosso"],
+      [pl(cmRighe("ancora_da_pagare").length, "fattura", "fatture") + " ancora da pagare o da chiarire, residuo " + euro(cmTot("ancora_da_pagare")), cmRighe("ancora_da_pagare").length, "s3/collegare", "rosso"],
+      ["Addebiti diretti non arrivati dopo oltre 45 giorni dalla fattura: " + cmRighe("addebito_diretto_in_ritardo").length + ", residuo " + euro(cmTot("addebito_diretto_in_ritardo")) + " (da controllare in banca)", cmRighe("addebito_diretto_in_ritardo").length, "s3/collegare", "rosso"],
+      ["Da rimborsare con carte personali: " + euro((cp.data || []).reduce((t, x) => t + Number(x.da_rimborsare || 0), 0)) + " (registra il rimborso dalla cassa)", (cp.data || []).filter((x) => Number(x.da_rimborsare) > 0.004).length, "s3/cartepers", "giallo"],
+      ["Addebiti diretti non ancora scaduti (fattura di 45 giorni o meno): " + cmRighe("addebito_diretto_atteso").length + ", " + euro(cmTot("addebito_diretto_atteso")) + " (si aspetta l'addebito in banca)", cmRighe("addebito_diretto_atteso").length, "s3/collegare", "info"],
       [pl((ca.data || []).filter((x) => x.automatica).length, "prodotto sotto scorta", "prodotti sotto scorta") + " nel carrello da confermare, " + pl(n(ca), "riga", "righe") + " in tutto", (ca.data || []).length, "s14/ordini", "giallo"],
       [pl(n(lv), "prodotto", "prodotti") + " sulla lavagna da prendere dal magazzino", n(lv), "s14/lavagna", "giallo"],
       [pl((bv.data || []).filter((x) => !x.chiuso).length, "prodotto mandato", "prodotti mandati") + " al banco senza i venduti registrati (oggi e ieri)", (bv.data || []).filter((x) => !x.chiuso).length, "s3/cassa", "giallo"],
@@ -3406,6 +3418,69 @@
     ], ordine, { classe: (x) => x.giorni > 60 ? "giallo" : "" }));
   }
   $("dp-stato").addEventListener("change", disegnaDaPagare); $("dp-cerca").addEventListener("input", disegnaDaPagare);
+
+  // ── Carte personali (20/11/2026): pagamenti con carte personali e rimborso agganciato alla Prima nota cassa ──
+  async function caricaCartePers() {
+    avviso("");
+    const [pe, ri, rc] = await Promise.all([
+      db.from("carte_personali_elenco").select("*").order("data", { ascending: false }).limit(1000),
+      db.from("carte_personali_riepilogo").select("*"),
+      db.from("carte_personali_rimborsi_cassa").select("*").order("data", { ascending: false }).limit(200)]);
+    const err = pe.error || ri.error || rc.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    const ele = pe.data || [], rie = ri.data || [], cas = rc.data || [];
+    const c = $("cp-corpo"); c.replaceChildren();
+    const somma = (a, k) => a.reduce((t, x) => t + Number(x[k] || 0), 0);
+    c.append(cifreGC([["Da rimborsare", euro(somma(rie, "da_rimborsare"))], ["Pagato con carte personali", euro(somma(rie, "pagato"))], ["Già rimborsato", euro(somma(rie, "rimborsato"))]]));
+    if (rie.length) c.append(el("h3", {}, "Per persona"), tabellaGC([
+      { t: "Persona", forte: true, v: (x) => x.intestatario }, { t: "Pagamenti", n: true, v: (x) => x.n_pagamenti },
+      { t: "Pagato", n: true, v: (x) => euro(x.pagato) }, { t: "Rimborsato", n: true, v: (x) => euro(x.rimborsato) }, { t: "Da rimborsare", n: true, v: (x) => el("b", {}, euro(x.da_rimborsare)) },
+    ], rie, { classe: (x) => Number(x.da_rimborsare) > 0.004 ? "giallo" : "" }));
+    const ST = { da_rimborsare: ["da rimborsare", "giallo"], rimborsato_in_parte: ["rimborsato in parte", "info"], rimborsato: ["rimborsato", "fatto"] };
+    c.append(el("h3", {}, "Pagamenti con carta personale"));
+    if (!ele.length) c.append(el("p", { class: "muted" }, "Nessun pagamento registrato."));
+    else c.append(tabellaGC([
+      { t: "Data", v: (x) => data(x.data) }, { t: "Persona", v: (x) => x.intestatario },
+      { t: "Fattura", forte: true, v: (x) => (x.fornitore ? x.fornitore + " · " : "") + (x.fattura_numero || x.descrizione) },
+      { t: "Importo", n: true, v: (x) => euro(x.importo) }, { t: "Rimborsato", n: true, v: (x) => euro(x.rimborsato) + (x.rimborsi ? " (" + x.rimborsi + ")" : "") },
+      { t: "Da rimborsare", n: true, v: (x) => el("b", {}, euro(x.da_rimborsare)) },
+      { t: "Stato", v: (x) => { const [t, k] = ST[x.stato] || [x.stato, "neutro"]; return etichettaGC(t, k); } },
+    ], ele, { classe: (x) => x.stato === "da_rimborsare" ? "giallo" : "", dettaglio: (x, d) => { d.replaceChildren(el("p", {}, x.descrizione), el("p", { class: "muted" }, x.fonte || "")); } }));
+    c.append(el("h3", {}, "Rimborsi in Prima nota cassa"));
+    if (!cas.length) c.append(el("p", { class: "muted" }, "Nessuna uscita di cassa «rimborso carte personali». Registra il rimborso qui sotto: esce dalla cassa e si aggancia da solo."));
+    else c.append(tabellaGC([
+      { t: "Data", v: (x) => data(x.data) }, { t: "Uscita di cassa", n: true, v: (x) => euro(x.importo) }, { t: "Agganciato", n: true, v: (x) => euro(x.assegnato) },
+      { t: "Da agganciare", n: true, v: (x) => euro(x.residuo) }, { t: "Nota", v: (x) => x.nota || "" },
+    ], cas, { classe: (x) => Number(x.residuo) > 0.004 ? "giallo" : "" }));
+    c.append(pulsanteGC("Aggancia ora i rimborsi", async () => { const r = await db.rpc("carte_personali_abbina_rimborsi"); if (r.error) { avviso(r.error.message); return; } avviso("Agganciati " + r.data + " rimborsi."); caricaCartePers(); }, "small sec"));
+    // Registrare un rimborso: esce dalla cassa (dal contante prelevato) e si aggancia ai pagamenti
+    const persone = [...new Set(rie.map((x) => x.intestatario))];
+    const fr = el("div", { class: "row" });
+    const sel = el("select", { "aria-label": "Persona" }); (persone.length ? persone : ["Valerio Ceraldi"]).forEach((p2) => sel.append(el("option", { value: p2 }, p2)));
+    const fd = el("input", { type: "date", value: oggiRoma(), "aria-label": "Data" });
+    const fi = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo €", "aria-label": "Importo", value: somma(rie, "da_rimborsare") > 0 ? String(somma(rie, "da_rimborsare")).replace(".", ",") : "" });
+    const fn2 = el("input", { type: "text", placeholder: "Nota (facoltativa)", "aria-label": "Nota" });
+    fr.append(sel, fd, fi, fn2, pulsanteGC("Registra il rimborso dalla cassa", async () => {
+      const imp = Number(fi.value.replace(",", ".")); if (!(imp > 0)) { avviso("Scrivi l'importo del rimborso."); return; }
+      const r = await db.rpc("rimborso_carte_personali_registra", { p_intestatario: sel.value, p_data: fd.value, p_importo: imp, p_nota: fn2.value || null }); if (r.error) { avviso(r.error.message); return; }
+      avviso("Rimborso registrato nella Prima nota cassa e agganciato ai pagamenti."); caricaCartePers();
+    }, "btn small"));
+    c.append(el("h3", {}, "Registra un rimborso"), el("p", { class: "muted" }, "L'importo esce dalla Prima nota cassa (contanti) con categoria «rimborso carte personali»."), fr);
+    // Registrare un pagamento fatto con una carta personale
+    const gr = el("div", { class: "row" });
+    const gp = el("input", { type: "text", placeholder: "Persona", "aria-label": "Persona", value: persone[0] || "Valerio Ceraldi" });
+    const gd = el("input", { type: "date", value: oggiRoma(), "aria-label": "Data del pagamento" });
+    const gi = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo €", "aria-label": "Importo pagato" });
+    const gf = el("input", { type: "text", placeholder: "Numero fattura (facoltativo)", "aria-label": "Numero fattura" });
+    const gn = el("input", { type: "text", placeholder: "Che cosa è stato pagato", "aria-label": "Descrizione" });
+    gr.append(gp, gd, gi, gf, gn, pulsanteGC("Registra il pagamento", async () => {
+      const imp = Number(gi.value.replace(",", ".")); if (!(imp > 0) || !gp.value.trim() || !gn.value.trim()) { avviso("Scrivi persona, importo e che cosa è stato pagato."); return; }
+      let fid = null; const num = gf.value.trim();
+      if (num) { const f = await db.from("fatture").select("id").eq("numero", num).eq("verso", "ricevuta").limit(3); if (f.error) { avviso(f.error.message); return; } if ((f.data || []).length !== 1) { avviso((f.data || []).length ? "Più fatture con questo numero: lascia vuoto il numero e scrivilo nella descrizione." : "Fattura non trovata: controlla il numero."); return; } fid = f.data[0].id; }
+      const r = await db.rpc("carta_personale_registra", { p_intestatario: gp.value, p_fattura: fid, p_data: gd.value, p_importo: imp, p_descrizione: gn.value, p_fonte: "inserito nella pagina Carte personali" }); if (r.error) { avviso(r.error.message); return; }
+      avviso("Pagamento registrato: la società deve rimborsare " + euro(imp) + "."); caricaCartePers();
+    }, "btn small"));
+    c.append(el("h3", {}, "Registra un pagamento con carta personale"), el("p", { class: "muted" }, "Con il numero di una fattura ricevuta, la fattura risulta pagata («pagata con carta personale»)."), gr);
+  }
 
   // ── Vendite al banco: mandati − venduti = scarto ──
   let bvRicette = [];
@@ -8523,6 +8598,7 @@
       { id: "carnet", nome: "Carnet", pannello: "assegnicarnet" },
       { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
+      { id: "cartepers", nome: "Carte personali", pannello: "cartepers" },
       { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", pannello: "pagopa" }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
       { id: "bilancio", nome: "Bilancio", pannello: "bilancio" },
@@ -8759,11 +8835,11 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "cartepers", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
-    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, cartepers: caricaCartePers, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
