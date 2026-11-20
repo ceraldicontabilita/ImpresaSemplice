@@ -4735,7 +4735,7 @@
           { t: "Infrazione", v: (x) => (x.data_infrazione ? data(x.data_infrazione) : "") },
           { t: "Pagato", n: true, v: (x) => (x.pagato_il ? data(x.pagato_il) + " · " + euro(x.importo_pagato) : "—") },
           { t: "Prova", v: (x) => (x.prova ? etichettaGC(x.prova.startsWith("solo") ? "non provato" : x.movimento_in_banca ? "ricevuta + banca" : "ricevuta letta", x.prova.startsWith("solo") ? "rosso" : "fatto") : etichettaGC("nessun pagamento", "giallo")) },
-        ], vbVecchi, { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, "Documenti: " + (x.documenti || "nessuno") + " (" + x.n_documenti + ")." + (x.nel_vecchio_gestionale ? " Presente anche nel vecchio gestionale" + (x.driver_nel_file ? " (driver " + x.driver_nel_file + ")" : "") + "." : "") + (x.prova ? " Prova: " + x.prova + "." : "")))); } }));
+        ], vbVecchi, { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, "Documenti: " + (x.documenti || "nessuno") + " (" + x.n_documenti + ")." + (x.nel_vecchio_gestionale ? " Presente anche nel vecchio gestionale" + (x.driver_nel_file ? " (driver " + x.driver_nel_file + ")" : "") + "." : "") + (x.prova ? " Prova: " + x.prova + "." : "") + (x.situazione ? " Situazione: " + x.situazione + "." : "")))); } }));
       } };
     se.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }

@@ -1466,3 +1466,7 @@ Richiesta del titolare: «guarda il caso di gennaio 2017 pagato due volte».
 - `import_noleggi_costi` + vista `noleggi_costi_verificati` (36 righe confrontate con fatture e banca) nella scheda Costi dei noleggi.
 - Non importati con motivo: Collegamenti, Documenti trovati, Documenti senza verbale, Non scaricabili (Drive ID di un'altra copia di Drive, numeri già nei nostri documenti), Verbali senza documenti (segnaposto).
 
+## Altri verbali senza pagamento: guardati uno per uno (20/11/2026, migrazioni 0455-0457)
+- 2 pagati (bonifici 18,20 € del 18/12/2023); restano 18 con la situazione: 6 dell'azienda senza pagamento (578,80 € entro 60 giorni), 5 solleciti di Antonietta senza targa, 4 sanzioni al bar contestate, 1 avviso FC540LS, 2 personali.
+- Importi di S792714 e S792724 (Minturno) letti dal testo e salvati in `verbali_letti`.
+
