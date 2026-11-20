@@ -1,4 +1,4 @@
--- 0470: 58 documenti del 19/11/2026 rimasti senza categoria («Non riconosciuto» o «XML non letto» nel censimento), classificati dal CONTENUTO (20/11/2026).
+-- 0471: 58 documenti del 19/11/2026 rimasti senza categoria («Non riconosciuto» o «XML non letto» nel censimento), classificati dal CONTENUTO (20/11/2026).
 -- Letto il testo di ognuno; nessun titolo usato. Restano 2 da guardare a mano (un fac-simile Agenzia delle Entrate con testo rovinato e un PDF senza testo).
 -- Si può rieseguire senza duplicati. Nessun drop, nessuna cancellazione.
 with c as (
