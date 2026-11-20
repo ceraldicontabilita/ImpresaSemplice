@@ -1512,3 +1512,10 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Decisione del titolare: personali. `veicoli_personali` + FC540LS; `verbali_personali` (15 numeri); 13 documenti passati a «File personali - altri intestatari» e portati in «95 File personali».
 - ASIA: risposta alle contestazioni non trovata in Gmail né in Drive; il titolare darà la cartella dei verbali inseriti dopo.
 
+
+## Pagina Tributi: INPS DM10 pagata in ritardo come RC01 (20/11/2026, migrazione 0465)
+- Richiesta del titolare. I contributi INPS pagati dopo la scadenza hanno sulla quietanza la causale «RC01» invece di «DM10», con qualche euro in più. La vista `tributi_dovuto_versato` teneva le due causali separate: il DM10 del modello restava «Scaduto da verificare».
+- Regola (CTE `inps_mod` e `inps_dm10_pagati`): una riga RC01 a debito di una quietanza conta come DM10 dello stesso mese se c'è un modello con DM10 per quel mese, nessun modello chiede RC01 per quel mese, nessuna quietanza ha già pagato DM10 per quel mese.
+- Effetto: 14 mesi passati a pagati (dicembre 2017, gennaio e febbraio 2018, febbraio e luglio 2020, febbraio-aprile 2021, luglio-settembre 2025, giugno-agosto 2026). Righe con residuo: da 114 a 100; residuo totale da 179.965,24 a 126.183,24 €.
+- Da guardare: febbraio 2020 ha pagato 6.198,00 contro 3.591,00 del modello (RC01 del 03/02/2022): importo molto più alto, non verificato.
+- Restano non pagati secondo l'archivio: delega di settembre 2026 (saldo 6.647,39, scadenza 16/10/2026: nessuna quietanza, nessun addebito in banca fino all'11/11/2026) e 1040 di agosto 2026 (310,00).
