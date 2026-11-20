@@ -1664,3 +1664,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Lista movimenti BPM del 20/11/2026 (documento ufficiale)
 - Migrazioni `0506`–`0509`: 18 movimenti nuovi (13–18/11/2026), saldo 1.000,09 € quadrato; vista assegni letta anche nella forma «prelievo assegno … num:»; Cilatte 506 e Perfetti Van Melle 0926346416 collegate; regola scritta in `docs/AGENT_RULES.md`. Nessuna cancellazione.
+
+## Fornitori: Siro e Kimbo pagati con bonifico SumUp (20/11/2026)
+- Migrazioni `0510` e `0511`: 3 fatture (Siro 2/3293 e 2/3362, Kimbo 0070037401) registrate come pagate con bonifico SumUp, trovate nel resoconto SumUp e nel backup dell'app «Fatture Ceraldi». Nessuna cancellazione.
