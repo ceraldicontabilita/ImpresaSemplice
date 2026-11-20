@@ -302,3 +302,8 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Bonifici dal conto SumUp: prova fatta, serve il tuo sì e 4 risposte (20/11/2026)
 - Aperto, da riproporre il 27/11/2026. Domande: (1) cosa comprende il pagamento a Pocci di 4.062,76 € (+1.071,00 sul dovuto)? (2) i 3 bonifici da 1.500 € ai soci con causale «Rimborso finanziamento infruttifero» vanno tra i finanziamenti dei soci? e quello di Valerio del 01/09 senza causale? (3) quali altre fatture Vandemoortele paga il bonifico di 995,95 € (differenza 455,68)? (4) dove registro i 4 pagamenti legali (Comune di Napoli 625,00, MM 2.328,26, Sudmetro 2.659,37, Generali 3.208,25)? Dettaglio nel database (`promemoria_titolare`).
+
+
+## INPS: 148,00 € forse pagati due volte (promemoria 89, 20/11/2026)
+- Aperto, da riproporre il 21/11/2026. La dilazione INPS del 02/12/2020 (febbraio e agosto 2020, 6.050,00 € in 8 rate) è stata revocata il 27/12/2021 perché l'ottava rata non era pagata; la rata è stata pagata il giorno dopo. L'INPS ha emesso l'avviso di addebito 371 2022 00002766 08 000 (909,06 €), poi sgravato di 764,89 €; il resto, 144,48 €, è stato pagato con PagoPA il 20/10/2022. Avviso chiuso.
+- **Da chiedere al consulente del lavoro**: il 03/02/2022 è stato pagato anche un F24 con RC01 «2/2020 – 8/2020» di 148,00 € (protocollo 22020334081456186/000001), che non compare tra gli sgravi. Nel Cassetto previdenziale risulta a credito?

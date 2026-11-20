@@ -1551,3 +1551,10 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Conferma dall'invito a regolarizzare INPS del 09/12/2024: i 4.068,20 sono indicati come avviso 66922/2024 «Datori di lavoro con dipendenti»; i 4.205,91 dello stesso invito (contributi CXX giugno e luglio 2024 e sanzioni) sono stati pagati con F24 il 16/12/2024.
 - Pagina Tributi: gli avvisi di addebito INPS entrano in `cartelle_stato`; le righe «8050 Modello DM 10» degli avvisi sono in `cartelle_righe` (3 righe: giugno, luglio e novembre 2024) e `cartelle_righe_tributi` le collega alla causale DM10. Giugno e luglio 2024 ora compaiono «Con cartella» (chiusa).
 - La dilazione del 2023 (`inps_dilazioni`, 5 rate, 3.601,00) conferma che la rateazione «2 2022 – 11 2022» era di sole 5 rate: è completa.
+
+## Dilazione INPS di dicembre 2020 revocata: com'è finita (20/11/2026, migrazione 0473)
+- Dilazione INPS.5100.02/12/2020.1005936: contributi 5.866,00 (febbraio 3.591,00 e agosto 2.275,00 del 2020), sanzioni 68,07, interessi 116,22: 6.050,00 € in 8 rate (758,00 + 7 da 756,00).
+- Pagate 7 rate entro il 19/07/2021 (14/12/2020, 02/02, 17/02, 19/04, 17/05, 17/06, 19/07/2021). L'ottava (scadenza 17/07/2021) non pagata: **revoca del 27/12/2021**. Ottava rata pagata il 28/12/2021.
+- Avviso di addebito **371 2022 00002766 08 000** del 24/01/2022 (notificato il 18/03/2022) per agosto 2020: contributi 775,59, sanzioni 129,36, notifica 4,11 = 909,06. Sgravio 764,89 (756,00 contributi + 8,89 sanzioni). Resto 144,17 + 0,31 di mora = **144,48 pagati con PagoPA il 20/10/2022** (ricevuta in archivio). Residuo zero sul portale AdER e sulla scheda INPS.
+- Da verificare (promemoria 89): F24 del 03/02/2022 con RC01 «2/2020 – 8/2020» di 148,00 €, non compreso negli sgravi: possibile doppione.
+- Difetto notato, non corretto: `inps_dilazioni_rate_stato` abbina le rate 3 e 4 allo stesso pagamento del 17/02/2021 (copia allo sportello e quietanza) e mostra l'ottava rata pagata il 19/07/2021; in realtà è stata pagata il 28/12/2021.
