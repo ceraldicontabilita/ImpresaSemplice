@@ -1603,3 +1603,11 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - La lista F24 del Cassetto previdenziale INPS (`inps_f24_righe`, due copie dello stesso elenco) riporta per 10/2014: RC01 versato il 09/12/2014, 2.100,00. Nessun avviso di addebito INPS per ottobre 2014 (quelli del 2014-2015 riguardano agosto 2014, sgravato).
 - Regola nuova in `tributi_dovuto_versato`: un versamento INPS del solo mese scritto nella lista del Cassetto conta come pagamento del DM10 quando c'è un modello con DM10 per quel mese, non c'è nessuna quietanza INPS in archivio per quel mese e il mese non è coperto da una rateazione. Oggi vale per un solo mese: ottobre 2014.
 - Risultato: ottobre 2014 dovuto 2.360,00, pagato 2.100,00, **restano 260,00 € di differenza non spiegata** (possibile modello poi corretto: l'INPS non li ha mai chiesti). Residuo totale 60.553,70 €, righe 82.
+
+## INPS novembre 2025: i 20,00 € vengono da una bozza, denuncia rettificata (20/11/2026, migrazione 0482)
+- Modello «F24 scadenza 16 dicembre 2025» (saldo 5.640,09): DM10 5.728,00; CXX 560,48; 3847 7,90. Delega pagata il 16/12/2025 (protocollo 25121537524755039/000001, saldo 5.611,71): DM10 5.708,00; CXX 560,00; senza la riga da 7,90; in più 1001 83,38 compensato con il credito 3797 83,38. Differenza di saldo 28,38 = 20,00 + 0,48 + 7,90.
+- INPS, ticket del 10/01/2026: la denuncia contributiva 11/2025 risulta «squadrata» rispetto al saldo. Ticket del 21/01/2026: il consulente del lavoro manda la ricevuta dell'UniEmens rettificato; l'INPS risponde che il flusso è in elaborazione e verrà abbinato.
+- Gli inviti a regolarizzare dell'11/02/2026 e del 12/03/2026 elencano solo settembre 2025 (e, a febbraio, il CXX di giugno 2025): novembre 2025 non c'è. La lista F24 del Cassetto riporta DM10 11/2025 versato 5.708,00.
+- Il modello è stato segnato `non_da_pagare` (bozza superata). Righe con residuo 80 (60.533,22 €).
+- Limite: non c'è un documento INPS che dica «denuncia sistemata»; lo si deduce dagli inviti successivi.
+- Visto di passaggio: nell'invito dell'11/02/2026 c'era il contributo CXX di giugno 2025 (1.751,50 + sanzioni 323,91); in quello del 12/03/2026 non c'è più. In archivio non trovo le quietanze del CXX di febbraio, giugno e luglio 2025.
