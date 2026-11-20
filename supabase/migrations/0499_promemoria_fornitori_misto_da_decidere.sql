@@ -1,0 +1,8 @@
+-- 0499: fornitori, 24 fatture «misto da decidere» (12.267 €) senza collegamento al pagamento (20/11/2026). Risposta del titolare su Kimbo: «non lo so».
+-- Solo promemoria, nessuna scrittura sui dati. Nessun drop, nessuna cancellazione.
+insert into public.promemoria_titolare (da_riproporre_il, argomento, dettaglio, stato)
+select '2026-11-27', 'Fornitori: 24 fatture con pagamento «misto» da decidere, 12.267 € (20/11/2026)',
+$t$Nel controllo dei pagamenti delle fatture ricevute, 24 fatture (12.267 €) hanno come metodo «misto» e nessun collegamento alla banca né pagamento dichiarato. Per fornitore: Kimbo 3 fatture 3.745,29 € (0070017954 del 27/05 di 1.746,45; 0070019612 del 10/06 di 1.247,46; 0070037401 dell'11/11 di 751,38); Vandemoortele 7 fatture 1.884,90; Cilatte 1 di 1.384,72 (31/10); Siro 2 di 1.282,00; Top Spina 3 di 1.036,28; Scaramuzza 1 di 924,42; Sud Ingrosso di Vincenzo 2 di 723,01; Rondinella Market 1 di 472,63; Saima 2 di 399,59; Me.Pa. Alimentari 1 di 250,22; Di Vincenzo Group 1 di 164,20.
+Domanda per ogni fornitore: assegno, contanti, bonifico o ancora da pagare? Per Kimbo il titolare ha risposto «non lo so»; per le prime due il pagamento con assegno non si trova: in banca ci sono solo due assegni da 1.247,46 (24/08 e 14/10/2026), mentre le fatture Kimbo da 1.247,46 sono quattro (10/06, 06/08, 16/09, 07/10) e tre risultano già collegate: da ricontrollare quei collegamenti. Le fatture di novembre 2026 sono probabilmente ancora da pagare.$t$,
+'aperto'
+where not exists (select 1 from public.promemoria_titolare where argomento like 'Fornitori: 24 fatture con pagamento «misto» da decidere%');

@@ -1646,3 +1646,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Cartella 2026: 48,77 € chiariti (20/11/2026, migrazione 0498)
 - 5,88 diritti di notifica + 42,89 mora e somme aggiuntive; promemoria 86 aggiornato.
+
+## Fornitori: 24 fatture «misto da decidere» in promemoria (20/11/2026, migrazione 0499)
+- Elenco per fornitore e domanda aperta; Kimbo «non lo so».

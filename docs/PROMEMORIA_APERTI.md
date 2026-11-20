@@ -350,3 +350,6 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Promemoria 89: PagoPA 144,48 trovata (20/11/2026, migrazione 0495)
 - Ricevuta AdER del 20/10/2022 nel database: pagamento provato; non risulta l'addebito sui nostri conti.
+
+## Fornitori: 24 fatture «misto da decidere» (20/11/2026, migrazione 0499)
+- 12.267 € senza collegamento: per ogni fornitore assegno, contanti, bonifico o ancora da pagare? Kimbo: «non lo so».
