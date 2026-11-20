@@ -1496,3 +1496,15 @@ Richiesta del titolare: «guarda le ritenute 1001 di dicembre 2019 finite in car
 - **Trovata di passaggio**: cartella 071 2026 00472218 30 ancora aperta, residuo 6.528,86 € (carico 32.036,19, sgravio 25.556,10). Promemoria 86.
 - Limite: il dettaglio del portale si legge per intero solo per 2 cartelle; per le altre il disegno del testo è diverso e i valori non sono affidabili, quindi non si usano.
 
+## 20/11/2026 - La cartella del 2026 ancora aperta: che cosa c'è dentro (`0461`)
+Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
+- **Che cos'è**: cartella 071 2026 00472218 30, «controllo modello 770 anno 2022» (770/2023, art. 36-bis). Comunicazione n. 48672872313 del 09/06/2025, consegnata il 29/07/2025. Ruolo esecutivo dal 03/02/2026. Notificata per PEC il 16/04/2026. Carico 32.036,19 € più 5,88 di notifica. 48 righe.
+- **All'inizio l'Agenzia non riconosceva nessun versamento del 2022**: nel prospetto della cartella la colonna «ritenute versate» è zero per tutte le righe.
+- **Che cosa è stato fatto**: il 17/04/2026 (posta inviata, «Documenti 770 anno 2022 Ceraldi Group srl») il titolare ha mandato al consulente del lavoro gli F24 pagati. Il dettaglio del portale del 10/08/2026 mostra già uno sgravio di 25.556,10 €.
+- **Che cosa resta** (dettaglio del portale del 16/10/2026, letto riga per riga; la somma delle righe torna al centesimo): residuo carico 6.480,09 € + mora 42,89 + notifica 5,88 = **6.528,86 €** (al 10/08/2026 erano 6.513,16: la mora cresce). Rateizzazione no, procedure attive no.
+  - **A) 4.583,42 €**: due importi del quadro SX (crediti usati in compensazione) non sgravati. 2.586,00 + sanzione 775,80 + interessi 329,87. 624,67 + sanzione 187,40 + interessi 79,68.
+  - **B) 1.896,67 €**: sanzioni ridotte e interessi sui versamenti in ritardo: interessi 794,40 sul credito da 10.850,65 (sgravato); sanzione 207,33 e interessi 4,70 sulle ritenute di novembre 2022; sanzione 692,70 e interessi 11,13 su quelle di dicembre 2022; sanzione 154,68 e interessi 7,13 sull'imposta sostitutiva del TFR; 24,60 sulle addizionali comunali.
+- **Riscontro in archivio per A**: i 2.586,00 € sono esattamente il credito **1631 dell'anno 2021** usato in tre quietanze del 2022 (16/08/2022: 843,88; 04/11/2022: 1.037,12; 15/11/2022: 705,00). I 624,67 € sono esattamente il credito **1701** usato nel 2022 (1.012,59 in 8 righe) meno i 387,92 che l'Agenzia riconosce. È un riscontro sugli importi, non una prova che i crediti spettassero.
+- Nella posta non c'è una risposta del consulente su questa pratica dopo aprile 2026.
+- Promemoria 86 aggiornato con la domanda per il consulente. Nessuna modifica al database né alla pagina.
+
