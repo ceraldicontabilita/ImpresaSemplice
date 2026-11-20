@@ -1637,3 +1637,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Promemoria 89 e 94 aggiornati dopo il controllo (20/11/2026, migrazione 0494)
 - Controllata la lista per consulente e commercialista; PagoPA 144,48 del 20/10/2022 non trovata; cartella 2026 con 48,77 non spiegati; Valerio +2.425 ancora valido.
+
+## Zip «Nuova cartella (2)»: 21 ricevute SumUp e 4 verbali (20/11/2026, migrazione 0495)
+- Fornitori: 15 righe di Prima nota con la ricevuta. Soci: 3 rimborsi confermati dalla causale. PagoPA 144,48 del 20/10/2022 trovata nel database.
