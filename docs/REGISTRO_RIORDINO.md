@@ -1508,3 +1508,7 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Nella posta non c'è una risposta del consulente su questa pratica dopo aprile 2026.
 - Promemoria 86 aggiornato con la domanda per il consulente. Nessuna modifica al database né alla pagina.
 
+## Solleciti di Antonietta e FC540LS personali (20/11/2026, migrazioni 0463 e 0464)
+- Decisione del titolare: personali. `veicoli_personali` + FC540LS; `verbali_personali` (15 numeri); 13 documenti passati a «File personali - altri intestatari» e portati in «95 File personali».
+- ASIA: risposta alle contestazioni non trovata in Gmail né in Drive; il titolare darà la cartella dei verbali inseriti dopo.
+

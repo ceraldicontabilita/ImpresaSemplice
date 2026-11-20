@@ -297,3 +297,5 @@ Aggiornamento del 19/11/2026 (sera) al promemoria «Leasys HB411GV: secondo cont
      - **B) 1.896,67 €: sanzioni ridotte e interessi sui versamenti del 2022 fatti in ritardo.**
      - **Da chiedere al consulente**: i due crediti erano spettanti e sono nel 770? Se sì, serve un'altra istanza di sgravio per i 4.583,42 €. Il resto va pagato o rateizzato per fermare gli interessi.
 
+Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»: **chiuso il punto 3**: i solleciti di Antonietta e l'auto FC540LS sono personali (decisione del titolare). **Punto 4 (ASIA)**: il titolare dice che la risposta c'è, sul Drive o in posta: non l'ho trovata; **in attesa della cartella con i verbali inseriti dopo**. Restano aperti i punti 1 (6 verbali dell'azienda, 578,80 €) e 2 (dati del conducente di Minturno S792724).
+
