@@ -1,0 +1,7 @@
+-- 0522: promemoria «Corrispettivi mancanti nel 2026 e saldo di cassa» (20/11/2026). Solo testo. Nessun drop, nessuna cancellazione.
+-- Controllo fatto sulla tabella corrispettivi (244 giorni dal 02/01 al 05/11/2026) per capire perché il saldo di cassa calcolato è negativo.
+insert into public.promemoria_titolare (da_riproporre_il, argomento, dettaglio, stato)
+select date '2026-11-27', 'Corrispettivi mancanti nel 2026: dal 26/01 al 06/03 e dal 06/11 (20/11/2026)',
+  'I corrispettivi inseriti vanno dal 02/01 al 05/11/2026, ma ci sono buchi: (1) dal 26/01 al 06/03/2026, 40 giorni di fila senza nessun corrispettivo (sono circa 40 giorni di incassi in contanti non contati nella cassa: a gennaio-marzo i contanti incassati sono 23.310 € e 24.289 € contro 24.810 € e 21.760 € versati in banca); (2) dal 06/11 al 19/11/2026 (non ancora caricati); (3) dal 15 al 22/08 (8 giorni, forse chiusura per ferie); (4) 16 giorni singoli: 08/03, 03/04, 05/04, 23/05, 08/09, 10/09, 14/09, 17/09, 22/09, 11/10, 13/10, 16/10, 20/10, 26/10, 28/10, 01/11 (chiusure o file mancanti?). Domande: i file dei corrispettivi del 26/01-06/03 e dal 06/11 sono nel Drive («02 Corrispettivi»)? Nei 16 giorni singoli e dal 15 al 22/08 il locale era chiuso? Il saldo di cassa calcolato (corrispettivi in contanti + Prima nota cassa − versamenti in banca) resta negativo da maggio anche per questo: finché i buchi non sono coperti, «disponibilità di cassa» non è affidabile.',
+  'aperto'
+where not exists (select 1 from public.promemoria_titolare where argomento like 'Corrispettivi mancanti nel 2026:%');
