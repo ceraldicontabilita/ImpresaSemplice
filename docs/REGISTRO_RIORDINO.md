@@ -1594,3 +1594,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Cedolino di Pocci cercato in posta (20/11/2026, migrazione 0479)
 - Trovato il cedolino di agosto 2026 (cessato 31/08/2026, netto 1.769,76 €), già nel database. TFR solo accantonato; prospetto di liquidazione non trovato. Promemoria aggiornato: restano da spiegare 1.071,00 €.
+
+## Pocci 1.071,00 € tralasciato (20/11/2026, migrazione 0480)
+- Promemoria chiuso su indicazione del titolare; nessuna scrittura sui dati.
