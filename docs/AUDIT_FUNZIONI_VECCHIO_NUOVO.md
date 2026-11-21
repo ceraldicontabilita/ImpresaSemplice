@@ -1,6 +1,6 @@
 # Audit funzioni: vecchio «Ceraldi ERP» contro ImpresaSemplice
 
-Iniziato il 21/11/2026. Solo analisi: niente è stato costruito, niente è stato cambiato nei due siti e nei due database.
+Iniziato il 21/11/2026. Versione unita (21/11/2026): unisce i due rami di audit (`audit-vecchio-nuovo` e `audit-vecchio-nuovo-assegni`) e applica la regola del titolare: dove il nuovo è migliore resta il nuovo; dove il vecchio ha regole più precise o automatiche si importa il ragionamento, non i dati. Solo analisi nel documento; la migrazione `0560` è stata applicata al database il 21/11/2026 (solo funzioni).
 
 Fonti: codice vecchio `ceraldicontabilita/GestionaleCloud` (revisione `57be6c4`, 20/11/2026), vecchio database `lohczjdiawjryuopncwc` (sola lettura), vecchio sito aperto nel browser del titolare; codice nuovo `public/index.html` e migrazioni (revisione `49e9ae8`), nuovo database `qswbzkfyphpzivjogthe`, nuovo sito.
 
@@ -10,8 +10,11 @@ Come leggere le prove: **visto** = guardato sul sito o misurato con una query; *
 
 | Area | Stato |
 |---|---|
-| 2. Banca: Eccezioni, «Classifica e collega», Regole banca, Riconciliazione | **fatta la parte chiesta per prima** (questa pagina) |
-| 2. Banca: Conti, Prima nota, pagina «Banca» con «Vedi prova», Assegni, Bonifici, Stipendi, Documenti, PagoPA, PayPal | da fare |
+| 2. Banca: Eccezioni, «Classifica e collega», Regole banca, Riconciliazione | analizzata (2.1-2.9, 2.25) |
+| 2. Banca: Assegni | analizzata; livelli 2-4 costruiti (0560, applicata, non ancora automatica) |
+| 2. Banca: Fatture estere, pagamenti confermati, Stipendi | analizzate; da costruire o completare (2.13, 2.14, 2.21) |
+| 2. Banca: PagoPA, PayPal, Prima nota, riepilogo, Conti | analizzate in parte; logiche da importare (2.17-2.24, 2.26) |
+| 2. Banca: pagina «Banca» a 390 px, Documenti | **non verificata** a 390 px; Documenti: eliminare (2.20) |
 | 1, 3-12 | da fare |
 
 ## Elenco delle funzioni da costruire (in ordine)
@@ -348,9 +351,9 @@ Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`boni
 - **Non trovo una cancellazione di pulizia** (il vecchio la aveva). Va bene così: la regola del gestionale è non cancellare.
 - Le funzioni hanno la stessa sicurezza (`ammesso()` per gli utenti autenticati).
 
-**Stato:** la parte base è fatta. Da completare: livelli 2-4 e l'apprendimento per fornitore, se servono davvero.
+**Stato:** la parte base è fatta. I livelli 2-4 sono costruiti (vedi 2.16). Resta da decidere l'apprendimento per fornitore (vedi 2.25, punto 8).
 
-**Scheda B5. Assegni: livelli 2-4 (media).** Solo dove il vecchio li usava davvero: da verificare con i dati dal 2026 quanti assegni cadrebbero in L2-L4 prima di costruirli.
+**Scheda B5. Assegni: livelli 2-4 (media).** Costruita e applicata al database il 21/11/2026 (migrazione `0560`); non ancora collegata all'import della banca.
 
 ### 2.16 Assegni: misura e costruzione dei livelli 2-4 (21/11/2026)
 
@@ -369,7 +372,7 @@ Misurato nel database nuovo (sola lettura): **6 assegni del 2026 non ancora coll
 - **Non verificata** sui casi veri: nessun caso reale per ora. Va provata con dati di prova in un ramo Supabase prima di applicarla.
 - **Applicata** al database il 21/11/2026 (solo creazione delle due funzioni; nessun dato scritto). Verificato dopo: funzioni presenti, 0 proposte, 0 collegamenti automatici.
 - **Non ancora automatica**: nessun automatismo la chiama. Va agganciata all'import della banca, da decidere.
-- **Non caricata** su GitHub (non ho ancora il permesso di scrittura).
+- **Nel repository**: il file `0560` è nel ramo unito (vedi intestazione). Il caricamento su GitHub dipende dal permesso di scrittura (vedi sezione 2.27).
 
 ### 2.17 PagoPA: ricevute e associazioni
 
@@ -468,6 +471,9 @@ Regola del titolare: dove il nuovo è migliore, resta il nuovo. Dove il vecchio 
 4. **Gruppi A-E dei pagamenti confermati** (vecchio): il nuovo non li ha. Da importare la classificazione (chi si sposta, chi si segnala). Vedi 2.14.
 5. **Natura e associazione PagoPA** (vecchio): cambio della natura, associazione manuale e automatica, ricerca dei movimenti. Da leggere il dettaglio di `auto-associa` in `app/routers/pagopa.py` prima di importarlo. Vedi 2.17.
 6. **Categorie di causale** (vecchio, 15 nature, «ambiguo» se la causale ne dice due): è già nella scheda B1. Vedi 2.3.
+7. **Rifiuto delle regole troppo generiche** (vecchio, `_PAROLE_GENERICHE_BANCARIE`): una regola fatta solo di parole come «commissione», «bonifico» o «addebito» viene rifiutata. Il nuovo accetta qualunque regola di almeno 3 caratteri. Da importare nella scheda B1 e nelle «Regole banca». Vedi 2.5 e 2.8.
+8. **Apprendimento per fornitore** (vecchio, `assegni_learning.py`, automatico): impara le parole chiave per fornitore dagli assegni già collegati. Il nuovo non ce l'ha. Decisione da prendere con i dati: nel 2026 non ci sono assegni con fornitore non collegato (vedi 2.16), quindi oggi non serve; si importa la logica quando compare un caso. Vedi 2.15.
+9. **Esclusione dalla coda con motivo** (vecchio, `_ignora_movimento`): ogni esclusione ha un motivo e, per il duplicato, il movimento da conservare. Il nuovo non ha questo concetto. Da importare nella forma del motivo; la domanda aperta (il movimento escluso resta visibile o sparisce) è in 2.11 e in 2.27.
 
 **Da non importare (il nuovo è migliore):**
 
@@ -520,6 +526,22 @@ Regola del titolare: dove il nuovo è migliore, resta il nuovo. Dove il vecchio 
 - Prima nota: la quadratura SumUp (da importare, vedi sopra) e il resto della pagina vecchia, non ancora confrontato.
 - PayPal: la pagina nuova non mostra gli stati; da importare (vedi sopra).
 
-### 2.13 Ancora da guardare nell'area 2
+### 2.27 Aperti, domande e prossimi passi (versione unita, 21/11/2026)
 
-Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
+**Domande per il titolare** (anche in `docs/PROMEMORIA_APERTI.md`; per le domande si usa solo la regola «domande solo sui dubbi»):
+
+1. **Escludi dalla coda**: il movimento escluso resta visibile in una lista a parte, oppure sparisce dalla coda? (2.11)
+2. **Fatture estere, incerti**: vuoi il candidato più probabile già scelto con un solo tasto «Conferma», oppure la lista di tutti i candidati senza preferenza? (2.13)
+3. **Conti**: intendevi le schede dei conti correnti (banca) o il piano dei conti? (2.23)
+
+**Da fare, in ordine:**
+
+- Import della logica di PagoPA (2.17, 2.26), stati PayPal (2.18, 2.26), quadratura SumUp (2.19, 2.26), rifiuto delle regole generiche (2.25, punto 7).
+- Costruire i pagamenti confermati in automatico (2.14): solo le scritture certe si fanno da sole, le dubbie chiedono conferma.
+- Fatture estere: richiamare l'abbinamento all'arrivo di estratti e carte (gap 1 e 2 in 2.13).
+- Stipendi: sostituire `confirm()` e `prompt()` della pagina con conferme in pagina (2.21).
+- Riepilogo mensile (POS, Numia, IVA) (2.22).
+- Documenti: eliminare la pagina «Archivio documenti» (decisione del 18/11, 2.20).
+- Viste a 390 px: **non verificate**. Prova su telefono reale o con browser in vista telefono.
+
+**Permessi:** il push su GitHub richiede il permesso di scrittura sul deposito ImpresaSemplice. Se manca, il lavoro resta nel ramo locale `audit-unito`; l'esito è in `docs/REGISTRO_RIORDINO.md`.

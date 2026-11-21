@@ -1770,3 +1770,11 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - Numeri del nuovo, 2026: 2.032 movimenti, 360 da chiarire; le parole del vecchio ne riconoscerebbero 89.
 - Tre segnalazioni sul nuovo, non corrette: «Riconciliazione banca» si ferma a 1.000 movimenti (163 da chiarire invece di 360); 45 uscite e 2 giroconti segnati «incasso POS» per le parole `nexi` e `sumup`; `bollo` e `canone` da soli nella regola delle commissioni.
 - Non fatto: viste a 390 px (la finestra del browser non si è ristretta); pagina vecchia «Banca» con «Vedi prova»; resto dell'area 2 e aree 1, 3-12.
+
+## 21/11/2026 · Audit: versione unita e regola di confronto
+- Uniti i due rami di audit (`audit-vecchio-nuovo` e `audit-vecchio-nuovo-assegni`) nel ramo `audit-unito`. Il ramo `audit-vecchio-nuovo` è già contenuto in quello degli assegni.
+- Regola del titolare applicata al documento: dove il nuovo è migliore resta il nuovo; dove il vecchio ha regole più precise o automatiche si importa il ragionamento (sezione 2.25, punti 1-9).
+- Corretto il doppione «2.13» in fondo al documento: ora è la sezione 2.27 (aperti, domande, prossimi passi).
+- Migrazione `0560` (assegni, livelli 2-4): applicata al database il 21/11/2026, nessun dato scritto. Il file è nel ramo unito.
+- Domande per il titolare aggiunte in `docs/PROMEMORIA_APERTI.md` (3 domande). La tabella `promemoria_titolare` non è stata aggiornata.
+- Nessuna modifica al codice dei siti. Viste a 390 px ancora non verificate.
