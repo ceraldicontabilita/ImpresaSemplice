@@ -1717,3 +1717,7 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Migrazioni `0541` (sezione «Pagamenti di verbali e tributi PagoPA» nel documento PayPal), `0542`/`0543` (funzione `documenti_candidati` e vista `movimenti_banca_senza_spiegazione`, ancora incompleta: mancano F24, mutuo 1788, carta Nexi), `0544` (note del partitario stipendi con la causale letta dalle ricevute della banca). Skill `.claude/skills/associa-pagamento`.
 - Corretto `docs/RICONCILIAZIONE_PAYPAL_2025_2026.xlsx`: 20 pagamenti Intesa/Mooney/Nexi erano verbali PagoPA già registrati, non «senza fattura».
 - Corretto `docs/ESTRAZIONE_PAGAMENTI_LUG_SET_2026.xlsx`: la «Natura acconto stipendio» veniva da una regola, non da un documento. Causali lette: 10/07 «stipendi», 15/07 solo il nome (da confermare), 03/08 «stip luglio 2026» (Vincenzo e Valerio).
+
+## Conferme del titolare 21/11/2026 (migrazione `0545`)
+- InfoCert 32,94 € (mov. 4417) pagato per la socia Antonietta: registrato come **prestito personale** in `movimenti_soci`; promemoria per chiedere la fattura a InfoCert e farsi restituire la somma.
+- Bonifico 15/07/2026 1.000 € a Vincenzo (mov. 4329): natura **stipendio**, detta dal titolare (la ricevuta non la scrive).
