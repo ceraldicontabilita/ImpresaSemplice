@@ -475,6 +475,51 @@ Regola del titolare: dove il nuovo è migliore, resta il nuovo. Dove il vecchio 
 - **Assegni, abbinamento base**: il nuovo ha già il livello 1 automatico. Dal vecchio importati solo i livelli 2-4, già costruiti in migrazione 0560. Vedi 2.15-2.16.
 - **Fatture estere con nome del fornitore**: il nuovo abbina in automatico con più controlli (importo, date, nome). Resta il nuovo. Vedi 2.13.
 
+### 2.26 Chiusura del giro (21/11/2026): risultati
+
+**PagoPA, logica di `auto-associa` (vecchio, `app/services/pagopa_receipts.py`, `find_bank_movement`):**
+
+- Cerca il codice della bolletta (CBILL o IUV) nella descrizione del movimento.
+- Importo uguale al centesimo.
+- Il movimento deve essere un'**uscita** (un rimborso con lo stesso codice non vale).
+- Deve esserci **un solo** candidato. Se sono due o più, non associa.
+- Secondo tentativo con l'addebito totale (la banca addebita l'importo netto e la commissione a parte).
+- Il nuovo non ha questa logica: la pagina PagoPA legge soltanto. **Da importare** come automatismo, con queste regole.
+
+**PayPal, stati (vecchio, `app/routers/paypal_statements.py`):**
+
+- «Associata validata»: il collegamento ha numero fattura, importo al centesimo e il fornitore in prova. Oppure: fornitore, importo e data entro 120 giorni, tutti univoci.
+- «Da rivalidare»: c'è un collegamento ma le prove non bastano.
+- «Non associata»: nessun collegamento.
+- **Da importare** nel nuovo come stato calcolato, senza toccare i dati.
+
+**Quadratura SumUp (vecchio, `app/routers/prima_nota_module/banca.py`, `_quadratura_estratto_sumup`):**
+
+- Confronta la variazione del saldo dell'estratto con la variazione della prima nota, nello stesso periodo.
+- Elenca le righe **da registrare** e le righe di prima nota **senza estratto**.
+- Lo scarto che resta dopo queste voci va dichiarato, non nascosto.
+- Il nuovo non ha questa quadratura (nessun testo «quadratura» nella pagina). **Da importare**.
+
+**Riepilogo mensile (vecchio, `PrimaNotaRiepilogo.jsx`):**
+
+- Il nuovo ha `dashboard_riepilogo`: conta le righe di prima nota per registro dal 2026, i conteggi delle fatture per stato e dei documenti. Non ha il riepilogo del mese (POS, Numia, IVA).
+- **Mancante**: il riepilogo mensile. Il confronto della differenza banca-POS esiste solo nella pagina «Coerenza POS».
+
+**Conti (visto sullo schermo del nuovo, 1440 px):**
+
+- È la lista dei conti correnti: banca, IBAN, numero di estratti e movimenti, ultimo saldo, e un avviso «salti di saldo» (per esempio su un conto BNL).
+- Nel vecchio non c'è una pagina con questo nome: il confronto resta da chiarire con il titolare (vedi 2.23).
+
+**Vista a 390 px (pagina «Banca» e tutte le altre):**
+
+- **Non verificata.** Il ridimensionamento della finestra del browser non ha funzionato (lo schermo è ancora 1440 px), per la seconda volta.
+- Serve una prova su telefono reale, oppure un browser con la vista telefono.
+
+**Resta aperto:**
+
+- Prima nota: la quadratura SumUp (da importare, vedi sopra) e il resto della pagina vecchia, non ancora confrontato.
+- PayPal: la pagina nuova non mostra gli stati; da importare (vedi sopra).
+
 ### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
