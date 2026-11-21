@@ -1826,3 +1826,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 
 ## Pacchetto commercialista, asporto 14:00, credito SumUp (21/11/2026)
 - `0586`: vista `pacchetto_bonifici_emessi`; pagina «Pacchetto commercialista» (7 elenchi, CSV e ZIP). `0587`: impostazione e controllo dell'asporto entro le 14:00 del giorno prima. `0588`: vista `pos_crediti_sumup` e blocco in Coerenza POS. Pagine provate con Chromium a 390 e 1000 px (CSV e ZIP scaricati e aperti). Nessun dato cancellato.
+
+## Fatture emesse nel corrispettivo, assegni in Prima nota banca, registro delle fonti (21/11/2026)
+- `0589`: fatture emesse accanto al corrispettivo (colonna nella pagina Cassa). `0590`: colonne dell'assegno in `prima_nota_banca_libro`, scheda rapida e «Emetti un assegno». `0591`: `fonti_dati`, `fonte_di`, `fonti_dati_stato` e la pagina «Da dove arrivano i dati». Provate con Chromium a 390 e 1000 px. Nessun dato cancellato. Regola nuova in CLAUDE.md.
