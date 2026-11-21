@@ -3977,6 +3977,7 @@
     t.append(hrEt(d.attivo ? "In forza" : "Cessato", d.attivo ? "ok" : "gi"));
     t.append(hrEt(d.pin_impostato ? "PIN impostato" : "Senza PIN", d.pin_impostato ? "ok" : "gi"));
     if (d.contratto_scaduto_il) t.append(hrEt("Contratto scaduto il " + hrData(d.contratto_scaduto_il) + ": da verificare", "ne"));
+    if (Number(d.unilav_da_vedere) > 0) t.append(hrEt("UNILAV nuova: guarda il fascicolo", "ne"));
     c.append(t);
     const apri = (modo) => { hrAperta = hrAperta && hrAperta.id === d.id && hrAperta.modo === modo ? null : { id: d.id, modo }; disegnaAnagrafica(); };
     const az = el("div", { class: "hr-az" });
@@ -3998,6 +3999,28 @@
     if (hrAperta && hrAperta.id === d.id) c.append(anPannello(d, hrAperta.modo));
     return c;
   }
+  // Rapporto di lavoro (0573): comunicazioni UNILAV lette dal contenuto + periodi documentati (es. tirocinio). Si aggiorna da solo quando arriva una nuova comunicazione.
+  function anRapporto(d) {
+    const box = el("div", { class: "hr-rapporto" }, el("h4", { style: "margin:.6rem 0 .2rem" }, "Rapporto di lavoro (comunicazioni UNILAV)"), el("p", { class: "muted" }, "Carico…"));
+    db.rpc("dipendente_rapporto", { p_id: d.id }).then(({ data: ev, error }) => {
+      box.replaceChildren(box.firstChild);
+      if (error) { box.append(el("p", { class: "muted" }, "Non letto: " + error.message)); return; }
+      if (!(ev || []).length) { box.append(el("p", { class: "muted" }, "Nessuna comunicazione UNILAV letta per questa persona.")); return; }
+      const dt = (x) => (x ? hrData(String(x).slice(0, 10)) : "—"), qual = (x) => String(x || "").replace(/^[0-9.]+\s*-\s*/, "");
+      const tipi = { assunzione: "Assunzione", proroga: "Proroga", trasformazione: "Trasformazione", cessazione: "Cessazione", tirocinio: "Tirocinio", "dimissioni (PEC)": "Dimissioni (PEC)" };
+      let nuove = false;
+      box.append(tabellaGC([
+        { t: "Tipo", forte: true, v: (x) => (tipi[x.tipo] || x.tipo) + (x.nuova ? " · NUOVA" : "") },
+        { t: "Dal", v: (x) => dt(x.dal) }, { t: "Al", v: (x) => (x.tipo === "cessazione" || x.tipo === "trasformazione" ? "il " + dt(x.data_evento) : dt(x.al)) },
+        { t: "Contratto", v: (x) => (x.tipologia || "") + (x.orario ? " · " + x.orario : "") },
+        { t: "Mansione", v: (x) => qual(x.qualifica) + (x.promotore ? " (promotore " + x.promotore + ")" : "") },
+        { t: "Fonte", v: (x) => (x.fonte === "UNILAV" ? "UNILAV del " + dt(x.inviata_il) : "periodo documentato") },
+      ], ev.map((x) => { if (x.nuova) nuove = true; return x; })));
+      if (nuove) box.append(el("div", { class: "hr-az" }, pulsanteGC("Segna come vista", async () => { const r = await db.rpc("dipendente_unilav_visto", { p_id: d.id }); if (r.error) { avviso(r.error.message); return; } hrAperta = null; await caricaDipendenti(); }, "sec")));
+      box.append(el("p", { class: "muted" }, "Questa scheda e il portale del dipendente (scheda «Il mio lavoro») mostrano lo stesso storico. Il contratto sopra segue l'ultima comunicazione arrivata."));
+    });
+    return box;
+  }
   function anPannello(d, modo) {
     const box = el("div", { class: "hr-det hr-form" });
     const chiudi = () => { hrAperta = null; disegnaAnagrafica(); };
@@ -4012,7 +4035,7 @@
       riga("Contratto", d.contratto ? d.contratto + (d.contratto_fonte ? " (" + d.contratto_fonte + ")" : "") : "");
       riga("Orario", d.orario);
       riga("Cedolini letti", ced ? ced.n + (ced.ultimo ? ", ultimo mensile " + String(ced.ultimo % 100).padStart(2, "0") + "/" + Math.floor(ced.ultimo / 100) : "") : "");
-      box.append(dl, el("div", { class: "hr-az" },
+      box.append(dl, anRapporto(d), el("div", { class: "hr-az" },
         pulsanteGC("Cedolini e netti", () => vaiA("s12/cedolini"), ""), pulsanteGC("Documenti personali", () => { dcScelta = d.id; vaiA("s11/documenti-personali"); }, "sec"), pulsanteGC("Chiudi", chiudi, "sec")));
     } else if (modo === "modifica") {
       const ruolo = el("input", { type: "text", list: "hr-ruoli", autocomplete: "off", value: d.ruolo || "", "aria-label": "Ruolo" });
