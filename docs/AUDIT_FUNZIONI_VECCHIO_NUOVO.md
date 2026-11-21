@@ -367,7 +367,9 @@ Misurato nel database nuovo (sola lettura): **6 assegni del 2026 non ancora coll
 - Sintassi e compilazione: riuscite, dentro una transazione annullata con ROLLBACK. Nel database non è rimasto nulla.
 - Esecuzione sui dati reali (sola lettura): **0 proposte**. Coerente con i dati: nel database non ci sono assegni non collegati con fornitore.
 - **Non verificata** sui casi veri: nessun caso reale per ora. Va provata con dati di prova in un ramo Supabase prima di applicarla.
-- **Non applicata** al database e **non caricata** su GitHub (non ho ancora il permesso di scrittura).
+- **Applicata** al database il 21/11/2026 (solo creazione delle due funzioni; nessun dato scritto). Verificato dopo: funzioni presenti, 0 proposte, 0 collegamenti automatici.
+- **Non ancora automatica**: nessun automatismo la chiama. Va agganciata all'import della banca, da decidere.
+- **Non caricata** su GitHub (non ho ancora il permesso di scrittura).
 
 ### 2.17 PagoPA: ricevute e associazioni
 

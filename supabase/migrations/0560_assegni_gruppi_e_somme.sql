@@ -1,9 +1,9 @@
 -- 0560 · Assegni: gruppi e somme (livelli 2-4 del vecchio matcher)
 --
--- Stato: BOZZA. Non applicata al database. Va testata in un ramo Supabase
--- (o con dati di prova) prima di essere applicata; nel database di produzione
--- oggi non ci sono casi reali (misurato il 21/11/2026: 0 assegni non collegati
--- con fornitore).
+-- Stato: APPLICATA il 21/11/2026 (sole creazioni di funzioni, nessun dato scritto).
+-- Verifica: 0 proposte sui dati reali (0 assegni non collegati con fornitore).
+-- Non è ancora collegata a nessun automatismo: va chiamata a mano o agganciata
+-- all'import della banca (da decidere).
 --
 -- Regole (come il vecchio, assegni_auto_match.py):
 --  - un fornitore alla volta (assegni.soggetto_id = fatture.soggetto_id);
