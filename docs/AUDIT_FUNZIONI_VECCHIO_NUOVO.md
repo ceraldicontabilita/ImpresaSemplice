@@ -305,7 +305,7 @@ Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`boni
 
 **Domanda per il titolare:** per gli incerti, vuoi vedere il candidato più probabile già scelto dal sistema, con un solo tasto «Conferma»? Oppure la lista di tutti i candidati senza preferenza?
 
-### 2.14 Pagamenti confermati dal titolare (dichiarazioni in chat)
+### 2.14 Pagamenti confermati dal titolare (dichiarazioni in chat): automatico
 
 **Vecchio, visto nel codice (`app/services/pagamenti_confermati_titolare.py`, 1.397 righe; `frontend/src/pages/PagamentiConfermati.jsx`, 177 righe; router `app/routers/invoices/pagamenti_confermati.py`, 70 righe):**
 
@@ -322,9 +322,7 @@ Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`boni
 
 **Nuovo, visto nel database (21/11/2026):** nessuna funzione per registrare o annullare pagamenti dichiarati. Nessuna pagina per caricare o confermare questo tipo di dichiarazione. Nel database esistono solo `pagamento_stipendio_conferma` e `ordine_pagamento` (per gli stipendi, non per le fatture).
 
-**Stato:** da decidere prima di costruire. È una funzione grande e sostituisce un lavoro manuale del titolare. Va chiarito se le dichiarazioni in chat servono ancora, visto che la regola del gestionale è leggere i documenti e non chiedere informazioni che stanno lì.
-
-**Domanda per il titolare:** le dichiarazioni «ho pagato questa fattura in questo modo» vanno ancora usate nel nuovo gestionale, oppure il sistema deve trovare da solo il pagamento nei documenti (estratti, ricevute, quietanze)? In quest'ultimo caso questa funzione non si costruisce.
+**Stato:** da costruire in automatico. Il titolare ha stabilito (21/11/2026): tutto automatico, domande solo quando una scrittura è dubbia. Le scritture certe (gruppo A) si fanno da sole; le dubbie (gruppi C, D, E) restano in attesa di una sua conferma.
 
 ### 2.13 Ancora da guardare nell'area 2
 
