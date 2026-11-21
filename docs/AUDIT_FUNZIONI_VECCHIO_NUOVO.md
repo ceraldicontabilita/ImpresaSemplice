@@ -257,6 +257,22 @@ Sui 360 «da chiarire» del nuovo, le parole del vecchio ne riconoscerebbero 89:
 - **Come appare**: ricerca nella causale; «Entrate e uscite / Solo entrate / Solo uscite»; stato «Da chiarire / Riconosciuti / Collegati / Tutti»; una scheda per movimento con data, importo, causale, etichetta e tasto «Classifica». La vista a gruppi resta come seconda scelta.
 - **Prova di accettazione**: con «Da chiarire» il contatore dice 360 (oggi), uguale a «Regole banca».
 
-### 2.11 Ancora da guardare nell'area 2
+### 2.11 Esclusione dalla coda e analisi anomalie
 
-Pagina vecchia «Banca» («Vedi prova», «Apri estratto», «Escludi dalla coda», «Analizza anomalie»: stato «Tipo riconosciuto · da collegare»), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Distinta bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
+**Vecchio, dal codice (non ancora provato nel browser sul movimento):**
+
+- «Escludi dalla coda» (`frontend/src/pages/RiconciliazioneUnificata.jsx`, righe 700-738): chiede un motivo tra 5 scelte (duplicato, già pagato, non pertinente, movimento non bancario, da verificare) più testo libero. Per «duplicato» chiede anche l'ID del movimento da conservare.
+- Backend `_ignora_movimento` (`app/routers/operazioni_module/__init__.py`, righe 86-135): imposta `ignorato`, `escluso_dalla_coda`, motivo e data. Per «duplicato» salva `duplicate_of_id`. Scrive su `estratto_conto_movimenti` **e anche su `prima_nota_salari`** (riga 130): escludere un movimento dalla coda può toccare anche una riga stipendio con lo stesso ID. È un effetto collaterale: non so ancora se l'ID può coincidere in pratica (da verificare nel database).
+- «Analizza anomalie» (`app/routers/operazioni_module/smart.py`, righe 305-353): è un report in sola lettura (`nessun_dato_modificato: true`). Cerca 3 casi: stessa impronta (`fingerprint_duplicato`), «riconciliato senza collegamento» (`riconciliato_senza_target`), allocazione alle fatture non uguale all'importo (`allocazione_non_quadrata`). Esamina al massimo 500 righe, le più recenti.
+
+**Nuovo, visto e misurato:**
+
+- Nel codice `public/index.html` non c'è né «Escludi» né «Analizza anomalie» per i movimenti bancari (ricerca per parole chiave: nessun risultato nella pagina banca).
+- Nel database (`qswbzkfyphpzivjogthe`, sola lettura) non esiste una funzione di esclusione né una colonna `ignorato`/`escluso`/`coda` sui movimenti. Le funzioni banca sono: `banca_collega`, `banca_scollega`, `banca_regola_*`, `banca_candidati`, `banca_controlla_quote`, `banca_aggancia_automatici`.
+- Il nuovo ha già un controllo sulle quote (`banca_controlla_quote`), che copre in parte il caso «allocazione non quadrata». I casi «fingerprint duplicato» e «riconciliato senza collegamento» non risultano coperti (dedotto dai nomi delle funzioni, non verificato sui dati).
+
+**Stato:** da costruire, ma con un dubbio da chiarire prima: il vecchio tiene i movimenti «esclusi» e i duplicati con un campo dedicato, il nuovo non ha ancora questo concetto. Serve una scelta tua (vedi domanda sotto).
+
+### 2.12 Ancora da guardare nell'area 2
+
+Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Distinta bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
