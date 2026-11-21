@@ -384,4 +384,5 @@ Il programma Google (Apps Script) del promemoria 64 funzionava fino a ieri; dal 
 - 57: posta a parole chiave (21/11/2026): costruita; resta una domanda: il testo delle mail resta nel database del gestionale (visibile solo agli utenti ammessi)? Va bene, oppure salviamo solo oggetto e mittente?
 - 53 (aggiornato 21/11/2026): B&B servizio al tavolo = 1,50 € per camera, altrimenti colazione al banco (risposta del titolare). Da chiarire: chi paga (credito dell'hotel o ospite al banco), per ogni colazione o per camera al giorno, e chi sceglie tavolo/banco (albergatore, per camera).
 - 53 (chiuso 21/11/2026): B&B servizio al tavolo: 1,50 € a persona, pagato dall'albergatore dal credito, scelto alla creazione dei QR (al banco senza supplemento). Costruito (`0571`).
+- 57 (chiuso 21/11/2026): posta a parole chiave: il titolare ha deciso che il testo delle mail resta nel database (visibile solo agli utenti ammessi).
 
