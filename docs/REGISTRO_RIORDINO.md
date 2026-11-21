@@ -1823,3 +1823,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 
 ## Quadratura dei corrispettivi (21/11/2026)
 - `0585`: funzione `contanti_effettivi`, colonne `contanti_effettivi` e `gravita` in `corrispettivi_elenco`, viste `corrispettivi_mesi`, `prima_nota_cassa_libro`, `cassa_saldo_giornaliero` (contanti senza gli annulli lasciati dentro i pagamenti: −320,70 € nel 2026), nuova vista `corrispettivi_giorni_senza`; pagina Cassa con filtro, IVA per aliquota e giorni senza corrispettivo, provata con Chromium a 390 e 1000 px. Nessun dato cancellato.
+
+## Pacchetto commercialista, asporto 14:00, credito SumUp (21/11/2026)
+- `0586`: vista `pacchetto_bonifici_emessi`; pagina «Pacchetto commercialista» (7 elenchi, CSV e ZIP). `0587`: impostazione e controllo dell'asporto entro le 14:00 del giorno prima. `0588`: vista `pos_crediti_sumup` e blocco in Coerenza POS. Pagine provate con Chromium a 390 e 1000 px (CSV e ZIP scaricati e aperti). Nessun dato cancellato.
