@@ -1737,3 +1737,8 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Il titolare ha installato `strumenti/drive_salva_file.gs` in ceraldicontabilita@gmail.com (primo tentativo: codice incollato dentro `myFunction`, quindi «doPost non trovato»; corretto). Aggiornati `impostazioni.drive_script_url` e `drive_script_token` (non nel deposito, c'è la chiave). Migrazione `0550` chiude il promemoria.
 - Prova: ottobre 2026 caricato su Drive (4 movimenti, coerente con l'estratto ufficiale), poi 13 mesi da 2025-09 a 2026-09: tutti `caricato su Drive`, nessun errore. 14 PDF in `paypal_estratti_generati` e nella vista `estratti_documenti`.
 - Lo script di pulizia doppioni trovato dal titolare (cestina da solo, sceglie l'originale dal nome, cartelle non nostre) non si installa. Doppioni controllati: nessun elenco da fare, le 5.734 copie (tutte fatture XML) sono già spostate (`drive_file.spostato_in`). L'MD5 è in `drive_file.md5`; chi conta le copie deve escludere quelle già spostate.
+
+## PDF mensili Nexi e SumUp (21/11/2026)
+- Richiesta del titolare: «li fai la stessa cosa» (come PayPal). Funzione `supabase/functions/estratti-pdf-mensili`, migrazioni `0551` (funzioni dati, tabella `estratti_mensili_generati`, vista Estratti, due lavori) e `0552` (promemoria SumUp). Prova: Nexi ottobre e SumUp settembre 2026, poi 13 mesi Nexi (2025-09 … 2026-10) e SumUp agosto e ottobre: tutti caricati, nessun errore; 16 PDF nuovi nella sezione Estratti.
+- Trovato: i versamenti SumUp non tornano con gli accrediti in banca (promemoria al titolare).
+- Script `estraiBonifici()` portato dal titolare (esporta in un foglio le email «Info Bonifico» di tecmarketservizi): non serve, le email sono già nel sistema e non contengono la causale.
