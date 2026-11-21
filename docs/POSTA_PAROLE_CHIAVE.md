@@ -42,4 +42,4 @@ Non serve un nuovo programma Google: la lettura della posta usa già IMAP, e Gma
 ## Domande al titolare
 1. ~~L'elenco va bene?~~ Sì, esteso a tutte le sezioni (fatto).
 2. ~~Allegati per quali parole?~~ Sempre, per tutte (fatto).
-3. **Aperta**: il testo delle mail resta nel database del gestionale (accesso solo agli utenti ammessi): va bene? (promemoria `0565`)
+3. ~~Il testo delle mail resta nel database?~~ **Sì, tienilo** (titolare, 21/11/2026, `0572`): resta nel database, visibile solo agli utenti ammessi.
