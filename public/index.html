@@ -2402,7 +2402,7 @@
     await db.rpc("banca_collega_paypal").then((r) => r, () => null);
     const [pr, fa, pe] = await Promise.all([
       db.from("banca_proposte_collegamento").select("*").order("data_fattura", { ascending: false }).limit(2000),
-      db.from("fatture_pagamento_controllo").select("id,soggetto_id,denominazione,partita_iva,dovuto,stato").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo"]).limit(2000),
+      db.from("fatture_pagamento_controllo").select("id,soggetto_id,denominazione,partita_iva,dovuto,stato").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]).limit(2000),
       db.from("fatture_da_collegare_dettaglio").select("*").order("data", { ascending: false }).limit(500),
     ]);
     const errore = pr.error || fa.error;
@@ -2481,7 +2481,7 @@
     ], [...fornitori.values()]));
     if (!fornitori.size) lm.append(el("p", { class: "muted" }, "Tutti i fornitori hanno un metodo."));
     const lp = $("lista-cl-perche"); lp.replaceChildren();
-    const NOME_CL = { non_ancora_scaduta: "Non ancora scaduta", contanti_in_fattura: "Contanti in fattura", bonifico_non_trovato: "Bonifico non trovato", addebito_non_trovato: "Addebito non trovato", assegno_non_trovato: "Assegno non trovato", carta: "Carta di pagamento", parziale: "Pagata in parte", senza_modalita: "Senza modalità" };
+    const NOME_CL = { non_ancora_scaduta: "Non ancora scaduta", contanti_in_fattura: "Contanti in fattura", contanti_da_verificare: "Contanti da verificare (non nell'app di Valerio)", bonifico_non_trovato: "Bonifico non trovato", addebito_non_trovato: "Addebito non trovato", assegno_non_trovato: "Assegno non trovato", carta: "Carta di pagamento", parziale: "Pagata in parte", senza_modalita: "Senza modalità" };
     if (!perCollegare.length) { lp.append(el("p", { class: "muted" }, "Nessuna fattura aperta.")); return; }
     const classi = [...new Set(perCollegare.map((x) => x.classe))], sc = el("select", { "aria-label": "Motivo" }, el("option", { value: "" }, "Tutti i motivi"), ...classi.map((c) => el("option", { value: c }, (NOME_CL[c] || c) + " (" + perCollegare.filter((x) => x.classe === c).length + ")")));
     sc.value = clClasse; const fuori = el("div", {});
@@ -3414,7 +3414,7 @@
     const [fp, pr, fc, di, ca, lv] = await Promise.all([
       db.from("fatture_da_pagare").select("importo").limit(3000),
       db.from("banca_proposte_collegamento").select("fattura_id").limit(2000),
-      db.from("fatture_pagamento_controllo").select("id").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo"]).limit(2000),
+      db.from("fatture_pagamento_controllo").select("id").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]).limit(2000),
       db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500),
       db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
       db.from("lavagna_magazzino").select("id").eq("stato", "da_prendere")]);

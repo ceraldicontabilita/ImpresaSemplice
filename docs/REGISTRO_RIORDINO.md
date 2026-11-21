@@ -1804,3 +1804,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 ## Partitario dei dipendenti: natura dei bonifici (21/11/2026)
 - Migrazione `0578`: colonna «natura» sul partitario, vista `partitario_pagamenti_natura` (dichiarata, dalla causale del documento, dall'abbinamento al cedolino, altrimenti «da confermare»), vista `bonifici_dipendenti_da_associare`, funzioni `partitario_associa_bonifico` e `partitario_natura_imposta`.
 - Pagina Fascicolo paghe: colonna «Natura», associazione dei bonifici e dichiarazione della natura. Provata con Chromium a 390 e 1000 px, senza errori. Nessun file cancellato.
+
+## Fatture «cassa» come nell'app di Valerio (21/11/2026)
+- Migrazione `0579`: tabella `fatture_contanti_app`, stati `pagata_contanti` (27) e `cassa_da_verificare` (11) al posto di `cassa_dichiarata`; viste `fatture_pagamento_controllo`, `fatture_da_collegare_dettaglio` e funzione `alert_riepilogo` aggiornate; pagina «Da collegare» con il nuovo motivo. Nessun file né dato cancellato.
