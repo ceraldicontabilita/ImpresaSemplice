@@ -419,6 +419,43 @@ Misurato nel database nuovo (sola lettura): **6 assegni del 2026 non ancora coll
 
 Il titolare ha già deciso il 18/11/2026: «Archivio documenti» non gli serve e va eliminata nel nuovo. Il vecchio `Documenti.jsx` (521 righe) è proprio l'archivio con filtri per categoria, stato e «Da collegare». Nel nuovo la funzione va eliminata come da decisione, senza sostituzione.
 
+### 2.21 Stipendi: bonifici contro cedolini
+
+**Vecchio, visto nel codice (`RiconciliazioneUnificata.jsx`, ramo «Stipendi»; `app/routers/operazioni_module/smart.py`, funzione `cerca_stipendi_per_associazione`):**
+
+- Elenca i bonifici degli stipendi e i cedolini del mese. Chi usa la pagina sceglie la modalità: **acconto, saldo o multiplo**.
+- Un dato incoerente resta sospeso: la conferma è bloccata finché non si sceglie la modalità.
+- Ogni abbinamento è un clic del titolare.
+
+**Nuovo, visto nel database (`abbina_cedolini_pagamenti`, definizione letta):**
+
+- **Abbinamento automatico** a livelli: esatto (cedolino e acconto con lo stesso importo, entro 20 giorni prima e 75 dopo), somma, finanziamento, lontano. Scrive in `cedolini_abbinamenti` con un numero di giro.
+- Ogni giro rende invalidi i giri precedenti (`valido = false`): il risultato è sempre quello dell'ultimo giro.
+- Le righe incerte sono in stato «da confermare» (`certezza`). Su queste la pagina mostra «È giusto» e «Non è stipendio» (con il motivo).
+- Accesso: solo per utenti ammessi o per il servizio.
+
+**Stato:** il nuovo fa già più del vecchio (automatico, con i livelli). Da verificare: quanti abbinamenti restano «da confermare» dopo un giro reale, per dire quanti dubbi restano al titolare.
+
+**Punto di attenzione:** la pagina usa `confirm()` e `prompt()` del browser per «È giusto» e «Non è stipendio». Va bene per un caso alla volta, ma non sul telefono in serie. Da valutare con la tua regola (domande solo sui dubbi).
+
+### 2.22 Riepilogo mensile (parziale)
+
+**Vecchio:** `frontend/src/pages/PrimaNotaRiepilogo.jsx` (32 righe). Per ogni mese: giorni registrati, pagamenti elettronici e chiusure POS, accrediti bancari e chiusure Numia (differenza banca meno POS), IVA del mese dal motore IVA canonico.
+
+**Nuovo:** non ho ancora confrontato il riepilogo. Esistono `dashboard_riepilogo`, `alert_riepilogo` e `finanziaria_riepilogo` nel database. Da verificare: se coprono il riepilogo mensile del vecchio.
+
+**Stato:** non verificato. Da completare.
+
+### 2.23 Conti (non chiaro)
+
+Nel menu nuovo «Conti» è una voce della sezione banca (`s3/conti`, legge la tabella `conti`: banca e IBAN). Nel vecchio non ho trovato una voce «Conti» con questo significato: ho cercato nel menu (`navigation.config.js`) e non c'è. Il vecchio ha il «Piano dei conti» (`PianoDeiConti.jsx`, 820 righe), che nel nuovo esiste come pagina separata (`p-pianoconti`).
+
+**Stato:** da chiarire con il titolare: intendeva le schede dei conti correnti (banca), o il piano dei conti?
+
+### 2.24 Piano dei conti
+
+Nel nuovo esiste la pagina (`p-pianoconti`). Il vecchio ha 820 righe, con ricategorizzazione con AI e bilancio. Confronto da fare: non ancora fatto.
+
 ### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
