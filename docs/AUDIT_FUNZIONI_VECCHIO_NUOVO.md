@@ -376,6 +376,36 @@ Misurato nel database nuovo (sola lettura): **6 assegni del 2026 non ancora coll
 
 **Stato:** da costruire la parte di associazione. Serve prima verificare sui dati quante ricevute restano senza associazione nel nuovo (non ancora misurato).
 
+### 2.18 PayPal: movimenti e collegamenti
+
+**Vecchio, visto nel codice e nella pagina (`frontend/src/pages/RiconciliazionePaypal.jsx`, 407 righe):**
+
+- Stati di ogni pagamento PayPal: «Associata validata», «Da rivalidare», «Non associata», «Nessuna prova bancaria».
+- Collega a mano un pagamento a un addebito in banca («Collega a un addebito in banca», «Collega questo»).
+- Mostra la prova bancaria, o scrive che manca.
+- Unifica le fonti duplicate («Fonti duplicate unificate»), con la fonte API o il file.
+
+**Nuovo, visto nel database e nel codice:**
+
+- Pagina con l'elenco dei movimenti e tre filtri (anno, tipo, controparte o email). Totali di entrate, uscite e tariffe. Legge soltanto.
+- Il collegamento automatico esiste nel database (`banca_collega_paypal`, `aggancia_paypal_banca`), ma **la pagina non mostra lo stato** del collegamento (associata, da rivalidare, non associata).
+- Generazione dell'estratto PayPal del mese (`paypal_estratto_documento`): c'è.
+- Non ho trovato il collegamento manuale e l'unificazione delle fonti duplicate. Da verificare su dati reali prima di costruirli.
+
+**Stato:** da completare: far vedere lo stato dei collegamenti in pagina. Il collegamento automatico va verificato con un caso reale.
+
+### 2.19 Prima nota: pagina e riepilogo (parziale)
+
+**Vecchio:** `frontend/src/pages/PrimaNota.jsx` (2.838 righe). Dalle etichette visibili: vendite e accrediti SumUp, quadratura con l'estratto SumUp, riferimenti dei payout, pagamento parziale, rimborsi, dare e avere, archivio della traccia del lotto. Il riepilogo mensile (`PrimaNotaRiepilogo.jsx`, 32 righe) ha IVA, pagamenti elettronici e chiusure POS, accrediti bancari e chiusure Numia.
+
+**Nuovo, visto nel database e nel codice:** inserimento (`prima_nota_inserisci`), prima nota da report (`prima_nota_da_report`), pagine «Verifica e pulizia» (doppioni e registrazioni senza fattura né movimento) e «Saldi per registro» (disponibilità contabile dal 2026).
+
+**Stato:** parziale. Non ho ancora confrontato la quadratura SumUp e il dare/avere della pagina vecchia con il nuovo. Da fare prima di dare un giudizio.
+
+### 2.20 Documenti: archivio (decisione già presa)
+
+Il titolare ha già deciso il 18/11/2026: «Archivio documenti» non gli serve e va eliminata nel nuovo. Il vecchio `Documenti.jsx` (521 righe) è proprio l'archivio con filtri per categoria, stato e «Da collegare». Nel nuovo la funzione va eliminata come da decisione, senza sostituzione.
+
 ### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
