@@ -190,13 +190,14 @@ async function caricaSuDrive(url: string, token: string, cartella: string, nome:
 
 // ── Regole ──
 type Regola = { parola: string; area: string; solo_oggetto: boolean };
-function ricerca(regole: Regola[], esclusioni: string, giorni: number | null): string {
+function ricerca(regole: Regola[], esclusioni: string, giorni: number | null, scartati: string[] = []): string {
   const termini = regole.map((r) => {
     const p = senzaAccenti(r.parola);
     const t = /[^a-z0-9]/.test(p) ? `"${p}"` : p;
     return r.solo_oggetto ? `subject:${t}` : t;
   });
-  return `{${termini.join(" ")}} ${esclusioni}${giorni ? ` newer_than:${giorni}d` : ""}`.trim();
+  const fuori = scartati.map((m) => `-from:${m.replace(/[^A-Za-z0-9@._-]/g, "")}`).join(" "); // mittenti da scartare (posta_mittenti_scartati)
+  return `{${termini.join(" ")}} ${esclusioni}${giorni ? ` newer_than:${giorni}d` : ""} ${fuori}`.trim();
 }
 function regoleScattate(regole: Regola[], oggetto: string, testo: string): Regola[] {
   const o = senzaAccenti(oggetto), t = senzaAccenti(oggetto + "\n" + testo);
@@ -228,6 +229,8 @@ Deno.serve(async (req: Request) => {
     if (!regole.length) return risposta({ esito: "ok", messaggio: "nessuna parola attiva" });
     const attendibili = new Set<string>(((await db("mittenti_attendibili?select=email&attivo=eq.true")) as { email: string }[]).map((m) => m.email.toLowerCase()));
 
+    const scartati: string[] = ((await db("posta_mittenti_scartati?select=mittente&attivo=eq.true&order=id")) as { mittente: string }[]).map((m) => m.mittente.toLowerCase());
+
     // UID già presi (posta_messaggi), a pagine
     const noti = new Set<string>();
     for (let da = 0; ; da += 1000) {
@@ -239,9 +242,25 @@ Deno.serve(async (req: Request) => {
     imap = new Imap(); await imap.apri("imap.gmail.com", 993);
     await imap.comando(`LOGIN ${quota(utente)} ${quota(chiave)}`);
     const casella = await apriCasella(imap);
-    const q = ricerca(regole, esclusioni, fase === "giornaliera" ? GIORNI_GIORNALIERA : null);
+    // corpoReq.senza_scarti = true: ricerca SENZA la lista dei mittenti scartati (serve a contare chi manderebbe più messaggi)
+    const q = ricerca(regole, esclusioni, fase === "giornaliera" ? GIORNI_GIORNALIERA : null, corpoReq?.senza_scarti ? [] : scartati);
     const cerca = await imap.comando(`UID SEARCH X-GM-RAW ${quota(q)}`);
     const uids = cerca.righe.filter((r) => r.testo.startsWith("* SEARCH")).flatMap((r) => r.testo.replace("* SEARCH", "").trim().split(/\s+/)).filter(Boolean);
+    // Statistica dei mittenti (solo lettura, non salva nulla): { azione: "mittenti" } = chi manda più messaggi tra quelli che scattano
+    if (corpoReq?.azione === "mittenti") {
+      const conta = new Map<string, { n: number; esempio: string }>();
+      for (let i = 0; i < uids.length && Date.now() - inizio < TEMPO_MAX; i += BLOCCO_ID) {
+        const r = await imap.comando(`UID FETCH ${uids.slice(i, i + BLOCCO_ID).join(",")} (BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])`);
+        for (const riga of r.righe) {
+          if (!riga.letterale) continue;
+          const h = intestazioni(new TextDecoder("latin1").decode(riga.letterale));
+          const da = parolaMime(h["from"] ?? ""); const m = (da.match(/<([^>]+)>/)?.[1] ?? da).trim().toLowerCase();
+          const v = conta.get(m) ?? { n: 0, esempio: parolaMime(h["subject"] ?? "").slice(0, 70) }; v.n++; conta.set(m, v);
+        }
+      }
+      const elenco = [...conta.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 120).map(([mittente, v]) => ({ mittente, n: v.n, esempio: v.esempio }));
+      return risposta({ esito: "ok", azione: "mittenti", trovati: uids.length, letti: [...conta.values()].reduce((x, v) => x + v.n, 0), mittenti_diversi: conta.size, elenco });
+    }
     const nuovi = uids.filter((u) => !noti.has(u)).sort((a, b) => Number(b) - Number(a)); // dal più recente
 
     // Misura di ogni messaggio nuovo (solo i primi blocchi: si lavora poche unità per giro)
