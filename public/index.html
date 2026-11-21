@@ -2324,7 +2324,7 @@
     l.append(tabellaGC([
       { t: "Giorno", forte: true, v: (g) => data(g.data) },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
-      { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
+      { t: "POS", n: true, v: (g) => (Number(g.pos_giorni_uniti || 0) > 0 ? euro(g.pos_totale) + " (con " + euro(g.pos_giorni_uniti) + " dei giorni prima)" : euro(g.pos_totale)) },
       { t: "Differenza", n: true, v: (g) => el("b", {}, euro(g.differenza)) },
       { t: "Motivo", v: motivoBreveCoerenza },
     ], giorni, { classe: () => "rosso" }));
@@ -2368,7 +2368,8 @@
     const somma = (k) => giorni.reduce((s, x) => s + Number(x[k] || 0), 0);
     const daVerificare = giorni.filter((x) => x.esito === "da_verificare").length;
     $("co-xml").textContent = euro(somma("xml_elettronico"));
-    $("co-pos").textContent = euro(somma("pos_totale"));
+    // il POS dei giorni coperti dalla chiusura del giorno dopo sta già nella riga di chiusura: si toglie per non contarlo due volte
+    $("co-pos").textContent = euro(somma("pos_totale") - somma("pos_giorni_uniti"));
     $("co-da-verificare").textContent = daVerificare + " di " + giorni.length;
     $("co-nota").textContent = giorni.filter((x) => x.esito === "fonte_bancaria_mancante").length
       ? "Dopo l'ultimo estratto bancario letto i giorni non hanno ancora un dato POS: non sono zero."
@@ -2380,7 +2381,7 @@
       { t: "Esito", v: (g) => { const [testo, colore] = ESITO_COERENZA[g.esito] || [g.esito, ""];
         return etichettaGC(testo, colore || "fatto"); } },
       { t: "XML", n: true, v: (g) => euro(g.xml_elettronico) },
-      { t: "POS", n: true, v: (g) => euro(g.pos_totale) },
+      { t: "POS", n: true, v: (g) => (Number(g.pos_giorni_uniti || 0) > 0 ? euro(g.pos_totale) + " (con " + euro(g.pos_giorni_uniti) + " dei giorni prima)" : euro(g.pos_totale)) },
       { t: "Differenza", n: true, v: (g) => g.differenza !== null && g.differenza !== undefined && g.esito !== "fonte_bancaria_mancante" ? euro(g.differenza) : "" },
       { t: "Motivo", v: motivoBreveCoerenza },
     ], giorni, { classe: (g) => (ESITO_COERENZA[g.esito] || [])[1] === "rosso" ? "rosso" : "" }));
