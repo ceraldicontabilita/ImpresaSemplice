@@ -1232,6 +1232,7 @@
         <select id="pn-registro" aria-label="Registro">
           <option value="cassa">Prima Nota Cassa</option><option value="banca">Prima Nota Banca</option>
           <option value="sumup">Mastercard SumUp</option><option value="carta">Carte</option>
+          <option value="provvisori">Provvisori (fatture senza prova)</option>
         </select>
         <select id="pn-mese" aria-label="Mese"><option value="">Tutti i mesi</option></select>
       </div>
@@ -7376,6 +7377,7 @@
     banca: "Conto Banco BPM 5462: tutti i movimenti dell'estratto conto, con fornitore e fattura quando sono collegati. Il saldo torna con l'estratto ufficiale.",
     sumup: "Conto SumUp: versamenti SumUp, giroconti verso la banca e bonifici a dipendenti e fornitori (registro del conto fino al 16/11/2026).",
     carta: "Pagamenti con carta (Nexi/BNL), dichiarati dal titolare. L'addebito in banca non si conta una seconda volta.",
+    provvisori: "Fatture senza prova di pagamento: non entrano in nessun saldo. Il metodo è quello scritto nell'anagrafica del fornitore, mai quello dell'XML. Tocca una riga per decidere.",
   };
   const LIBRI_PN = { cassa: "prima_nota_cassa_libro", banca: "prima_nota_banca_libro", sumup: "prima_nota_sumup_libro" };
   const PRIMO_MESE_PN = { cassa: "2026-01", banca: "2020-10", sumup: "2026-08" };
@@ -7409,10 +7411,97 @@
     });
     if (!primaNotaScarti.length) sc.append(el("p", { class: "muted" }, "Nessuna riga in attesa."));
   }
+  // ── Provvisori (0595, voce 6): fatture senza prova di pagamento. Conferma in cassa (data e motivo), attendi la banca, da decidere, dubbio ──
+  const GRUPPI_PROV = { da_decidere: ["Da decidere", "giallo"], attesa_banca: ["In attesa della banca", "info"], cassa: ["Cassa: da confermare", "giallo"], parziale: ["Pagata in parte", "rosso"], dubbio: ["Dubbio", "rosso"] };
+  const DECISIONE_PROV = { da_decidere: "da decidere", attesa_banca: "attendi la banca", dubbio: "dubbio" };
+  let provFiltro = "", provCerca = "";
+  const numIt = (v) => Number(String(v).trim().replace(/\./g, "").replace(",", "."));
+  async function disegnaProvvisori() {
+    const box = $("lista-pn"); box.replaceChildren(el("p", { class: "muted" }, "Leggo i provvisori…"));
+    const [r, c, h] = await Promise.all([
+      db.from("fatture_provvisori").select("*").order("data", { ascending: true }).limit(1000),
+      db.from("prima_nota").select("id,registro,data,importo,categoria,nota,fonte,creato_il,fattura:fatture(numero,soggetto:soggetti(denominazione))").in("fonte", ["conferma dal Provvisori (titolare)", "inserimento manuale del titolare"]).is("annullato_il", null).order("creato_il", { ascending: false }).limit(300),
+      db.from("prima_nota_storico").select("prima_nota_id,campo,vecchio,nuovo,motivo,utente,creato_il").order("id", { ascending: false }).limit(1000),
+    ]);
+    const errore = r.error || c.error || h.error; if (errore) { box.replaceChildren(el("p", { class: "msg" }, "Lettura non riuscita: " + errore.message)); return; }
+    const righe = r.data || [], tutte = () => disegnaProvvisori();
+    box.replaceChildren();
+    const somma = (g) => righe.filter((x) => x.gruppo === g).reduce((t, x) => t + Number(x.resta || 0), 0), conta = (g) => righe.filter((x) => x.gruppo === g).length;
+    box.append(cifreGC(["da_decidere", "attesa_banca", "cassa", "parziale"].map((g) => [GRUPPI_PROV[g][0], conta(g) + " · " + euro(somma(g))])));
+    const sel = el("select", { "aria-label": "Gruppo" }, el("option", { value: "" }, "Tutti i gruppi"), ...Object.keys(GRUPPI_PROV).map((g) => el("option", { value: g }, GRUPPI_PROV[g][0] + " (" + conta(g) + ")")));
+    sel.value = provFiltro; const cerca = el("input", { type: "search", placeholder: "Cerca fornitore o numero", "aria-label": "Cerca" }); cerca.value = provCerca;
+    const lista = el("div"); box.append(el("div", { class: "row" }, sel, cerca), lista);
+    const mostra = () => {
+      lista.replaceChildren(); const q = norm2(cerca.value || "");
+      const vis = righe.filter((x) => (!sel.value || x.gruppo === sel.value) && (!q || norm2((x.denominazione || "") + " " + (x.numero || "")).includes(q)));
+      if (!vis.length) { lista.append(el("p", { class: "muted" }, "Nessuna fattura con questi filtri.")); return; }
+      lista.append(tabellaGC([
+        { t: "Data", v: (x) => data(x.data) }, { t: "Fornitore", forte: true, v: (x) => x.denominazione }, { t: "Fattura", v: (x) => x.numero },
+        { t: "Resta", n: true, v: (x) => euro(x.resta) }, { t: "Metodo del fornitore", v: (x) => x.metodo || "non scritto" },
+        { t: "Gruppo", v: (x) => etichettaGC(GRUPPI_PROV[x.gruppo][0], GRUPPI_PROV[x.gruppo][1]) },
+      ], vis, { classe: (x) => (x.gruppo === "dubbio" || x.gruppo === "parziale" ? "rosso" : x.gruppo === "attesa_banca" ? "" : "giallo"), dettaglio: (x, d) => schedaProvvisorio(x, d, tutte) }));
+    };
+    sel.addEventListener("change", () => { provFiltro = sel.value; mostra(); }); cerca.addEventListener("input", () => { provCerca = cerca.value; mostra(); });
+    mostra();
+    // registrazioni a mano e conferme: modifica con motivo (resta lo storico) e annullo
+    box.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Conferme in cassa e registrazioni a mano"));
+    const storico = new Map(); (h.data || []).forEach((x) => { if (!storico.has(x.prima_nota_id)) storico.set(x.prima_nota_id, []); storico.get(x.prima_nota_id).push(x); });
+    if (!(c.data || []).length) box.append(el("p", { class: "muted" }, "Nessuna conferma o registrazione a mano."));
+    else box.append(tabellaGC([
+      { t: "Data", v: (x) => data(x.data) }, { t: "Registro", v: (x) => x.registro }, { t: "Fornitore", v: (x) => x.fattura?.soggetto?.denominazione || "–" },
+      { t: "Importo", n: true, v: (x) => el("b", { class: Number(x.importo) < 0 ? "neg" : "" }, euro(x.importo)) },
+      { t: "Che cosa", forte: true, v: (x) => (x.fattura ? "Fattura " + (x.fattura.numero || "–") + " · " : "") + (x.categoria ? x.categoria + " · " : "") + (x.nota || "") },
+      { t: "Modifiche", v: (x) => (storico.get(x.id) || []).length ? etichettaGC((storico.get(x.id) || []).length + " nello storico", "info") : "" },
+    ], c.data, { dettaglio: (x, d) => schedaModificaPN(x, d, storico.get(x.id) || [], tutte) }));
+  }
+  function schedaProvvisorio(x, d, ricarica) {
+    d.replaceChildren(el("p", {}, x.perche));
+    if (x.decisione) d.append(el("p", {}, etichettaGC("Decisione: " + (DECISIONE_PROV[x.decisione] || x.decisione), "info"), " " + (x.decisione_nota ? x.decisione_nota + " · " : "") + (x.decisione_utente || "") + " · " + (x.decisione_il ? data(x.decisione_il.slice(0, 10)) : "")));
+    const dt = el("input", { type: "text", inputmode: "numeric", placeholder: "gg/mm/aaaa", "aria-label": "Data del pagamento" }); dt.value = oggiIt();
+    const im = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo", "aria-label": "Importo pagato" }); im.value = String(x.resta).replace(".", ",");
+    const mo = el("input", { type: "text", placeholder: "Motivo (obbligatorio se la data non è oggi) o nota del dubbio", "aria-label": "Motivo o nota", style: "flex:2 1 260px" });
+    const fai = async (b, cosa) => {
+      b.disabled = true; let r;
+      if (cosa === "cassa") {
+        const iso = dataIso(dt.value.trim()); if (!iso) { avviso("Data non valida: scrivila come gg/mm/aaaa."); b.disabled = false; return; }
+        const imp = numIt(im.value); if (!(imp > 0)) { avviso("Importo non valido."); b.disabled = false; return; }
+        r = await db.rpc("provvisorio_conferma_cassa", { p_fattura: x.fattura_id, p_data: iso, p_importo: imp, p_motivo: mo.value.trim() || null });
+      } else r = await db.rpc("provvisorio_decidi", { p_fattura: x.fattura_id, p_esito: cosa, p_nota: mo.value.trim() || null });
+      if (r.error) { avviso("Non registrato: " + r.error.message); b.disabled = false; return; }
+      avviso(cosa === "cassa" ? "Scritto in Prima nota cassa (numero " + r.data + "): pagata in contanti." : "Decisione registrata.", true); ricarica();
+    };
+    d.append(el("p", { class: "muted", style: "margin:.4rem 0 .2rem" }, "Pagata in contanti? La riga va in Prima nota cassa alla data che scrivi."),
+      el("div", { class: "row" }, dt, im, mo, pulsanteGC("Pagata in cassa", (b) => fai(b, "cassa"))),
+      el("div", { class: "row" }, pulsanteGC("Attendi la banca", (b) => fai(b, "attesa_banca"), "small sec"), pulsanteGC("Da decidere", (b) => fai(b, "da_decidere"), "small sec"), pulsanteGC("Segnala dubbio", (b) => fai(b, "dubbio"), "small sec"), ...(x.decisione ? [pulsanteGC("Togli la decisione", (b) => fai(b, "nessuna"), "small sec")] : [])));
+  }
+  function schedaModificaPN(x, d, storico, ricarica) {
+    d.replaceChildren(el("p", { class: "muted" }, "Per cambiare data o importo serve il motivo: la riga resta e il cambio va nello storico."));
+    const dt = el("input", { type: "text", inputmode: "numeric", "aria-label": "Data" }); dt.value = data(x.data);
+    const im = el("input", { type: "text", inputmode: "decimal", "aria-label": "Importo" }); im.value = String(Math.abs(Number(x.importo))).replace(".", ",");
+    const mo = el("input", { type: "text", placeholder: "Motivo della modifica o dell'annullo", "aria-label": "Motivo", style: "flex:2 1 260px" });
+    const salva = pulsanteGC("Salva la modifica", async (b) => {
+      const iso = dataIso(dt.value.trim()); if (!iso) { avviso("Data non valida: scrivila come gg/mm/aaaa."); return; }
+      const imp = numIt(im.value); if (!(imp > 0)) { avviso("Importo non valido."); return; }
+      b.disabled = true; const r = await db.rpc("prima_nota_modifica", { p_id: x.id, p_data: iso, p_importo: imp, p_motivo: mo.value.trim() });
+      if (r.error) { avviso("Non modificata: " + r.error.message); b.disabled = false; return; }
+      avviso(r.data === "modificata" ? "Modificata. Il cambio è nello storico." : "Nessun cambiamento.", r.data === "modificata"); ricarica();
+    });
+    const annulla = pulsanteGC("Annulla la riga", async (b) => {
+      if (!mo.value.trim()) { avviso("Scrivi il motivo dell'annullo."); return; } if (!confirm("Annullare questa riga? Resta nell'elenco come annullata.")) return;
+      b.disabled = true; const manuale = x.fonte === "inserimento manuale del titolare";
+      const r = manuale ? await db.rpc("prima_nota_annulla_manuale", { p_id: x.id, p_motivo: mo.value.trim() }) : await db.rpc("provvisorio_annulla_conferma", { p_id: x.id, p_motivo: mo.value.trim() });
+      if (r.error) { avviso("Non annullata: " + r.error.message); b.disabled = false; return; }
+      avviso(r.data === "annullata" ? "Riga annullata." : "Questa riga non si può annullare da qui.", r.data === "annullata"); ricarica();
+    }, "small sec");
+    d.append(el("div", { class: "row" }, dt, im, mo, salva, annulla));
+    if (storico.length) d.append(el("p", { class: "muted", style: "margin:.4rem 0 0" }, "Storico: " + storico.map((s) => s.campo + " " + s.vecchio + " → " + s.nuovo + " (" + s.motivo + ", " + (s.utente || "") + ", " + data(String(s.creato_il).slice(0, 10)) + ")").join(" · ")));
+  }
   async function disegnaPrimaNota() {
     const reg = $("pn-registro").value, vista = LIBRI_PN[reg], sel = $("pn-mese"), corrente = sel.value, mia = ++pnSequenza;
     $("pn-nota").textContent = NOTA_REGISTRO[reg];
+    const prov = reg === "provvisori"; $("pn-n").closest(".tot").hidden = prov; sel.hidden = prov;
     scartiPrimaNota();
+    if (prov) { pnRegPrec = reg; await disegnaProvvisori(); return; }
     if (vista) {
       const mesi = mesiLibro(reg); sel.replaceChildren(el("option", { value: "" }, "Ultime operazioni"));
       mesi.forEach((m) => sel.append(el("option", { value: m }, m.slice(5) + "/" + m.slice(0, 4))));
