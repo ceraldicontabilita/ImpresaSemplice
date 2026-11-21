@@ -4,7 +4,7 @@ Qui si scrive **che cosa è stato fatto e verificato** su ogni scheda dell'audit
 
 ## Area 1: Inserimento e Dashboard
 - Fatto (`0575`, 21/11/2026): blocco dei corrispettivi e dei versamenti inseriti a mano (il nuovo li legge già da XML e dall'estratto banca: a mano si contano due volte), blocco dei doppioni, ultime 5 registrazioni con «Annulla». Dettagli nel file dell'area 1, punto 8.
-- Non fatto (servono scelte del titolare): acconto dipendente con nome automatico; cifre della dashboard (fatturato, costi, margine, scadenze, trend 12 mesi, IVA, fascia energia).
+- Fatto (21/11/2026, `0578`): acconto dipendente dai bonifici, associato alla persona e visibile nel partitario con la natura. Non fatto (serve la scelta del titolare): cifre della dashboard (fatturato, costi, margine, scadenze, trend 12 mesi, IVA, fascia energia).
 
 ## Area 2: Banca
 - S1-S3 corrette (`0577`, 21/11/2026): Riconciliazione banca letta a pagine (2.032 movimenti, non 1.000); «incasso POS» solo per le entrate e non per i giroconti; addebito Nexi = «carta di credito» (11, 15.651,58 €); giroconti = «giroconto» (9, 90.000 €); `bollo` e `canone` più stretti. Da chiarire: 360 → 357.

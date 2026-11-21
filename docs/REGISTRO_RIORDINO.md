@@ -1800,3 +1800,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 ## Audit: S1-S3 corrette (21/11/2026)
 - `0577` (vista `banca_movimenti_spiegati`: «incasso POS» solo entrate, «giroconto», «carta di credito», commissioni Numia, `bollo` e `canone` più stretti) e pagina Riconciliazione banca letta a pagine.
 
+
+## Partitario dei dipendenti: natura dei bonifici (21/11/2026)
+- Migrazione `0578`: colonna «natura» sul partitario, vista `partitario_pagamenti_natura` (dichiarata, dalla causale del documento, dall'abbinamento al cedolino, altrimenti «da confermare»), vista `bonifici_dipendenti_da_associare`, funzioni `partitario_associa_bonifico` e `partitario_natura_imposta`.
+- Pagina Fascicolo paghe: colonna «Natura», associazione dei bonifici e dichiarazione della natura. Provata con Chromium a 390 e 1000 px, senza errori. Nessun file cancellato.
