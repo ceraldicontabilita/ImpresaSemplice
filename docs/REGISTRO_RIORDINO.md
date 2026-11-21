@@ -1817,3 +1817,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 
 ## Ferie e permessi dai cedolini, permessi mensili (21/11/2026)
 - Migrazione `0583`: `cedolini_ratei`, lettore `cedolini_ratei_leggi()` (lavoro `cedolini-ratei`), viste `ferie_permessi_saldi` e `permessi_mensili_elenco`, tabelle `permessi_regole` e `permessi_mensili`, funzioni `permessi_proponi`, `permessi_imposta`, `permessi_conferma_mese`, `permessi_regola_imposta`; `presenze_invio_registra` blocca l'invio senza permessi confermati dal 11/2026. Pagina Foglio presenze con due schede nuove, provata con Chromium a 390 e 1000 px. Nessun dato cancellato.
+
+## Coerenza POS: giorni senza corrispettivo (21/11/2026)
+- `0584`: vista `coerenza_pos_giornaliera` con esito `senza_corrispettivo` (differenza vuota, non è un errore); pagina Coerenza POS aggiornata e provata con Chromium a 390 e 1000 px. Nessun dato cancellato.

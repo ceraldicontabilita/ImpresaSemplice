@@ -2334,6 +2334,7 @@
     coerente_xml_sopra: ["Coerente", ""],
     da_verificare: ["Da verificare", "rosso"],
     pos_senza_xml: ["In attesa XML", "giallo"],
+    senza_corrispettivo: ["Senza corrispettivo", "info"],
     chiusa_col_giorno_dopo: ["Chiusa col giorno dopo", "giallo"],
     fonte_bancaria_mancante: ["Estratto mancante", "giallo"],
   };
@@ -2345,6 +2346,7 @@
     if (g.esito === "quadra") return "Battuto = POS";
     if (g.esito === "da_verificare") return /più basso/.test(m) ? "Battuto < POS" : "Senza POS";
     if (g.esito === "pos_senza_xml") return "POS senza battuto";
+    if (g.esito === "senza_corrispettivo") return "Nessun battuto: non è un errore";
     if (g.esito === "chiusa_col_giorno_dopo") return "Chiusa il giorno dopo";
     if (g.esito === "fonte_bancaria_mancante") return "Estratto mancante";
     return m;
@@ -2369,11 +2371,13 @@
     const daVerificare = giorni.filter((x) => x.esito === "da_verificare").length;
     $("co-xml").textContent = euro(somma("xml_elettronico"));
     // il POS dei giorni coperti dalla chiusura del giorno dopo sta già nella riga di chiusura: si toglie per non contarlo due volte
-    $("co-pos").textContent = euro(somma("pos_totale") - somma("pos_giorni_uniti"));
+    const senzaCorr = giorni.filter((x) => x.esito === "senza_corrispettivo");
+    const posSenza = senzaCorr.reduce((t, x) => t + Number(x.pos_totale || 0), 0);
+    $("co-pos").textContent = euro(somma("pos_totale") - somma("pos_giorni_uniti") - posSenza);
     $("co-da-verificare").textContent = daVerificare + " di " + giorni.length;
-    $("co-nota").textContent = giorni.filter((x) => x.esito === "fonte_bancaria_mancante").length
-      ? "Dopo l'ultimo estratto bancario letto i giorni non hanno ancora un dato POS: non sono zero."
-      : "";
+    // Giorni senza corrispettivo: non c'è l'XML di riferimento, il POS (SumUp e altri) si mostra ma non si confronta e non è un errore (titolare, 21/11/2026).
+    $("co-nota").textContent = [senzaCorr.length ? senzaCorr.length + (senzaCorr.length === 1 ? " giorno senza corrispettivo" : " giorni senza corrispettivo") + ": POS " + euro(posSenza) + " mostrato nella tabella ma non confrontato (nessun XML di riferimento), non è un errore." : "",
+      giorni.filter((x) => x.esito === "fonte_bancaria_mancante").length ? "Dopo l'ultimo estratto bancario letto i giorni non hanno ancora un dato POS: non sono zero." : ""].filter(Boolean).join(" ");
     const l = $("lista-coerenza"); l.replaceChildren();
     if (!giorni.length) return;
     l.append(tabellaGC([
