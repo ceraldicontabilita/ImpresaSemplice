@@ -352,6 +352,30 @@ Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`boni
 
 **Scheda B5. Assegni: livelli 2-4 (media).** Solo dove il vecchio li usava davvero: da verificare con i dati dal 2026 quanti assegni cadrebbero in L2-L4 prima di costruirli.
 
+### 2.16 Assegni: misura prima di costruire (21/11/2026)
+
+Misurato nel database nuovo (sola lettura): **6 assegni del 2026 non ancora collegati**. Nessuno ha più di un'operazione (`volte = 1`). La tabella delle righe assegno-fattura (`assegni_fatture`) ha **0 righe**. Quindi oggi **nessun caso** ricadrebbe nei livelli 2, 3 e 4 (gruppi uguali, somma, un assegno per più fatture).
+
+**Decisione:** i livelli 2-4 non si costruiscono ora: nessun caso reale da coprire. Si costruiscono quando compare un caso (il sistema lo segnala come dubbio, vedi regola del 21/11/2026).
+
+### 2.17 PagoPA: ricevute e associazioni
+
+**Vecchio, visto nel codice (`app/routers/pagopa.py`, 536 righe; `frontend/src/pages/GestionePagoPA.jsx`, 869 righe):**
+
+- Carica le ricevute (`/ricevute/upload`) e le elenca (`/ricevute`).
+- Cambia la natura del pagamento (`/ricevute/{id}/natura`): per esempio multa, tributo, cartella.
+- Associa a mano una ricevuta a un verbale o a una cartella (`/ricevute/associa-manuale`).
+- Associa in automatico (`/auto-associa`).
+- Cerca i movimenti di banca compatibili (`/cerca-movimenti-pagopa`).
+- Notifica le cartelle (`/cartelle/{id}/notifica`), statistiche (`/stats`) e movimenti dell'Agenzia delle Entrate (`/movimenti-agenzia-entrate`).
+
+**Nuovo, visto nel database e nel codice:**
+
+- Pagina «PagoPA» che legge soltanto: funzioni `pagopa_leggi` e `pagopa_mese`, vista `pagopa_pagamenti_elenco`. Il commento in pagina dice «pagamenti letti dalle ricevute».
+- **Mancano**: cambio della natura, associazione manuale a verbale o cartella, associazione automatica, ricerca dei movimenti di banca, notifica delle cartelle.
+
+**Stato:** da costruire la parte di associazione. Serve prima verificare sui dati quante ricevute restano senza associazione nel nuovo (non ancora misurato).
+
 ### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
