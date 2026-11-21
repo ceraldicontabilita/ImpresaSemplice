@@ -1814,3 +1814,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 ## Risposte del titolare e Coerenza POS (21/11/2026)
 - `0581`: bonifico 5.800 € = stipendio di Vincenzo Ceraldi (partitario); Anthirat 003323/26 pagata in contanti.
 - `0582`: vista `coerenza_pos_giornaliera` (POS dei giorni coperti sommato al giorno di chiusura, nuova colonna `pos_giorni_uniti`) e funzione `controllo_mensile()`; pagina Coerenza POS provata con Chromium a 390 e 1000 px. Nessun dato cancellato.
+
+## Ferie e permessi dai cedolini, permessi mensili (21/11/2026)
+- Migrazione `0583`: `cedolini_ratei`, lettore `cedolini_ratei_leggi()` (lavoro `cedolini-ratei`), viste `ferie_permessi_saldi` e `permessi_mensili_elenco`, tabelle `permessi_regole` e `permessi_mensili`, funzioni `permessi_proponi`, `permessi_imposta`, `permessi_conferma_mese`, `permessi_regola_imposta`; `presenze_invio_registra` blocca l'invio senza permessi confermati dal 11/2026. Pagina Foglio presenze con due schede nuove, provata con Chromium a 390 e 1000 px. Nessun dato cancellato.
