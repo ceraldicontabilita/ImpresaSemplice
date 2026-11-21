@@ -1,4 +1,4 @@
--- 0570: B&B, servizio al tavolo (risposta del titolare, 21/11/2026, promemoria 53):
+-- 0571 (applicata sul database con il nome 0570_bb_servizio_tavolo; rinumerata nel deposito perché esiste anche 0570_assegni_gruppi_e_somme): B&B, servizio al tavolo (risposta del titolare, 21/11/2026, promemoria 53):
 -- «il prezzo è per persona, e lo paga l'albergatore; quando ordina sceglie se far consumare al banco o al tavolo con il supplemento» (1,50 € a persona).
 -- Ogni QR (= una persona) ha ora servizio 'banco' (nessun supplemento) o 'tavolo' (supplemento = impostazione bb_tavolo_supplemento, fissato al momento della richiesta).
 -- Il credito dell'albergatore è impegnato per importo + supplemento al momento della richiesta e scalato alla lettura del banco (regola di sempre: mai all'emissione).

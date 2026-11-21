@@ -377,7 +377,11 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 ## Script Drive in errore 403: posta e PDF PayPal fermi (21/11/2026) — promemoria 0549
 Il programma Google (Apps Script) del promemoria 64 funzionava fino a ieri; dal pomeriggio del 20/11 risponde «403». La posta non salva più gli allegati (378 messaggi rimasti) e il PDF mensile PayPal non si carica su Drive. Cosa fare, 3 minuti, con ceraldicontabilita@gmail.com: script.google.com › il progetto › «Distribuisci › Gestisci distribuzioni» › matita › «Esegui come: Me», «Chi ha accesso: Chiunque» › Distribuisci. Se l'indirizzo `/exec` cambia, mandarlo a Claude.
 
+## Audit vecchio contro nuovo: 3 domande (21/11/2026)
+- Escludi dalla coda: il movimento escluso resta visibile in una lista a parte, oppure sparisce dalla coda? (`docs/AUDIT_FUNZIONI_VECCHIO_NUOVO.md`, 2.11)
+- Fatture estere incerte: vuoi il candidato più probabile già scelto con un solo tasto «Conferma», oppure la lista di tutti i candidati senza preferenza? (2.13)
+- Conti: intendevi le schede dei conti correnti (banca) o il piano dei conti? (2.23)
 - 57: posta a parole chiave (21/11/2026): costruita; resta una domanda: il testo delle mail resta nel database del gestionale (visibile solo agli utenti ammessi)? Va bene, oppure salviamo solo oggetto e mittente?
 - 53 (aggiornato 21/11/2026): B&B servizio al tavolo = 1,50 € per camera, altrimenti colazione al banco (risposta del titolare). Da chiarire: chi paga (credito dell'hotel o ospite al banco), per ogni colazione o per camera al giorno, e chi sceglie tavolo/banco (albergatore, per camera).
-- 53 (chiuso 21/11/2026): B&B servizio al tavolo: 1,50 € a persona, pagato dall'albergatore dal credito, scelto alla creazione dei QR (al banco senza supplemento). Costruito (`0570`).
+- 53 (chiuso 21/11/2026): B&B servizio al tavolo: 1,50 € a persona, pagato dall'albergatore dal credito, scelto alla creazione dei QR (al banco senza supplemento). Costruito (`0571`).
 

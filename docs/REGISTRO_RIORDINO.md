@@ -1762,6 +1762,22 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Verificato perché il tirocinio non era nel sistema: la posta legge solo mittenti attendibili e solo allegati, senza testo; proposta di regole a parole chiave in `docs/POSTA_PAROLE_CHIAVE.md` e domande al titolare (`0559`).
 - Scritto `docs/PROMPT_AUDIT_VECCHIO_NUOVO.md`: prompt per una chat di audit visivo e di codice del vecchio gestionale contro il nuovo.
 
+## 21/11/2026 · Audit vecchio contro nuovo: area 2 (Banca), prima parte
+
+Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZIONI_VECCHIO_NUOVO.md`, screenshot in `docs/audit/` (9 file).
+- Ricostruite dal codice e viste sul sito vecchio: «Eccezioni da riconciliare», «Classifica e collega» (10 scelte), «Regole di riconoscimento banca».
+- Numeri del vecchio, 2026: 2.033 movimenti, 1.648 riconciliati, 385 no (22 scelti a mano il 10/11/2026, tutti «Altro»; 0 documenti collegati a mano; 0 regole imparate).
+- Numeri del nuovo, 2026: 2.032 movimenti, 360 da chiarire; le parole del vecchio ne riconoscerebbero 89.
+- Tre segnalazioni sul nuovo, non corrette: «Riconciliazione banca» si ferma a 1.000 movimenti (163 da chiarire invece di 360); 45 uscite e 2 giroconti segnati «incasso POS» per le parole `nexi` e `sumup`; `bollo` e `canone` da soli nella regola delle commissioni.
+- Non fatto: viste a 390 px (la finestra del browser non si è ristretta); pagina vecchia «Banca» con «Vedi prova»; resto dell'area 2 e aree 1, 3-12.
+
+## 21/11/2026 · Audit: versione unita e regola di confronto
+- Uniti i due rami di audit (`audit-vecchio-nuovo` e `audit-vecchio-nuovo-assegni`) nel ramo `audit-unito`. Il ramo `audit-vecchio-nuovo` è già contenuto in quello degli assegni.
+- Regola del titolare applicata al documento: dove il nuovo è migliore resta il nuovo; dove il vecchio ha regole più precise o automatiche si importa il ragionamento (sezione 2.25, punti 1-9).
+- Corretto il doppione «2.13» in fondo al documento: ora è la sezione 2.27 (aperti, domande, prossimi passi).
+- Migrazione assegni, livelli 2-4 (file `0570_assegni_gruppi_e_somme.sql`, prima chiamata `0560`, rinumerata dopo la fusione con la posta che aveva già `0560`): applicata al database il 21/11/2026, solo funzioni, nessun dato scritto.
+- Domande per il titolare aggiunte in `docs/PROMEMORIA_APERTI.md` (3 domande). La tabella `promemoria_titolare` non è stata aggiornata.
+- Nessuna modifica al codice dei siti. Viste a 390 px ancora non verificate.
 ## Corrispettivi 06/11–18/11/2026 (21/11/2026)
 - Zip del titolare (69 XML, 01/09–18/11): 55 già presenti e identici, 14 nuovi (progressivi 2687–2700) caricati in `02 Corrispettivi` e letti: 14 righe in `corrispettivi`.
 - Nessun file in più su Drive, nessuna migrazione. Mancano dal 19/11.
@@ -1772,5 +1788,5 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Lista dei mittenti da scartare (`0567`-`0568`) e ritmo a 12 messaggi per giro; funzione `posta-parole` versione 4; la pagina mostra e modifica la lista.
 
 ## B&B servizio al tavolo (21/11/2026)
-- Migrazioni `0566` (dato) e `0570` (colonne `servizio` e `supplemento` su `bb_voucher`, funzioni `bb_alb_emetti_servizio`, `bb_disponibile`, `bb_voucher_consuma`, `bb_alb_borsellino`, `bb_banco_ultime`, `bb_ospite_apri`, `bb_impostazione_salva`, vista `bb_riepilogo_mensile`); funzione `bb-albergatore` v7; pagine `albergatore.html`, `banco.html`, `ospite.html`, gestionale.
+- Migrazioni `0566` (dato) e `0571` (colonne `servizio` e `supplemento` su `bb_voucher`, funzioni `bb_alb_emetti_servizio`, `bb_disponibile`, `bb_voucher_consuma`, `bb_alb_borsellino`, `bb_banco_ultime`, `bb_ospite_apri`, `bb_impostazione_salva`, vista `bb_riepilogo_mensile`); funzione `bb-albergatore` v7; pagine `albergatore.html`, `banco.html`, `ospite.html`, gestionale.
 
