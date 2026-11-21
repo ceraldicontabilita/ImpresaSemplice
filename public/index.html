@@ -5329,7 +5329,7 @@
   }
 
   // REGOLE BANCA
-  const RB_FISSE = [["fattura", "Il movimento è collegato a una fattura (in «Da collegare»)."], ["prima nota", "Il movimento è registrato in prima nota."], ["F24", "Importo e data coincidono con un F24 versato."], ["PayPal", "Il movimento è collegato a un movimento PayPal."], ["incasso POS", "La descrizione contiene sumup, numia, nexi, incasso pos o accredito pos."], ["commissioni e spese", "La descrizione contiene commissioni, bollo, canone, competenze, spese tenuta…"], ["stipendi", "La descrizione contiene «stipend»."]];
+  const RB_FISSE = [["fattura", "Il movimento è collegato a una fattura (in «Da collegare»)."], ["prima nota", "Il movimento è registrato in prima nota."], ["F24", "Importo e data coincidono con un F24 versato."], ["PayPal", "Il movimento è collegato a un movimento PayPal."], ["giroconto", "La descrizione contiene «giroconto» (per esempio da SumUp al conto BPM)."], ["carta di credito", "Addebito «SPESA CON CARTA DI CREDITO NEXI»: da riscontrare con l'estratto Nexi."], ["incasso POS", "Entrata con sumup, numia, nexi, incasso pos o accredito pos (le uscite e i giroconti no)."], ["commissioni e spese", "La descrizione contiene commissioni, imposta di bollo, canone conto o internet banking, competenze, spese tenuta…"], ["stipendi", "La descrizione contiene «stipend»."]];
   let rbMov = [], rbReg = [], rbForm = null;
   async function caricaRegoleBanca() {
     avviso(""); const [m, r] = await Promise.all([tutteLePagine(() => db.from("banca_movimenti_spiegati").select("*").order("data_contabile", { ascending: false }).order("id")), db.from("banca_regole").select("*").order("id", { ascending: false }).limit(500)]);
@@ -9656,7 +9656,8 @@
   };
   async function caricaRiconc() {
     const box = $("rc-box"); box.textContent = "Carico…";
-    const r = await db.from("banca_movimenti_spiegati").select("id,data_contabile,importo,descrizione,spiegazione").order("data_contabile", { ascending: false }).limit(6000);
+    // S1 dell'audit (0577): prima chiedeva 6.000 righe in una volta e ne riceveva 1.000 (limite del server): 1.000 movimenti e 163 da chiarire contro 2.032 e 360. Ora legge a pagine.
+    const r = await tutteLePagine(() => db.from("banca_movimenti_spiegati").select("id,data_contabile,importo,descrizione,spiegazione").order("data_contabile", { ascending: false }).order("id"));
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || [], aperti = righe.filter((x) => !x.spiegazione);
     box.textContent = "";
