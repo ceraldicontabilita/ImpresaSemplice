@@ -7301,7 +7301,7 @@
     const da = new Date(ms - 36 * 3600000).toISOString(), a = new Date(ms + 36 * 3600000).toISOString();
     const [as, va, us] = await Promise.all([
       db.from("bb_asporto").select("codice,ora,stato,impegnato,addebitato,nota,struttura:bb_strutture(nome),righe:bb_asporto_righe(nome,quantita,consegnata)").eq("giorno", giorno).order("ora"),
-      db.from("bb_voucher").select("codice,camera,scelta,importo,creato_il,struttura:bb_strutture(nome)").eq("stato", "valido").order("creato_il", { ascending: false }).limit(300),
+      db.from("bb_voucher").select("codice,camera,scelta,importo,servizio,supplemento,creato_il,struttura:bb_strutture(nome)").eq("stato", "valido").order("creato_il", { ascending: false }).limit(300),
       db.from("bb_voucher").select("codice,usato_il").eq("stato", "usato").gte("usato_il", da).lte("usato_il", a).limit(500),
     ]);
     if (as.error || va.error || us.error) { avviso("Lettura non riuscita: " + (as.error || va.error || us.error).message); return; }
@@ -7344,12 +7344,12 @@
     [...perStr].forEach(([nome, lista]) => {
       const c = el("div", { class: "inv", style: "grid-template-columns:1fr" });
       c.append(el("span", { class: "f" }, nome + " · " + lista.length + " QR da usare"));
-      const scelte = new Map(); lista.forEach((v) => { const k = v.scelta || ("Menu da " + euro(v.importo)); scelte.set(k, (scelte.get(k) || 0) + 1); });
+      const scelte = new Map(); lista.forEach((v) => { const k = (v.scelta || ("Menu da " + euro(v.importo))) + (v.servizio === "tavolo" ? " · AL TAVOLO (+" + euro(v.supplemento) + " a persona)" : " · al banco"); scelte.set(k, (scelte.get(k) || 0) + 1); });
       [...scelte].forEach(([k, n]) => c.append(el("span", { class: "m" }, n + "× " + k)));
       const d = el("details", {}); d.append(el("summary", {}, "Elenco dei QR"));
       lista.forEach((v) => {
         const r = el("div", { class: "m", style: "display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0" });
-        r.append(el("span", {}, "Camera " + v.camera + " · " + (v.scelta || euro(v.importo)) + " · " + data(v.creato_il.slice(0, 10))));
+        r.append(el("span", {}, "Camera " + v.camera + (v.servizio === "tavolo" ? " · AL TAVOLO" : "") + " · " + (v.scelta || euro(v.importo)) + " · " + data(v.creato_il.slice(0, 10))));
         const b = el("button", { class: "btn small", type: "button" }, "Annulla");
         b.addEventListener("click", async () => {
           if (!confirm("Annullare il QR della camera " + v.camera + "? Il credito non cambia: si scala solo alla lettura del banco.")) return;
@@ -7402,6 +7402,7 @@
   const BB_IMPOST = [
     { k: "bb_offerte", t: "Menu colazione (euro)", aiuto: "Gli importi dei menu che l'albergatore può scegliere, separati da virgola. Solo euro interi.", modo: "decimal" },
     { k: "bb_ricarica_tagli", t: "Importi rapidi di ricarica (euro)", aiuto: "I pulsanti di ricarica che vede l'albergatore, separati da virgola. Solo euro interi.", modo: "decimal" },
+    { k: "bb_tavolo_supplemento", t: "Servizio al tavolo: supplemento a persona (euro)", aiuto: "L'albergatore sceglie, quando crea i QR, se far consumare al banco o al tavolo. Al tavolo si aggiunge questo importo per ogni persona e lo paga l'albergatore dal suo credito. Metti 0 per spegnere il servizio al tavolo.", modo: "decimal" },
     { k: "bb_ricarica_min", t: "Ricarica minima (euro)", aiuto: "", modo: "decimal" },
     { k: "bb_ricarica_max", t: "Ricarica massima (euro)", aiuto: "", modo: "decimal" },
     { k: "bb_asporto_ritiro_entro", t: "Ritiro dell'asporto entro le", aiuto: "Oltre quest'ora l'ordine non ritirato si addebita, perché il prodotto è stato preparato.", tipo: "time" },
@@ -7482,7 +7483,7 @@
     avviso("");
     const [im, vo] = await Promise.all([
       db.from("impostazioni").select("valore").eq("chiave", "bb_recensioni_link").maybeSingle(),
-      db.from("bb_voucher").select("codice,camera,stato,scelta,creato_il,struttura:bb_strutture(nome)").order("creato_il", { ascending: false }).limit(30),
+      db.from("bb_voucher").select("codice,camera,stato,scelta,servizio,creato_il,struttura:bb_strutture(nome)").order("creato_il", { ascending: false }).limit(30),
     ]);
     if (im.error || vo.error) { avviso("Lettura non riuscita: " + (im.error || vo.error).message); return; }
     const pagine = [
@@ -7522,7 +7523,7 @@
       const [testo, colore] = ST[v.stato] || [v.stato, ""];
       const url = location.origin + "/ospite.html?c=" + encodeURIComponent(v.codice);
       const c = el("div", { class: "inv" });
-      const t = el("span", { class: "f" }, ((v.struttura && v.struttura.nome) || "–") + " · camera " + v.camera); t.append(el("span", { class: "tag " + colore }, testo));
+      const t = el("span", { class: "f" }, ((v.struttura && v.struttura.nome) || "–") + " · camera " + v.camera + (v.servizio === "tavolo" ? " · al tavolo" : "")); t.append(el("span", { class: "tag " + colore }, testo));
       c.append(t, el("span", { class: "a" }, data(v.creato_il.slice(0, 10))));
       c.append(el("span", { class: "m", style: "grid-column:1/-1" }, v.scelta || "Menu a importo"));
       const az = el("div", { style: "grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px" });
@@ -7721,12 +7722,12 @@
   let bancoOccupato = false, bancoVideo = null, bancoCicli = 0;
   async function caricaBbBanco() {
     avviso("");
-    const letture = await db.from("bb_voucher").select("codice,camera,importo,usato_il,struttura:bb_strutture(nome)").eq("stato", "usato").order("usato_il", { ascending: false }).limit(30);
+    const letture = await db.from("bb_voucher").select("codice,camera,importo,servizio,supplemento,usato_il,struttura:bb_strutture(nome)").eq("stato", "usato").order("usato_il", { ascending: false }).limit(30);
     const l = $("lista-bn"); l.replaceChildren();
     if (letture.error) { avviso("Lettura non riuscita: " + letture.error.message); return; }
     if ((letture.data || []).length) l.append(tabellaGC([
       { t: "Struttura", forte: true, v: (x) => (x.struttura && x.struttura.nome) || "–" },
-      { t: "Camera", v: (x) => x.camera },
+      { t: "Camera", v: (x) => x.camera + (x.servizio === "tavolo" ? " · al tavolo" : "") },
       { t: "Quando", v: (x) => new Date(x.usato_il).toLocaleString("it-IT") },
       { t: "Codice", v: (x) => x.codice },
       { t: "Importo", n: true, v: (x) => el("b", {}, euro(x.importo)) },

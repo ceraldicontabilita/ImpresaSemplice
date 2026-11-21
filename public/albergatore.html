@@ -115,6 +115,11 @@
         <select id="bevanda" aria-label="Bevanda"></select>
         <p class="tenue">Una sola scelta per tutti gli ospiti di questa richiesta. Vedi solo le combinazioni che non superano l'importo del menu.</p>
       </div>
+      <div id="servizio-box">
+        <label for="servizio">Dove consumano</label>
+        <select id="servizio" aria-label="Dove consumano"><option value="banco">Al banco (nessun supplemento)</option></select>
+        <p class="tenue" id="servizio-nota"></p>
+      </div>
       <p class="tenue" id="riepilogo"></p>
       <button id="crea" type="button" style="width:100%">Crea i QR</button>
       <p class="tenue">Il credito si scala quando il banco legge il QR, non adesso. Un QR non usato si può annullare e il credito non cambia. I QR non scadono.</p>
@@ -201,6 +206,7 @@
     if ($("offerta").options.length !== offerte.length) { $("offerta").replaceChildren(); offerte.forEach((o) => { const op = document.createElement("option"); op.value = o; op.textContent = "Menu da " + o + " €"; $("offerta").append(op); }); }
     const tg = $("tagli"); if (!tg.children.length) String(s.tagli || "").split(",").filter(Boolean).forEach((t) => { const b = document.createElement("button"); b.type = "button"; b.className = "secondario chip"; b.textContent = t + " €"; b.addEventListener("click", () => { $("importo").value = t; [...tg.children].forEach((x) => x.classList.toggle("on", x === b)); }); tg.append(b); });
     aggiornaScelta();
+    aggiornaServizio();
     aggiornaRiepilogo();
     disegnaAsporto();
     const q = $("qr"); q.replaceChildren();
@@ -208,9 +214,9 @@
     [...validi, ...altri].forEach((x) => {
       const riga = document.createElement("div"); riga.className = "qr";
       const box = document.createElement("div"); box.style.cursor = "pointer"; const cont = document.createElement("div"); cont.style.width = "72px"; cont.style.height = "72px"; disegnaQr(x.codice, cont); box.append(cont);
-      box.addEventListener("click", () => { disegnaQr(x.codice, $("qr-grande")); $("qr-testo").textContent = "Camera " + x.camera + " · " + euro(x.importo) + " · " + x.codice; mostra("v-qr"); });
+      box.addEventListener("click", () => { disegnaQr(x.codice, $("qr-grande")); $("qr-testo").textContent = "Camera " + x.camera + " · " + euro(Number(x.importo) + Number(x.supplemento || 0)) + (x.servizio === "tavolo" ? " · al tavolo" : " · al banco") + " · " + x.codice; mostra("v-qr"); });
       const info = document.createElement("div"); info.className = "info";
-      const t = document.createElement("div"); t.textContent = "Camera " + x.camera + " · " + euro(x.importo);
+      const t = document.createElement("div"); t.textContent = "Camera " + x.camera + " · " + euro(Number(x.importo) + Number(x.supplemento || 0)) + (x.servizio === "tavolo" ? " · al tavolo" : "");
       const e = document.createElement("span"); e.className = "etichetta"; e.textContent = x.stato === "valido" ? "da usare" : x.stato === "usato" ? "consumato" : "annullato"; t.append(e);
       const c = document.createElement("div"); c.className = "tenue"; c.textContent = (x.scelta ? x.scelta + " · " : "") + data(x.creato_il) + " · " + x.codice;
       info.append(t, c); riga.append(box, info);
@@ -317,11 +323,23 @@
 
   function aggiornaRiepilogo() {
     const n = Math.max(0, Number($("ospiti").value) || 0) * Math.max(0, Number($("giorni").value) || 0), imp = Number($("offerta").value) || 0;
-    $("riepilogo").textContent = n ? n + " QR da " + euro(imp) + " = " + euro(n * imp) + (n > 60 ? " · massimo 60 QR per richiesta" : "") : "";
-    const richiesta = $("camera").value + "|" + n + "|" + imp + "|" + $("principale").value + "|" + $("bevanda").value; if (richiesta !== ultimaRichiesta) { chiaveRichiesta = null; ultimaRichiesta = richiesta; }
+    const supp = $("servizio").value === "tavolo" ? suppTavolo() : 0;
+    $("riepilogo").textContent = n ? n + " QR da " + euro(imp) + (supp ? " + " + euro(supp) + " di servizio al tavolo a persona" : "") + " = " + euro(n * (imp + supp)) + (n > 60 ? " · massimo 60 QR per richiesta" : "") : "";
+    const richiesta = $("camera").value + "|" + n + "|" + imp + "|" + $("principale").value + "|" + $("bevanda").value + "|" + $("servizio").value; if (richiesta !== ultimaRichiesta) { chiaveRichiesta = null; ultimaRichiesta = richiesta; }
   }
   ["ospiti", "giorni", "camera"].forEach((id) => $(id).addEventListener("input", aggiornaRiepilogo));
   ["offerta", "principale", "bevanda"].forEach((id) => $(id).addEventListener("change", () => { aggiornaScelta(); aggiornaRiepilogo(); }));
+  $("servizio").addEventListener("change", aggiornaRiepilogo);
+  // Servizio al tavolo (0570): supplemento a persona deciso dal titolare (impostazione bb_tavolo_supplemento), pagato dall'albergatore dal credito.
+  const suppTavolo = () => { const v = Number(String((stato && stato.tavolo_supplemento) || "0").replace(",", ".")); return v > 0 ? v : 0; };
+  function aggiornaServizio() {
+    const sel = $("servizio"), v = sel.value, supp = suppTavolo();
+    sel.replaceChildren(); const b = document.createElement("option"); b.value = "banco"; b.textContent = "Al banco (nessun supplemento)"; sel.append(b);
+    if (supp > 0) { const t = document.createElement("option"); t.value = "tavolo"; t.textContent = "Al tavolo (+ " + euro(supp) + " a persona)"; sel.append(t); }
+    if (v === "tavolo" && supp > 0) sel.value = "tavolo";
+    $("servizio-nota").textContent = supp > 0 ? "Al tavolo il bar serve in sala: il supplemento di " + euro(supp) + " a persona si scala dal tuo credito insieme al menu, quando il banco legge il QR. Al banco non c'è nessun supplemento." : "";
+    $("servizio-box").hidden = supp <= 0;
+  }
 
   // Elenco delle camere tenuto dal titolare: serve solo da suggerimento, la camera si può sempre scrivere a mano.
   async function caricaCamere() {
@@ -368,7 +386,7 @@
     try {
       const conScelta = !$("scelta").hidden;
       if (conScelta && (!$("principale").value || !$("bevanda").value)) { messaggio("msg", "Scegli cosa mangiano e cosa bevono.", "err"); $("crea").disabled = false; return; }
-      const r = await chiama("emetti", { camera, numero: n, importo: imp, chiave: chiaveRichiesta, principale: conScelta ? $("principale").value : null, bevanda: conScelta ? $("bevanda").value : null });
+      const r = await chiama("emetti", { camera, numero: n, importo: imp, chiave: chiaveRichiesta, principale: conScelta ? $("principale").value : null, bevanda: conScelta ? $("bevanda").value : null, servizio: $("servizio").value });
       if (r.esito === "credito_insufficiente") messaggio("msg", "Mancano " + euro(r.mancano) + " · Ricarica. Non è stato creato nessun QR: dopo la ricarica rifai la stessa richiesta.", "avv");
       else { chiaveRichiesta = null; ultimaRichiesta = ""; messaggio("msg", (r.esito === "gia_creati" ? "QR già creati: " : "Creati ") + r.codici.length + " QR per la camera " + camera + ".", "ok"); }
       await carica();

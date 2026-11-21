@@ -75,7 +75,8 @@
     const box = $("esito"); box.replaceChildren();
     const d = document.createElement("div"), b = document.createElement("b"), p = document.createElement("div");
     const dove = (e.struttura || "") + (e.camera ? " · camera " + e.camera : "");
-    if (e.esito === "consumato") { d.className = "esito ok"; b.textContent = "✔ Consegna: " + (e.scelta || "la colazione"); p.textContent = dove + " · " + euro(e.importo); }
+    if (e.esito === "consumato") { d.className = "esito ok"; b.textContent = "✔ Consegna: " + (e.scelta || "la colazione"); p.textContent = dove + " · " + euro(Number(e.importo) + Number(e.supplemento || 0));
+      const sv = document.createElement("div"); sv.style.cssText = "font-weight:700;margin-top:.3rem"; sv.textContent = e.servizio === "tavolo" ? "SERVIZIO AL TAVOLO (camera " + (e.camera || "") + ")" : "AL BANCO"; d.append(sv); }
     else if (e.esito === "usato") { d.className = "esito avv"; b.textContent = "Già usato"; p.textContent = dove + " · nessun credito scalato"; }
     else if (e.esito === "annullato") { d.className = "esito avv"; b.textContent = "QR annullato"; p.textContent = dove + " · non consegnare"; }
     else { d.className = "esito err"; b.textContent = e.esito === "codice_non_valido" ? "Codice non valido" : "QR non riconosciuto"; p.textContent = "Controlla il codice e riprova."; }
@@ -83,7 +84,7 @@
   }
   async function ultime() {
     const l = $("ultime"); l.replaceChildren();
-    try { const u = await chiama("ultime", {}); u.forEach((x) => { const r = document.createElement("div"); r.className = "ult"; r.textContent = (x.struttura || "") + " · camera " + x.camera + (x.scelta ? " · " + x.scelta : "") + " · " + new Date(x.usato_il).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); l.append(r); });
+    try { const u = await chiama("ultime", {}); u.forEach((x) => { const r = document.createElement("div"); r.className = "ult"; r.textContent = (x.struttura || "") + " · camera " + x.camera + (x.servizio === "tavolo" ? " · AL TAVOLO" : "") + (x.scelta ? " · " + x.scelta : "") + " · " + new Date(x.usato_il).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); l.append(r); });
       if (!u.length) { const p = document.createElement("p"); p.className = "tenue"; p.textContent = "Nessuna lettura ancora."; l.append(p); } } catch { /* torna al PIN */ }
   }
   function asporto(a) {

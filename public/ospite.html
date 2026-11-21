@@ -33,7 +33,7 @@
 
   <section id="v-valido" hidden>
     <div class="carta qr"><div id="qr"></div><p class="tenue" style="margin:.6rem 0 0">Mostra questo QR al banco del bar. Si usa una sola volta e non scade.</p></div>
-    <div class="carta"><div class="tenue">La tua colazione</div><div class="grande" id="scelta">–</div></div>
+    <div class="carta"><div class="tenue">La tua colazione</div><div class="grande" id="scelta">–</div><div class="tenue" id="servizio"></div></div>
     <div class="carta" id="allergeni-box" hidden><div class="grande">Allergeni</div><div id="allergeni"></div></div>
   </section>
 
@@ -92,6 +92,7 @@
       if (d.stato === "valido") {
         const q = qrcode(0, "M"); q.addData("BBQ:" + d.codice); q.make(); $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
         $("scelta").textContent = d.scelta || "Colazione del menu della tua struttura";
+        $("servizio").textContent = d.servizio === "tavolo" ? "Servizio al tavolo: ti serviamo in sala." : "Si ritira al banco del bar.";
         allergeni(d); mostra("v-valido");
       } else if (d.stato === "usato") {
         const l = String(d.recensioni_link || "");

@@ -1787,3 +1787,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - Prova sugli ultimi 3 giorni: 48 messaggi trovati, 7 presi nei primi giri, 23 allegati registrati, 16 giudicati dal contenuto. Due copie Excel (mie, da un messaggio spedito da noi) cestinate su Drive; da allora gli allegati dei messaggi spediti da noi non si scaricano.
 - Lista dei mittenti da scartare (`0567`-`0568`) e ritmo a 12 messaggi per giro; funzione `posta-parole` versione 4; la pagina mostra e modifica la lista.
 
+## B&B servizio al tavolo (21/11/2026)
+- Migrazioni `0566` (dato) e `0571` (colonne `servizio` e `supplemento` su `bb_voucher`, funzioni `bb_alb_emetti_servizio`, `bb_disponibile`, `bb_voucher_consuma`, `bb_alb_borsellino`, `bb_banco_ultime`, `bb_ospite_apri`, `bb_impostazione_salva`, vista `bb_riepilogo_mensile`); funzione `bb-albergatore` v7; pagine `albergatore.html`, `banco.html`, `ospite.html`, gestionale.
+
