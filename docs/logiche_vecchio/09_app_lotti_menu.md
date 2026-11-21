@@ -562,3 +562,164 @@ Card con semaforo (verde/giallo/arancione/rosso/grigio), quantità, valore, posi
 **Numeri veri** [D]: 10 record (13/10–02/11/2026).
 
 **Nel nuovo**: **presente** (migrazione `0151`): `banco_invii`, `banco_vendite` («vendite al banco = mandati al banco − avanzi», scarto = mandati − venduti), RPC `banco_invia`, `banco_invio_annulla`, `banco_chiusura_registra` (oltre i mandati o data futura = errore; si può chiudere il giorno dopo; riregistrare corregge). **Manca** [NV]: movimento «rientro_invenduto» sul lotto, report sprechi con costo, trend.
+
+---
+
+## 5. Magazzino
+
+### 5.1 Magazzino (hub) — `#movimenti_magazzino` (`MagazzinoHubView.jsx`, `MagazzinoBarView.jsx`, `ControlloMagazzinoView.jsx`, `magazzino_unificato.py`) [C]
+
+**Scopo**: un solo posto dove cercare un prodotto, vedere la giacenza e prelevare o ordinare. Due schede: **«Cerca, preleva o ordina»** e **«Storico movimenti»**.
+
+**Dati letti**: `GET /magazzino/prodotti-unificati` unisce due fonti:
+1. **Bar** (`magazzino_bar_prodotti`: bibite, caffè, monouso, rosticceria acquistata, 631 voci): `stock` in pezzi, soglia minima, categoria, pezzi per collo.
+2. **Fornitori** (`lotti_fornitori`, le righe di fattura): **una riga per prodotto** (non per lotto). Righe scritte diversamente che arrivano allo stesso nome e alla stessa unità si fondono; lo stock è la somma; la scadenza mostrata è la **più vicina**; la riga espone il lotto FIFO (data fattura più vecchia) per lo scarico e l'«ultimo acquisto» (fattura, data, quantità, lotto e scadenza del fornitore).
+- Filtri: categoria (CATEGORIE_FORNITORI: Semilavorati, Farine/Cereali, Latticini, Creme/Paste, Cioccolato, Zuccheri, Lieviti, Oli/Grassi, Uova, Frutta/Noci, … categoria dal nome), fonte, ricerca (senza accenti su nome, nome originale, fornitore, categoria), «solo disponibili», anno di fatturazione, «anche esauriti» (per ordinare un prodotto finito), vista gestione (tutto, anche non-food).
+- **Ordinamento**: prima i prodotti **sotto soglia**, poi quelli che scadono **entro 14 giorni**, poi per categoria e nome.
+- **Override per prodotto** (`magazzino_overrides`, 3 [D]): nome, categoria, visibilità decisi a mano; `nome_ingrediente_auto` dai nomi confermati.
+
+**Azioni**:
+- **Preleva** (`POST /magazzino/scarico`): 
+  - bar → `applica_movimento_stock` (`$inc` atomico, movimento «scarico» con stock dopo);
+  - fornitori → **FIFO a cascata**: la lista mostra lo stock totale, lo scarico può consumare oltre il lotto più vecchio, in ordine di `data_fattura` poi scadenza, a prescindere dal fornitore; **solo acquisti recenti** (1 mese uova/latte/latticini, 3 mesi gli altri; se restano solo acquisti vecchi errore 400 «restano in magazzino»); **ogni lotto con il proprio fattore collo** (X24 e X12 non si mescolano; lotti sfusi in kg esclusi se la lista mostra pezzi); se la quantità supera il disponibile totale errore 400 con la quantità disponibile; scrive un movimento per lotto in `magazzino_movimenti_fornitori` (tipo scarico, metodo `fifo`, operatore, nota).
+- **Ordina**: mette in carrello (la giacenza non cambia).
+- **Butta**: smaltimento con motivo.
+- **Storico movimenti**: `GET /magazzino/movimenti` (bar e fornitori), con operatore, filtri per periodo.
+- **Soglie** (`GET /magazzino/soglie`, `PUT /soglia`, solo admin): scorta minima e **scorta critica** per materia prima (campi `scorta_minima`, `scorta_critica` del dizionario). `stato_scorta`: senza soglia nessun avviso («20 kg di farina sono tanti per una casa e niente per un laboratorio»); stock ≤ 0 = **esaurito — ordinare immediatamente**; stock ≤ critica = **ordinare subito** («rimangono N kg»); stock ≤ soglia = **sotto scorta** («scorta minima X»).
+
+**Numeri veri** [D]: delle 6.924 righe `lotti_fornitori`, solo **479** sono vive (non esaurite, non fuori gestione, con `quantita_disponibile`), e **solo 14 hanno una scadenza**. 730 righe hanno la forma «ricezione» (campi `lotto`, `fornitore_nome`, senza `quantita_disponibile`): sono nate dalla Ricezione merce (§6.8) e **il FIFO non le vede**.
+
+**Nel nuovo**: **presente in gran parte** (`0110`, `0111`, `0152`, `0133`): vista `magazzino_lotti`, vista `magazzino_articoli` (678 articoli in giacenza, lotti raggruppati per articolo del fornitore anche senza nome nostro), RPC `magazzino_scarica` (FIFO per nome nostro con finestra 1/3 mesi, lock, chiave) e `magazzino_preleva(righe[], quantità, nota, chiave)`; schede **In magazzino / Carrello / Movimenti**; tre azioni distinte **Preleva / Ordina / Butta**. **Manca** [NV]: magazzino bar (631 prodotti con stock e movimenti propri, richieste dei reparti, collo/pezzi, rettifica inventario), scorta critica a tre livelli, override nome/categoria, filtro per anno, merce con scadenza entro 14 giorni in alto.
+
+### 5.2 Magazzino bar, richieste dei reparti, Lavagna [C: `magazzino_bar.py`, `TabletView` «Richiedi merce»]
+
+- **Carico** (`POST /magazzino-bar/carico`): quantità in colli (casse) o pezzi (`pezzi_per_collo`), nota «Fattura n. …»; nasce anche dall'import fattura (§1.6).
+- **Scarico** (`POST /scarico`) e **rettifica inventario** (`/prodotti/{id}/rettifica`: imposta lo stock a un valore; il movimento registra la differenza).
+- **Richieste dei reparti** (`POST /richieste`): il bar chiede un rifornimento (es. 1 cartone di Prosecco); compare sulla **lavagna** del tablet Magazzino (stato `aperta`). L'operatore tocca **OK** = presa: `PUT /richieste/{id}/ok` fa un **claim atomico** (`aperta → in_evasione`: un doppio tocco non scarica due volte il cartone), scarica lo stock con un movimento, la richiesta diventa `evasa` (`prelevato_da`, `stock_dopo`); in caso di errore torna `aperta`. Poi, se lo stock scende sotto soglia, il riordino automatico crea la bozza.
+- `GET /piu-usati` (i 12 prodotti più scaricati), `/movimenti/oggi`, `/filtri`, `/report-giacenze` (HTML stampabile).
+- **Soglie suggerite** (`GET /soglie-suggerite`): soglia = media della quantità di un acquisto tipico dalle fatture (arrotondata per eccesso, minimo 1); si applica con `/applica` (`solo_mancanti`: non sovrascrive quelle a mano); copia anche `quantita_riordino`.
+- **Colli**: `PATCH /prodotti/{id}/collo` e `/colli-bulk` (pezzi per cassa, anche dal nome: «X24»).
+- **Pulizia non merce** (`/pulizia-non-merce` GET/POST, admin): trova e rimuove prodotti bar che non sono merce.
+- **Linea** (`/linea`): configurazione della linea bar. **Riordina sotto soglia** (`POST /riordina`).
+- **Accorpa categoria** (`/accorpa-categoria`, annullabile).
+- Lavagna **richieste** a carrello: `POST /ordini-fornitori/carrello-sospesi/richieste` (reparto, prodotto o testo libero, quantità, nota); `GET …/richieste-mie` (storico del reparto), scorciatoie personali.
+
+**Numeri veri** [D]: 631 prodotti bar, 3.088 movimenti; 2 richieste, 3 movimenti fornitori.
+
+**Nel nuovo**: **parziale**: Lavagna magazzino (`#/s14/lavagna`, `0133`: voce con nome nostro o testo libero, quantità, unità; presa con PIN personale con sessione 3 minuti, FIFO, registra chi), «Richieste da ordinare». **Manca** il magazzino bar come anagrafica con stock in pezzi/colli e rettifica inventario [NV].
+
+### 5.3 Materie prime, Merce ferma, Controllo magazzino
+
+- **Materie prime** (`#materie`, `MateriePrimeList.jsx`, `materie_prime.py`): elenco dei prodotti acquistati e che servono alle ricette (lettura da `lotti_fornitori`, «una sola fonte»). [NV sui dettagli]
+- **Merce ferma** (`#merce_ferma`, `servizi/merce_ferma.py`): materie prime **comprate e mai scaricate** da nessuna produzione. Sui dati veri del 27/09/2026: 1.115 righe tutte «disponibili» ma consumate da mesi. Mostra ciò che è fermo da più di N giorni (N lo sceglie chi guarda); **chiude** solo su richiesta esplicita: la riga non si cancella, diventa `esaurito` con `chiuso_senza_scarico` (motivo `merce_ferma_senza_scarico`, chi, quando e quantità che aveva) → **annullabile** (`/riapri?chiuso_il=`). Scheda «Merce ferma e dosi» mostra anche le ricette senza dosi.
+- **Controllo magazzino** (`ControlloMagazzinoView.jsx`): scheda «Storico movimenti» del magazzino.
+
+**Nel nuovo**: **mancante** per Merce ferma (0 occorrenze) [NV].
+
+---
+
+## 6. Acquisti
+
+### 6.1 Ordini — `#ordini` (`OrdiniView.jsx`, `routers/ordini_fornitori.py`) [C]
+
+**Scopo**: preparare, inviare e controllare gli ordini ai fornitori. Titolare-only sul tablet.
+
+**Struttura** (barra in basso Compra / Carrello / Da inviare):
+- **Compra**: sezioni *Articoli da riordinare* (catalogo dal dizionario con prezzo/kg e giacenza), *Cataloghi fornitori*, *Scorte da reintegrare (N)*, *Da ricette* (fabbisogno), *Confronto*, *Giacenze*.
+- **Ordini**: *Da inviare* (bozze e carrello), *Ordini inviati e archivio* (storico), *Analisi*, *Da completare* (decisioni).
+
+**Dati letti**: `GET /ordini-fornitori/prodotti-suggeriti` (dizionario con `prezzo_kg > 0`, esclusi gli articoli del registro esclusioni; `sotto_scorta = disponibile < 1 kg` se la scorta minima è 0, altrimenti `disponibile < scorta_minima`; ordine: sotto scorta prima, poi `conteggio_acquisti`), `GET /ordini-fornitori?stato=…`, `/count-pendenti` (badge, ogni 30 s), `/carrello-sospesi`, `/bozza-di-oggi`, `/da-controllare`, `/centro-operativo`, `/storico/riepilogo`, `/analisi-xml`, `/modelli/elenco`.
+
+**Fabbisogno da ricette** (`fabbisognoRicette.js`): per ogni ricetta `quantità × porzioni richieste ÷ porzioni base`; ingredienti uguali (stesso nome e unità normalizzati) si sommano fra ricette; kg→g, l→ml. Regole di sicurezza: una **dose mancante non è zero** (resta in `senzaDose`), una **resa non indicata** non vale una porzione (`senzaResa`), una **giacenza sconosciuta** lascia il «da ordinare» a `null`, un'unità di acquisto senza conversione documentata non produce quantità.
+
+**Creazione ordine** (`POST /ordini-fornitori`): `source` = `tracciabilita`, `manuale`, `ordini_app`, `riordino_auto`, `ripeti_ordine`, `catalogo*`. Righe con quantità, unità, fornitore, prezzo ultimo, IVA (`arricchisci_iva_righe`: aliquota da dizionario, **null se sconosciuta**, mai 22% presunto), omaggi (verifica saldo omaggi Acquaviva). Totali: imponibile, IVA, totale, `righe_senza_prezzo`, `righe_senza_iva`. Le aggiunte da cataloghi si fondono nella **bozza del giorno dello stesso catalogo**. Chiave di idempotenza (`idempotency_key`), comandi con impronta, riserva delle richieste dei reparti.
+
+**Calendario fornitore** [C: `servizi/pianificazione_ordini.py`]: giorni di consegna, `lead_time_giorni` (0–30), `ora_limite_ordine` (se superata, +1 giorno), chiusure, festività/ponti. Si cercano le **prime due consegne utili** nei prossimi 60 giorni; copertura = `max(7, min(giorni fino alla seconda consegna, 21))`; senza calendario compilato copertura standard 7 giorni; nessuna consegna utile = 21 giorni e «revisione manuale».
+
+**Quantità** (`applica_fattori_quantita`): `qta_base × max(1, min(copertura/7, 3)) × fattore vendite (0,75…1,30)`; per pezzi/colli arrotondata per eccesso.
+
+**Invio** (`servizi/invio_ordini.py`, `email_ordini.py`): email (con PDF), **WhatsApp** (testo), telefono; contatti dalla scheda fornitore (email ordini, agente, telefono). L'invio è un **piano congelato** con claim e impronta: stati `bozza → confermato → inviato_fornitori | inviato_manualmente`, annullato; un invio dall'esito incerto si risolve a mano con fonte (documento, verifica operativa, dichiarazione amministrativa) e attestazione. `conferma` e `conferma-righe`, `riporta-al-carrello`, `elimina`, `ripeti` (bozza da verificare, prezzi non copiati), `modello` (ordini ricorrenti, riferimenti senza prezzi), `contestazione` (consegne parziali e scostamenti, prove canoniche).
+
+**Analisi** (`storico_ordini.py`): periodo, per fornitore e mesi con grafico a barre, CSV; **conta l'ordinato, non la spesa** (il costo previsto non è mai presentato come spesa pagata).
+
+**Aggiorna prezzi aperti** (`POST /aggiorna-prezzi-aperti?fonte=`): ricalcola i prezzi delle righe degli ordini aperti dalla fattura XML (riga con codice/nome/dimensioni simili) o dal listino Acquaviva.
+
+**Numeri veri** [D]: 24 ordini: **11 bozze `riordino_auto` (32 righe, quasi tutte «DA ASSEGNARE», `righe_senza_prezzo` 19 su 19)**, 12 annullati (10 `ordini_app` + 2 auto), **1 inviato** (7 righe). Esempio bozza: «Farina 00» 1 kg, «sotto scorta dopo produzione brioche Classica Mignon (residuo 0.00 kg)», fornitore DA ASSEGNARE, prezzo 0.
+
+**Nel nuovo**: **parziale** (`0131`, tabelle `ordini`, `ordini_righe`, `ordini_carrello`, `ordini_richieste`, RPC `ordine_crea/invia/annulla`, `ordini_carrello_aggiungi/quantita`; `docs/ORDINI_DA_COSTRUIRE.md`). **Fatto**: catalogo per fornitore dalle fatture con ultimo prezzo e data (avviso oltre 6 mesi), carrello per fornitore, invio WhatsApp/email/telefono con contatti, nota, storico con annullo e motivo, lavagna richieste, confronto prezzi. **Da costruire** (elenco del nuovo): scorte minime con avviso e carrello, abbinamento fattura ↔ ordine (un ordine si chiude con la sua fattura), confronto ordine/fattura e contestazioni, modelli d'ordine, ripeti, PDF dell'ordine, «Da decidere», analisi per periodo/fornitore, CSV, aumenti di prezzo, importa listino.
+
+### 6.2 Riordino automatico (bozze) [C: `esegui_riordino_automatico`]
+
+**Motore unico** (sostituisce il vecchio job 08:00), tocca **due universi**:
+- **Bar** (`magazzino_bar_prodotti`): scatta se `stock ≤ soglia_minima` (> 0) **oppure** se `stock < consumo medio giornaliero × 7` (consumo reale dagli scarichi degli ultimi **28** giorni: `GIORNI_STORICO_CONSUMI=28`, `GIORNI_COPERTURA=7`). Quantità = **il maggiore** fra `quantita_riordino` (o `ceil(soglia×2 − stock)`) e `consumo×7 − stock`; minimo 1.
+- **Materie prime** (`dizionario_prodotti` con `scorta_minima > 0` e `conteggio_acquisti > 0`): se `disponibile_kg < scorta_minima` → `max(scorta×2 − disponibile, 1)` kg.
+- Saltati i prodotti già in un ordine aperto (dedup incrociata per id e nome) e gli articoli esclusi dal registro esclusioni.
+- **Miglior fornitore**: dal comparatore (`_comparatore_60gg`, prezzi storici da `prodotti_master`, ultimi 60 giorni); se manca «DA ASSEGNARE». (TODO nel codice: passare al motore unico `confronto_fornitori`.)
+- Per fornitore applica il **calendario** (§6.1) e il fattore da corrispettivi; fornitori con `procedura_ordini_attiva = false` sono sospesi.
+- **Mai invio automatico**: crea solo bozze, **una per fornitore al giorno** con id stabile `riordino-auto:AAAA-MM-GG:<hash>`; se la bozza esiste si aggiungono le righe nuove; se è già confermata va in «revisione manuale».
+- Anteprima a vuoto (`dry_run`): mostra motivo, giacenza, soglia, prezzo per riga.
+- **Dopo una produzione**: il residuo vero va nel dizionario; sotto la scorta minima impostata → bozza (vedi §3.2). Le mancanze di produzione vanno al carrello «da valutare» e non creano bozze.
+- Festività: `corrispettivi.festivita_imminenti` avvisa di anticipare gli ordini quando la consegna cade su un festivo o un ponte (§6.7).
+
+**Nel nuovo**: **mancante** il riordino automatico; c'è `scorte_minime` (`scorta_salva`, `scorta_controlla`, trigger `trg_scorta_dopo_scarico`, `0133`): quando un nome nostro scende sotto la soglia entra nel carrello l'articolo preimpostato con la quantità preimpostata (titolare conferma e invia, ordine diviso per fornitore). **Manca**: consumo reale a 28 giorni, calendario fornitore, fattore corrispettivi, dedup, copertura 7 giorni.
+
+### 6.3 Riconciliazione fattura ↔ ordine [C: `riconcilia_fattura_con_ordine`]
+
+Chiamata a ogni import fattura. Cerca gli ordini **inviati** (stati `inviato_fornitori`, `inviato_manualmente`, `inviato`) dello stesso fornitore con data ≤ data fattura; se più ordini contengono gli articoli → alert `ORDINE_FATTURA_TO_VERIFY` («Fattura con più ordini candidati»), non sceglie; se uno solo, **claim** sul documento e confronto riga per riga: `ricevuto`, `mancante`, scostamenti di **prezzo** e di **quantità**; stato ordine → `ricevuto` o `ricevuto_parziale`; i prodotti ordinati ma assenti in fattura generano alert. Idempotente per `riconciliazione.fattura_id`. La **Ricezione merce** (§6.8) fa una chiusura analoga per prodotto.
+
+**Nel nuovo**: **mancante** (esplicito in `ORDINI_DA_COSTRUIRE`).
+
+### 6.4 Fornitori — `#fornitori` (`FornitoriList.jsx`, `SchedaAnagraficaModal.jsx`, `fornitori*.py`) [C]
+
+- **Elenco** da `fornitori` (260 [D]) con ultima fattura, numero fatture, stato (merce / solo magazzino / non merce / escluso), alert A5 se inattivo da più di 16 giorni.
+- **Scheda anagrafica** (`fornitori_anagrafica`, 58 [D]): email ordini, email fattura (PEC), telefono/cellulare, agente, **giorni di consegna** (settimana strutturata), `lead_time_giorni`, `ora_limite_ordine`, `giorni_chiusura`, `chiusure_programmate` (periodi dal/al), `procedura_ordini_attiva`, modalità di pagamento.
+- **Qualifica HACCP** (`fornitori_qualifica.py`): stato `in_attesa_verifica` / approvato, **validità 12 mesi**, approvazione singola, a blocchi o automatica, rinnovo annuale, alert di scadenza a 30 giorni (A2, qualifiche).
+- **Fornitori documentati / rivendita** (`fornitori_rivendita`, 3 [D]): chi vende prodotti già pronti; omaggi Acquaviva; schede (`fornitori_schede`); duplicati (`fornitori_dedup`, `DuplicatiMergePanel`: unione dei doppi); reclami (`reclami_fornitori`: **reclamo automatico** da ricezione non conforme o respinta).
+- **Fornitori e inclusione nel magazzino** (Impostazioni): per P.IVA con motivo (servizi/utenze, non alimentare, consumo diretto, occasionale; per inclusione: vende merce alimentare, serve la tracciabilità, escluso per errore) con storico; «escludere non cancella niente: le fatture restano contabili, i lotti già creati restano; cambia solo se le fatture nuove entrano in Lotti; includere riaccoda le fatture ancora da prendere».
+
+**Nel nuovo**: **presente in gran parte**: anagrafica fornitori unica (`0124`), contatti (`fornitori-contatti`), metodi di pagamento, due scelte «Escludi da Lotti» e «Escludi dal magazzino», qualifica in `index.html` (7 occorrenze). **Manca** [NV]: calendario di consegna e blocco ora limite, qualifica a 12 mesi con rinnovo, reclami automatici, unione doppioni.
+
+### 6.5 Prodotti e prezzi — `#prodotti` (`ProdottiHubView.jsx`) [C]
+
+Sei schede: **Prezzi e associazioni** (Confronto), **Gestione prodotti**, **Listino**, **Cataloghi**, **Sconti merce**, **Fonti fornitori** (solo titolare); pulsante «Apri ordini».
+
+**Confronto prezzi** (`servizi/confronto_fornitori.py`, motore unico, identità fornitore = P.IVA canonica): un **articolo** = marca + prodotto + formato + confezione. Il formato si legge dal testo: `CL.50` = `50CL` = `ML500` = 500 ml; `LT.1,5` = `CL.150`; `KG.3X6` = 3 kg per 6 pezzi; `CTX24`/`X24` = 24 pezzi; i numeri di lotto (`L.372`, `LOTTO 111`) **non sono litri**. Prezzo per kg / litro / pezzo. **Stesso formato e stesse parole = stesso articolo certo**; parole di un fornitore tutte contenute nell'altro = probabile. Se in un gruppo i prezzi per pezzo distano **più di tre volte** le unità non sono confrontabili: **nessun migliore** (dichiarato). Entrano anche i **listini** (`origine = listino`, prezzo dichiarato con data, mai confuso con un prezzo pagato). **Lettura AI** (`lettura_articoli_ai`) legge ogni descrizione una volta sola per formato/marca (abbinamento `abbinato_ai`, una persona lo scioglie con `esito = diverso`). Importi in `Decimal` a 4 decimali. Decisioni salvate in `confronto_fornitori_decisioni` (213 [D]). Adattato da «Ceraldi Ordini» di Valerio: confronti **solo XML**, aliquota sconosciuta resta null, niente risparmi teorici presentati come spesa.
+
+**Gestione prodotti** (`GestioneProdottiView`, `magazzino/gestione-prodotti`): nome, categoria, scorta, flag non-food; **Prodotti master** (`prodotti_master`, 8.022 [D]: nome canonico, alias, codici, prezzi storici per fornitore, miglior prezzo a 60 giorni).
+
+**Listino** (`listino.py`): per prodotto `prezzi {fornitore: prezzo}` e `miglior_fornitore`; letto dalle fatture XML canoniche; 1.460 prodotti [D].
+
+**Cataloghi** (`ProdottiVenditaView`, `prodotti_vendita`): prodotti in vendita (243 [D]) con prezzo vendita, costo di produzione, margine %, IVA, allergeni, fonte (`interno`/`acquaviva`), stagionale, visibile tablet/ricette. Formule §7.3.
+
+**Sconti merce / Omaggi** (`sconti_merce`, 278 [D]): merce **gratuita** ricevuta dai fornitori: data, fornitore, prodotto, cartoni, pezzi per cartone, valore unitario, valore totale, fattura collegata; riepilogo mensile e annuale del valore. Nell'import fattura le righe a **prezzo ≤ 0** non diventano lotto (sono omaggio, `sconti_merce`).
+
+**Fonti fornitori / Cataloghi esterni** (admin): scraping di MEPA Alimentari (WooCommerce), SAIMA, IRCA, forno (`catalogo_forno_prodotti`, 1.573), siti fornitori (`fonti_catalogo_esterne`, 16); in background con cache; foto in `foto_catalogo` (2.402). **I cataloghi «Prodotti generali», Mavolo, Barone, Bindi, Il Pasticcere, Tre Marie, Sammontana sono stati eliminati il 03/11/2026 e non vanno ricreati** (AGENT_RULES): restano nomi/EAN/foto in `catalogo_archivio` (6.088) in sola lettura.
+
+**Nel nuovo**: **parziale**: Confronto prezzi (`#/s14/comparatore`, `prezzo_confronto`) per kg/litro/pezzo e «non confrontabile» se la misura non si legge; Cataloghi (`#/s14/cataloghi`), listini (16 listini caricati, prezzi indicativi), Costi acquistati, sconti/omaggi (3 migrazioni). **Manca**: lettura AI delle descrizioni, 60 giorni/miglior prezzo, aumenti di prezzo, risparmi, spese accessorie fuori confronto, import listino con anteprima, prodotti master come anagrafica unica [NV].
+
+### 6.6 Ordini hotel, Colazione Acquaviva, Omaggi [C: `ordini_hotel.py`, `colazione.py`, `acquaviva.py`, `omaggi_acquaviva.py`]
+
+- **Ordini hotel** (`#ordini_hotel`): dolci e salati richiesti dalle strutture convenzionate (B&B). Stati e incasso (`pendenti`, `da_incassare` nel riepilogo della Dashboard); `associa_lotto` collega l'ordine a un lotto; idempotenza (`ordini_hotel_idempotenza`).
+- **Colazione Acquaviva** (`ColazioneAcquavivaView`): **template giornaliero** dei prodotti che escono al banco la mattina, preferiti per stagione; catalogo semilavorati Acquaviva/Vandemoortele (339 prodotti `acquaviva_prodotti` [D]); **omaggi Acquaviva** con saldo verificato all'invio ordine; consegna hotel (`consegna_hotel.py`). Lotti generati da prodotti Acquaviva (`lotto_acquaviva.py`).
+- **Nel nuovo**: il B&B ha sezione propria (`s19`, `bb_*`: asporto, banco, strutture, camere); omaggi e colazioni sono trattati dal lavoro B&B (non verificato qui).
+
+### 6.7 Corrispettivi e festività — `#corrispettivi` [C: `corrispettivi.py`]
+
+Lotti **legge** una proiezione dei corrispettivi dell'ERP (fonte e writer = ERP; Lotti delega l'inserimento manuale agli stessi ingressi). Espone: schema (campo importo rilevato), **andamento** (giorno/settimana/mese con confronto anno precedente), **riepilogo** (oggi/settimana/mese/anno con delta rispetto all'anno prima), inserimento manuale idempotente per data. **Festività** imminenti (default 21 giorni, 7 per la produzione): per ognuna rileva il **ponte** (`tipo`, `giorno_ponte`), i giorni senza consegna e il suggerimento «anticipa un ordine maggiore». Usata da riordino (fattore vendite) e produzione consigliata (+25% nei festivi).
+
+**Nel nuovo**: il dato corrispettivi esiste nel gestionale contabile (`#/s6`, tabelle `corrispettivi`); **manca** il collegamento a riordino e produzione [NV].
+
+### 6.8 Ricezione merce — `#ricezione_merce` (`RicezioneMerceView.jsx`, `ricezione_merce.py`) [C]
+
+**Scopo**: controllo all'accettazione della merce (HACCP).
+**Dati scritti** (`ricezioni_merce`): fornitore, prodotto, **lotto del fornitore**, **temperatura di ricezione**, conformità **imballaggio**, conformità **etichettatura**, foto etichetta, data scadenza lotto, azione correttiva, accettato/respinto, operatore, note.
+**Logica**:
+- Temperatura conforme per tipo prodotto: `refrigerato` 0…4 °C, `congelato` -25…-15, `fresco` 0…8, `surgelato` -25…-18, `ambient` nessun limite. Temperatura non misurata = non verifica (conforme).
+- `conforme = temperatura ok AND imballaggio ok AND etichetta ok`; `accettato` predefinito = conforme (il titolare può accettare comunque).
+- Se **accettata** e c'è il lotto fornitore: **crea un lotto in `lotti_fornitori`** (con forma propria: `lotto`, `quantita`, `unita`, `data_ricezione`).
+- Se esiste un **ordine inviato** dello stesso fornitore (nome, prime 15 lettere), segna il prodotto ricevuto e porta l'ordine a `ricevuto` / `ricevuto_parziale`.
+- Se **non conforme o respinta**: **reclamo automatico** al fornitore (`reclami_fornitori`).
+- Storico, statistiche (percentuale di conformità), «ultimi arrivi da fatture» (`/da-fatture/ultimi-arrivi`), schede di ricevimento (`SchedeRicevimentoPanel`).
+- Alert `ricezione_48h` (§2.2).
+**Numeri veri** [D]: **730 ricezioni, tutte del 11/11/2026 con nota «Da fattura …»**: riempimento automatico dalle fatture (non registrazioni degli operatori); es. «COCA COLA CL33X24 VETRO» conforme, tipo refrigerato.
+**Nel nuovo**: **parziale**: registro HACCP «Ricezione merci» (`haccp_registri`, misura °C) con punti, soglie documentate e anomalia; **manca** il collegamento con ordini, lotto fornitore, reclamo automatico, ricezioni da fattura [NV].

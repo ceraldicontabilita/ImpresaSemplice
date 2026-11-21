@@ -443,3 +443,509 @@ Un F24 «modello» non prova il pagamento; la quietanza sì. Una dichiarazione s
 **Parziale.** Esistono: `p-f24` (elenco versamenti per anno, ricerca, totale versato), `p-770` («770 e dichiarazioni» con righi e riscontro F24), `p-tributi`, `p-cartelle`, `p-inps`, `p-ritenute`. **Mancano**: carico manuale di dichiarazioni e di modelli F24 dalla pagina (il nuovo li legge solo da Drive, cartella «00 DA LEGGERE»), risoluzione delle versioni delle dichiarazioni (integrativa più recente), controllo certezza dei campi, catalogo codici ricercabile (esiste la tabella `codici_tributo`), dossier PDF/ZIP delle posizioni.
 
 ---
+
+## 7. Piano tributi (`/situazione-fiscale/piano`)
+
+**Stato della pagina:** `PianoTributi.jsx` non esiste più (tolta il 10/11/2026); la rotta porta a «Tributi e cartelle», scheda «Tributi per mese» [C]. Le API restano attive. Backend: `routers/f24/piano_tributi.py` (130 righe), `services/piano_tributi.py` (1.199 righe), `services/f24_controllo_incrociato.py` (4.647 righe, il registro F24), `services/piano_iva.py`, `services/tributi_attesi.py`, `services/expectation_policy.py`, `services/scadenzario_tributi.py` (termini e ravvedimento).
+
+### Scopo
+Il registro F24 vede solo i modelli **arrivati**: un tributo mai arrivato non lo segnala nessuno. Il piano è l'elenco dei tributi che **devono** esserci ogni anno (voci dichiarate dal titolare). Per ogni voce e per ogni periodo apre un'**attesa** che le prove possono solo soddisfare. La griglia dice: atteso, arrivato, pagato. [C]
+
+### Dati letti / scritti
+- Letti [C]: voci del piano `piano_tributi`; registro F24 (modelli `f24_unificato`, quietanze `quietanze_f24`, movimenti banca); prospetti paghe canonici `prospetti_contabili` (importi attesi); LIPE; `indice_tributi_ricorrenti`.
+- Scritti [C]: `piano_tributi` (voci), `indice_tributi_ricorrenti` (ricorrenze apprese), `tax_obligations` (obblighi, via `sincronizza_obblighi_piano` dal «fiscale» ogni 2 ore). Una `GET` del piano è **sola lettura**: non scrive nemmeno le voci di base.
+- Endpoint [C] (solo admin): `GET /api/f24/piano-tributi?anno=` (anni: `2026`, `2024-2026`, `2024,2026`, `tutti`; minimo 2019, massimo 15 anni), `GET /piano-tributi/excel` (scadenzario xlsx, un versamento per riga), `GET /voci`, `PUT /voci/{id}`, `POST /voci`, `GET /indice-ricorrenti`, `GET /stipendi-da-pagare`.
+
+### Voci di base (`PIANO_BASE`, confermate dal titolare il 26/09/2026) [C][D]
+Tipi di periodo: `mese` (riga con anno = anno piano + offset; scadenza il 16 del mese dopo), `anno` (scadenza fissa, acconto e saldo con lo stesso codice separati da `versamento_entro`/`versamento_dal`), `versamento` (versato nel mese della scadenza), `manuale` (fuori F24).
+
+| Voce | Gruppo | Codici | Periodo | Obbligatoria |
+|---|---|---|---|---|
+| Ritenute lavoro dipendente | Erario | 1001 | mese, tutti i 12 | sì |
+| Contributi dipendenti | INPS | DM10, RC01 | mese | sì |
+| Gestione separata | INPS | CXX | mese | no |
+| IVA mensile | Erario | 6001-6012 | mese | no (si versa solo se a debito; rimando a Gestione IVA) |
+| Addizionale regionale, rate saldo | Regione | 3802 | mese gen-nov, anno−1 | sì |
+| Addizionale comunale, rate saldo | Comune | 3848 | mese gen-nov, anno−1 | sì |
+| Addizionale comunale, acconto | Comune | 3847 | mese mar-nov | sì |
+| Credito L. 207/2024 | Crediti | 1704 | mese | no (natura credito) |
+| Trattamento integrativo | Crediti | 1701 | mese, anno variabile | no (natura credito) |
+| Autoliquidazione INAIL | INAIL | P | versamento 16/02 | sì |
+| IRES saldo / acconto 1 / acconto 2 | IRES | 2003 / 2001 / 2002 | anno, 30/06, 30/06, 30/11 | sì |
+| IRAP saldo / acconto 1 / acconto 2 | IRAP | 3800 / 3812 / 3813 | anno, 30/06, 30/06, 30/11 | sì |
+| IMU acconto | IMU | 3918, 3930, 3925, 3916, 3914 | 16/06 (versamento entro 31/08) | sì |
+| IMU saldo | IMU | stessi | 16/12 (versamento dal 01/09) | sì |
+| COSAP / canone unico | Comune | — | manuale | sì (avviso del Comune) |
+
+Nel DB reale [D]: **20 voci** in `piano_tributi` (19 di base + 1 `storico_sezione_erario_1040`, creata dalle quietanze storiche, non obbligatoria). Tutte attive.
+
+### Logica passo per passo [C]
+1. **Calendario** (`scadenza_effettiva`): una scadenza che cade tra il 1° e il 20 agosto passa al **20 agosto**; weekend e festivi scivolano al primo giorno lavorativo. Un solo calendario per piano, scadenzario e verifica del ritardo. Motivi: «proroga di agosto», «giorno festivo». Le scadenze mensili sono `16 del mese dopo`; dicembre cade a gennaio dell'anno dopo.
+2. **Giorni di ritardo** = `max(0, data versamento − scadenza effettiva)`. Versare il primo lavorativo dopo un 16 festivo **non è ritardo**.
+3. **Registro unito** (`_modelli_con_righe`): ogni modello F24 con le sue righe. Ogni quietanza con righe è unita al suo modello **solo se** il legame esplicito esiste e firma delle righe coincide (sezione, codice, debito, credito). Se nessun modello la copre, la quietanza stesso viene usata come «proiezione di lettura» (mai un F24 inventato). Esclusi dal piano aziendale i F24 intestati con certezza ad altri contribuenti (identità ≠ azienda); senza identità restano «da verificare».
+4. **Trova le righe di una voce**: righe con codice nell'elenco (e sezione uguale se specificata; per INAIL `P` e `INAIL` sono lo stesso codice). Per le voci mensili con `anno_offset = −1` (saldi addizionali) una quietanza pagata **prima** dell'inizio del mese non chiude le rate future.
+5. **Stato di ogni casella** (`_casella`), per ogni modello trovato (`_stato_da_prove`):
+   - quietanza presente → `pagato_quietanza` («Pagato (quietanza)»);
+   - solo addebito in banca agganciato, oppure addebito compatibile non agganciato → `da_confermare_banca` («Addebito da confermare»): **la banca non prova il pagamento fiscale**;
+   - scadenza passata → `scaduto_non_pagato` («Pagamento da verificare»);
+   - altrimenti `da_pagare`.
+6. **Doppioni**: due modelli con le stesse righe (codice, anno, mese, importi, ente, matricola) sono la stessa delega; conta il più provato (ordine `pagato`, `pagato_quietanza`, `da_confermare_banca`, `scaduto_non_pagato`, `da_pagare`). Due quietanze con **protocolli diversi** restano due versamenti veri.
+7. **Dovuto, pagato, residuo** (per sezione/codice/anno/mese/ente/matricola): `dovuto` = righe dei modelli; `quietanza` = righe delle quietanze. `debito = Σ max(dovuto, quietanza)`; `residuo = Σ max(0, dovuto − max(quietanza, provato))`. Il modello è il dovuto, la quietanza il pagato: non si sommano. Il DM10 e l'RC01 contano come stessa voce (l'RC01 è il DM10 versato in ritardo).
+8. **Stato finale della casella**:
+   - voce credito: `credito_usato` se c'è un versamento, altrimenti `credito_assente`;
+   - voce manuale: `da_verificare_a_mano` («Fuori F24: da verificare»);
+   - nessun versamento: se la scadenza è passata → `manca_f24` («Quietanza da acquisire») se obbligatoria, `nessun_f24` («Nessun versamento documentato») se no; se futura → `futuro`;
+   - con versamenti: lo **stato peggiore** tra i versamenti; se c'è una quietanza → `pagato_quietanza` se residuo = 0, altrimenti `scaduto_non_pagato`/`da_pagare` («Pagato in parte» come etichetta);
+   - due modelli F24 dello stesso periodo con importi diversi, uno quietanzato e uno no → `versioni_f24_discordanti`: **nessun residuo certo** finché la versione vigente non è provata.
+9. **Attesa e chiusura anno** (`expectation_policy`): `pagato`, `pagato_quietanza` → SODDISFATTO; `da_confermare_banca`, `da_verificare_a_mano`, `versioni_f24_discordanti` → DA_VERIFICARE; i crediti → NON_APPLICABILE; il resto → ATTESO. **L'anno è chiuso solo se ogni attesa obbligatoria è positiva.**
+10. **Importo atteso dalle buste** (`_con_atteso_dalle_buste`): per le voci mensili mette accanto al versato l'importo del **prospetto paghe del consulente** (`prospetti_contabili`, stato canonico, lato debito) per codice/anno/mese e la differenza al centesimo. Mai stimato.
+11. **Codici fuori piano** (`_codici_fuori_piano`): ogni codice documentato che nessuna voce copre, per l'anno scelto; la scadenza viene da `scadenza_da_regola` (con fonte). Voce `credito` se tutti i debiti sono 0.
+12. **Piano IVA** (`arricchisci_piano_iva`): la LIPE canonica (`quadratura_ok`, non sostituita, senza conflitto di fonti, con `VP14` e segno noto) dà credito iniziale, IVA vendite/acquisti, debito/credito del mese; il codice atteso è 60MM del periodo. Stati speciali `iva_a_credito`, `iva_da_verificare`, `iva_compensazione_comunicata`.
+13. **Tributi attesi dalla LIPE** (`tributi_attesi`): «la LIPE vince» sul periodo e sull'importo. Se alla scadenza la quietanza non c'è, **prima di dire «non risulta pagato»** si cerca il tributo in un avviso bonario, una cartella, uno sgravio o una compensazione e si mostra dove sta (stato `IN_ALTRA_POSIZIONE`). Un controllo non eseguito non assolve né condanna: resta «da verificare». Rosso solo con importo noto.
+14. **Ricorrenze apprese** (`indice_tributi_ricorrenti`): dalle quietanze reali. Un codice (non ravvedimento, non annuale, debito > 0) con periodi in **almeno 3 mesi** di un anno entra nell'indice; da **6 mesi** è `RICORRENZA_MENSILE_CONFERMATA` (≥3 = candidato). Solo le ricorrenze confermate e non condizionali creano da sole una voce del piano (`origine = quietanze_storiche`). **Non** creano attese mensili: 1012, 1040, CXX (nascono solo dal fatto generatore: liquidazione TFR, parcella, compensi), l'IVA mensile, i codici annuali (2001-2003, 3800, 3812, 3813, 6013, 6099, 3914-3930).
+15. **Sincronizzazione degli obblighi** (`sincronizza_obblighi_piano`): per ogni casella **obbligatoria** scrive una riga in `tax_obligations` (tipo `PIANO_TRIBUTI_RICORRENTE`). Stato prudente (`_stato_obbligo`): `PAID` (chiuso con quietanza); `TO_VERIFY` per versioni discordanti o riscontro bancario senza quietanza; `PARTIALLY_PAID` solo se c'è una quietanza e il residuo ≠ 0; scaduta senza prova → `OPEN` (prova non presente in archivio) o `TO_VERIFY` (fonte del dovuto non presente); non scaduta → `FUTURE`. Prima di dire OPEN/TO_VERIFY cerca altre posizioni (avviso, cartella, sgravio) e se le trova scrive `IN_ALTRA_POSIZIONE`. `absence_means_omission = false`: l'assenza non è omissione. Le attese non più obbligatorie diventano `SUPERSEDED`.
+
+### Azioni dell'utente (API)
+- **Modifica voce** (`PUT`): attivo, etichetta (120), scadenze `[mese, giorno]` (validate come date reali), mesi 1-12, nota (500), obbligatorio. Un'altra scelta del titolare non viene sovrascritta (le voci di base si aggiungono solo se mai salvate).
+- **Nuova voce** (`POST`): codici, periodo (mese/anno/versamento/manuale), mesi, offset anno −1/0, scadenze, obbligatorio. Serve almeno un codice (tranne `manuale`).
+- **Scadenzario Excel**: un versamento per riga con link all'originale.
+- **Stipendi da pagare**: l'ultimo «Elenco netti» del consulente contro i bonifici già depositati da HR.
+
+### Stati e valori
+`pagato`, `da_confermare_banca`, `pagato_quietanza`, `da_pagare`, `scaduto_non_pagato`, `manca_f24`, `nessun_f24`, `futuro`, `da_verificare_a_mano`, `versioni_f24_discordanti`, `credito_usato`, `credito_assente`. Obblighi: `PAID`, `PARTIALLY_PAID`, `OPEN`, `TO_VERIFY`, `FUTURE`, `SUPERSEDED`.
+
+### Automatismi
+- Fiscale ogni 2 ore (ore dispari 1-23; 7:00 dentro il ciclo giornaliero) → agente `CommercialistaFiscale` → `sincronizza_indice_tributi_ricorrenti` e `sincronizza_obblighi_piano` [C].
+- La persistenza è «responsabilità dell'agente»: la `GET` non scrive.
+
+### Casi limite e regole nascoste
+Il codice fa parte della delega e la banca addebita l'intera delega, mai la sola riga (titolare 06/10/2026). Nessun importo è stimato. Una quietanza paga la riga solo con lo stesso periodo, e per l'IMU la casella stampata acconto/saldo prevale sulla data.
+
+### Numeri reali [D]
+`tax_obligations` 2026 = 76 (PAID 35, FUTURE 9, OPEN 3, SUPERSEDED 12, TO_VERIFY 17 di cui 9 «fonte del dovuto non presente», 7 «in altra posizione», 1 «versioni F24 discordanti»). `indice_tributi_ricorrenti` = 15. `piano_tributi` = 20 voci. `lipe_periodi` = 111.
+
+### Nel nuovo
+**Parziale.** `p-tributi` legge la vista `tributi_dovuto_versato` (una riga per sezione/codice/natura/anno/mese: dovuto, pagato, residuo, stato) più `tributi_fascicolo` e le cartelle (`cartelle_righe_tributi`), con filtri anno/stato e «Come si legge». Il piano (`docs/PIANO_TRIBUTI.md`) dichiara fatte: tributi per codice, scarto 1040, lettore modelli F24 (`f24_modelli`, 279 modelli). **Mancano**: l'elenco delle voci attese per anno (il «piano» con caselle mese per mese e stato `manca_f24`/`futuro`/`nessun_f24`), la modifica delle voci, il calendario con proroga d'agosto, l'importo atteso dalle buste, il legame `IN_ALTRA_POSIZIONE` (c'è solo l'abbinamento alle cartelle per anno, codice e importo), `anno_chiuso`, la tabella `tax_obligations`, lo scadenzario Excel.
+
+---
+
+## 8. Tributi (`/situazione-fiscale/tributi-per-codice`)
+
+**Stato della pagina:** `Tributi.jsx` non esiste più (stessa sorte di «Piano tributi»; redirect a `/tributi-cartelle?tab=plan`) [C]. Backend: `routers/f24/tributi.py` (162 righe), `services/tributi_per_codice.py` (1.184 righe), `services/scadenzario_tributi.py` (831 righe), `services/registro_versamenti_f24.py` (243), `services/termini_recupero.py` (197), `services/tributi_riscossione.py` (196), `services/fascicolo_tributo.py` (857).
+
+### Scopo
+Una riga per **codice tributo + periodo** (sezione, codice, anno, mese): che cosa è stato inviato dal commercialista, che cosa è stato pagato (quietanza, ravvedimento, compensazione, banca), che cosa resta. Voce «Tributi per codice» = vista, non un secondo registro; nessuna scrittura [C].
+
+### Dati e endpoint [C] (solo admin)
+- `GET /api/f24/tributi?anno=&stato=&sezione=&cerca=` (cache 120 secondi), `/tributi/versamenti?anno=&origine=` (registro versamenti per anno), `/tributi/scadenzario?anno=&stato=&cerca=`, `POST /tributi/scadenzario/aggiorna`, `/tributi/termini`, `/tributi/fascicolo` e `/tributi/fascicolo/voce?chiave=`.
+- Collezioni lette: registro F24, `ritenute_acconto`, `scadenzario_tributi`, `piano_tributi`.
+
+### Logica passo per passo (`tributi_per_codice.costruisci`) [C]
+1. **Chiave di riga** = (sezione, codice, anno, mese). Per i **codici annuali** (IRES, IRAP, IRPEF, IVA annuale: `_ANNUALI`) il mese è ignorato (la colonna «rata/mese» della quietanza non è un periodo). In questo modo il modello del commercialista e la quietanza dello stesso tributo diventano **una voce**, non due.
+2. **Pagamenti** (`_aggiungi_pagamenti`): da ogni quietanza con righe. Per ogni riga a debito:
+   - **ravvedimento** se il codice è di ravvedimento o se nella stessa delega c'è un accessorio ammesso per lo stesso anno/mese → somma in `ravvedimento_cents`;
+   - **compensazione** se la delega è interamente compensata dai crediti (F24 a saldo zero) → `compensazione_cents`;
+   - altrimenti `quietanza_cents`;
+   - riga solo a credito → tipo documento `credito` (con l'elenco dei tributi compensati); se la delega ha debiti e crediti, i crediti usati sono elencati.
+3. **Modelli del commercialista** (`_aggiungi_modelli`): `inviato_cents` = righe a debito. I modelli di **ravvedimento** (etichettati, o con sanzioni e interessi) non sono del commercialista e si saltano (li racconta la quietanza). Se il modello è «pagato senza una quietanza leggibile riga per riga» (banca o quietanza senza righe) il debito conta come `banca_cents`. Identità del modello: protocollo, oppure data + codice atto + tutte le righe. Righe stesse matricola INPS e stesso ente sono lo stesso documento; matricole o enti diversi sono debiti distinti.
+4. **Modelli senza protocollo** (`_aggiungi_modelli_senza_protocollo`): i file archiviati tra le quietanze **senza protocollo** sono trattati come modelli dovuti; esclude le stampe del Cassetto fiscalmente valide, i file revocati e le copie con la stessa identità.
+5. **Ritenute attese** (`_aggiungi_ritenute`): ogni ritenuta con periodo (mese del pagamento della parcella) crea una voce 1040 (`atteso_cents`). Una parcella non pagata non ha periodo e resta fuori dal registro.
+6. **Chiusura voce** (`_chiudi_voce`): `dovuto = max(inviato, atteso)`; `pagato = quietanza + ravvedimento + banca + compensazione + storico`; `residuo = max(0, dovuto − pagato)`.
+   - **1040**: `scarto = pagato − atteso`; con ravvedimento l'eccedenza uguale agli **interessi legali** dalla scadenza al versamento (con tolleranza del 3% o 50 centesimi) è «interessi cumulati» e non è scarto. Se pagato senza atteso → «fatture da associare».
+   - **Copie dello stesso modello**: più modelli con stesso importo e stessa identità, con quietanza che paga quell'importo → il dovuto è uno (collaudo 27/10/2026: 14 periodi «scaduti» erano copie).
+   - **Fatture che non tornano**: se pagato = modello ma ≠ ritenute attese, vale la quietanza, resta lo scarto segnalato.
+   - **Versato due volte**: stesso importo da protocolli diversi → `versato_due_volte_cents`.
+7. **Catena DM10 → RC01** (`_collega_catena_dm10_rc01`): un DM10 aperto e un RC01 pagato, stesso periodo e **stessa matricola INPS**, → l'RC01 copre il DM10 (sanzioni civili comprese). Se la matricola non è leggibile, nessuna copertura («da verificare»). Con più matricole la copertura è calcolata matricola per matricola.
+8. **Stato della voce**:
+   - scarto non spiegato → `NON_TORNA`;
+   - residuo > 0: `SCADUTO` se la scadenza è passata, altrimenti `DA_PAGARE`; se c'è solo atteso senza modello → `SCADUTO`/`ATTESO`;
+   - residuo 0 (`_stato_da_pagamento`): `SANZIONE`, `INTERESSI` (voci accessorie pagate), `RAVVEDUTO`, `PAGATO_IN_RITARDO` (quietanza con ultimo pagamento oltre la scadenza), `PAGATO`, `COMPENSATO`, `PAGATO_BANCA` («manca la quietanza»), `STORICO_PAGATO`, `CREDITO`, `SENZA_PROVA`.
+9. **Completamento col piano**: `completa_attese_1001` aggiunge le voci 1001 mensili **attese dal piano** anche se nessun documento è arrivato (stato `PAGAMENTO_DA_VERIFICARE` se scaduta, `NON_ANCORA_SCADUTO`), senza importo.
+10. **Regola dello storico** (`chiudi_storico`): **«pre 2020 considera tutto pagato»** (titolare 28/10/2026). Ogni voce di un anno ≤ 2019 (config `TRIBUTI_STORICO_PAGATO_FINO = 2019-12-31`) ancora aperta si chiude come `STORICO_PAGATO` («Pagato (storico: regola del titolare, senza quietanza)»): dovuto e documenti restano scritti, il residuo va in `storico_cents`.
+11. **Dettagli** (`completa_dettagli`): per identica chiave collega le verifiche dello scadenzario (scadenza, giorni di ritardo, stato del ravvedimento, sanzioni e interessi pagati). «Avviso bonario atteso» se il tributo è pagato in ritardo senza ravvedimento o con ravvedimento insufficiente.
+
+### Scadenzario e ravvedimento (`scadenzario_tributi`) [C]
+- **Scadenza di legge** per riga: dal modello del commercialista se c'è (conosce le proroghe), altrimenti dalla regola del codice: mensili (1001, 1040, 1038, …) il 16 del mese dopo; IVA 6001-6012 il 16 del mese dopo; trimestrali 6031 (16/05), 6032 (16/08), 6033 (16/11); 6099 → 16/03 anno dopo; 6013 → 27/12; IRES 2001 (30/06), 2002 (30/11), 2003 (30/06 anno dopo); IRAP 3812, 3813, 3800 idem; IRPEF 4033, 4034, 4001. Weekend e festivi → primo lavorativo; 1-20 agosto → 20 agosto.
+- **Esiti**: `PUNTUALE`, `RAVVEDUTO`, `RAVVEDIMENTO_INSUFFICIENTE`, `RITARDO_NON_RAVVEDUTO`, `RITARDO_DA_VERIFICARE` (sanzione compresa nel codice, es. IMU, o contributi INPS con sanzioni civili), `SCADENZA_NON_DETERMINATA`, `DICHIARATO_770_SENZA_QUIETANZA`.
+- **Sanzione ridotta per fascia (art. 13 D.Lgs. 472/1997)**, secondo la data della violazione:
+  - dal **01/09/2024** (D.Lgs. 87/2024, base **25%**): ≤14 giorni = 0,0833% × giorni; 15-30 = **1,25%**; 31-90 = **1,3889%**; fino a 365 = **3,125%**; fino a 730 = **3,5714%**; oltre = **4,1667%**;
+  - prima (base **30%**): ≤14 giorni = 0,1% × giorni; 15-30 = **1,5%**; 31-90 = **1,6667%**; fino a 365 = **3,75%**; fino a 730 = **4,2857%**; oltre = **5%**.
+- **Interessi legali** pro die, per anno solare su 365 giorni, con il saggio dell'anno: 2010 1%, 2011 1,5%, 2012 2,5%, 2013 2,5%, 2014 1%, 2015 0,5%, 2016 0,2%, 2017 0,1%, 2018 0,3%, 2019 0,8%, 2020 0,05%, 2021 0,01%, 2022 1,25%, 2023 5%, 2024 2,5%, 2025 2%, 2026 1,6% (oltre l'ultimo anno noto vale l'ultimo).
+- **Tolleranza del confronto** sanzione/interessi attesi: **50 centesimi o 3%** (il maggiore).
+- **Codici di ravvedimento** (costante unica `codici_ravvedimento.py`): sanzioni 8901, 8902, 8903, 8904, 8906, 8907, 8911, 8913, 8918, 8926, 8929; sanzioni sostituti dal 03/07/2023 (Ris. AdE 18/E del 28/04/2023): 8947 (1001, 1002, 1004, 1012, 1701, 1712, 1713), 8948 (1038, 1040), 8949 (1030, 1031), 8950-8951 (3802), 8952-8953 (3847, 3848); l'8906 vale solo per i versamenti storici. Interessi erario 1989-1994; interessi IMU/locali 1507-1512. Per ritenute e addizionali gli interessi **si cumulano al tributo** (280,00 → 280,31).
+- **Ravvedimento atteso di un modello non pagato** (`ravvedimento_atteso_modello`): per ogni riga scaduta calcola sanzione per fascia e interessi legali fino ad oggi; le righe INPS/INAIL sono «da verificare» (sanzioni civili), mai stimate.
+- Lo scadenzario è persistente (`scadenzario_tributi`, una riga per sezione+codice+periodo), riscritto in modo idempotente a ogni quietanza importata e dal giro dei 30 minuti.
+
+### Registro versamenti e termini di recupero [C]
+- `/tributi/versamenti`: per anno, codici dare/avere, deleghe, crediti, mesi mancanti; filtro origine (`posta`, `drive`, `caricato`, `altro`).
+- `/tributi/termini`: «entro quando l'ente può ancora chiedere un tributo non trovato». Solo per stati `MANCANTE` e `F24_SENZA_QUIETANZA`. Legge la vista Postgres `verifica.tabulato_tributi_termini` tramite `gc_termini_recupero()` (ricalcolo in sottofondo, circa 5 secondi). Esiti `ANCORA_RECUPERABILE`, `TERMINE_SCADUTO`, `DA_VERIFICARE`; soglia di urgenza **120 giorni**. Senza data determinabile non dice mai «recuperabile». Termini **indicativi**, da confermare col commercialista.
+- **Tributi non pagati → cartelle** (`tributi_riscossione`): per categoria (INPS, RITENUTE, ADD_REGIONALE, ADD_COMUNALE, IRAP, IRES, DIRITTO_CAMERALE, INAIL) e anno si cerca in avvisi e cartelle; per i contributi anche il mese. È una segnalazione, non una prova.
+
+### Azioni dell'utente
+Filtri anno, stato (tra cui «Aperto»), sezione, ricerca per codice o parola; apertura della quietanza (PDF), del modello F24, della fattura per le ritenute; apertura del fascicolo del tributo (dovuto → quietanze → avviso bonario → cartella → rateizzazione). Nessuna scrittura.
+
+### Stati e valori
+`PAGATO`, `PAGATO_IN_RITARDO`, `RAVVEDUTO`, `PAGATO_BANCA`, `COMPENSATO`, `DA_PAGARE`, `SCADUTO`, `ATTESO`, `CREDITO`, `SANZIONE`, `INTERESSI`, `SENZA_PROVA`, `NON_TORNA`, `PAGAMENTO_DA_VERIFICARE`, `NON_ANCORA_SCADUTO`, `STORICO_PAGATO`.
+
+### Automatismi
+Giro dei 30 minuti `f24_quietanze_banca` (motore `riconcilia_f24_banca`): scrive pagamenti sul modello e le relazioni. Scadenzario ricalcolato a ogni quietanza importata [C].
+
+### Casi limite e regole nascoste
+La quietanza è l'unica prova fiscale; la banca da sola è «manca la quietanza». Una quietanza di un atto (codice atto 9001) non paga la rata di un altro atto uguale. Il modello e la quietanza dello stesso tributo non sono due debiti.
+
+### Numeri reali [D]
+`scadenzario_tributi`: **957** righe: PUNTUALE 401, SCADENZA_NON_DETERMINATA 177, RAVVEDUTO 136, RITARDO_NON_RAVVEDUTO 107, RITARDO_DA_VERIFICARE 68, RAVVEDIMENTO_INSUFFICIENTE 49, DICHIARATO_770_SENZA_QUIETANZA 19 (anni 2003-2026). `ritenute_acconto`: 44. `cartelle_pagamento`: 27.
+
+### Nel nuovo
+**Presente in buona parte.** `p-tributi` (vista `tributi_dovuto_versato`, 1.133 righe al 12/11/2026 secondo `docs/PIANO_TRIBUTI.md`): dovuto (770, poi modello F24 «provvisorio»), pagato dalle quietanze, residuo, stato, calcolo 1040 con interessi legali (funzione `interessi_legali`), fascicolo (`tributi_fascicolo`), abbinamento cartelle. **Mancano** (per il piano stesso): scadenzario con esiti PUNTUALE/RAVVEDUTO/… e fasce di sanzione, giorni di ritardo, ravvedimento atteso, catena DM10→RC01 e altri codici (1001, addizionali), regola «pre 2020 tutto pagato», termini di recupero, registro versamenti per anno con mesi mancanti, ricorrenze apprese.
+
+---
+
+## 9. Scheda F24 (`/fiscale/f24/:id`)
+
+File: `F24Scheda.jsx` (286 righe) + componenti `ConfermaAddebitoF24`, `CollegaQuietanzaF24`, `RettificaRegioneF24`, `LegendaRegole`. Backend: `routers/fiscal_control.py` (`/api/fiscal/f24-rows`), `routers/bank/riconciliazione_f24_banca.py`, `routers/f24/f24_riconciliazione.py`, `services/f24_controllo_incrociato.py`, `services/f24_proposte_quietanza.py`, `services/f24_payment_evidence.py`, `services/f24_canonico.py`.
+
+### Scopo
+Mostrare **un** F24 (modello del commercialista oppure quietanza) con le sue righe tributo, l'originale PDF apribile e il **riscontro con l'addebito in banca**. Sola lettura, tranne la conferma del titolare sull'addebito e il collegamento modello↔quietanza. [C]
+
+### Dati e endpoint [C] (admin)
+- `GET /api/fiscal/f24-rows?document_id=&limit=1000` (righe: sezione, codice, descrizione, periodo, debito, credito, protocollo, file, data pagamento, `evidence_state`, `registro_esito`, `registro_motivo`, `pdf_url`).
+- `GET /api/f24/quietanze/{id}` (canale d'arrivo, se è una quietanza).
+- `GET /api/f24-riconciliazione/quietanze-banca?anno=` (calcolo sul momento, sola lettura).
+- `POST /api/f24-riconciliazione/quietanze-banca/{f24_id}/conferma` (admin).
+- `GET /api/f24-riconciliazione/modello/{f24_id}/quietanze-candidate`, `POST .../conferma`, `POST .../revoca`.
+- `GET /api/f24/{id}` + rettifica regione (componente `RettificaRegioneF24`).
+
+### Logica passo per passo [C]
+1. **Righe**: sono quelle del registro unico per l'id. Totali **solo su righe note**: una riga senza debito e senza credito leggibili ha importo ignoto, non vale zero, e il saldo si scrive «subtotale certo X + N righe ignote». `saldo = Σ debiti − Σ crediti`. «Compensato: saldo zero, nessun addebito atteso» se il saldo è 0 e nessuna riga è ignota.
+2. **Tipo documento**: è quietanza se `evidence_state` comincia per `QUIETANZA`. Il titolo dice «Quietanza F24 del …» o «Modello F24 del …». **La quietanza positiva prova il pagamento fiscale; il modello da solo no.**
+3. **Riscontro bancario** (`riscontri_quietanze_banca`): per ogni pagamento (quietanza o modello) cerca l'addebito F24 in banca (descrizione con `I24`, `F24` o `DELEGA UNIFICATA`):
+   - **Finestra**: l'addebito deve cadere **entro 2 giorni lavorativi** dalla data del pagamento (per un modello, la data programmata: finestra bidirezionale, l'addebito può anche precederla).
+   - **Importo**: esatto al centesimo = candidato esatto; entro **5,00 €** (500 centesimi) = candidato parziale. Gli addebiti già candidati esatti di un pagamento non sono proposti come parziali di un altro.
+   - **DATA INCASSO**: la causale I24 riporta «DATA INCASSO gg/mm/aaaa»; se c'è e ≠ data del pagamento l'addebito è scartato (la banca dice che è un altro versamento).
+   - **Livelli**: `CERTO` (un solo addebito esatto, unico per quel pagamento e, quando richiesto, con data incasso uguale); `PROBABILE` (più esatti, oppure esatto senza data incasso); `PARZIALE` (differenza ≤ 5 €, scelto o ambiguo); `NESSUN_MATCH`; `MOVIMENTO_ORFANO` (addebito senza quietanza).
+   - **Soglie**: giorni lavorativi 2, copertura dell'estratto 5 giorni, soglia parziale 500 centesimi, tolleranza di aggancio 0 centesimi.
+   - Ogni esito porta la **motivazione** a parole (importo, differenza, date, giorni lavorativi, DATA INCASSO).
+4. **Gruppi del riscontro** mostrati nella scheda: `riscontrati`, `da_verificare`, `quietanze_senza_addebito`, `quietanze_senza_estratto`, `modelli_da_verificare`, `modelli_non_riscontrabili`, `addebiti_senza_quietanza`, `quietanze_incomplete`, `tributi_ripetuti`, `compensate_saldo_zero`; la scheda filtra le voci che toccano l'id. Una quietanza **compensata a saldo zero** non attende addebito.
+5. **Controlli di catena** (`f24_controlli_catena`) aggiungono avvisi, per esempio `COMPENSAZIONE_SALDO_ZERO`.
+6. **Alert generati dal giro dei 30 minuti**: `F24_QUIETANZA_SENZA_ADDEBITO`, `BNK_F24_SENZA_QUIETANZA`, `F24_TRIBUTO_VERSATO_DUE_VOLTE`; indizi `POSSIBILE_ERRORE_PERIODO_IMPUTAZIONE`, `POSSIBILE_ERRORE_CODICE_TRIBUTO` (tolleranza ±3,00 €).
+
+### Azioni dell'utente
+- **Apri originale** (quietanza o modello): PDF.
+- **Conferma questo addebito** (visibile solo per livelli `PROBABILE` o `PARZIALE` con candidati): sceglie il movimento e un **motivo** da elenco chiuso (`causale_senza_data_incasso`, `unico_addebito_compatibile`, `verificato_cassetto_fiscale`, `verificato_home_banking`, `differenza_commissioni`, `altro` con testo ≥ 3 caratteri). Scrive **lo stesso pagamento del CERTO**: pagamento sul modello e relazione `confirmed` con `actor = titolare`, motivo e, per il PARZIALE, la differenza. Movimento non candidato → 409; motivo fuori elenco → 422.
+- **Collega la quietanza trovata per tributo e periodo** (solo sui modelli): propone le quietanze che pagano righe del modello per stesso codice e periodo, **anche con importo diverso**, con le righe in comune, la differenza e le righe non trovate; il titolare sceglie e dà il motivo. Non prova la banca. Un legame automatico incompatibile si può **revocare** (anteprima predefinita, mai la quietanza).
+- **Rettifica regione** (admin): corregge l'ente regionale di un modello (bozza in locale, anteprima e rilettura).
+- Mostra altre righe (200 per volta).
+
+### Stati e valori
+Livelli: CERTO, PROBABILE, PARZIALE, NESSUN_MATCH, MOVIMENTO_ORFANO. Esiti del registro: `COPERTO`, `PROBABILE_MANCA_QUIETANZA`, `DA_PAGARE`, `DA_VERIFICARE`, `NON_TROVATO`, `IMPORTO_DIVERSO`. Stato modello: `da_pagare`, `pagato`, `eliminato`; stato pagamento: `PAGATO`, `PAGATO_QUIETANZA`, `DA_VERIFICARE_BANCA`. Stato quietanza: `PAGATO_QUIETANZA`, `QUIETANZA_COMPENSAZIONE_TOTALE`; associazione: `autonoma`, `associata`. Canale d'arrivo: posta, Drive, caricato.
+
+### Automatismi
+Giro dei 30 minuti `f24_quietanze_banca` e parte del giro di riconciliazione automatica (`riconciliazione_automatica`, fase `f24_banca`) e delle paghe (`paghe_riconciliazione`) [C]. Importazione F24 dalla posta (`drive_f24_email_import`, `email_f24`) e da Drive.
+
+### Casi limite e regole nascoste
+Validazione di un documento: se il saldo non quadra (`validazione.saldo_quadrato` falso) il documento resta fuori dai calcoli. Modelli annullati, stornati o in quarantena non contano. Tre versamenti con stessi importi su protocolli diversi sono tre versamenti.
+
+### Numeri reali [D]
+`f24_unificato`: **285** modelli: da_pagare 166 (nessuno stato banca) + 4 (`DA_VERIFICARE_BANCA`), pagato 114 (72 `PAGATO`, 42 `PAGATO_QUIETANZA`), eliminato 1. `quietanze_f24`: **696** (PAGATO_QUIETANZA 629: 526 autonome + 103 associate; compensazione totale 67). Quietanze per anno di pagamento: 2004-2015 poche (2-9), 2016 26, 2017 47, 2018 122, 2019 13, 2020 52, 2021 59, 2022 89, 2023 60, 2024 36, 2025 62, 2026 27, senza data 54. `f24_riconciliazione_alerts`: 374. `f24_email_attachments`: 152.
+
+### Nel nuovo
+**Parziale.** `p-f24`: elenco dei versamenti per anno con ricerca (codice tributo o protocollo), totale versato e saldo al centesimo (vista `f24_elenco`); un versamento entra solo se tributi a debito − crediti = saldo. Esistono i modelli letti (`f24_modelli`, `f24_modelli_righe`) e la calcolatrice `hrf24`. **Mancano**: la scheda singola (righe, originale, tipo modello/quietanza), il riscontro con l'addebito bancario a livelli (CERTO/PROBABILE/PARZIALE, finestra di 2 giorni lavorativi, soglia 5 €, DATA INCASSO), la conferma del titolare con motivo, il collegamento modello↔quietanza con proposta, la rettifica regione, gli alert (quietanza senza addebito, addebito senza quietanza, tributo versato due volte). Nel nuovo la banca riconosce l'F24 solo con la quietanza con stesso importo e data incasso (`docs/AUDIT_FUNZIONI_VECCHIO_NUOVO.md`, riga «F24 riconosciuto con importo e data della quietanza»).
+
+---
+
+## 10. Tributo per codice (`/fiscale/tributi/:codice`)
+
+File: `TributoCodice.jsx` (302 righe) + `FascicoloVoce` (`components/fiscal/FascicoloTributo`), `FiltroAnnoVista`, `LegendaRegole`. Backend: `GET /api/f24/tributi?cerca=<codice>` e `GET /api/fiscale/incroci` (`services/incroci_fiscali.py`).
+
+### Scopo
+Un codice tributo, **anno per anno**: che cosa è stato pagato, con quale quietanza (l'importo versato è un pulsante che apre l'originale), che cosa resta. Per i codici con un dovuto certo altrove sotto c'è l'**incrocio**: IVA mensile 6001-6012 dalla LIPE; IRAP 3800 dalla dichiarazione (rigo IR26); IVA annuale 6099 dalla dichiarazione (rigo VX1). Sola lettura; filtro anno = quello globale (`?anno=tutti` per tutti). [C]
+
+### Logica passo per passo [C]
+1. Chiama `/api/f24/tributi` con codice (e anno) e mostra le voci con stato, dovuto, versato (quietanza), residuo, fascicolo (`FascicoloVoce`). Importi con `euroCentesimiOTrattino`: assente = «—».
+2. **Incrocio** (`incroci`) — regole nell'ordine:
+   - **la LIPE comanda**: entra solo un periodo con `quadratura_ok` e non sostituito; a credito il dovuto è 0; un periodo senza `VP14` letto è «non determinabile»;
+   - **un versamento si conta una volta**: prima le quietanze (una per protocollo e saldo); i modelli del commercialista solo se hanno prova di pagamento e nessuna quietanza con righe li copre; un modello predisposto o un addebito solo compatibile non è un pagamento. Esclusi: modelli annullati, stornati, in quarantena, documenti con saldo non quadrato (finiscono in `guardia`);
+   - **l'anno sta sulla riga** del tributo, mai sul documento (un F24 IVA di gennaio 2025 pagato a marzo resta di gennaio 2025);
+   - **soglia 1,00 €**: sotto è `OK`; sopra `MANCANTE` (niente versato), `PARZIALE`, `ECCEDENTE` (versato oltre il dovuto: ravvedimento o periodo imputato male). Solo MANCANTE e PARZIALE aprono un alert;
+   - **indizi** (non alert): `POSSIBILE_ERRORE_PERIODO_IMPUTAZIONE` e `POSSIBILE_COMPENSAZIONE_6099` (±3,00 €).
+3. Alert dell'incrocio (`applica_alert`, idempotente via `alert_engine.genera_alert`): codici `ALERT_IVA_MENSILE`, `ALERT_IRAP`, `ALERT_IVA_ANNUALE`, `ALERT_54BIS`; un alert la cui condizione non vale più al giro successivo viene **chiuso** con il motivo. Include il confronto con le **comunicazioni di irregolarità (art. 54-bis)**: i codici 9001 (imposta), 9033/9034/9035 per la LIPE sono stati versati?
+4. **Fascicolo del tributo** (`fascicolo_tributo`): la catena «dovuto → quietanze → avviso bonario (36-bis/54-bis) e suoi pagamenti → cartella o avviso di addebito → rateizzazione/rottamazione». Collegamenti per identificativo stampato (codice atto, numero cartella, che nel piano ha 17 cifre contro 20 del ruolo) o per categoria e anno del tributo. Codici F24 di un avviso bonario: 9001 (imposta/sanzioni/interessi; storici 8904, 8906, 8907, 1989); 9002 = interessi di rateazione (si pagano in più, non estinguono). Mappatura rottamazioni: 193/2016, 148/2017, 119/2018.
+
+### Azioni dell'utente
+Cambio anno; apertura della quietanza PDF (`ApriOriginale`); link alla **scheda F24** dell'importo; apertura del fascicolo. Nessuna scrittura.
+
+### Stati e valori
+Stato voce: come pagina 8. Stato incrocio: `OK`, `MANCANTE`, `PARZIALE`, `ECCEDENTE`, `NON_DETERMINABILE`.
+
+### Automatismi
+Il giro degli incroci (`esegui_incroci`) crea e chiude gli alert [C].
+
+### Casi limite e regole nascoste
+Il numero con 17 cifre dei piani di rateizzazione e quello a 20 cifre del ruolo non si aggancia da solo (migliorato il 27/10/2026 con il fascicolo). Il 770 documenta il dichiarato, mai il pagato.
+
+### Numeri reali [D]
+Dati come pagine 8-9.
+
+### Nel nuovo
+**Parziale.** Nel nuovo le righe del tributo sono dentro `p-tributi` (filtro per codice e anno, calcolo 1040), con link all'originale; l'incrocio LIPE↔F24 per l'IVA è in `p-iva` (colonna «F24 di versamento»), l'IRAP/6099 in «Credito». **Mancano** la pagina dedicata a un codice, l'incrocio IRAP 3800 e IVA annuale 6099 come confronto dichiarazione/versato con soglia 1 €, gli alert e gli indizi, la scheda F24 collegata.
+
+---
+
+## 11. Revisione dell'utile (`/contabilita/revisione-utile`)
+
+File: `RevisioneUtile.jsx` (279 righe). Backend: `routers/accounting/revisione_utile.py` (251 righe) + `services/revisione_utile.py` (1.029 righe) + `routers/accounting/bilancio.py` (`_get_conto_economico_data`, `_get_stato_patrimoniale_data`) + `services/ammortamento_cespiti.py`.
+
+### Scopo
+Passare dall'utile del **controllo di gestione** (corrispettivi − fatture − personale) a un **risultato rivisto prima delle imposte**, con le rettifiche di fine esercizio, e confrontarlo voce per voce col **bilancio XBRL del commercialista**. Sola lettura sui dati contabili [C].
+
+### Dati letti / scritti
+- Letti [C]: conto economico e stato patrimoniale gestionali, `invoices` (±1 anno attorno all'esercizio), `cespiti`, `cedolini` e `tfr_accantonamenti`, `bilanci_commercialista`.
+- Scritti [C]: solo `bilanci_commercialista` (import del file XBRL).
+- Endpoint [C]: `GET /api/bilancio/revisione/{anno}`, `POST /api/bilancio/revisione/xbrl/file` (da computer, ≤ 10 MB), `POST /api/bilancio/revisione/xbrl/drive` (`drive_file_id` di file o cartella, `dal` per riprendere).
+
+### Logica passo per passo [C]
+1. **Utile gestionale** = `utile_perdita` del conto economico gestionale (ricavi − costi); segnala `incompleto` se personale o vendite sono da verificare.
+2. **Rettifiche di fine esercizio** (ciascuna con fonte e certezza):
+   - **Ratei e risconti dai periodi delle righe XML** (`DataInizioPeriodo`/`DataFinePeriodo`): per giorni di competenza. Fattura dell'anno con periodo nell'anno dopo → risconto attivo (meno costi); fattura dell'anno con periodo nell'anno prima → costo dell'esercizio precedente; fattura di un altro anno con periodo nell'anno → rateo/risconto iniziale (più costi). `risconti attivi finali` = parte futura al 31/12 (anche di fatture degli anni precedenti). Le note di credito invertono il segno. Righe senza periodo valido non spostano nulla. Certezza: documentata.
+   - **Storno cespiti** (beni strumentali): il controllo di gestione conta tutta la fattura come costo; il bilancio la capitalizza. Si toglie al massimo l'**imponibile** davvero contato (righe a listino, sconti, fatture a zero non generano utile); gli **acconti** dedotti in righe negative sono costo del loro anno; le fatture **stornate per intero** da note di credito non hanno acquistato nulla e i loro cespiti sono fuori. Certezza: documentata se lo storno è completo, altrimenti «da verificare».
+   - **Ammortamenti**: quota già registrata nel piano prevale su quella calcolata; senza data di entrata in funzione la quota non è calcolabile (`da_verificare`).
+   - **Variazione rimanenze** = rimanenze iniziali − finali, **solo da inventario dichiarato** nei bilanci del commercialista (anno e precedente, o comparativo). Certezza «dichiarata» o «mancante».
+   - **TFR dell'esercizio**: accantonamento dalle buste e dal progressivo; incompleto se manca la quota di qualche dipendente.
+3. **Risultato rivisto ante imposte** = utile gestionale + Σ effetti delle rettifiche. Se manca anche una sola rettifica, il valore pieno è `None`; resta visibile il «parziale» (somma delle rettifiche note) e l'elenco `mancanti`. `completo` solo con base gestionale non incompleta **e** tutte le 5 rettifiche note.
+4. **Confronto col commercialista** (13 righe): ricavi (A1), altri ricavi (A5, il gestionale non li rileva), acquisti B6+B7+B8 (gestionale rettificato = costi netti + effetto ratei − storno cespiti), acquisti + oneri diversi (B14), salari e oneri sociali (lordo + contributi documentati), TFR (B9c), ammortamenti (B10), variazione rimanenze (B11), oneri finanziari (C, non rilevati), risultato ante imposte, disponibilità liquide al 31/12, fondo TFR, ratei e risconti attivi.
+   - **Esito** per riga: `coerente` se `|differenza| ≤ max(1.000 €, 2% del valore del commercialista)`; `scostamento` altrimenti; `non_confrontabile` se manca un lato. La differenza percentuale usa il valore assoluto del commercialista (o 1 se 0).
+5. **Carico fiscale**: imposte del commercialista, aliquota effettiva = imposte / ante imposte (solo se ante > 0), IRES ordinaria **24%** come riferimento, costi indeducibili IRES già classificati nelle fatture dell'anno (`imponibile_indeducibile_ires`), IRES teorica = 24% × max(ante, 0). L'IRAP non si stima.
+6. **Rilievi del revisore** (ordinati alta → media → bassa → info): bilancio mancante (alta); versioni di bilancio discordanti (alta); controllo di gestione incompleto (media); ogni riga in scostamento (alta se «ricavi» o «risultato ante imposte», altrimenti media); **risconti non rilevati** (rilievo medio se i risconti attivi delle fatture ≥ **500 €** e il commercialista ne ha 0); competenza righe (bassa, effetto ≥ 500 €); cespiti senza ammortamento (media); **cespiti sopravvalutati** (alta: valore cespiti oltre l'imponibile della fattura); acconti da verificare (media); cespiti su fatture stornate (alta); cespiti nel costo (bassa); TFR incompleto (media); carico fiscale elevato (media, aliquota effettiva > **40%**); rettifiche mancanti (info).
+7. **Import XBRL** (`leggi_bilancio_xbrl`): legge le voci CE/SP (tassonomia itcc-ci 2018-11-04) per esercizio dal **contesto** di ogni fatto (non dal nome file); accetta anche file firmati `.p7m` (sbusta la firma). L'identità deve essere **solo** la partita IVA dell'azienda (altrimenti 422: «appartiene a …»). Salva con SHA-256 e ID Drive; lo stesso file due volte non crea nulla. Se il file viene dal computer, **prima** l'originale va su Drive (senza originale salvato nessuna voce entra). Da una **cartella** Drive importa tutti i bilanci XBRL e riprende con `dal` («Continua con gli altri file»); scarta i non bilanci e segnala i non scaricati da riprovare.
+
+### Azioni dell'utente
+- Cambio anno (globale).
+- **Importa da Drive** (link o ID di file o cartella) e **Continua con gli altri file**.
+- **Carica dal computer** (`.xbrl`, `.xml`, `.p7m`).
+- Lettura delle tabelle: rilievi, rettifiche, confronto, carico fiscale, righe di ratei e risconti (prime 15), cespiti da sistemare.
+
+### Stati e valori
+Gravità: alta, media, bassa, info. Esito riga: coerente, scostamento, non_confrontabile. Certezza rettifica: documentata, dichiarata, da_verificare, incompleta, mancante.
+
+### Automatismi
+Nessuno [C].
+
+### Casi limite e regole nascoste
+Un importo non ricavabile da un documento è `None`, mai zero. Le rettifiche prese dal bilancio del commercialista (rimanenze, imposte) sono **dichiarazioni**, non verifiche. Il file importato serve da riferimento ma non altera nessun dato contabile.
+
+### Numeri reali [D]
+`bilanci_commercialista`: **0** righe (nessun bilancio importato nel vecchio DB, quindi il confronto era sempre «Bilancio non importato»). `cespiti`: 20. `cedolini`: 2.070. `tfr_accantonamenti`: 150. `prospetti_contabili`: 103.
+
+### Nel nuovo
+**Mancante.** Nel nuovo esistono `p-bilancio`, `p-finanziaria`, `p-controllomese` e `p-hrtfr` (TFR), ma non il prospetto di revisione, le rettifiche (ratei/risconti per periodo di riga, storno cespiti, ammortamenti, rimanenze), né l'import XBRL del bilancio. Il nuovo ha le righe fattura con periodo (`righe acquisti`) e il registro cespiti da cui ricostruire.
+
+---
+
+## 12. Tributi e cartelle (`/tributi-cartelle`)
+
+File: `TributiCartelle.jsx` (222 righe; l'export predefinito è `TributiRegistro.jsx`, 88 righe) + `TributiPositions.jsx`, `CatalogoCodiciTributo`, `ProgressivoIva`, `TaxRecordFields`, `lib/tributiPositions.js`, `lib/minisitoTributi.js`, `lib/minisitoFullsite.js`. Backend: `routers/documenti.py` (`/api/documenti/tributi/registro`, `/minisito-tributi/...`), `services/tributi_html_import.py`, `services/minisito_connected.py`, `services/minisito_erp_connections.py`, `services/minisito_evidence_preview.py`.
+
+### Scopo
+Il «minisito» dei tributi: una fotografia documentale (preparata a mano dal titolare in HTML) di **atteso e versato per codice, anno e mese**, piani INPS, cartelle e sgravi, atti e dilazioni, con rimando alle **fonti** (PDF verificati) e ai collegamenti nel gestionale. Le schede sostituiscono «Piano tributi», «Tributi», «Dilazioni INPS», «Confronto fonti», ecc. [C]
+
+### Dati e endpoint [C] (admin)
+- `GET /api/documenti/tributi/registro` → `registry_data` (da `tributi_importazioni_html` e `tributi_fonti_html`): righe, pagamenti, fonti, `acts`, `inps_monthly_allocations`, `vat_ledger`, `review_cases`, `enforcement_cases`, `inps_payment_details`, `html_imports`, `html_source_comparisons`. Risposta con `Cache-Control: private, no-store`; 404 se non c'è, 409 se «registro non integro».
+- `GET /api/documenti/minisito-tributi/connected` (archivio collegato attivo) e `.../connected/{versione}/{tipo}` (`site` o dati, compressi gzip, verificati con hash).
+- `POST /api/documenti/minisito-tributi/preview` (confronto di sole impronte, nessun import, nessun upload).
+
+### Schede [C]
+`plan` («Tributi per mese»), `inps` («Rate INPS»), `vat` («Progressivo IVA»), `review` («Controlli»), `case` («Cartelle e sgravi»), `acts` («Atti e dilazioni»), `sources` («Documenti»), `timing` («Scadenze e ritardi»).
+
+### Logica passo per passo (`buildTaxPositions`, lato browser) [C]
+Per ogni riga del registro (codice, anno, periodo `M01…M12` oppure `A` annuale) classifica i pagamenti collegati:
+1. Un pagamento è **certo** solo se: codice e periodo coincidono (da e a), stessa regione/ente se richiesto, sezione unica, non legato a atto o piano, non fallito, con protocollo e importi interi, con **almeno una ricevuta** con SHA-256 valido e non classificata come «modello» (`F24_MODEL`), **posseduto da una sola riga** e con identità di pagamento unica.
+2. `comparabile` solo se l'atteso è noto, non c'è credito, non c'è ambito speciale (recuperi, allocazioni INPS, IVA senza F24), non ci sono pagamenti incerti, non ci sono discordanze (revisioni, problemi, credito da verificare), non ci sono più posizioni, e `pagato` coincide con la somma delle quietanze.
+3. **Stati**: `future` (periodo dopo la fotografia), `credit` (credito: origine e utilizzo da confrontare), `paid_origin_pending` (pagato da quietanza, origine da ricostruire), `unknown` (dovuto da documentare), `zero`, `covered` (differenza 0 con quietanze), `excess` (versato maggiore), `shortfall` («Copertura parziale» o «Quietanza da reperire»), `review` («Attribuzione da verificare»).
+4. La pagina distingue «importo non documentato» da «importo zero» e dichiara: «Una copia mancante non prova un mancato pagamento».
+5. Il **minisito** completo è mostrato in un iframe a sandbox con un protocollo di messaggi (canale + token), che apre prove, originali Drive (con verifica SHA-256 e `X-Originale-Fonte: drive`) e collegamenti ERP. Il pulsante «Confronta» confronta fonti e registri ERP (documenti confrontati, fonti univoche, con più registrazioni, da reperire; scritture finanziarie eseguite = 0).
+6. Le revisioni dell'utente (`revision-log`) si salvano come **proposte**: «importi e stati ufficiali restano invariati».
+
+### Azioni dell'utente
+Scelta scheda; filtro anno e codice; «Dettagli e prove» su una riga; ricerca testuale (sezioni generiche, 30 voci per pagina); **Aggiorna**; apertura dell'originale verificato; esportazione JSON delle proposte di revisione; «Cerca collegamenti ERP»; «Torna al progressivo IVA».
+
+### Automatismi
+Nessuno: i dati sono una fotografia caricata (import HTML di `tributi_fonti_html`) [C].
+
+### Numeri reali [D]
+`tributi_fonti_html`: **2.072** righe. `minisito_tributi_snapshot`: 67 righe (26 `data`, 24 `site`, 15 `catalog`, 2 senza tipo). `ader_position_snapshots`: 102. `inps_collection_transcriptions`: 29. `inps_f24_transcriptions`: 14.
+
+### Nel nuovo
+**Parziale, con scelta diversa.** Il nuovo non porta l'iframe del minisito; ha pagine native: `p-tributi` (dovuto/versato/stato per codice e periodo, fascicolo), `p-cartelle` («Avvisi e cartelle»: viste riscossione, atti, tributi locali; rate e rottamazioni dai PDF; `riscossione_elenco`, `atti_riscossione`), `p-inps` (versato per anno, dilazioni, diffide, tutte le comunicazioni), `p-770`, `p-iva` (credito). **Mancano**: la logica di certezza del pagamento (6 condizioni su ricevuta e identità), gli stati `covered/excess/shortfall/paid_origin_pending`, il «Progressivo IVA» come scheda, il confronto con i registri ERP, le proposte di revisione esportabili.
+
+---
+
+## 13. Ritenute (`/situazione-fiscale/ritenute`)
+
+File: `Ritenute.jsx` (447 righe), incorporata anche come scheda in «Situazione fiscale». Backend: `routers/ritenute.py` (1.620 righe), `services/scadenzario_tributi.py` (interessi), `services/fiscal_deadlines.py`, `services/alert_engine.py`, `services/telegram_notifications.py`.
+
+### Scopo
+Le **ritenute d'acconto** delle parcelle dei professionisti (fatture con `DatiRitenuta` RT01 persone fisiche, RT02 persone giuridiche): per ciascuna il **periodo del 1040**, la scadenza, l'F24 o la quietanza che la versa e lo stato (puntuale, ravveduta, in ritardo). [C]
+
+### Dati letti / scritti
+- Letti [C]: `invoices` (XML con `DatiRitenuta`), F24 e quietanze (righe codice 1040), `alerts`.
+- Scritti [C]: `ritenute_acconto` (una riga per fattura, id = fattura), `alerts` (codice `RITENUTA_DA_VERSARE`, un avviso per parcella), `sistema_stato` (chiave `ritenute_ricalcolo_confermato`, `ritenute_fatture_allineate_v1`).
+- Endpoint [C]: `GET /api/ritenute?anno=`, `GET /ricalcolo/anteprima`, `POST /ricalcolo/applica` (`{impronta}`), `POST /{id}/conferma-pagamento`, `POST /scan?anno=`, `GET /codici-ravvedimento`, `GET /verifica-caso-1040`.
+
+### Logica passo per passo [C]
+1. **Estrazione** (`upsert_ritenuta_da_fattura`, all'import di ogni fattura): dal XML (corpo `xml_body_index`) legge tipo (RT01/RT02), aliquota, importo, causale; salva importo in centesimi. Una parcella senza data fattura valida o senza ritenuta non produce riga.
+2. **Periodo = mese del PAGAMENTO della parcella** (decisione del titolare 02/10/2026, art. 25 DPR 600/1973: la ritenuta nasce «all'atto del pagamento»). Una parcella di marzo pagata ad aprile va nel 1040 di aprile, versato entro il 16 maggio. La data viene da `data_pagamento_fattura` (vale solo se la fattura è pagata secondo l'unico giudice `e_pagata`; un `data_pagamento` rimasto su una fattura riaperta non conta). **Finché la fattura non è pagata il periodo è vuoto** («in attesa del pagamento»): non si usa mai il mese della fattura.
+3. **Scadenza** = `monthly_deadline` del mese di pagamento: 16 del mese dopo (agosto → 20; weekend/festivi → primo lavorativo). Campi: `scadenza`, `scadenza_nominale`, `scadenza_legale`, motivi.
+4. **Fonte del periodo**: `mese_del_pagamento`, `in_attesa_pagamento`, `pagata_senza_data`, `confermato_titolare`.
+5. **Riconciliazione** (`_riconcilia_ritenuta`): gruppo = ritenute dello stesso periodo.
+   - *Senza periodo*: **nessun F24 è collegato**. Si cercano le **quietanze 1040 compatibili** come proposte (finestra: dal mese prima della fattura a 12 mesi dopo; importo uguale o maggiore (1040 cumulativo); posto residuo dopo le ritenute già versate; P.IVA del percipiente uguale se la quietanza la riporta; se esistono righe uguali al centesimo si propongono solo quelle). Stato `da_confermare_titolare`, altrimenti `in_attesa_pagamento`.
+   - *Con periodo*: cerca righe 1040 negli F24 e nelle quietanze con anno/mese uguali. Associazione **singola** (importo uguale al centesimo, se nessun'altra ritenuta del periodo ha lo stesso importo) o **aggregata** (somma delle ritenute del periodo = riga 1040: il commercialista le raggruppa, per esempio 210 + 490 per tre parcelle). Una riga senza periodo vale solo per un importo individuale univoco.
+   - **Copre** (`_versato_copre`): versato = richiesto al centesimo; oppure ravveduto e l'eccedenza è solo gli **interessi legali** dalla scadenza al versamento (tolleranza 50 centesimi o 3%), Ris. AdE 18/E 28/04/2023 (280,00 → 280,31). Mai un importo «vicino».
+   - Più candidati con lo stesso punteggio → `da_verificare_associazione_f24` con l'elenco.
+   - Nessuna riga uguale: prende la quietanza 1040 del periodo che copre **almeno** le ritenute del periodo (cumulativa o ravveduta) e segna `fatture_non_tornano` («il 1040 pagato vale, le fatture in archivio non tornano», AGENT_RULES §11). Una riga minore non copre mai.
+   - La **conferma del titolare** (`pagamento_confermato_titolare`) vincola il calcolo finché è compatibile.
+6. **Stato** (dopo l'associazione): `da_pagare` → «SCADUTA da versare» se oggi > scadenza (`scaduta_da_versare`); `f24_associato_da_pagare` (F24 trovato, nessuna prova di versamento: banca da verificare); con versamento documentato: data ≤ scadenza → `pagata_puntuale`; data > scadenza e codici di ravvedimento (8906, 8948, 1989; dal 2023 anche 8947-8953 per codice) → `pagata_con_ravvedimento`; altrimenti `pagata_in_ritardo_senza_ravvedimento`. `stato_obbligazione`: `APERTA` / `VERSATA`. Stato banca: `VERIFICATA` / `NON_VERIFICATA` (l'addebito prova l'intero modello, non la singola ritenuta).
+7. **Avvisi** (`sincronizza_avviso_ritenuta`): un avviso per parcella, tenuto allineato. Aperta: testo con periodo e scadenza («da versare entro il …»; «Scadenza superata: quietanza del 1040 non trovata»; «Più quietanze compatibili»; «indica quando l'hai pagata»; candidati). Versata: l'avviso si chiude (`f24_1040_versato`). Telegram solo per parcelle recenti (**≤ 45 giorni**); un avviso chiuso o ignorato non rinasce. Alla prima scoperta del versamento un messaggio «Ritenuta pagata» (una sola volta, `avviso_versamento_at`).
+8. **Elenco** (`GET /api/ritenute`): calcolo su tutte le ritenute (la copertura del 1040 è del periodo di pagamento, anche tra anni diversi); l'anno filtra per **data fattura**; ordine per scadenza decrescente; `da_pagare` scivola in `scaduta_da_versare`; conta per stato; totale importo.
+9. **Ricalcolo con anteprima** (regola del titolare: anteprima e OK prima di scrivere): `anteprima` fa lo stesso calcolo in memoria e dice: passano a versata, restano da confermare (con candidati), in attesa pagamento, da verificare, cambiano periodo, cambiano prova (già versate che cambiano quietanza o data), fatture non tornano, avvisi da chiudere/creare/aggiornare; restituisce una **impronta SHA-256** di tutto ciò che verrebbe scritto. `applica` richiede l'impronta: se i dati sono cambiati → 409 con la nuova impronta. Dopo la prima applicazione il ricalcolo resta attivo (`ritenute_ricalcolo_confermato`, con autore, data, storico applicazioni). `scan` è bloccato (409) finché il ricalcolo non è applicato.
+
+### Azioni dell'utente
+- **Aggiorna vista**; filtro **Stato**; riquadri per stato (conteggi).
+- **Anteprima ricalcolo** e **Applica** (impronta).
+- **Confermo** su una quietanza candidata: chiede la data del pagamento (gg/mm/aaaa, facoltativa; deve cadere nel mese del periodo); scrive la dichiarazione del titolare con autore, data, natura `dichiarazione_del_titolare`, ricalcola **solo quella ritenuta** (se il ricalcolo generale non è ancora attivo). La fattura **non** diventa pagata: la ritenuta riceve periodo e scadenza. Quietanza non più compatibile → 409.
+- Link «Apri F24», «Apri banca/Prima Nota», «Apri Tributi (cerca 1040)».
+
+### Stati e valori
+`da_pagare`, `scaduta_da_versare`, `f24_associato_da_pagare`, `da_verificare_associazione_f24`, `pagata_puntuale`, `pagata_con_ravvedimento`, `pagata_in_ritardo_senza_ravvedimento`, `in_attesa_pagamento`, `da_confermare_titolare`. Tipo ritenuta: RT01 «Ritenuta persone fisiche», RT02 «persone giuridiche». Associazione: singola, aggregata, cumulativa, confermata_titolare.
+
+### Automatismi
+All'import di ogni fattura la ritenuta si aggiorna (`aggiorna_ritenuta_dopo_import`); «una volta sola» l'allineamento `ritenute_fatture_allineate_v1`; riconciliazione ritenute esistenti (`riconcilia_ritenute_esistenti`) nei giri fiscali. Ravvedimento: sanzione ridotta e interessi nello stesso F24 (0,083%/giorno fino a 14 giorni, 1,25% entro 30, 1,39% entro 90, 3,125% entro 1 anno, come testo informativo) [C].
+
+### Casi limite e regole nascoste
+«Nel dubbio non si scrive» (§11). Il 1040 pagato è pagato anche se le fatture non tornano. Una ritenuta di una parcella non pagata non genera mai un debito F24.
+
+### Numeri reali [D]
+`ritenute_acconto`: **44** righe (tutte RT01), per anno fattura: 2019 2, 2021 3, 2022 3, 2023 7, 2024 10, 2025 10, 2026 9. Stati: pagata puntuale 5 (1.861,38 €), con ravvedimento 2 (494,00 €), scaduta da versare 5 (1.846,00 €), F24 associato da pagare 4 (950,00 €), da pagare 1 (210,00 €), in attesa pagamento 4 (920,00 €), **23 senza stato calcolato** (periodo «in attesa pagamento», 6.423,32 €).
+
+### Nel nuovo
+**Presente in sola lettura, più semplice.** `p-ritenute` (viste `ritenute_mese` e `ritenute_fatture`): per mese del pagamento: numero fatture, ritenute, versato F24 1040, differenza, scadenza, esito (`Versato, torna`, `Versato con ravvedimento`, `Versato, importo diverso`, `Da versare`, `Da versare, scaduto`), elenco fatture con ritenuta, pagata il. **Mancano**: stato per ritenuta (puntuale/ravveduta/in ritardo senza ravvedimento), candidati di quietanze da confermare con la data del pagamento, ricalcolo con anteprima e impronta, avvisi e Telegram, riga F24 e quietanza per ritenuta, «fatture non tornano», associazione aggregata/singola.
+
+---
+
+## 14. Scheda busta paga (`/personale/cedolini/:id`)
+
+File: `CedolinoScheda.jsx` (304 righe). Backend: `routers/cedolini_scheda.py` (25 righe, admin), `services/cedolino_scheda.py` (186), `services/cedolini_versioni.py`, `services/cedolini_stampe_controllo.py`, `constants/stati_netto.py`, `routers/prima_nota_module` (`PATCH /api/prima-nota-salari/cedolini/{id}/stampa-di-controllo`).
+
+### Scopo
+Una busta con il suo **netto** e da dove viene (cella del PDF o Libro Unico), il canale d'arrivo, le **versioni** della stessa busta e la decisione del motore unico; più il pulsante del titolare «associa stampa di controllo». [C]
+
+### Dati letti / scritti
+- Letti [C]: `cedolini` (ERP; se manca l'id, archivio HR), `dipendenti`, `prima_nota_salari`.
+- Scritti [C]: soltanto con «associa/annulla stampa di controllo» (campi di associazione + storico su `cedolini`, riga in `prima_nota_salari`, archivio HR).
+- Endpoint [C]: `GET /api/cedolini/{id}` (404 se non c'è); `PATCH /api/prima-nota-salari/cedolini/{id}/stampa-di-controllo` `{associa, motivo, sha256, dry_run}`; originale via `/api/originale/cedolino/{id}`.
+
+### Logica passo per passo [C]
+1. **Chiave busta** = (codice fiscale, anno, mese, tipo, rapporto, componente). Tipo: `mensile`, `tredicesima`, `quattordicesima` (e nei dati anche `tfr`, `sospensione`, `solo_trattenute`). Un'«autonomia documentale confermata» tiene separate parti dello stesso mese.
+2. **Netto**: `netto_mese` poi `netto`. Regola della pagina: un importo che il server non ha è **«Dato non disponibile», mai zero**. `netto_fonte`: `cella` (cella graficamente associata a «TOTALE NETTO», «NETTO DEL MESE», «NETTO IN BUSTA»), `non_letto_da_lul` (Libro Unico senza cella) o altro. Il netto **non** si ricava mai da competenze − trattenute (è solo un controllo) né dal nome del file.
+3. **Stato del netto** (`stato_netto`): `NETTO_VERIFICATO_DA_CEDOLINO` (l'unico che alimenta Salari e bonifici), `NETTO_NON_PRESENTE_O_NON_LEGGIBILE` (cella vuota → nullo), `MULTIPLE_NETS_DA_VERIFICARE`, `ERRORE_PARSER`.
+4. **Versioni dello stesso periodo** (`righe_della_busta`, `decidi`):
+   - una sola riga → `unica`;
+   - stesso netto → `stesso_netto` (copie: se ne occupa `doppioni_archivio`);
+   - netti diversi: se esistono **definitive** (non stampe di controllo) la definitiva batte la stampa; se restano netti diversi → `da_decidere` («senza prova di sostituzione: decide il titolare; il numero Variante non prova una rettifica»); altrimenti vince la riga con il punteggio migliore (`vincitore`), le altre sono perdenti.
+   - **Stampa di controllo**: la bozza del consulente (Zucchetti «Elaborazione Versione … di controllo»), riconosciuta **dal testo** del PDF (regex), mai dal nome del file. Senza testo non è una bozza provata.
+   - **Variante N**: etichetta letta dal testo; **non** prova una rettifica.
+   - Una riga **intoccabile** (non si sostituisce): pagata, o con riga di Prima Nota salari pagata; una stampa associata e superata dalla definitiva si unisce.
+5. **Stampa di controllo associata** (decisione 20/11/2026): una stampa di controllo **non crea lo stipendio da pagare**. Se il consulente non manda la definitiva, il titolare può farla valere come **busta provvisoria** in partitario HR e Prima Nota salari; quando arriva la definitiva (stesso dipendente/periodo/netto), la supera da sola (`definitiva_che_supera`: non stampa, attiva, netto verificato, non copia, non in attesa di scelta). Non si può annullare se c'è un pagamento collegato. Non si può associare dalla copia HR.
+6. **Pulizia delle stampe** (`cedolini_stampe_controllo`): regola del 27/09/2026: se esiste la definitiva identica (CF, periodo, netto), la stampa va nel Cestino (o in `DOPPIONI` se Drive nega); a gruppi di 25 per giro; senza definitiva la stampa resta.
+7. **Badge**: «Sostituita da un'altra versione» (status `sostituito`), «Stampa di controllo», «Vale come busta provvisoria», «Rettificata», «Da decidere», «Pagata» / «Non risulta pagata».
+
+### Azioni dell'utente
+- **Apri originale** (PDF) della busta e di ogni versione.
+- **Associa stampa di controllo / Annulla associazione**: motivo **obbligatorio**; prima l'**anteprima** (`dry_run`: effetti elencati: righe nuove o esistenti di Prima Nota salari con importo, identità ambigue da verificare, stato archivio HR), poi **Conferma**. L'impronta SHA-256 del documento impedisce di confermare su un documento cambiato.
+- **Completa i passi rimasti**: se l'associazione è registrata ma un passo (archivio HR o Prima Nota salari) non è riuscito, ripete la stessa scelta.
+- Storico delle associazioni e storico del netto (da → a).
+
+### Stati e valori
+Esiti versioni: `vincitore`, `da_decidere`, `stesso_netto`, `unica`. Stati busta: `status` nullo/`attivo`, `sostituito`, `archiviata`, `deleted`. Canale: `drive`, `caricato`. Eventi storico associazione: `associa`, `revoca`, `supera_associazione`.
+
+### Automatismi
+Archivio versioni (`cedolini_versioni`, lotti da 50, chiave stato `cedolini_versioni`): applica le decisioni, ricalcola i marcatori. Smistatore Drive: legge le buste dal PDF e pulisce le stampe di controllo. Prima Nota salari si allinea (`salari_sync`).
+
+### Casi limite e regole nascoste
+Il netto si legge solo dalla cella: «cella vuota → valore nullo, mai zero». Una busta può avere più righe con netto diverso senza segno per scegliere → decide il titolare. Il PDF non viaggia nella scheda: si apre a parte.
+
+### Numeri reali [D]
+`cedolini`: **2.070** righe. Per tipo e canale: mensili da Drive 1.580, da upload 122; quattordicesime 129+2; tredicesime 111+7; TFR 37+13; sospensioni 16; solo trattenute 10; **sostituiti 34**; archiviati 2. Canale `drive` quasi totale. Pagati: 70 mensili Drive + 12 caricati (e pochi altri). Con `varianti_da_decidere` valorizzato: circa 111 righe (73 mensili Drive, 14 tredicesime, 15 TFR, ecc.). `prospetti_contabili`: 103; `tfr_accantonamenti`: 150; `dipendenti`: 54.
+
+### Nel nuovo
+**Parziale.** `p-cedolini` («Paghe (netti)»): tabella dipendenti × mesi con il netto (importo che apre il cedolino), chip «manca», «fine contratto», «fuori»; eventi del rapporto (`rapporto_eventi`); `hrtfr`, `fascpaghe`, `hrmens` per altre viste. Il nuovo ha anche l'abbinamento `abbina_cedolini_pagamenti` (livelli esatto, somma, finanziamento, lontano). **Mancano**: la scheda singola della busta (periodo, tipo, canale, fonte del netto, variante), il confronto fra versioni con l'esito `vincitore`/`da_decidere`, la stampa di controllo come busta provvisoria (associa/annulla con anteprima e motivo), la pulizia delle stampe quando arriva la definitiva, lo stato del netto a quattro valori come etichetta in pagina.
+
+---
+
+## 15. Fascicoli di riscossione, dilazioni e rateizzazioni (collegati)
+
+Le schede sono dentro «Situazione fiscale» (`FascicoloRiscossione.jsx`, 87 righe; `DilazioniPagate.jsx`, 92 righe; scheda `ader`, scheda `riscossione`) e alimentano «Scadenze» (pagina 3).
+
+### Fascicolo di riscossione (`GET /api/f24/tributi/fascicolo`, cache 300 s) [C]
+Panoramica di **avvisi bonari, rateizzazioni e rottamazioni** con cartelle e tributi (`fascicolo_tributo.panoramica`): per ogni posizione la catena dovuto → quietanze → avviso bonario → cartella → piano. Dettaglio di un tributo: `/tributi/fascicolo/voce?chiave=`. Regola del 27/10/2026: un tributo non va guardato solo contro le cartelle. Collegamenti per identificativo stampato o per categoria e anno; sola lettura.
+
+### Cartelle di pagamento (`cartelle_pagamento.py`) [C][D]
+La cartella è un fatto autorevole e crea subito l'attesa «da pagare» (`CARTELLA_DA_PAGARE`, owner `fiscale`). La soddisfa solo una **ricevuta di pagamento con lo stesso IUV e lo stesso importo al centesimo**; stesso IUV e importo diverso → `DA_VERIFICARE`. **Termine = 60 giorni dalla notifica**; la data di notifica non sta nel PDF: finché il titolare non la dice, la scadenza resta vuota (mai inventata). Ogni riga di ruolo porta numero del verbale e targa: il verbale si aggancia solo se è uno e la targa coincide; altrimenti candidati. Numero cartella «CARTELLA DI PAGAMENTO N. xxx xxxx xxxxxxxx xx/xxx»; codice avviso pagoPA 18 cifre «1800…». L'originale si conserva una volta per SHA-256. Dati: 27 cartelle; `cartelle_notifiche_pec`: 33.
+
+### Dilazione INPS (`dilazioni_inps.py`) [C][D]
+La PEC INPS (`inpscomunica@postacert.inps.gov.it`, oggetto «Sede INPS 5100, matricola …, Dilazione amministrativa») porta nell'`Allegato.zip` la lettera di accoglimento con il piano: numero rata, quota capitale, interessi, totale, scadenza, e le coordinate F24 (sede, causale `RC01`, matricola, periodo da/a). Il piano **crea le attese**, una per rata. La soddisfa la quietanza F24 con stessa sede, causale, matricola e periodo **e** importo della rata al centesimo, versata dopo la domanda. Rate di pari importo si abbinano in ordine di scadenza, un pagamento per rata; **niente si abbina per solo importo**. Stati rata: `PAGATA`, `DA_PAGARE`, `SCADUTA_NON_PAGATA`, e «versamento di importo diverso» (rata aperta con il versamento accanto). Alert `DILAZIONE_INPS_RATA_NON_PAGATA`. Dati: **6 piani** (4 in corso, 2 saldati), **7 istanze** (6 accolte, 1 presentata da verificare). In `/api/fiscal/dilazioni-inps` le istanze sono unite al piano per `dilazione_id`; un accoglimento senza la domanda è `PIANO_SENZA_ISTANZA` («istanza originale non trovata», la domanda non si ricostruisce).
+
+### Rate AdeR e rottamazioni (`tax_rate_plans`, `tax_rate_installments`, `tax_payments`) [C][D]
+Piano con numero di riferimento, rate (`number`, `due_date`, `amount_cents`), quadratura (flag per voce: se un valore è `false` o `requires_review` il piano è «da verificare»), pagamento collegato con `documentary_evidence`. Rata `PAID_DOCUMENTED` solo con prova e importo ≥ rata. Dati: 8 piani (4 da rivedere), **210 rate** (204 attese, 6 pagate con prova), 12 pagamenti, 16 allocazioni, `tax_collection_claims` 58, `tax_collection_events` 30. Importazione degli snapshot del portale (`/ader-snapshots/import|dry-run`): 102 fotografie.
+
+### Dilazioni pagate (`GET /api/fiscal/dilazioni-pagate`; `dilazioni_pagate.py`) [C][D]
+**Pagamenti rateali dichiarati**: ogni riga con data, importo in centesimi (1…9.007.199.254.740.991), anno di riferimento (1900-2100), ente e causale **originali**, linea di origine; senza ricostruire un secondo registro. Base = `EXPLICIT_USER_CONFIRMATION` (conferma esplicita dell'utente, con autore e fonte). `dilazioni_pagamenti_dichiarati`: **22** righe.
+
+### Cartelle senza piano e alert [C]
+In «Scadenze»: cartella aperta senza piano di rateizzazione nei documenti → segnalazione «manca il piano… nessuna rata viene creata». L'allineamento per pagamenti `ricevute_pagopa` (114) e multe/verbali è in «Riconciliazione PagoPA».
+
+### Nel nuovo
+**Parziale.** `p-cartelle` («Avvisi e cartelle»: avvisi, cartelle, rate e rottamazioni letti dai PDF; ente, rateizzazione, scadenza, residuo; tab riscossione/atti/locali) e `p-inps` → «Dilazioni» (domande, accoglimenti, revoche; ogni rata cercata tra gli F24 INPS: «Rate scadute senza F24 trovato»). `p-pagopa` e verbali (`p-verbali`) esistono. **Mancano**: l'attesa «cartella da pagare» chiusa dalla ricevuta con stesso IUV e importo, i 60 giorni dalla notifica, il fascicolo a catena (dovuto → quietanza → avviso → cartella → piano), la quadratura dei piani AdeR con `requires_review`, i pagamenti rateali dichiarati con conferma esplicita e il segnalatore «cartella senza piano».
+
+---
+
+## 16. Servizi comuni usati da più pagine
+
+| Servizio | Regola in breve | Pagine |
+|---|---|---|
+| Registro F24 unico (`f24_controllo_incrociato.carica_registro`) | Modelli del commercialista + quietanze + movimenti banca; copie della stessa quietanza = un pagamento; quietanza revocata/in quarantena esclusa; saldo non quadrato → fuori | 3, 7, 8, 9, 10, 13 |
+| Calendario scadenze (`termine_effettivo`, `monthly_deadline`) | 16 del mese dopo; 1-20 agosto → 20 agosto; weekend e festivi → primo lavorativo | 3, 4, 7, 8, 13 |
+| Tasso legale + ravvedimento (`scadenzario_tributi`) | Saggi per anno, fasce di sanzione ridotta, tolleranza 50 cent o 3% | 8, 13 |
+| Stato pagamento fattura (`stato_pagamento_fattura.e_pagata`, `STATI_CHIUSI`) | Unico giudice di «pagata» | 1, 13 |
+| `expectation_policy` | Attesa: ATTESO, DA_VERIFICARE, SODDISFATTO, SUPERATO, NON_APPLICABILE; un'attesa si chiude solo con prova; l'assenza non è omissione | 3, 7, 15 |
+| Fonte comune ricavi (`conto_economico_gestionale`) | Corrispettivo valido, imponibile, personale = lordo cedolini; mai zero al posto di «non so» | 1, 4, 11 |
+| Alert engine (`alert_engine`) | `genera_alert` idempotente, `risolvi_alert`, `aggiorna_dettaglio_alert` | 4, 9, 10, 13 |
+| `lipe_periodi` | LIPE canonica (VP2…VP14), `quadratura_ok`, sostituzione per protocollo | 3, 4, 7, 10 |
+
+---
+
+## 17. Riepilogo «Nel nuovo»
+
+| # | Pagina vecchia | Nel nuovo | Esito |
+|---|---|---|---|
+| 1 | Utile obiettivo | Scheda «Previsioni» vuota | **Mancante** |
+| 2 | Previsioni acquisti | Scheda «Previsioni» vuota (esistono Righe acquisti, Costi, Listini, Scorte, Ordini) | **Mancante** |
+| 3 | Scadenze | `p-calendario` (Tributi, Mutui, INPS, Avvisi) | **Parziale** |
+| 4 | Gestione IVA | `p-iva` (LIPE mese per mese + catena del credito) | **Parziale** |
+| 5 | Dati ISA | nessuna | **Mancante** |
+| 6 | Situazione fiscale | pagine separate `p-f24`, `p-770`, `p-tributi`, `p-cartelle`, `p-inps`, `p-ritenute` | **Parziale** |
+| 7 | Piano tributi | `p-tributi` (per codice/periodo, senza griglia attesi) | **Parziale** |
+| 8 | Tributi (per codice) | `p-tributi` | **Presente in buona parte** |
+| 9 | Scheda F24 | `p-f24` (elenco), nessuna scheda singola né riscontro banca a livelli | **Parziale** |
+| 10 | Tributo per codice | dentro `p-tributi` e `p-iva` | **Parziale** |
+| 11 | Revisione dell'utile | nessuna | **Mancante** |
+| 12 | Tributi e cartelle | `p-tributi` + `p-cartelle` + `p-inps` | **Parziale** |
+| 13 | Ritenute | `p-ritenute` (sola lettura, per mese) | **Presente, più semplice** |
+| 14 | Scheda busta paga | `p-cedolini` (netti per mese) | **Parziale** |
+| 15 | Fascicoli/dilazioni | `p-cartelle`, `p-inps` (Dilazioni) | **Parziale** |
+
+**Cose da sapere prima di costruire** (visto nei dati vecchi):
+- Mai usate nel vecchio DB: liquidazioni IVA (0), budget (0), scenari previsionali (0), bilanci XBRL (0), `dati_isa_snapshot` (0), `consumi_energia` (0). La logica c'è nel codice, ma non ha mai avuto dati: nel nuovo si può costruire sui dati veri senza copiare i vuoti.
+- Con dati veri nel vecchio: quietanze F24 (696), modelli F24 (285), scadenzario tributi (957 righe), LIPE (111 mesi), ritenute (44), cedolini (2.070), tax_obligations 2026 (76), dilazioni INPS (6 + 7), rate AdeR (210), cartelle (27).
+
+**Non verificato [NV]:** il sito vecchio non è apribile (nessun login). Non so se oggi i lavori pianificati `check_scadenze_f24_task` e il giro `f24_quietanze_banca` sono attivi in produzione; non ho confrontato a video le schermate. I testi della pagina sono quelli del codice React. Ho letto solo l'inizio di `SituazioneFiscale.jsx` (righe 1-350) e non ogni funzione dei componenti `DeclarationDossier`, `CollectionDossier`, `CassettoTaxDocument` e `F24PeriodSummary`.
