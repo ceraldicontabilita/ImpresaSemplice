@@ -1810,3 +1810,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 
 ## Logiche del vecchio gestionale (21/11/2026)
 - Nuova cartella `docs/logiche_vecchio/` (12 file): analisi pagina per pagina del vecchio «Ceraldi ERP» (codice, dati veri in sola lettura, giro live delle 72 pagine) con indice e mancanze del nuovo. Migrazione `0580` (5 promemoria). Nessun file né dato cancellato; nessuna richiesta di scrittura verso il vecchio sito.
+
+## Risposte del titolare e Coerenza POS (21/11/2026)
+- `0581`: bonifico 5.800 € = stipendio di Vincenzo Ceraldi (partitario); Anthirat 003323/26 pagata in contanti.
+- `0582`: vista `coerenza_pos_giornaliera` (POS dei giorni coperti sommato al giorno di chiusura, nuova colonna `pos_giorni_uniti`) e funzione `controllo_mensile()`; pagina Coerenza POS provata con Chromium a 390 e 1000 px. Nessun dato cancellato.
