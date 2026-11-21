@@ -427,6 +427,9 @@
   table.gc>tbody>tr.aperta>td{background:var(--accent-soft)}
   table.gc>tbody>tr.gc-det>td{padding:12px 14px;background:var(--bg-alt,#f3eee4);border-bottom:1px solid var(--line-soft);display:table-cell;text-align:left}
   table.gc>tbody>tr>td.az{white-space:nowrap}
+  table.gc>tbody>tr.gc-gruppo>td{padding:9px 14px;background:#2f5242;color:#fff;font-weight:700;border-bottom:0;display:table-cell;text-align:left;font-family:var(--font)}
+  table.gc>tbody>tr.gc-gruppo:hover>td{background:#2f5242}
+  table.gc>tbody>tr>td.n .pos{color:var(--ok)}
   table.gc>tbody>tr>td.az button,.gc-tw button{min-height:44px}
   .num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
   @media (max-width:719px){
@@ -441,6 +444,9 @@
     table.gc>tbody>tr.gc-det{display:block;padding:0}
     table.gc>tbody>tr.gc-det>td{display:block}
     table.gc>tbody>tr.gc-det>td::before{content:none}
+    table.gc>tbody>tr.gc-gruppo{display:block;padding:0;border-bottom:0}
+    table.gc>tbody>tr.gc-gruppo>td{display:block}
+    table.gc>tbody>tr.gc-gruppo>td::before{content:none}
     table.gc>tbody>tr.rosso>td:first-child,table.gc>tbody>tr.giallo>td:first-child,table.gc>tbody>tr.verde>td:first-child{box-shadow:none}
     table.gc>tbody>tr.rosso{box-shadow:inset 6px 0 0 var(--neg);padding-left:16px}
     table.gc>tbody>tr.giallo{box-shadow:inset 6px 0 0 var(--warn-accent);padding-left:16px}
@@ -1055,7 +1061,7 @@
         <div><span>Righe</span><b id="pn-n">–</b></div>
         <div><span>Uscite</span><b id="pn-usc">–</b></div>
         <div><span>Entrate</span><b id="pn-ent">–</b></div>
-        <div><span>Da verificare</span><b id="pn-ver">–</b></div>
+        <div><span id="pn-ver-l">Da verificare</span><b id="pn-ver">–</b></div>
       </div>
       <div class="inv" style="grid-template-columns:1fr 1fr">
         <select id="pn-registro" aria-label="Registro">
@@ -2045,7 +2051,11 @@
     const intest = el("tr"); colonne.forEach((c) => intest.append(el("th", c.n ? { class: "n" } : {}, c.t))); t.append(el("thead", {}, intest));
     const tb = el("tbody");
     const dentro = (e) => e.target.closest && e.target.closest("button, a, input, select, textarea, label");
+    // opz.gruppo(riga) = chiave del gruppo (es. il giorno), opz.titoloGruppo(chiave, righeDelGruppo) = testo della fascia scura che apre il gruppo
+    const gruppi = new Map(); let gruppoPrec;
+    if (opz.gruppo) righe.forEach((x) => { const g = opz.gruppo(x); if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push(x); });
     righe.forEach((x) => {
+      if (opz.gruppo) { const g = opz.gruppo(x); if (g !== gruppoPrec) { gruppoPrec = g; const gtd = el("td", { colspan: String(colonne.length) }, opz.titoloGruppo(g, gruppi.get(g))); tb.append(el("tr", { class: "gc-gruppo" }, gtd)); } }
       const cl = ["gc-r"]; if (opz.clic || opz.dettaglio) cl.push("clic"); const st = opz.classe ? opz.classe(x) : ""; if (st) cl.push(st);
       const tr = el("tr", { class: cl.join(" ") });
       let apriDett = () => {};
@@ -6883,15 +6893,18 @@
     await caricaAssegni();
   });
 
-  // ── Prima nota: registri Cassa, Banca, SumUp, Carte, costruiti dal rapporto «Fatture ricevute 2026» ──
+  // ── Prima nota: registri Cassa, Banca, SumUp come libri con saldo progressivo (21/11/2026, come la vecchia prima nota) e Carte ──
+  // Righe dalla più recente, raggruppate per giorno; il saldo si calcola nelle viste prima_nota_cassa_libro / _banca_libro / _sumup_libro (migrazione 0557).
   const NOTA_REGISTRO = {
-    cassa: "Pagamenti in contanti: dichiarazione del titolare. Data = data del pagamento se indicata, altrimenti data fattura.",
-    banca: "Riconciliato = movimento trovato in banca (data, importo e riferimento). Da verificare = movimento non trovato o dubbio: decide il titolare.",
-    sumup: "Pagamenti con la Mastercard SumUp, dichiarati dal titolare: l'estratto di quei giorni non è ancora letto.",
+    cassa: "Cassa: corrispettivi in contanti (entrate), pagamenti in contanti dichiarati e versamenti in banca (uscite). Saldo = riporto del 01/01/2026 più le righe. Tocca una riga per il dettaglio.",
+    banca: "Conto Banco BPM 5462: tutti i movimenti dell'estratto conto, con fornitore e fattura quando sono collegati. Il saldo torna con l'estratto ufficiale.",
+    sumup: "Conto SumUp: versamenti SumUp, giroconti verso la banca e bonifici a dipendenti e fornitori (registro del conto fino al 16/11/2026).",
     carta: "Pagamenti con carta (Nexi/BNL), dichiarati dal titolare. L'addebito in banca non si conta una seconda volta.",
   };
+  const LIBRI_PN = { cassa: "prima_nota_cassa_libro", banca: "prima_nota_banca_libro", sumup: "prima_nota_sumup_libro" };
+  const PRIMO_MESE_PN = { cassa: "2026-01", banca: "2020-10", sumup: "2026-08" };
   const ESITO_PN = { riconciliato: ["Riconciliato", ""], dichiarato: ["Dichiarato", ""], da_verificare: ["Da verificare", "giallo"] };
-  let primaNota = [], primaNotaScarti = [];
+  let primaNota = [], primaNotaScarti = [], pnRegPrec = null, pnSequenza = 0;
   async function caricaPrimaNota() {
     avviso("");
     const [pn, sc] = await Promise.all([
@@ -6903,31 +6916,13 @@
     primaNota = pn.data || []; primaNotaScarti = sc.data || [];
     disegnaPrimaNota();
   }
-  function disegnaPrimaNota() {
-    const reg = $("pn-registro").value;
-    const dellReg = primaNota.filter((x) => x.registro === reg);
-    const mesi = [...new Set(dellReg.map((x) => (x.data || "").slice(0, 7)))].sort().reverse();
-    const sel = $("pn-mese"); const corrente = sel.value;
-    sel.replaceChildren(el("option", { value: "" }, "Tutti i mesi"));
-    mesi.forEach((m) => sel.append(el("option", { value: m }, m === "" ? "Senza data" : m.slice(5) + "/" + m.slice(0, 4))));
-    sel.value = mesi.includes(corrente) ? corrente : "";
-    const righe = dellReg.filter((x) => sel.value === "" || (x.data || "").slice(0, 7) === sel.value);
-    const usc = righe.filter((x) => Number(x.importo) < 0).reduce((s, x) => s - Number(x.importo), 0);
-    const ent = righe.filter((x) => Number(x.importo) > 0).reduce((s, x) => s + Number(x.importo), 0);
-    $("pn-n").textContent = righe.length;
-    $("pn-usc").textContent = euro(usc);
-    $("pn-ent").textContent = euro(ent);
-    $("pn-ver").textContent = righe.filter((x) => x.esito === "da_verificare").length;
-    $("pn-nota").textContent = NOTA_REGISTRO[reg];
-    const l = $("lista-pn"); l.replaceChildren();
-    if (righe.length) l.append(tabellaGC([
-      { t: "Data", forte: true, v: (x) => x.data ? data(x.data) : "Senza data" },
-      { t: "Fornitore", v: (x) => x.fattura?.soggetto?.denominazione || "–" },
-      { t: "Esito", v: (x) => { const [testo, colore] = ESITO_PN[x.esito] || [x.esito, ""]; return etichettaGC(testo, colore || "neutro"); } },
-      { t: "Fattura e nota", v: (x) => "Fattura " + (x.fattura?.numero || "–") + (x.metodo ? " · " + x.metodo : "") + (x.riferimento ? " · rif. " + x.riferimento : "") + (x.nota ? " · " + x.nota : "") },
-      { t: "Importo", n: true, v: (x) => el("b", { class: Number(x.importo) < 0 ? "neg" : "" }, euro(x.importo)) },
-    ], righe));
-    if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna riga in questo registro."));
+  const segnoEuro = (n) => (Number(n) >= 0 ? "+" : "-") + euro(Math.abs(Number(n)));
+  function mesiLibro(reg) {
+    const oggi = oggiRoma(), out = []; let a = Number(oggi.slice(0, 4)), m = Number(oggi.slice(5, 7));
+    for (let i = 0; i < 400; i++) { const k = a + "-" + String(m).padStart(2, "0"); out.push(k); if (k <= PRIMO_MESE_PN[reg]) break; m--; if (m === 0) { m = 12; a--; } }
+    return out;
+  }
+  function scartiPrimaNota() {
     const sc = $("lista-pn-scarti"); sc.replaceChildren();
     const gruppi = {};
     primaNotaScarti.forEach((x) => { (gruppi[x.motivo] = gruppi[x.motivo] || []).push(x.dettaglio); });
@@ -6938,7 +6933,65 @@
     });
     if (!primaNotaScarti.length) sc.append(el("p", { class: "muted" }, "Nessuna riga in attesa."));
   }
-  $("pn-registro").addEventListener("change", () => { $("pn-mese").value = ""; disegnaPrimaNota(); });
+  async function disegnaPrimaNota() {
+    const reg = $("pn-registro").value, vista = LIBRI_PN[reg], sel = $("pn-mese"), corrente = sel.value, mia = ++pnSequenza;
+    $("pn-nota").textContent = NOTA_REGISTRO[reg];
+    scartiPrimaNota();
+    if (vista) {
+      const mesi = mesiLibro(reg); sel.replaceChildren(el("option", { value: "" }, "Ultime operazioni"));
+      mesi.forEach((m) => sel.append(el("option", { value: m }, m.slice(5) + "/" + m.slice(0, 4))));
+      sel.value = reg !== pnRegPrec ? mesi[0] : (corrente === "" || mesi.includes(corrente) ? corrente : mesi[0]); pnRegPrec = reg;
+      let q = db.from(vista).select("*"); const mese = sel.value;
+      if (mese) { const a = Number(mese.slice(0, 4)), m = Number(mese.slice(5, 7)); const fine = (m === 12 ? (a + 1) + "-01" : a + "-" + String(m + 1).padStart(2, "0")) + "-01"; q = q.gte("data", mese + "-01").lt("data", fine); }
+      const r = await q.order("seq", { ascending: false }).limit(mese ? 2000 : 300);
+      if (mia !== pnSequenza) return;
+      if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+      disegnaLibro(reg, r.data || []); return;
+    }
+    pnRegPrec = reg;
+    const dellReg = primaNota.filter((x) => x.registro === reg);
+    const mesi = [...new Set(dellReg.map((x) => (x.data || "").slice(0, 7)))].sort().reverse();
+    sel.replaceChildren(el("option", { value: "" }, "Tutti i mesi"));
+    mesi.forEach((m) => sel.append(el("option", { value: m }, m === "" ? "Senza data" : m.slice(5) + "/" + m.slice(0, 4))));
+    sel.value = mesi.includes(corrente) ? corrente : "";
+    const righe = dellReg.filter((x) => sel.value === "" || (x.data || "").slice(0, 7) === sel.value);
+    const usc = righe.filter((x) => Number(x.importo) < 0).reduce((s, x) => s - Number(x.importo), 0);
+    const ent = righe.filter((x) => Number(x.importo) > 0).reduce((s, x) => s + Number(x.importo), 0);
+    $("pn-n").textContent = righe.length; $("pn-usc").textContent = euro(usc); $("pn-ent").textContent = euro(ent);
+    $("pn-ver-l").textContent = "Da verificare"; $("pn-ver").textContent = righe.filter((x) => x.esito === "da_verificare").length;
+    const l = $("lista-pn"); l.replaceChildren();
+    if (righe.length) l.append(tabellaGC([
+      { t: "Data", forte: true, v: (x) => x.data ? data(x.data) : "Senza data" },
+      { t: "Fornitore", v: (x) => x.fattura?.soggetto?.denominazione || "–" },
+      { t: "Fattura", v: (x) => "Fattura " + (x.fattura?.numero || "–") + (x.metodo ? " · " + x.metodo : "") },
+      { t: "Importo", n: true, v: (x) => el("b", { class: Number(x.importo) < 0 ? "neg" : "" }, euro(x.importo)) },
+    ], righe, { classe: (x) => (x.esito === "da_verificare" ? "giallo" : ""), dettaglio: (x, d) => { const [testo] = ESITO_PN[x.esito] || [x.esito]; d.replaceChildren(el("p", {}, testo + (x.riferimento ? " · rif. " + x.riferimento : "") + (x.nota ? " · " + x.nota : ""))); } }));
+    else l.append(el("p", { class: "muted" }, "Nessuna riga in questo registro."));
+  }
+  function disegnaLibro(reg, righe) {
+    const ent = righe.reduce((s, x) => s + Number(x.entrata), 0), usc = righe.reduce((s, x) => s + Number(x.uscita), 0);
+    $("pn-n").textContent = righe.length; $("pn-ent").textContent = euro(ent); $("pn-usc").textContent = euro(usc);
+    $("pn-ver-l").textContent = "Saldo a fine periodo"; $("pn-ver").textContent = righe.length ? euro(righe[0].saldo) : "–";
+    const descr = reg === "cassa" ? (x) => x.fornitore || (x.tipo === "corrispettivi" ? "Corrispettivi" : "Banca")
+      : reg === "banca" ? (x) => x.fornitore || x.descrizione : (x) => x.descrizione;
+    const dett = reg === "cassa" ? (x) => x.dettaglio : reg === "banca" ? (x) => (x.fatture ? "Fattura " + x.fatture : (x.fornitore ? x.descrizione : "")) : (x) => x.dettaglio || "";
+    const l = $("lista-pn"); l.replaceChildren();
+    if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessuna operazione in questo periodo.")); return; }
+    l.append(tabellaGC([
+      { t: "Data", forte: true, v: (x) => data(x.data) },
+      { t: reg === "banca" ? "Fornitore / movimento" : "Fornitore", v: descr },
+      { t: "Dettaglio", v: dett },
+      { t: "Entrate", n: true, v: (x) => (Number(x.entrata) ? el("b", { class: "pos" }, euro(x.entrata)) : "–") },
+      { t: "Uscite", n: true, v: (x) => (Number(x.uscita) ? el("b", { class: "neg" }, euro(x.uscita)) : "–") },
+      { t: "Saldo", n: true, v: (x) => euro(x.saldo) },
+    ], righe, {
+      gruppo: (x) => x.data,
+      titoloGruppo: (g, items) => { const net = items.reduce((s, y) => s + Number(y.entrata) - Number(y.uscita), 0); return data(g) + " · " + items.length + (items.length === 1 ? " operazione" : " operazioni") + " · " + segnoEuro(net); },
+      classe: (x) => (x.esito === "da_verificare" ? "giallo" : ""),
+      dettaglio: (x, d) => d.replaceChildren(el("p", {}, x.nota || x.descrizione || "Nessun altro dettaglio.")),
+    }));
+  }
+  $("pn-registro").addEventListener("change", () => { $("pn-mese").value = ""; pnRegPrec = null; disegnaPrimaNota(); });
   $("pn-mese").addEventListener("change", disegnaPrimaNota);
 
   // ── B&B · strutture, borsellino, ricariche e rimborsi ──

@@ -1751,3 +1751,8 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Richiesta del titolare: cancellare i file inutili, mai lasciare tracce («verrebbero lette dal gestionale e duplicate»), collegare i passaggi nel gestionale e nella memoria.
 - Cestinati su Drive 21 file miei: 18 riepiloghi PayPal «da API» (serie «riepilogo da API» e «riepilogo da API con fatture») e i 3 vecchi PDF SumUp di agosto, settembre, ottobre. Migrazione `0556`: cartelle dei PDF generati in `cartelle_drive`, tre categorie in `cartella_di_categoria`, 30 righe del censimento corrette. Regola nuova in `CLAUDE.md`.
 - Murolo: verificato nei dati, nessuna modifica (vedi HANDOFF).
+
+## Prima nota come la vecchia, tirocinio di Murolo, script Drive v2 (21/11/2026)
+- Migrazione `0557`: viste dei libri Cassa, Banca BPM e SumUp con saldo progressivo; pagina Prima nota rifatta (fasce per giorno, più recente in alto, Entrate/Uscite/Saldo, testi corti, corrispettivi in cassa). `tabellaGC` ora sa raggruppare le righe. Prova con dati finti a 390 e 1280 px, nessun errore.
+- Migrazione `0558`: tabella `rapporti_periodi` con i due periodi di Murolo (date lette dalla posta: UNILAV del 19/11/2024). Nessuna modifica a `rapporti_lavoro`.
+- `strumenti/drive_salva_file.gs` versione 2 (cestina, sposta, rinomina). Da incollare e ridistribuire dal titolare.
