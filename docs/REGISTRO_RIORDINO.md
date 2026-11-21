@@ -1746,3 +1746,8 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 ## Correzione SumUp: il conto SumUp è un conto di pagamento (21/11/2026)
 - Il titolare: «dal conto SumUp pago dipendenti e fornitori». Il calcolo «mancano circa 98.400 €» (`0552`, `0553`) era SBAGLIATO: non aveva guardato `movimenti_sumup` (registro del conto con saldo). Entrate 184.614,05 €, uscite 179.422,56 €, saldo 5.191,99 € al 16/11/2026. Promemoria chiuso (`0554`).
 - `sumup_estratto_documento` rifatta: saldi (da somma dei movimenti, `0555`), giroconti verso BPM con l'accredito in banca, bonifici con causale. PDF SumUp rifatti per agosto, settembre, ottobre (nuovi file «- aggiornato 2026-11-21»). Skill `associa-pagamento` aggiornata con le fonti SumUp.
+
+## Pulizia dei file generati e integrazione nel gestionale (21/11/2026)
+- Richiesta del titolare: cancellare i file inutili, mai lasciare tracce («verrebbero lette dal gestionale e duplicate»), collegare i passaggi nel gestionale e nella memoria.
+- Cestinati su Drive 21 file miei: 18 riepiloghi PayPal «da API» (serie «riepilogo da API» e «riepilogo da API con fatture») e i 3 vecchi PDF SumUp di agosto, settembre, ottobre. Migrazione `0556`: cartelle dei PDF generati in `cartelle_drive`, tre categorie in `cartella_di_categoria`, 30 righe del censimento corrette. Regola nuova in `CLAUDE.md`.
+- Murolo: verificato nei dati, nessuna modifica (vedi HANDOFF).
