@@ -352,11 +352,22 @@ Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`boni
 
 **Scheda B5. Assegni: livelli 2-4 (media).** Solo dove il vecchio li usava davvero: da verificare con i dati dal 2026 quanti assegni cadrebbero in L2-L4 prima di costruirli.
 
-### 2.16 Assegni: misura prima di costruire (21/11/2026)
+### 2.16 Assegni: misura e costruzione dei livelli 2-4 (21/11/2026)
 
 Misurato nel database nuovo (sola lettura): **6 assegni del 2026 non ancora collegati**. Nessuno ha più di un'operazione (`volte = 1`). La tabella delle righe assegno-fattura (`assegni_fatture`) ha **0 righe**. Quindi oggi **nessun caso** ricadrebbe nei livelli 2, 3 e 4 (gruppi uguali, somma, un assegno per più fatture).
 
-**Decisione:** i livelli 2-4 non si costruiscono ora: nessun caso reale da coprire. Si costruiscono quando compare un caso (il sistema lo segnala come dubbio, vedi regola del 21/11/2026).
+**Costruito (21/11/2026), in bozza locale:** `supabase/migrations/0560_assegni_gruppi_e_somme.sql` sul ramo `audit-vecchio-nuovo-assegni`.
+
+- `assegni_gruppi_proposte()`: sola lettura. Trova i gruppi e le somme (livelli 2 e 3: una fattura = 2-4 assegni dello stesso fornitore; livello 4: un assegno = 2-4 fatture). Propone solo le combinazioni **uniche**: se ce ne sono più di una, non propone nulla.
+- `assegni_gruppi_applica()`: scrive in `banca_collegamenti` solo le proposte, con esito «automatico» e il motivo. Non cancella niente.
+- Limite: massimo 10 elementi per gruppo, finestra di 150 giorni, tolleranza 0,005 € per elemento.
+
+**Verifica fatta (21/11/2026):**
+
+- Sintassi e compilazione: riuscite, dentro una transazione annullata con ROLLBACK. Nel database non è rimasto nulla.
+- Esecuzione sui dati reali (sola lettura): **0 proposte**. Coerente con i dati: nel database non ci sono assegni non collegati con fornitore.
+- **Non verificata** sui casi veri: nessun caso reale per ora. Va provata con dati di prova in un ramo Supabase prima di applicarla.
+- **Non applicata** al database e **non caricata** su GitHub (non ho ancora il permesso di scrittura).
 
 ### 2.17 PagoPA: ricevute e associazioni
 
