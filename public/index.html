@@ -918,8 +918,8 @@
   #p-fatture > #fat-verso{flex:0 0 auto;margin:0 0 8px}
   #p-fatture > .row{flex:1 1 360px;margin:0 0 8px}
   /* Viste di controllo HR: ripetono il menu a sinistra, su PC non servono */
-  #hc-tabs{display:none}
 }
+#hc-tabs{display:none}
 
 /* Pagine sopra i 5 cm, secondo giro (21/11/2026): paragrafi vuoti non occupano spazio */
 #v-elenco p.muted:empty,#v-elenco p:empty{display:none}
@@ -968,6 +968,62 @@
   #p-archiviodolce .ard select,#p-archiviodolce .ard .ard-btn{min-height:34px}
   #p-archiviodolce .ard .ard-seg button{min-height:28px}
   #p-archiviodolce .ard .ard-conto{margin:0 0 6px}
+}
+
+/* Telefono: i paragrafi grigi lunghi stanno su 2 righe; un tocco li apre (regola dello spazio, 21/11/2026) */
+@media (max-width:900px){
+  #v-elenco p.muted{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}
+  #v-elenco p.muted.esteso{display:block;-webkit-line-clamp:unset}
+}
+
+/* Telefono, secondo giro: cifre da 40 px, nota sotto le cifre su una riga, avvisi su 2 righe, indirizzo del portale senza il testo lungo */
+@media (max-width:900px){
+  #v-elenco .tot div,#v-elenco .kpis div{padding:4px 12px}
+  #v-elenco .tot b,#v-elenco .kpis b{font-size:17px;line-height:20px}
+  #v-elenco .tot span,#v-elenco .kpis span{font-size:10.5px;line-height:13px}
+  #v-elenco .tot,#v-elenco .kpis{margin:6px 0}
+  #v-elenco .tot + p.muted{-webkit-line-clamp:1;margin:2px 0 4px}
+  #v-elenco .msg{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;padding:6px 12px;margin:6px 0}
+  #v-elenco .msg.esteso{display:block;-webkit-line-clamp:unset}
+  #v-elenco > div[id^="p-"] .tabs{margin:0 0 4px}
+  #po-corpo > .row > a{display:none}
+}
+
+/* Telefono, terzo giro (21/11/2026) */
+@media (max-width:900px){
+  #v-elenco .tot div,#v-elenco .kpis div{padding:3px 12px}
+  #v-elenco .tot b,#v-elenco .kpis b{font-size:16px;line-height:20px}
+  #v-elenco .tot span,#v-elenco .kpis span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #v-elenco .tot,#v-elenco .kpis{margin:4px 0}
+  #v-elenco details.filtri-tel{margin:4px 0;padding:2px 12px}
+  #v-elenco > div[id^="p-"] .tabs{margin:0 0 2px}
+  #po-corpo > .row{flex-wrap:nowrap}
+  #po-corpo > .row > b{display:none}
+  #po-corpo > .row > button{flex:1 1 0}
+  #cg-corpo{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
+  #cg-corpo > *{flex:1 1 100%;min-width:0}
+  #cg-corpo > label{flex:1 1 auto;margin:0}
+  #cg-corpo > button{flex:0 0 auto;margin:0}
+  #cg-corpo > .fp-filtri > div > label{display:none}
+  #cg-corpo > label{order:1}
+  #cg-corpo > button{order:2}
+  #cg-corpo > .fp-filtri{order:3}
+  #cg-corpo > div:not(.fp-filtri){order:4}
+}
+
+@media (max-width:900px){
+  #v-elenco > div[id^="p-"] .tabs button{min-height:32px;padding:2px 12px}
+  #v-elenco > nav#schede button{min-height:32px;padding:3px 12px}
+  #v-elenco > #testata{min-height:36px}
+  .gc-testata h1{line-height:36px}
+  #v-elenco > div[id^="p-"] > .spiega-r:first-child > .row{top:calc(-42px + 2px)}
+}
+
+@media (max-width:900px){
+  #hc-corpo > .row{flex-wrap:wrap;gap:6px 8px;align-items:center}
+  #hc-corpo > .row > b{flex:0 0 auto}
+  #hc-corpo > .row > span{flex:1 1 60px;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #hc-corpo > .row > button,#hc-corpo > .row > a{flex:0 0 auto;min-height:32px;padding:3px 10px}
 }
 </style>
 </head>
@@ -5941,7 +5997,7 @@
   function cgFornitori(box) {
     const solo = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px", id: "cg-merce" }); solo.checked = cgSoloMerce;
     const ce = el("input", { type: "search", placeholder: "Cerca un fornitore", autocomplete: "off", "aria-label": "Cerca un fornitore" }); ce.value = cgCercaF;
-    box.append(el("label", { style: "display:flex;align-items:center;margin:4px 0 8px" }, solo, "Solo fornitori di merce (non bollette e servizi)"), skFiltro(["Cerca", ce]), pulsanteGC("Confronto prezzi tra fornitori ›", () => vaiA("s14/comparatore"), "btn small"));
+    box.append(el("label", { style: "display:flex;align-items:center;margin:4px 0 8px", title: "Esclude bollette e servizi" }, solo, "Solo fornitori di merce"), skFiltro(["Cerca", ce]), pulsanteGC("Confronto prezzi ›", () => vaiA("s14/comparatore"), "btn small"));
     const out = el("div", {}); box.append(out);
     const vai = () => { cgSoloMerce = solo.checked; cgCercaF = ce.value; out.replaceChildren(); const q = cgCercaF.trim().toLowerCase();
       const r = cgForn.filter((x) => (!cgSoloMerce || x.stato_fornitore === "merce") && (!q || (x.denominazione || "").toLowerCase().includes(q))).sort((a, b) => b.articoli - a.articoli);
@@ -10590,6 +10646,7 @@
       });
     });
   })();
+  document.addEventListener("click", (ev) => { if (window.innerWidth > 900) return; const p = ev.target.closest && ev.target.closest("#v-elenco p.muted, #v-elenco .msg"); if (p && !ev.target.closest("a, button")) p.classList.toggle("esteso"); });
   $("ced-anno").addEventListener("change", disegnaCedolini);
   $("as-modo").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => modoAssocia(b.dataset.modo)));
   $("as-stato").addEventListener("change", caricaFornitoriLotti); $("as-cerca-f").addEventListener("input", disegnaFornitoriLotti);
