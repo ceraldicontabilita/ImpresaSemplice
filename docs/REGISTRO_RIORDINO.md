@@ -1721,3 +1721,8 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 ## Conferme del titolare 21/11/2026 (migrazione `0545`)
 - InfoCert 32,94 € (mov. 4417) pagato per la socia Antonietta: registrato come **prestito personale** in `movimenti_soci`; promemoria per chiedere la fattura a InfoCert e farsi restituire la somma.
 - Bonifico 15/07/2026 1.000 € a Vincenzo (mov. 4329): natura **stipendio**, detta dal titolare (la ricevuta non la scrive).
+
+## PDF mensile PayPal su Drive (21/11/2026)
+- Richiesta del titolare: «salva ogni mese il PDF PayPal su Drive». Funzione del server `supabase/functions/paypal-estratto-pdf` (genera il PDF con pdf-lib dai dati di `paypal_estratto_documento`, lo carica con lo script Apps Script del titolare, lo registra con `registra_paypal_estratto_generato`). Migrazioni `0547` (tabella `paypal_estratti_generati`, voce nella sezione Estratti, cron), `0548` (un solo lavoro il giorno 5 alle 04:20 UTC; il lavoro del giorno 10 è disattivato, non cancellato), `0549` (promemoria).
+- Prova del 21/11: il PDF si costruisce sul server, ma il caricamento su Drive dà «403». Non è stato salvato nessun PDF. Causa: lo script Apps Script risponde 403 dal 20/11 (ferma anche la posta). Serve il titolare: ridistribuire lo script con accesso «Chiunque» (promemoria `0549`).
+- Nuova versione su richiesta: `{"anno":2026,"mese":10,"rifai":true}` crea un secondo file «- aggiornato AAAA-MM-GG»; niente si cancella.
