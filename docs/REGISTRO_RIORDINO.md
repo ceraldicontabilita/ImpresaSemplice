@@ -1732,3 +1732,8 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## Script Apps Script «salva file» pronto (21/11/2026)
 - File `strumenti/drive_salva_file.gs`: riceve dal gestionale nome, cartella e contenuto e crea il file su Drive a nome del titolare (risolve il 403 dell'account di servizio). Nel deposito c'è solo il segnaposto della chiave. Quando il titolare manda il nuovo indirizzo `/exec`, vanno aggiornate insieme `impostazioni.drive_script_url` e `impostazioni.drive_script_token`. Lo script trovato dal titolare in ceraldigroupsrl@gmail.com (app fatture di Valerio) manda i dati a un altro database: non si installa.
+
+## Script Drive nuovo e PDF PayPal caricati (21/11/2026)
+- Il titolare ha installato `strumenti/drive_salva_file.gs` in ceraldicontabilita@gmail.com (primo tentativo: codice incollato dentro `myFunction`, quindi «doPost non trovato»; corretto). Aggiornati `impostazioni.drive_script_url` e `drive_script_token` (non nel deposito, c'è la chiave). Migrazione `0550` chiude il promemoria.
+- Prova: ottobre 2026 caricato su Drive (4 movimenti, coerente con l'estratto ufficiale), poi 13 mesi da 2025-09 a 2026-09: tutti `caricato su Drive`, nessun errore. 14 PDF in `paypal_estratti_generati` e nella vista `estratti_documenti`.
+- Lo script di pulizia doppioni trovato dal titolare (cestina da solo, sceglie l'originale dal nome, cartelle non nostre) non si installa. I doppioni si cercano dal database (`drive_file.md5`): 3.332 gruppi, 4.657 copie in più. Prima si propone l'elenco, poi si spostano solo in «99 Copie da eliminare».
