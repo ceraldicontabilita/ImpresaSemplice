@@ -1742,3 +1742,7 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Richiesta del titolare: «li fai la stessa cosa» (come PayPal). Funzione `supabase/functions/estratti-pdf-mensili`, migrazioni `0551` (funzioni dati, tabella `estratti_mensili_generati`, vista Estratti, due lavori) e `0552` (promemoria SumUp). Prova: Nexi ottobre e SumUp settembre 2026, poi 13 mesi Nexi (2025-09 … 2026-10) e SumUp agosto e ottobre: tutti caricati, nessun errore; 16 PDF nuovi nella sezione Estratti.
 - Trovato: i versamenti SumUp non tornano con gli accrediti in banca (promemoria al titolare).
 - Script `estraiBonifici()` portato dal titolare (esporta in un foglio le email «Info Bonifico» di tecmarketservizi): non serve, le email sono già nel sistema e non contengono la causale.
+
+## Correzione SumUp: il conto SumUp è un conto di pagamento (21/11/2026)
+- Il titolare: «dal conto SumUp pago dipendenti e fornitori». Il calcolo «mancano circa 98.400 €» (`0552`, `0553`) era SBAGLIATO: non aveva guardato `movimenti_sumup` (registro del conto con saldo). Entrate 184.614,05 €, uscite 179.422,56 €, saldo 5.191,99 € al 16/11/2026. Promemoria chiuso (`0554`).
+- `sumup_estratto_documento` rifatta: saldi (da somma dei movimenti, `0555`), giroconti verso BPM con l'accredito in banca, bonifici con causale. PDF SumUp rifatti per agosto, settembre, ottobre (nuovi file «- aggiornato 2026-11-21»). Skill `associa-pagamento` aggiornata con le fonti SumUp.
