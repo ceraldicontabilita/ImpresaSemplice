@@ -1797,3 +1797,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0575`: «Inserisci» rifiuta corrispettivi, versamenti a mano e doppioni; ultime 5 registrazioni con «Annulla» (`prima_nota_annulla_manuale`).
 - `0576`: corretti `aggancia_fatture_estere` (paypal-sync tornato a 200) e `carica_f24_semplificato` (non più eseguibile dall'anonimo). Registro in `docs/DEBUG_21_11_2026.md`.
 
+## Audit: S1-S3 corrette (21/11/2026)
+- `0577` (vista `banca_movimenti_spiegati`: «incasso POS» solo entrate, «giroconto», «carta di credito», commissioni Numia, `bollo` e `canone` più stretti) e pagina Riconciliazione banca letta a pagine.
+

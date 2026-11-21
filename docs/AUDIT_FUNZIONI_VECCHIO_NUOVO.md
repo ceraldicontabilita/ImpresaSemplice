@@ -225,7 +225,9 @@ Sui 360 «da chiarire» del nuovo, le parole del vecchio ne riconoscerebbero 89:
 | F24 riconosciuto con importo e data della quietanza | no (solo parola) | sì | **migliorata** | — |
 | Scelta a mano senza confronto di importo | sì | — | **da non ricostruire** così: nel nuovo importo al centesimo o avviso chiaro | B2 |
 
-### 2.9 Segnalazioni: errori visti nel nuovo (non corretti)
+### 2.9 Segnalazioni: errori visti nel nuovo (S1-S3 corrette il 21/11/2026, migrazione `0577` e `public/index.html`; sotto il testo originale dell'audit)
+
+**Esito della correzione (chat di costruzione):** S1 corretta (la pagina «Riconciliazione banca» ora legge a pagine: stessi 2.032 movimenti di «Regole banca»); S2 corretta (`incasso POS` solo per le entrate e non per i giroconti; l'addebito Nexi è «carta di credito»: 11 movimenti, 15.651,58 €, come nell'audit; i giroconti, 9 per 90.000,00 €, sono «giroconto»; le commissioni Numia sono «commissioni e spese»); S3 corretta (`bollo` e `canone` da soli non bastano più). Da chiarire: da 360 a 357.
 
 | N. | Errore | Prova |
 |---|---|---|
