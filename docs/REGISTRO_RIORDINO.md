@@ -1769,4 +1769,5 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 ## Posta a parole chiave (21/11/2026)
 - Migrazioni `0560`–`0565`; funzione `posta-parole` pubblicata (`supabase/functions/posta-parole/`); lavoro pianificato `posta-parole` (ogni 5 minuti); pagina «Posta da leggere».
 - Prova sugli ultimi 3 giorni: 48 messaggi trovati, 7 presi nei primi giri, 23 allegati registrati, 16 giudicati dal contenuto. Due copie Excel (mie, da un messaggio spedito da noi) cestinate su Drive; da allora gli allegati dei messaggi spediti da noi non si scaricano.
+- Lista dei mittenti da scartare (`0567`-`0568`) e ritmo a 12 messaggi per giro; funzione `posta-parole` versione 4; la pagina mostra e modifica la lista.
 

@@ -9719,11 +9719,12 @@
   async function caricaPostaLeggere() {
     avviso("");
     const c = $("pl-corpo"); c.replaceChildren(el("p", { class: "muted" }, "Carico…"));
-    const [m, al, rg, st] = await Promise.all([
+    const [m, al, rg, st, sc] = await Promise.all([
       db.from("posta_da_leggere").select("*").order("data", { ascending: false }).limit(1500),
       db.from("posta_allegati").select("id,message_id,nome,dimensione,drive_id,giudizio,motivo").order("id").limit(8000),
       db.from("posta_regole").select("*").order("area").order("parola").limit(500),
-      db.from("impostazioni").select("chiave,valore").like("chiave", "posta_parole%")]);
+      db.from("impostazioni").select("chiave,valore").like("chiave", "posta_parole%"),
+      db.from("posta_mittenti_scartati").select("*").order("id")]);
     if (m.error) { c.replaceChildren(el("p", { class: "muted" }, "Lettura non riuscita: " + m.error.message)); return; }
     const mess = (m.data || []).filter((x) => !String(x.message_id).startsWith("errore-uid-")), allegati = al.data || [], regole = rg.data || [];
     const imp = {}; (st.data || []).forEach((x) => { imp[x.chiave] = x.valore; });
@@ -9804,6 +9805,26 @@
       }) },
     ], regole));
     c.append(parole);
+
+    // Mittenti scartati: la ricerca li esclude, per accorciare la lista (si riattivano con un tocco; niente si cancella)
+    const scarti = sc.data || [];
+    const bloccoScarti = el("div", { class: "card" }, el("h3", { style: "margin:.2rem 0" }, "Mittenti scartati (" + scarti.filter((x) => x.attivo).length + " attivi)"),
+      el("p", { class: "muted" }, "La ricerca non prende i messaggi di questi mittenti: sono avvisi automatici. Per riprenderli, spegni lo scarto. Per scartare un mittente nuovo, scrivi l'indirizzo (nome@sito.it) o il dominio (sito.it)."));
+    const nuovoScarto = el("input", { type: "text", placeholder: "indirizzo o dominio da scartare" }), motivoScarto = el("input", { type: "text", placeholder: "perché (facoltativo)" });
+    bloccoScarti.append(el("div", { class: "row" }, nuovoScarto, motivoScarto, pulsanteGC("Scarta", async (b) => {
+      const v = nuovoScarto.value.trim().toLowerCase(); if (!v) return; b.disabled = true;
+      const r = await db.from("posta_mittenti_scartati").insert({ mittente: v, motivo: motivoScarto.value.trim() || null });
+      if (r.error) { avviso("Non riuscito: " + (r.error.code === "23505" ? "questo mittente è già nella lista" : r.error.message)); b.disabled = false; return; }
+      caricaPostaLeggere();
+    })));
+    if (scarti.length) bloccoScarti.append(tabellaGC([
+      { t: "Mittente", forte: true, v: (x) => x.mittente }, { t: "Perché", v: (x) => x.motivo || "" },
+      { t: "Stato", az: true, v: (x) => pulsanteGC(x.attivo ? "Scartato: riprendi" : "Ripreso: scarta", async (b) => {
+        b.disabled = true; const r = await db.from("posta_mittenti_scartati").update({ attivo: !x.attivo }).eq("id", x.id);
+        if (r.error) { avviso("Non riuscito: " + r.error.message); b.disabled = false; return; } x.attivo = !x.attivo; b.textContent = x.attivo ? "Scartato: riprendi" : "Ripreso: scarta"; b.disabled = false;
+      }) },
+    ], scarti));
+    c.append(bloccoScarti);
   }
 
   // ── Finanziaria e Controllo mensile (sola lettura) ──
