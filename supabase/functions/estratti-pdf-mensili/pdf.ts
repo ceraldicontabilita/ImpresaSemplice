@@ -153,13 +153,13 @@ export async function pdfNexi(docu: Rec, anno: number, mese: number, generatoIl:
 
 // ───────────────────────── SumUp: resoconto del mese
 export async function pdfSumup(docu: Rec, anno: number, mese: number, generatoIl: string): Promise<Uint8Array> {
-  const giorni: Rec[] = docu?.giorni ?? [], m: Rec | null = docu?.mese ?? null, co: Rec | null = docu?.coerenza ?? null, banca: Rec[] = docu?.banca ?? [];
-  const titolo = "Resoconto SumUp - " + NOMI[mese - 1] + " " + anno;
-  const { pdf, fg } = await nuovoPdf(titolo + " con gli accrediti in banca", generatoIl);
+  const giorni: Rec[] = docu?.giorni ?? [], m: Rec | null = docu?.mese ?? null, co: Rec | null = docu?.coerenza ?? null, c: Rec | null = docu?.conto ?? null, giro: Rec[] = docu?.giroconti ?? [], usc: Rec[] = docu?.uscite ?? [];
+  const titolo = "Resoconto conto SumUp - " + NOMI[mese - 1] + " " + anno;
+  const { pdf, fg } = await nuovoPdf(titolo + " con giroconti e pagamenti", generatoIl);
   const somma = (k: string) => giorni.reduce((s, g) => s + Number(g[k] ?? 0), 0);
   const tot = { lordo: somma("lordo"), att: somma("in_attesa"), comm: somma("commissioni"), rimb: somma("rimborsi"), dep: somma("depositato") };
   const ultimo = new Date(Date.UTC(anno, mese, 0)).getUTCDate(), mm = String(mese).padStart(2, "0");
-  fg.testo(titolo + " con gli accrediti in banca", 17, true, BLU);
+  fg.testo(titolo + " con giroconti e pagamenti", 17, true, BLU);
   fg.testo("Generato il " + dd(generatoIl.slice(0, 10)) + " dal gestionale ImpresaSemplice, dai resoconti SumUp. " + AVVISO, 8);
   fg.y -= 5;
   fg.tabella([{ t: "", w: 150 }, { t: "", w: 636 }], [
@@ -171,12 +171,22 @@ export async function pdfSumup(docu: Rec, anno: number, mese: number, generatoIl
   fg.tabella([{ t: "Voce", w: 260 }, { t: "EUR", w: 100, n: true }], [
     ["Incassato lordo", n2(tot.lordo)], ["Di cui ancora in attesa di versamento", n2(tot.att)], ["Commissioni SumUp", n2(tot.comm)], ["Rimborsi e detrazioni", n2(tot.rimb)], ["Depositato da SumUp (versato)", n2(tot.dep)],
   ], { size: 8, compatta: true });
-  fg.titolo("Accrediti in banca con causale SumUp");
-  const totBanca = banca.reduce((s, b) => s + Number(b.importo), 0);
-  if (banca.length) fg.tabella([{ t: "Data", w: 70 }, { t: "Importo EUR", w: 90, n: true }, { t: "Movimento", w: 70 }, { t: "Causale", w: 556 }], banca.map((b) => [dd(b.data), n2(b.importo), String(b.mov), String(b.descrizione ?? "")]), { testa: VERDE, testaTesto: NERO });
-  else fg.testo("Nessun accredito con causale SumUp nel mese.");
-  const diff = tot.dep - totBanca;
-  fg.testo("Depositato da SumUp nel mese: " + n2(tot.dep) + ". Accrediti in banca con causale SumUp: " + n2(totBanca) + ". Differenza: " + n2(diff) + (Math.abs(diff) < 0.005 ? " (nessuna)." : ". Non spiegata da questi dati: i versamenti di SumUp possono arrivare con un'altra causale, su un altro conto, o restare nel saldo SumUp. DA VERIFICARE."), 8.5, true);
+  fg.titolo("Conto SumUp: movimenti del mese");
+  if (c && c.righe > 0) {
+    const ent = Number(c.entrate), gir = Number(c.uscite_giroconti), alt = Number(c.uscite_altre), ini = Number(c.saldo_inizio), fin = Number(c.saldo_fine);
+    fg.tabella([{ t: "Voce", w: 300 }, { t: "EUR", w: 100, n: true }], [
+      ["Saldo del conto SumUp a inizio mese", n2(ini)], ["Versamenti SumUp ricevuti sul conto", n2(ent)], ["Giroconti verso il conto Banco BPM", n2(gir)],
+      ["Bonifici a dipendenti, fornitori e altri", n2(alt)], ["Saldo del conto SumUp a fine mese", n2(fin)],
+    ], { size: 8, compatta: true });
+    const api = Number(c.api_versamenti), dif = ent - api;
+    fg.testo("Registro del conto SumUp caricato dal titolare per il periodo dal " + dd(c.registro_dal) + " al " + dd(c.registro_al) + ". Controllo: saldo iniziale + entrate + uscite = " + n2(ini + ent + gir + alt) + (Math.abs(ini + ent + gir + alt - fin) < 0.005 ? " = saldo finale." : ": NON coincide con il saldo finale, da controllare.") + " Versamenti letti dalle API SumUp nel mese: " + n2(api) + (Math.abs(dif) < 0.005 ? " (uguali alle entrate del registro)." : " (differenza con le entrate del registro: " + n2(dif) + ")."), 8);
+    fg.titolo("Giroconti dal conto SumUp al conto Banco BPM");
+    if (giro.length) fg.tabella([{ t: "Data", w: 70 }, { t: "Importo EUR", w: 90, n: true }, { t: "Accredito in banca BPM", w: 626 }], giro.map((g) => [dd(g.data), n2(g.importo), g.banca ? "BPM " + dd(g.banca.data) + " (mov. " + g.banca.mov + ")" : "accredito non trovato in banca: da controllare"]), { testa: VERDE, testaTesto: NERO });
+    else fg.testo("Nessun giroconto nel mese.");
+    fg.titolo("Bonifici dal conto SumUp a dipendenti, fornitori e altri: " + usc.length);
+    if (usc.length) fg.tabella([{ t: "Data", w: 70 }, { t: "A chi (nome e IBAN dalla ricevuta)", w: 330 }, { t: "Importo EUR", w: 90, n: true }, { t: "Causale", w: 296 }], usc.map((u) => [dd(u.data), String(u.a_chi ?? ""), n2(u.importo), u.causale ? String(u.causale) : "non registrata qui: vedi la ricevuta del bonifico"]));
+    else fg.testo("Nessun bonifico nel mese.");
+  } else fg.testo("Registro del conto SumUp non caricato per questo mese (registro dal " + dd(c?.registro_dal) + " al " + dd(c?.registro_al) + "): non si possono mostrare saldi e pagamenti.");
   fg.titolo("Resoconti giornalieri");
   fg.tabella([{ t: "Giorno", w: 70 }, { t: "Lordo", w: 90, n: true }, { t: "In attesa", w: 90, n: true }, { t: "Commissioni", w: 90, n: true }, { t: "Rimborsi / detrazioni", w: 100, n: true }, { t: "Depositato", w: 90, n: true }, { t: "PDF ufficiale del giorno", w: 256 }],
     giorni.map((g) => [dd(g.data), n2(g.lordo), n2(g.in_attesa), n2(g.commissioni), n2(g.rimborsi), n2(g.depositato), g.drive_id ? "https://drive.google.com/file/d/" + g.drive_id + "/view" : ""]));
