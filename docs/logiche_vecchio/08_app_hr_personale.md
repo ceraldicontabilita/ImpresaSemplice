@@ -189,7 +189,7 @@ Frasi corte, perché il titolare legge dal telefono.
 13. Link diretto `…/anagrafica?dip=<id>` apre la scheda (usato da Lotti e da Presenze).
 14. Elenco: filtro «In forza / Cessati / Tutti». Per ogni riga: avatar, ruolo, contratto con data assunzione, stato (per i cessati «cessato dal… · motivo · rif.»), PIN («PIN ok», «PIN da impostare», «PIN disattivato») e «operatore Lotti» / «non firma in Lotti». Azioni: Fascicolo (va a Documenti filtrato), Modifica, Cessa/Riattiva, Elimina.
 
-**Stati e valori.** `stato` ∈ {attivo, cessato}; nei dati reali compare anche `da_verificare` (7 schede, campo `stato_rapporto_da_verificare`) che per `e_in_forza` conta come **in forza** (non è nell'elenco dei non-in-forza) ma l'elenco lo mostra come «non attivo» (la UI confronta `stato === "attivo"`). `ruolo_app` ∈ {dipendente, responsabile_turni, admin}. Contratto in lista: Indeterminato, Determinato, Part-time, Apprendistato.
+**Stati e valori.** `stato` ∈ {attivo, cessato}. Nei dati reali compare anche `da_verificare` (7 schede, campo `stato_rapporto_da_verificare`): non è fra gli stati «non in forza», quindi `e_in_forza` lo conta **in forza** e la vista (`riepilogo_stato`) lo restituisce come `attivo`. Il titolare le vede quindi tra gli «In forza» (fino a 20 su 44) anche se la loro posizione è da verificare: regola nascosta. `ruolo_app` ∈ {dipendente, responsabile_turni, admin}. Contratto in lista: Indeterminato, Determinato, Part-time, Apprendistato.
 
 **Automatismi.** Evento di cessazione (sopra); alert di creazione (`DIP_DUPLICATO` per CF o nome identici, `DIP_INCOMPLETO`, `DIP_IBAN_MANCANTE`) e risoluzione quando si aggiornano IBAN/CF (`on_dipendente_created`, `on_dipendente_updated_risolvi`); deduplica schede (`dipendenti_dedupe.py`): chiavi CF normalizzato e nome+cognome normalizzati, punteggio di completezza (campi pesanti: CF, IBAN, mansione, livello, contratto, assunzione, telefono, email, indirizzo, importi, progressivi, TFR, ultimo cedolino); unisce prendendo i campi non vuoti del record più ricco e **riaggancia** cedolini, presenze e verbali al record tenuto (`merged_into` sull'altro).
 
@@ -308,7 +308,7 @@ Frasi corte, perché il titolare legge dal telefono.
 
 **Automatismi.** Alla cessazione le richieste future in attesa si rifiutano da sole (§4.6). Nessuna notifica automatica all'approvazione di una ferie da qui.
 
-**Casi limite.** Nessun controllo di sovrapposizione fra richieste; nessun limite annuo; giorni a mano; l'approvazione non tocca le presenze già scritte (se la presenza c'è, vince la presenza).
+**Casi limite.** Nessun controllo di sovrapposizione fra richieste; nessun limite annuo; giorni a mano; l'approvazione non tocca le presenze già scritte (se la presenza c'è, vince la presenza). **Errore nascosto**: il calendario delle ferie, la derivazione della cella nelle Presenze e l'invio al commercialista (`codice_giorno`) **non filtrano lo stato**: una richiesta **rifiutata** continua a colorare la cella come ferie. Solo la «Compila dal contratto» ignora le rifiutate. Nel nuovo non va ripetuto.
 
 **Numeri reali.** [dati] `app_ferie_cloud` = **0**; `app_richieste` = 0; `app_richieste_assenza` = 0; `app_attendance_assenze` = 0. Nessuna richiesta mai fatta nel database letto.
 
@@ -526,7 +526,7 @@ Frasi corte, perché il titolare legge dal telefono.
 3. «Le quote già in busta sono comprese nel netto del mese: non aumentano di nuovo il saldo.»
 4. **Gestisci** apre gli originali e l'attribuzione: elenca i **candidati** (`/mensilita-aggiuntive/{id}/candidati`) e **sposta** un pagamento fra mesi (`/sposta`) o lo **riporta** dov'era (`/riporta`). Lo spostamento **modifica lo stesso record** (stessa chiave, stesso id) e annota il prima; per i bonifici veri usa `PUT /paghe/pagamento-esito/{key}` (mese 1-14); per gli acconti ha un motore proprio. **Un pagamento non si duplica mai.**
 
-**Numeri reali.** [dati] cedolini tipo `tredicesima` 29 (14 persone distinte… 15), `quattordicesima` 31 per 10 persone.
+**Numeri reali.** [dati] cedolini tipo `tredicesima`: 29 righe per 15 persone (2014-13 … 2022-13); `quattordicesima`: 31 righe per 10 persone (2018-06 … 2025-14). Gli importi sono stati tolti dal database (vedi §0), quindi il blocco ratei/busta/pagato non si può ricalcolare dai dati letti.
 
 **Nel nuovo.** **Parziale** (`hrmens`). Presente: tabella per anno e persona con 13ª e 14ª dai ratei del cedolino (`rateo_13`, `rateo_14`) e netto del cedolino di tredicesima. **Mancano**: busta autonoma/pagato/saldo, sposta/riporta pagamenti, il conteggio «buste con rateo su buste mensili».
 
@@ -716,7 +716,7 @@ Timeout 15 s, scritture 40 s, file 60 s; banner «Connessione assente — riprov
 
 | Tabella | Righe | Nota |
 |---|---|---|
-| `app_dipendenti` | 44 | 13 attivi, 24 cessati, 7 da verificare; 24 con PIN; 21 con dimissioni; 20 non operatori Lotti |
+| `app_dipendenti` | 44 | 13 attivi, 24 cessati, 7 «da verificare» (mostrati come in forza); 24 con PIN; 21 con dimissioni; 20 non operatori Lotti |
 | `app_users` | 1 | amministratore |
 | `app_presenze_cloud` | 25 | ott-nov 2026, formato vecchio |
 | `app_presenze`, `app_presenze_invii`, `app_ferie_cloud`, `app_missioni_cloud`, `app_timbrature`, `app_turni_cloud`, `app_assegnazioni_turni_cloud`, `app_employee_contracts`, `app_contract_templates`, `app_richieste`, `app_notifiche`, `app_tfr_*`, `app_acconti_dipendenti` | 0 | mai usati o svuotati |

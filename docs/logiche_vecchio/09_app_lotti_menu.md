@@ -723,3 +723,163 @@ Lotti **legge** una proiezione dei corrispettivi dell'ERP (fonte e writer = ERP;
 - Alert `ricezione_48h` (§2.2).
 **Numeri veri** [D]: **730 ricezioni, tutte del 11/11/2026 con nota «Da fattura …»**: riempimento automatico dalle fatture (non registrazioni degli operatori); es. «COCA COLA CL33X24 VETRO» conforme, tipo refrigerato.
 **Nel nuovo**: **parziale**: registro HACCP «Ricezione merci» (`haccp_registri`, misura °C) con punti, soglie documentate e anomalia; **manca** il collegamento con ordini, lotto fornitore, reclamo automatico, ricezioni da fattura [NV].
+
+---
+
+## 7. Ricette, costi e prezzi
+
+### 7.1 Ricette (Backoffice) — `#ricette` (`BackofficeView`, `FormRicetta.jsx`, `routers/ricette.py`) [C]
+
+**Scopo**: creare e correggere le ricette operative (solo titolare; gli operatori le **consultano** soltanto: «il dipendente deve solo produrre e vedere le ricette»). Una sola pagina `#ricette` (alias `#in_menu` = `#ricette/prezzi`). Sottoviste del backoffice: `ricette`, `ricette/prezzi`, `ricette/fornitori`, `ricette/senza-dosi`, cestino.
+
+**Campi della ricetta** (`Ricetta`, `RicettaCreate`) [C]: `nome`, `ingredienti`, `ingredienti_dettaglio` (nome, quantità, `unita_misura`, `nome_canonico`, `prodotto_fattura_nome`, `associazione_prodotto_stato`), `componenti` (distinta base: `{tipo: ingrediente|sotto_ricetta, ref_id, nome, quantita, unita_misura}`), **`porzioni` = pezzi per dose (resa)**, `pezzi_ricetta_base`, `peso_pezzo_g`, `peso_uovo_g`, `dosi_base` [nuovo], `note` (procedimento interno, mai verso i clienti), `descrizione` (riga breve per il Menu; automatica dagli ingredienti o manuale), `reparto`, `foto_url`, `stagionale`, `approvata` (None vecchia, False nuova da approvare, True approvata: toglie il badge «NUOVA»), **`prezzo_vendita` = prezzo AL BANCO**, **`prezzo_tavolo`** (quello del Menu digitale), `scadenza_giorni_override`, `lievitazione_riferimento`, `categorie_rapide`, `gruppi_produzione`, `menu_pubblico`, `menu_bb`, `visibile_tablet`, `ricetta_base_id`/`ricetta_base_nome`/`ingrediente_variante` (varianti), `allergeni`, `allergeni_auto`, `allergeni_verificato`, `allergeni_da_confermare`, tracce, `procedimento_origine` (`manuale` / `web` / `video`), `procedimento_da_verificare`, `fonti_excel`, `semilavorato`.
+
+**Regole di scrittura** [C]:
+- **Resa** (`resa_da_salvare`): intero positivo; vuoto e 0 (i vecchi form mandavano 0 per «non so») diventano `None` = **da completare**, mai un pezzo inventato. Negativi, decimali e testo rifiutati. In aggiornamento, se il campo non arriva la resa salvata non cambia.
+- **Peso** pezzo/uovo: grammi finiti ≥ 0, 0 = `None`.
+- **Prezzi**: finiti e non negativi; **un form che non manda il prezzo non lo azzera** (per svuotarlo si usa la PATCH). I prezzi hanno un solo editor (Menu clienti, `PUT /menu-listino`).
+- **Allergeni**: ricalcolati dagli ingredienti a ogni salvataggio; se il titolare li aveva confermati e **gli ingredienti non cambiano**, la conferma resta; se cambiano torna «da confermare».
+- **Procedimento**: la provenienza la decide il server; quello da web o da video nasce «da verificare» finché il titolare non lo conferma (`/procedimento/conferma`). Le dosi non stanno mai nel procedimento.
+- **Reparto**: `_categorizza_reparto(nome, ingredienti, ricetta_base_nome)` da parole chiave (pasticceria: torta, crema, mousse, cannolo, sfogliatella, babà, frolla, crostata, tiramisù, muffin, biscotti, meringhe…; il resto rosticceria/bar/altro); `auto-assegna-reparti` ricalcola; il caporeparto modifica solo il proprio reparto.
+- Salvare una ricetta di un ricettario fornitore la trasforma in **ricetta operativa Ceraldi** (`visibile_tablet`, `ricetta_operativa`) senza perdere la provenienza.
+- Ogni salvataggio **ripubblica la ricetta nel Menu** (§14) e restituisce `menu_sync`.
+
+**Distinta base (BOM)** (`GET /ricette/{id}/bom?porzioni=N`): `moltiplicatore = N ÷ porzioni base`. Un ingrediente diretto si scala; una **sotto-ricetta** (`tipo=sotto_ricetta`, per `ref_id` o, in subordine, per nome) si esplode **ricorsivamente**: le porzioni di sotto-ricetta necessarie = `quantità del componente × (porzioni target ÷ porzioni ricetta)`; i figli si scalano sulla resa della sotto-ricetta; **anti-ciclo** (gli antenati appartengono al ramo, una sotto-ricetta può servire a due fratelli senza essere un ciclo). Gli ingredienti uguali (stesso nome e unità) si sommano. Struttura ad albero con `warning` (loop, ricetta non trovata).
+
+**Varianti**: una variante («brioche Classica Mignon (variante di: brioche Classica)») riusa gli ingredienti della base e aggiunge `ingrediente_variante {nome, quantita, costo_unitario}`; costo variante extra = `quantità/1000 × prezzo €/kg` (prezzo dal dizionario o `costo_unitario`).
+
+**Azioni**: nuova ricetta (anche da tablet con «Aggiungi prodotto»), clona, modifica, procedimento, foto (upload su Supabase Storage, `foto/{id}`), approva, **stampa scheda PDF** (`pdf-scheda`, scheda Ceraldi), export JSON/CSV/PDF, import CSV, **ricette senza dosi** (`ricette-senza-ingredienti`, `RicetteSenzaDosi`), **cestino** (`ricette_cestino`, 372 [D]: cancellare = spostare nel cestino con foto, ripristinabile), «Sposta nel ricettario professionale / ripristina», **deduplica basi** (`ricette/deduplica-basi`: tiene la più completa, recupera i campi), **collega ingredienti ai nomi canonici**, «popola quantità d'esempio» (admin).
+
+**Numeri veri** [D]: 243 ricette (158 pasticceria, 81 rosticceria, 4 altro); 243 approvate tranne 1; **0** con `costo_totale` salvato; 49 con prezzo al banco; tutte con allergeni da confermare. Esempio: «arancini di riso (base)», 13 ingredienti, `porzioni` 13, banco 2,50 €, tavolo 3,50 €, `menu_pubblico` true, categoria rapida `rosticceria_giorno`, allergeni Glutine, Uova, Latte. Prima riga ingrediente: «riso Arborio» 1.000 g, `nome_canonico` «Riso».
+
+**Nel nuovo**: **parziale**: 244 ricette, 1.846 ingredienti, varianti e sotto-ricette importati dal Ricettario (`0126`, `0127`, `ricette_basi`, `ricette_ingredienti`), pagina `#/s14/ricette` con «Costo e margine» e «Valori nutrizionali per 100 g», Archivio Dolce (217 ricette, `0429`), immagini (`0135`), regole nome nostro (75). **Manca** (elenco del nuovo): esplosione distinta base, varianti con extra, pezzi = peso impasto ÷ peso pezzo, schermata di creazione/modifica/clonazione/procedimento/foto, collegamento ricetta → prodotto del Menu con prezzo banco/tavolo [in parte `menu_da_ricetta`], stampa scheda, cestino, import CSV [NV].
+
+### 7.2 Food cost: costo ricetta e costo per pezzo [C: `food_cost.calcola_food_cost_ricetta`, `lotti_produzione.costo_unitario_ingrediente`]
+
+Regola madre (AGENT_RULES): **un dato mancante non è zero**. Il costo resta `None` con il motivo.
+
+**Per ogni ingrediente con dose** (`/food-cost/calcola/{ricetta_id}`):
+1. dose = `quantita` (virgola decimale ok); `q.b.`/`qb`/`quanto basta` = niente dose (non si calcola); dose vuota = manca, non è q.b.
+2. **Prezzo dalla fattura** (`costo_unitario_ingrediente`, titolare 10/11/2026: «cannoli 30,91 € a cartone da 100 pezzi = 0,309 € a pezzo; ricotta 4,50 €/kg, 100 g = 0,45 €»): stesso motore dello scarico: nome nostro + FIFO scelgono **il lotto che verrebbe scaricato** (il più vecchio con giacenza e confezione leggibile; se il magazzino è vuoto, **l'ultimo acquisto datato**); `prezzo_unita = prezzo_unitario della riga ÷ fattore_unita(unità fattura → unità ricetta)`. Se il lotto FIFO non ha il prezzo, **non si usa il prezzo di un altro acquisto**: costo «da completare». Acquisti senza data leggibile = «ultimo acquisto non determinabile».
+3. `costo ingrediente = dose × prezzo_unita`. Fonte: `fifo` o `ultimo_acquisto`.
+4. **Ripiego sul dizionario** (`prezzo_kg`, `costo_per_pezzo`) **solo** per ingredienti senza nessuna fattura: bevande/alcolici a **bottiglia/cartone** (`costo_per_pezzo`, mai €/kg: «bevanda senza prezzo a confezione»); `pz` con `costo_per_pezzo`; `kg = converti_in_kg(quantità, unità, nome)`; senza prezzo/kg «senza prezzo».
+5. Totali (`esito_costo`): `costo_totale` **solo se completo** (ci sono ingredienti e nessuno manca); `costo_parziale` = somma dei noti; `costo_porzione = costo_totale ÷ porzioni` (porzioni valide > 0); `completezza = «noti/totali»`; `motivo` = «N ingredienti senza prezzo · N senza dose · manca la resa in pezzi».
+6. **Costo reale della produzione** (`costo_da_consumo`): somma dei lotti consumati × prezzo di fattura del lotto, non il più conveniente; `costo_pezzo = costo ÷ pezzi`.
+
+**Nutrizionali** (`/food-cost/calcola-nutrizionale/{id}`, `/ricette/{id}/nutrizionali`): tabella per 100 g (stime ragionevoli, non da laboratorio: farina 364 kcal, burro 750, uova 143…) oppure USDA; solo informativo.
+
+**Numeri veri** [D]: 0 ricette su 243 con `costo_totale` salvato; sui lotti prodotti il costo è `None` con `costo_da_verificare` («ingredienti senza lotto: farina 00, uova, zucchero, burro, lievito di birra fresco; unità non convertibili: aroma di vaniglia»). **Nel vecchio il food cost non funziona sui dati reali**: dipende da lotti con giacenza e confezione leggibile che quasi non esistono (479 vivi su 6.924).
+
+**Nel nuovo**: **presente e più avanzato**: `0250` viste `ricette_ingredienti_costo`, `ricette_costi`, `ricette_margini`: costo = dose × **ultimo prezzo di acquisto del nome nostro** (`ordini_prezzi_ultimi`), unità compatibili (g/kg ↔ €/kg, ml/l ↔ €/l, pz ↔ €/pz), conversioni in `nomi_nostri_conversioni`; stato 18/11/2026: 1.493 ingredienti con costo, **65 ricette su 236 con costo completo**; acqua di rubinetto senza costo (decisione 18/11). Differenza di regola: il nuovo usa l'**ultimo prezzo**, il vecchio il **lotto FIFO** che verrebbe scaricato (poi l'ultimo acquisto). **Manca**: costo effettivo dai lotti consumati nella produzione, prezzi storici (ultimo, media ponderata, migliore), costo delle varianti.
+
+### 7.3 Prezzi banco/tavolo, margine e prodotti in vendita [C: `ricette.get_ricette_prezzi`, `prodotti_vendita.py`]
+
+- **Due prezzi** (decisione del titolare 19/09/2026): `prezzo_vendita` = **AL BANCO** (base di food cost e margine), `prezzo_tavolo` = **AL TAVOLO** (quello che il Menu mostra ai clienti). Se il tavolo non è deciso resta assente: «Prezzo da definire» nella carta; il prezzo al banco non lo sostituisce mai. `prezzo_tavolo_impostato = False` è il segnale che nessuno l'ha scelto.
+- **Costo a pezzo** = `costo_totale ÷ porzioni`. **Margine %** = `(prezzo banco − costo pezzo) ÷ prezzo banco × 100` (arrotondato a 1 decimale); `None` se manca prezzo o costo. È margine sul ricavo, non utile netto.
+- **Prodotti in vendita** (`prodotti_vendita`): `costo_produzione` (= `costo_porzione` del food cost; resta vuoto se il costo è da completare), `margine_euro = prezzo − costo`, `margine_percentuale = margine_euro ÷ prezzo × 100`, `prezzo_ivato = prezzo × (1 + IVA%)`. **IVA**: 4/10/22, 0 esente, **−1 = «IVA compresa»** (`iva_compresa_aliquota`, default 10): `prezzo_ivato = prezzo × (1 + aliquota)` e `prezzo_netto = prezzo ÷ (1 + aliquota)`.
+- **Prezzo da margine** (`imposta-prezzi-da-margine`, anteprima prima): per i prodotti con costo > 0 e senza prezzo: **`prezzo = costo ÷ (1 − margine/100)`** (margine predefinito **30%**), arrotondato a 2 decimali; poi `prezzo_ivato`. Statistiche: margine medio/min/max sui prodotti con prezzo, prodotti senza prezzo.
+- **Sync da ricette** (`sync-da-ricette`), **sync Acquaviva** (`sync-acquaviva`, `ricalcola-costi-acquaviva`: costo = prezzo cartone ÷ pezzi del cartone), auto-categorie, presenza (`/presenza`: dove compare il prodotto), cancellazione a cascata (`/cascade`).
+- Un solo scrittore dei prezzi: «Prezzi banco e tavolo» nel Menu admin (`ListinoRapido`).
+
+**Numeri veri** [D]: 243 `prodotti_vendita`; 204 prodotti Menu con `prezzo_banco`; 49 ricette con prezzo banco. Es. arancini 2,50 € banco / 3,50 € tavolo, variante funghi e provola 3,50 € / 3,50 €.
+
+**Nel nuovo**: **presente**: `prodotto_prezzi_salva(id, banco, tavolo)` = un solo scrittore per tutte le pagine (`0109`), storico (`prodotti_prezzi_storico`), `ricette_margini`, Vetrina Menu (solo ciò che i clienti vedono; solo i prodotti a cui manca il prezzo). **Manca**: prezzo da margine con anteprima, IVA compresa/prezzo netto [NV], sincronizzazione prodotti Acquaviva con costo.
+
+### 7.4 Ricettario professionale, Archivio, Ricetta da video
+
+- **Ricettario professionale** (`RicettarioProfessionaleView`, `ricettario-professionale/sposta|ripristina`): sposta fuori dalle card le ricette di riferimento. **Ricettari SAIMA/IRCA/MEPA** (`saima_ricettari`, `irca_ricette` 1.256 [D], `irca_progetti_dolce` 3): archivi **di consultazione**, separati dalle ricette operative; si usano solo con «Usa in ricetta».
+- **Ricetta da video** (`ImportaRicettaVideo`, `servizi/ricetta_da_video.py`): il titolare carica un pacchetto JSON (preparato fuori dal gestionale da un video): nome, ingredienti con dosi, passi con al massimo un fotogramma ciascuno (JPEG/PNG piccoli), fonte; **il video non entra mai**. Anteprima: propone il nome canonico di ogni ingrediente, segnala omonime, calcola il peso della dose; creazione dallo stesso writer di `POST /ricette`; procedimento «da verificare». Blocco nome contro doppioni concorrenti.
+- **Nel nuovo**: Archivio Dolce (217 ricette); ricetta da video: skill `ricetta-da-video` esterna; non nel sito [NV].
+
+### 7.5 Dizionario ingredienti e Nome nostro — `#dizionario` (`DizionarioIngredientiView`, `food_cost/dizionario`, `servizi/dizionario_ingredienti.py`, `normalizzazione.py`) [C]
+
+**Scopo**: associare ogni riga di fattura a un **nome nostro** («Farina 00», «Aroma croissant») per ricette, FIFO, costi.
+- Elenco `dizionario_ingredienti` (5.587 righe [D]) con categoria merceologica (CATEGORIE: Farine, Latticini, Creme, …), fornitore, prezzo/kg, `scorta_minima`, `scorta_critica`, conteggio acquisti, ultima fattura.
+- **Associazione automatica** solo quando è **certa** (parole del nome di fattura, nome canonico, lettura AI marca/prodotto); le bibite fuori dalla lista «da associare» (la riga non si cancella); righe escluse («non è un ingrediente») col registro esclusioni; **doppioni** (`dizionario/duplicati`, `dedup`); **normalizza nuovi prodotti** (`normalizza_nuovi_prodotti`); revisione a blocchi per categoria (`ModalRevisioneDizionario`).
+- **Il lotto non fa parte del nome**: «// …», «LOTTO …» e i codici si tolgono (`nome_senza_lotto`).
+- **Conferma**: la regola del titolare 10/11/2026 «se io associo un nome alla riga fattura quello diventa il nome dell'ingrediente: il nome è atomico e certo».
+- Proposte: `proposte_ingredienti`, `ammissione_ingredienti`; prezzi manuali (`dizionario/manuale`); farine 00 = «Farina 00», farine 0 (Manitoba compresa) = «Farina 0».
+
+**Nel nuovo**: **presente**: `nomi_nostri`, `lotti_regole_associazione`, `dizionario_proposte` (`0141`–`0148`), `dizionario_scartate`, coda «Associa», pagina «Fornitori e dizionario» (`#/s14/associa`); 75 regole sul testo ingrediente → nome nostro; nomi nostri nuovi (31). **Manca**: lettura AI marca/prodotto, revisione a blocchi per categoria con archivio unico degli ingredienti tecnici (proposta ancora da confermare nel vecchio) [NV].
+
+### 7.6 Schede tecniche, valori nutrizionali [C: `schede_tecniche.py`]
+
+`schede_tecniche` (53 [D]): per ogni prodotto del dizionario (alimentari e non: detersivi, brillantanti) un **link** alla scheda tecnica o di sicurezza (il link, non il file); `tipo` tecnica/sicurezza; `verificato` (l'utente conferma il link); `fonte` (dominio). La ricerca del link è assistita da Claude (job `schede_tecniche_jobs`). Serve ai controlli ASL: ogni prodotto deve poter esibire la sua scheda. Gli allergeni dichiarati dalle schede entrano come proposte nel Menu.
+**Nel nuovo**: **presente** (`0144`, `0145`; 10 occorrenze «scheda tecnica» in `index.html`).
+
+---
+
+## 8. HACCP
+
+### 8.1 Hub HACCP e cadenze — `#haccp_hub`, `#haccp_configurazione` (`HaccpHubView`, `ConfigurazioneHaccpView`, `registri_haccp.py`, `servizi/registri_haccp.py`) [C]
+
+**Scopo**: un posto per i controlli del giorno; cadenze e attività decise dal responsabile.
+**Registri** (14 pagine nel menu HACCP): Controlli HACCP (hub), Disinfestazione, Sanificazione, Temperature negative, Temperature positive, Anomalie, Olio frittura, Temperature cottura, Ricezione merce, Manuale HACCP, Registro HACCP, Libro allergeni, Schede tecniche, Personale.
+**API** (`/haccp`): `GET /registri`, `GET/PUT /configurazione`, `GET /oggi`, `GET/POST /registrazioni`, `PATCH /registrazioni/{id}` (rettifica), `POST …/archivia`. Principi: ogni registrazione ha **firma verificata** (PIN o sessione, mai il nome scritto dal client), un `request_id` UUID (stesso id + stessi dati = stessa risposta, senza seconda voce; stessi id con dati diversi = 409), le rettifiche conservano il valore precedente (`sostituisce`), nulla si cancella (l'archiviazione richiede motivo), `haccp_configurazione` (1 doc [D]) con cadenze e attività. La Home «Registro integrato» e i comandi `comandiHaccp.js`.
+**Casi limite**: collezioni HACCP (`temperature_*`, `registri_haccp`, `anomalie`, `haccp_documenti`) non si eliminano: `_conserva_storia` risponde 409 «il registro HACCP si archivia con motivo: la storia non si elimina»; le scritture usano **CAS** (confronto e scrittura) sulla RPC.
+**Nel nuovo**: **presente e molto vicino**: `0129_haccp_registri`: 14 registri con misura e unità (temperature, sanificazione, abbattimento, cottura, mantenimento caldo, scongelamento, olio, ricezione, pulizie, infestanti, manutenzioni, smaltimenti, checklist, reclami), `haccp_punti`/`haccp_punti_storia`, `haccp_registrazioni`/`_storia`, `haccp_anomalie`, RPC `haccp_registra`, `haccp_rettifica`, `haccp_archivia`, `haccp_valuta`, `haccp_punto_salva`, `haccp_anomalia_azione`; regole identiche («esito conforme solo con soglia documentata e misura; altrimenti non valutabile; una non conformità apre un'anomalia che si chiude solo con azione correttiva e verifica positiva»). **Manca**: calendario e report HACCP, manuale generato, **cadenze per fascia oraria e interruttore per strumento**, il turno delle 07:00 che apre le caselle.
+
+### 8.2 Temperature positive (frigoriferi) e negative (congelatori) — `#temp_positive`, `#temp_negative` (`TemperaturePositiveView`, `FoglioTemperatura.jsx`, `servizi/registro_temperature.py`) [C]
+
+**Scopo**: registro mensile a griglia (apparecchio × giorno) delle temperature, stile «a un tocco» approvato dal titolare 04/11/2026.
+**Struttura dati**: una scheda per apparecchio e anno: `{anno, frigorifero_numero | congelatore_numero, temp_min, temp_max, fonte_soglie, temperature: {mese: {giorno: casella}}, operatori}`. Casella = numero o record `{temp, stato, operatore, firma_verificata, firma_via, allarme, soglie, …}`.
+**Soglie predefinite**: **frigo 0…4 °C**, **congelatore -22…-18 °C** (`PREDEFINITI`). `fonte_soglie`: `predefinito` (valori fissi del codice, mai dichiarati da nessuno), `titolare` (confermati/cambiati dall'amministratore con chi e quando), `non_indicata`. Nel frontend **senza soglie dichiarate non c'è giudizio**: nessuna soglia di riserva (`giudizioTemperatura.js`: valore fuori da min…max = rosso «fuori range»; senza soglie = ambra «soglia non impostata»; non numerico = «non valida»). Lo zero è un valore valido. (Il Supervisore usa soglie larghe -1…8 e -25…-15, §2.2.)
+**Logica di registrazione**: il valore salvato è **sempre un numero finito** (mai «Conforme», mai vuoto). **Fuori range → nasce una non conformità** nell'archivio canonico `anomalie` (`assicura_anomalia_haccp`), **una per casella e giorno**. Stati speciali: **Chiuso**, **Manutenzione**, **Non usato**: si salvano con la firma e senza temperatura. **Riga «come ieri»** (`POST /riga/{anno}/{mese}/{giorno}/come-ieri`): per ogni apparecchio copia il valore di ieri **solo** dove ieri c'è una misura numerica firmata e nel range e oggi la casella è vuota; esiti spiegati: «ieri non c'è una misura», «ieri non firmato», «ieri era fuori range», «range da configurare», «più schede», «fuori servizio». Un giorno di un periodo importato da PDF (`_importazione_pdf.periodo_protetto_*`) **non si tocca**.
+**Allarmi** (`GET /allarmi/{anno}`): giorni con valori fuori soglia; operatori (`/operatori`), riferimenti normativi.
+**Apertura giornaliera** (07:00): vedi §0.3; la casella aperta ha stato `da_rilevare`, responsabile = quello dell'apparecchio o il titolare («un apparecchio senza responsabile assegnato è del titolare», 02/10/2026).
+**Dichiarazione continuativa del titolare** (`/haccp-auto/dichiara-conformi-oggi`, PIN, permesso `haccp_conformita`): per i giorni senza misura il titolare firma «conformità» (metodo «controllo visivo», `dichiarato_dal_responsabile`), senza valore numerico: non è una temperatura. **Attestazione storica** (`/attesta-storico`, dal 01/01/2023): il responsabile attesta che i controlli del periodo sono risultati conformi (le misure già presenti restano identiche; le caselle vuote o N/D diventano «conformità popolata»); anomalie e fuori soglia restano. **Giorni non rilevati** (`marca-giorni-non-rilevati`, ultimi 45 giorni).
+**Attendibilità** (`#attendibilita_haccp`): il titolare segna «n.a.» lo storico senza firma (`haccp_attendibilita`: `caselle_segnate`, non attendibili): quelle caselle non contano nei controlli.
+**Numeri veri** [D]: 12 schede frigo + 12 congelatori 2026 con soglie -22/-18 per i congelatori e valori a gennaio firmati `attestazione_titolare` (es. -21,1 °C, -21,5 °C, `firma_significato: attestazione_veridicita_storica`). Aggiornate il 21/11/2026 07:45.
+**Nel nuovo**: **parziale**: registro «Temperature di conservazione» (`haccp_registri`, punti con soglia_min/soglia_max/fonte, `haccp_valuta`), anomalia al fuori soglia. **Manca** [NV]: griglia mensile apparecchio×giorno, riga «come ieri», tre stati speciali, dichiarazione continuativa/attestazione storica, attendibilità, blocco del periodo importato da PDF, turno 07:00.
+
+### 8.3 Temperature di cottura e Olio di frittura
+
+**Temperature di cottura** — `#temp_cottura` (`temperature_cottura.py`) [C]: misura la temperatura al **cuore** di un prodotto cotto. Campi: prodotto, ricetta, `temperatura_cuore`, `tipo_cottura` (forno, pentola, friggitrice, vapore, griglia, microonde, altro), `abbattimento_immediato`, azione correttiva, note. **Limiti documentati dal punto di controllo** (`limiti.temperatura_cuore.min/max`, con fonte): `conforme = non (cuore < min o cuore > max)`; **se non ci sono limiti l'esito è «non valutabile»** (mai una soglia inventata). Non conforme → anomalia collegata. Firma verificata, `request_id`, rettifica e archivio con motivo (≤ 500 caratteri), storico per giorni (default 30), statistiche con `riepilogo_esiti`.
+**Olio di frittura** — `#controllo_olio` (`controllo_olio.py`) [C]: friggitrice, **colore 1–5** (1 chiaro, 5 scuro), odore ok, **polarità %**, temperatura, azione correttiva, olio sostituito. Esito automatico: `NON_CONFORME` se **polarità ≥ 25%** o **temperatura ≥ 175 °C** (limite legale); in più `colore ≥ 4` o odore non ok → `NON_CONFORME`. Alert se manca il controllo oggi (giorni feriali). `PATCH` per aggiungere l'azione correttiva.
+**Nel nuovo**: registri «Cottura» e «Olio di frittura» (`testo`) presenti con soglie documentate; **manca** il calcolo automatico olio (25% / 175 °C / colore) [NV: il registro olio nel nuovo è di tipo «testo»]. Nessuna soglia di sito commerciale vale come requisito (regola identica nel nuovo).
+
+### 8.4 Sanificazione e Disinfestazione
+
+**Sanificazione** — `#sanificazione` (`sanificazione.py`, `SanificazioneView`) [C]: due sezioni. (1) **Attrezzature, giornaliera** (8 aree fisse: forno/lavabo/banchi/cappa/friggitrice…, pavimentazione, tagliere e coltelli, bancone caffè, laboratorio, bar, montacarichi, deposito): scheda mensile `{anno, mese, registrazioni {area: {giorno: "X"}}}`, «giorno completo» in un colpo. (2) **Apparecchi refrigeranti** (frigoriferi e congelatori, **ogni 7–10 giorni**): calendario annuale per apparecchio con data, eseguita, note, `rigenera`. **Piano per area** (`/piano`): frequenza (`dopo_ogni_uso`/`giornaliera` 1, `due_giorni` 2, `settimanale` 7, `quindicinale` 15, `mensile` 30 giorni), prodotto, diluizione, tempo di contatto; **le frequenze sono proposte dal manuale e restano vuote finché il responsabile non conferma**. **«Scadute»** (`/scadute`): un'area è **in ritardo** se l'ultimo giorno fatto è oltre la frequenza (`oggi − ultimo > giorni`) o non c'è nessuna pulizia; le aree senza piano sono «da compilare», né in regola né in ritardo. Export PDF mensile. Operatore designato = incarico, mai firma automatica. Nel 2026 le scritture finte (random, «demo») sono state **tolte il 20/09/2026**. Solo con firma verificata (permesso `haccp_registri`).
+**Disinfestazione** — `#disinfestazione` (`disinfestazione.py`) [C]: ditta ANTHIRAT CONTROL S.R.L. (P.IVA 07764320631, Via Camaldolilli 142, Napoli, REA 657008). **Un intervento al mese** (giorno casuale), **monitoraggio** di frigoriferi, congelatori e aree (cucina, laboratorio, magazzino, deposito, bar, sala, esterno), scheda annuale e mensile, PDF.
+**Nel nuovo**: registri «Sanificazione», «Pulizie», «Infestanti» presenti come punti con frequenza (`haccp_punti.frequenza`); migrazioni su sanificazione/disinfestazione (3 e 7 file); **manca** [NV] il piano per area con prodotto/diluizione/tempo di contatto, l'elenco «scadute», il PDF.
+
+### 8.5 Anomalie e non conformità — `#anomalie` (`anomalie.py`, `AnomalieView`) [C]
+
+- **Stati** canonici: `Aperta`, `In corso` (aperti), `Risolta`, `Chiusa` (conclusi). Tipi: attrezzatura in disuso, malfunzionamento, guasto, manutenzione programmata, pulizia straordinaria, sostituzione, altro. Categorie attrezzatura (13): frigorifero, congelatore, tavolo, forno, piano cottura, lavastoviglie, affettatrice, impastatrice, friggitrice, abbattitore, vetrina refrigerata, scaffalatura, altro.
+- **Registra**: per frigoriferi/congelatori/abbattitori l'attrezzatura **deve essere censita e attiva** del tipo giusto (422).
+- **Hook tracciabilità**: se l'anomalia riguarda un frigo o un congelatore, il sistema trova i **lotti presenti** (posizione per numero e tipo o per `frigo_numero`, solo lotti aperti, max 50), li scrive nell'anomalia (`lotti_coinvolti`, `lotti_a_rischio`, nota «Rilevati N lotti nel … Verificare integrità prodotti») e permette di **spostarli in blocco** (`/sposta-lotti-massivo`) in un altro apparecchio.
+- **Hook manuale**: ogni anomalia aggiorna in background il manuale HACCP dinamico.
+- Un'anomalia nata da una temperatura fuori soglia (`assicura_anomalia_haccp`) **si chiude solo con azione correttiva e verifica positiva**; archiviare la registrazione **non** chiude l'anomalia.
+- Report PDF per anno e per intervallo di anni; statistiche; eliminazione solo admin (che non cancella la storia HACCP).
+**Numeri veri** [D]: la collezione `anomalie` non compare tra quelle con dati (0 documenti).
+**Nel nuovo**: **presente**: `haccp_anomalie`, `haccp_anomalia_azione(id, azione, verifica)` (`0129`), pagina HACCP con anomalie aperte; **manca** lo spostamento in blocco dei lotti coinvolti e il report PDF [NV].
+
+### 8.6 Registro HACCP, Libro allergeni, Manuale HACCP, Schede tecniche
+
+- **Registro HACCP** (`RegistroHACCPView`, `registro_haccp.py`): vista riassuntiva integrata di tutte le registrazioni del periodo con PDF (`HACCPPdfButton`), archivio (`ArchivioHaccpView`), documenti originali classificati (`haccp/documenti`, solo admin: classificazione di originali già archiviati in ERP o HR, nessun nuovo upload).
+- **Libro allergeni** (`RegistroAllergeniView`, `registro_allergeni.py`): libro unico **in sola lettura** di ricette canoniche e prodotti gestiti dal Menu; **non inferisce allergeni dal nome, non conferma dichiarazioni, non aggiorna il ponte**; le copie Menu di una ricetta sono riferimenti della stessa voce. Mostra ingredienti e allergeni di tutti i prodotti (anche dal Menu admin).
+- **Manuale HACCP** (`ManualeHACCPView`, `manuale_haccp.py`, `manuale_haccp_testi.py` 1.533 righe, `manuale_impaginato.py`): **bozza di lavoro** e fascicolo delle fonti reali, generato dai dati; **generare o stampare non valida il piano, non firma i controlli e non scrive registrazioni**; HTML stampabile, link condivisibile, sezioni aggiornate quando cambia qualcosa (anomalie, lotti); alert M1 se non aggiornato.
+- **Schede tecniche**: §7.6. **Ingredienti non mappati** (`/report/ingredienti-non-mappati`), **report mensile HACCP** (`/mensile`).
+**Nel nuovo**: **presente**: Libro allergeni (`#/s15/allergeni`), HACCP, Impostazioni HACCP; **manca**: manuale generato dai dati (bozza distinta dal manuale ufficiale), PDF mensile [`RICETTE_PREZZI_DA_COSTRUIRE`].
+
+### 8.7 Attrezzature (frigoriferi e congelatori) e Personale [C: `attrezzature.py`, `servizi/responsabile_haccp.py`, `ruoli.py`, `ImpostazioniPersonaleView`]
+
+**Attrezzature** (`#attrezzature`): elenco dinamico dei frigoriferi e dei congelatori (`attrezzature_config` `{tipo, numero, nome, attivo}`; 12 frigo + 10 congelatori [D]); aggiunta, **rinomina** (il nome si legge ovunque), **eliminazione**, **fuori servizio / rientro in servizio**, **responsabile** per apparecchio (dipendente HR, titolare, nessuno; senza assegnazione risponde il titolare). Le destinazioni di produzione (`/attrezzature/destinazioni`) leggono questa lista: la produzione sceglie solo apparecchi censiti e attivi.
+**Personale** (Impostazioni › Azienda e persone): operatori, PIN, ruoli (operatore, responsabile HACCP, caporeparto), reparti, firmatari; metadati HACCP del personale (libretti sanitari: alert a 30 giorni). I PIN non si conservano in chiaro; l'anagrafica persone è HR.
+**Nel nuovo**: **parziale**: pagina `#/s16/impostazioni-haccp` (solo lettura su `lotti_haccp_stato`). Gestione apparecchi con rinomina, fuori servizio, responsabile: **da verificare** [NV]. Il ruolo «responsabile HACCP» non esiste (c'è un solo utente ammesso).
+
+---
+
+## 9. Impostazioni e amministrazione
+
+### 9.1 Impostazioni (nove sezioni nel vecchio, cinque gruppi nel codice) [C: `impostazioniSections.js`]
+1. **Azienda e persone**: dati azienda (`azienda.py`, `datiAzienda.js`), operatori, PIN, ruoli.
+2. **Prodotti e fornitori**: Soglie di riordino (`TabProdotti`), Fornitori e inclusione nel magazzino (`TabFornitori`), Nomi e categorie, Ingredienti (dizionario), Fonti dei cataloghi, Omaggi ricevuti.
+3. **HACCP e attrezzature**: Attività e cadenze, Frigoriferi e congelatori, Attendibilità dei registri.
+4. **Verifiche ed errori**: **Verifica dati** (`controllo_dati.py`, `ControlloDatiView`: errori e incongruenze dei dati con apertura del lotto o della ricetta campione), Collaudi (`collaudi.py`, `collaudi_seed_applicati` 30 [D]: prove di funzionamento su dati d'esempio), Attività di accesso (log, `log_attivita` 11 [D]).
+5. **Stampa e manutenzione**: Stampanti (§4.5), **Copie di sicurezza** (`BackupView`, `backup.py`: backup del database su Supabase con verifica e rotazione 7; esegui, scarica, ripristina con dry-run), **Configurazione guidata** (`ConfiguraWizard`).
+- **Data di partenza dei lotti** (`DataInizioLottiCard`): 01/09/2026 predefinita; cambia quali fatture entrano e quali lotti vanno «fuori gestione».
+- **Stato sistema** (`StatoSistemaWidget`): salute di database e lavori.
+**Guida** (`ManualeView`): manuale d'uso; **Tour interattivo** (`TourInterattivo`: primo accesso e pulsante «?»); **Ricerca globale** (`RicercaGlobale`): lotti, ricette, fornitori.
+**Nel nuovo**: **parziale**: Utenti e accessi (`0422`), Sistema, Collegamenti; backup in Drive; **manca** Verifica dati e Collaudi come pagine [NV].
