@@ -1726,3 +1726,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Richiesta del titolare: «salva ogni mese il PDF PayPal su Drive». Funzione del server `supabase/functions/paypal-estratto-pdf` (genera il PDF con pdf-lib dai dati di `paypal_estratto_documento`, lo carica con lo script Apps Script del titolare, lo registra con `registra_paypal_estratto_generato`). Migrazioni `0547` (tabella `paypal_estratti_generati`, voce nella sezione Estratti, cron), `0548` (un solo lavoro il giorno 5 alle 04:20 UTC; il lavoro del giorno 10 è disattivato, non cancellato), `0549` (promemoria).
 - Prova del 21/11: il PDF si costruisce sul server, ma il caricamento su Drive dà «403». Non è stato salvato nessun PDF. Causa: lo script Apps Script risponde 403 dal 20/11 (ferma anche la posta). Serve il titolare: ridistribuire lo script con accesso «Chiunque» (promemoria `0549`).
 - Nuova versione su richiesta: `{"anno":2026,"mese":10,"rifai":true}` crea un secondo file «- aggiornato AAAA-MM-GG»; niente si cancella.
+
+## CLAUDE.md rivisto (21/11/2026)
+- Aggiunte 4 regole: natura del pagamento letta dal documento; ricerca in tutte le fonti prima di «senza fattura»; Drive non scrivibile dall'account di servizio; funzioni del server salvate in `supabase/functions/` e lavori pianificati fermati senza cancellarli. Nessuna modifica al database.
