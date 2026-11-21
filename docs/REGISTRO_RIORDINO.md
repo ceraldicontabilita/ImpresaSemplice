@@ -1729,3 +1729,6 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 
 ## CLAUDE.md rivisto (21/11/2026)
 - Aggiunte 4 regole: natura del pagamento letta dal documento; ricerca in tutte le fonti prima di «senza fattura»; Drive non scrivibile dall'account di servizio; funzioni del server salvate in `supabase/functions/` e lavori pianificati fermati senza cancellarli. Nessuna modifica al database.
+
+## Script Apps Script «salva file» pronto (21/11/2026)
+- File `strumenti/drive_salva_file.gs`: riceve dal gestionale nome, cartella e contenuto e crea il file su Drive a nome del titolare (risolve il 403 dell'account di servizio). Nel deposito c'è solo il segnaposto della chiave. Quando il titolare manda il nuovo indirizzo `/exec`, vanno aggiornate insieme `impostazioni.drive_script_url` e `impostazioni.drive_script_token`. Lo script trovato dal titolare in ceraldigroupsrl@gmail.com (app fatture di Valerio) manda i dati a un altro database: non si installa.
