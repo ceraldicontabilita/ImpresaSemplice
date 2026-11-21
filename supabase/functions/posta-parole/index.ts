@@ -14,7 +14,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const ORIGINE = "https://impresasemplice.onrender.com";
 const CORS = { "Access-Control-Allow-Origin": ORIGINE, "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-chiave", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
-const MAX_MESSAGGI = 4;          // messaggi completi per giro (il cron riparte ogni 5 minuti)
+const MAX_MESSAGGI = 12;         // messaggi completi per giro (il cron riparte ogni 5 minuti; il tempo massimo del giro comunque lo ferma)
 const MAX_BYTE_MESSAGGIO = 12_000_000; // oltre questa misura si salvano solo oggetto e mittente (allegati da scaricare a mano)
 const MAX_BYTE_ALLEGATO = 15_000_000;
 const BLOCCO_ID = 200;
@@ -190,13 +190,15 @@ async function caricaSuDrive(url: string, token: string, cartella: string, nome:
 
 // ── Regole ──
 type Regola = { parola: string; area: string; solo_oggetto: boolean };
-function ricerca(regole: Regola[], esclusioni: string, giorni: number | null, scartati: string[] = []): string {
+type Scarto = { mittente: string; criterio: string | null };
+function ricerca(regole: Regola[], esclusioni: string, giorni: number | null, scartati: Scarto[] = []): string {
   const termini = regole.map((r) => {
     const p = senzaAccenti(r.parola);
     const t = /[^a-z0-9]/.test(p) ? `"${p}"` : p;
     return r.solo_oggetto ? `subject:${t}` : t;
   });
-  const fuori = scartati.map((m) => `-from:${m.replace(/[^A-Za-z0-9@._-]/g, "")}`).join(" "); // mittenti da scartare (posta_mittenti_scartati)
+  // mittenti da scartare (posta_mittenti_scartati): -from:<indirizzo>, oppure -(<criterio Gmail>) se la riga ha un criterio (es. «from:x subject:y»)
+  const fuori = scartati.map((m) => m.criterio ? `-(${m.criterio.replace(/[^A-Za-z0-9@._:\-\s"]/g, "")})` : `-from:${m.mittente.replace(/[^A-Za-z0-9@._-]/g, "")}`).join(" ");
   return `{${termini.join(" ")}} ${esclusioni}${giorni ? ` newer_than:${giorni}d` : ""} ${fuori}`.trim();
 }
 function regoleScattate(regole: Regola[], oggetto: string, testo: string): Regola[] {
@@ -229,7 +231,7 @@ Deno.serve(async (req: Request) => {
     if (!regole.length) return risposta({ esito: "ok", messaggio: "nessuna parola attiva" });
     const attendibili = new Set<string>(((await db("mittenti_attendibili?select=email&attivo=eq.true")) as { email: string }[]).map((m) => m.email.toLowerCase()));
 
-    const scartati: string[] = ((await db("posta_mittenti_scartati?select=mittente&attivo=eq.true&order=id")) as { mittente: string }[]).map((m) => m.mittente.toLowerCase());
+    const scartati: Scarto[] = ((await db("posta_mittenti_scartati?select=mittente,criterio&attivo=eq.true&order=id")) as Scarto[]).map((m) => ({ mittente: m.mittente.toLowerCase(), criterio: m.criterio ? m.criterio.toLowerCase() : null }));
 
     // UID già presi (posta_messaggi), a pagine
     const noti = new Set<string>();
