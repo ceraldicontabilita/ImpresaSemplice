@@ -456,6 +456,25 @@ Nel menu nuovo «Conti» è una voce della sezione banca (`s3/conti`, legge la t
 
 Nel nuovo esiste la pagina (`p-pianoconti`). Il vecchio ha 820 righe, con ricategorizzazione con AI e bilancio. Confronto da fare: non ancora fatto.
 
+### 2.25 Cosa importare dal vecchio (regola del 21/11/2026)
+
+Regola del titolare: dove il nuovo è migliore, resta il nuovo. Dove il vecchio ha regole più precise o automatiche, si importa il **ragionamento** (logica, stati, controlli), non i dati.
+
+**Da importare (il vecchio è più preciso):**
+
+1. **Controlli di anomalia** (vecchio `analizza_anomalie_banca`): movimento duplicato per impronta, «riconciliato senza collegamento», allocazione alle fatture che non torna con l'importo. Il nuovo non li ha. Vedi 2.11.
+2. **Abbinamento solo per importo** (fatture estere, vecchio): quando c'è un solo candidato per importo ma il nome non coincide, il vecchio scrive «Solo importo: verifica necessaria». Nel nuovo non viene abbinato per nulla. Da importare come caso **incerto**: un candidato unico con sola corrispondenza di importo finisce nella lista da confermare, non viene scartato. Vedi 2.13.
+3. **Stati dei pagamenti PayPal** (vecchio): «Associata validata», «Da rivalidare», «Non associata», «Nessuna prova bancaria». Il nuovo abbina in automatico ma non mostra lo stato. Da importare la logica di stato. Vedi 2.18.
+4. **Gruppi A-E dei pagamenti confermati** (vecchio): il nuovo non li ha. Da importare la classificazione (chi si sposta, chi si segnala). Vedi 2.14.
+5. **Natura e associazione PagoPA** (vecchio): cambio della natura, associazione manuale e automatica, ricerca dei movimenti. Da leggere il dettaglio di `auto-associa` in `app/routers/pagopa.py` prima di importarlo. Vedi 2.17.
+6. **Categorie di causale** (vecchio, 15 nature, «ambiguo» se la causale ne dice due): è già nella scheda B1. Vedi 2.3.
+
+**Da non importare (il nuovo è migliore):**
+
+- **Stipendi**: il nuovo abbina in automatico con livelli (esatto, somma, finanziamento, lontano). Il vecchio chiede una scelta a ogni caso. Resta il nuovo. Vedi 2.21.
+- **Assegni, abbinamento base**: il nuovo ha già il livello 1 automatico. Dal vecchio importati solo i livelli 2-4, già costruiti in migrazione 0560. Vedi 2.15-2.16.
+- **Fatture estere con nome del fornitore**: il nuovo abbina in automatico con più controlli (importo, date, nome). Resta il nuovo. Vedi 2.13.
+
 ### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
