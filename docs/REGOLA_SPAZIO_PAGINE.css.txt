@@ -1,0 +1,148 @@
+/* =====================================================================================================
+   REGOLA SPAZIO PAGINE (titolare, 21/11/2026): sopra i dati al massimo 5 cm (≈ 189 px CSS) a 1600x900.
+   Da incollare in fondo agli stili di public/index.html, dopo «CARNET E ASSEGNI», prima della fine degli stili.
+   Misure (px CSS, 1 cm = 37,8 px): barra alta 56 · testata 32 · barra comandi 46 · cifre 48 · intestazione tabella 30 · riga 33.
+   Dettagli e motivi: docs/REGOLA_SPAZIO_PAGINE.md. Selettori tutti esistenti nel DOM; nessun !important.
+   ===================================================================================================== */
+:root{--sp-barra:56px;--sp-testata:32px;--sp-campo:30px}
+
+/* ───────── PARTE COMUNE (PC e telefono) ───────── */
+/* il pannello della pagina non è un riquadro: i riquadri sono solo quelli dei dati */
+#v-elenco > div[id^="p-"]{position:relative;margin:8px 0 0;padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+#v-elenco > div[id^="p-"] .card{padding:12px;margin:8px 0;background:var(--card)}
+/* «Come si legge»: il bottone sale sulla riga del titolo, a destra; il testo aperto resta dentro il pannello */
+#v-elenco > div[id^="p-"] > .spiega-r:first-child > .row{position:absolute;top:calc(-1 * (var(--sp-testata) + 8px) + 2px);right:0;margin:0;width:auto;justify-content:flex-end}
+.spiega-r > .row{justify-content:flex-start;margin:0 0 6px}
+.spiega-r > p.muted{margin:0 0 8px;max-width:900px}
+/* niente titolo di sezione che ripete il titolo della pagina */
+#v-elenco > div[id^="p-"] > h2:first-of-type{display:none}
+#v-elenco > div[id^="p-"] h2{font-size:15px;margin:12px 0 6px;letter-spacing:0}
+#v-elenco > div[id^="p-"] h3{font-size:13px;margin:10px 0 4px}
+#v-elenco > div[id^="p-"] p.muted{margin:4px 0}
+/* caselle da spuntare: dimensione naturale (16 px), non a tutta larghezza */
+#v-elenco input[type=checkbox],#v-elenco input[type=radio]{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:0 0 auto}
+#v-elenco label:has(> input[type=checkbox]),#v-elenco label:has(> input[type=radio]){display:inline-flex;align-items:center;gap:6px;width:auto;flex:0 0 auto;margin:0 14px 0 0;font-weight:500}
+#v-elenco label{font-size:12px;line-height:14px;margin:0 0 2px}
+/* testata su una riga: titolo a sinistra, descrizione breve in grigio dopo il titolo */
+#percorso .crumb-ora{display:none}
+.gc-testata .area{display:none}
+#v-elenco > #testata{display:flex;align-items:center;gap:12px;min-width:0;min-height:var(--sp-testata);margin:0;padding-right:140px;overflow:hidden}
+.gc-testata h1{margin:0;font-size:20px;line-height:var(--sp-testata);letter-spacing:-.4px;white-space:nowrap;flex:0 0 auto}
+.gc-testata p{margin:0;font-size:12px;line-height:var(--sp-testata);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:none}
+/* filtri: una riga sola, a griglia */
+#v-elenco .fp-filtri,#v-elenco .hp-barra{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;margin:8px 0}
+#v-elenco .fp-filtri > div,#v-elenco .hp-barra > div{min-width:0}
+#v-elenco .fp-filtri > div:first-child{flex:none}
+#v-elenco > div[id^="p-"] .row{justify-content:flex-start;gap:8px;margin:8px 0;align-items:center}
+#v-elenco > div[id^="p-"] .row > button,#v-elenco > div[id^="p-"] .row > a.btn{flex:0 0 auto;min-width:0}
+#v-elenco > div[id^="p-"] .row > input,#v-elenco > div[id^="p-"] .row > select{flex:1 1 140px;min-width:0}
+#v-elenco > div[id^="p-"] .tabs{justify-content:flex-start;padding:2px;margin:0 0 8px;gap:4px}
+#v-elenco > div[id^="p-"] > button,#v-elenco > div[id^="p-"] > a.btn{display:inline-flex;margin:8px 8px 0 0}
+/* cifre riassuntive: una striscia sola */
+#v-elenco .tot,#v-elenco .kpis{gap:8px;margin:8px 0}
+#v-elenco .tot div,#v-elenco .kpis div{padding:5px 12px;border-radius:6px;display:block}
+#v-elenco .tot span,#v-elenco .kpis span{display:block;font-size:11px;line-height:14px}
+#v-elenco .tot b,#v-elenco .kpis b{font-size:18px;line-height:22px;letter-spacing:-.3px;margin:0}
+/* tabelle e righe */
+#v-elenco .gc-tw{margin:8px 0}
+#v-elenco .inv{padding:8px 12px;margin:4px 0}
+#v-elenco .msg{padding:6px 12px;margin:6px 0;font-size:12px}
+#v-elenco details.card:not([open]){padding:4px 12px;margin:8px 0}
+#v-elenco details.card > summary{min-height:32px!important;padding:0} /* !important: il minimo di 44 px è scritto nell'attributo style di alcune <summary> */
+/* barra comandi dentro un riquadro (solo campi e bottoni): niente riquadro, restano i campi */
+#v-elenco :is(.card,.inv):not(:has(> :not(select):not(input):not(label):not(button):not(.row):not(.spiega-r))){padding:0;min-height:0;background:none;border:0;box-shadow:none}
+
+/* ───────── PC: da 901 px ───────── */
+@media (min-width:901px){
+  header#barra.topbar{min-height:var(--sp-barra);padding:8px 24px}
+  .layout{min-height:calc(100vh - var(--sp-barra))}
+  #menu-lat.sidebar{top:var(--sp-barra);height:calc(100vh - var(--sp-barra));padding:14px 12px}
+  .layout main,body.larga .layout main{padding:8px 24px 40px}
+  /* briciole e titolo sulla stessa riga: «Gestionale › Area ›  Titolo …»; il bottone «Come si legge» è a destra della stessa riga */
+  #v-elenco{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:6px}
+  #v-elenco > #percorso{grid-column:1;grid-row:1;margin:0;min-height:var(--sp-testata);flex-wrap:nowrap;white-space:nowrap;font-size:12px;gap:5px}
+  #v-elenco > #testata{grid-column:2;grid-row:1}
+  #v-elenco > #p-vuota,#v-elenco > div[id^="p-"]{grid-column:1/-1}
+  /* campi e bottoni: 30 px */
+  #v-elenco input:not([type=checkbox]):not([type=radio]),#v-elenco select,#v-elenco textarea{min-height:var(--sp-campo);padding:4px 10px;font-size:13px}
+  #v-elenco button,#v-elenco a.btn{min-height:var(--sp-campo);padding:4px 12px;font-size:13px}
+  #v-elenco button.small,#v-elenco a.btn.small{min-height:28px;padding:3px 10px}
+  #v-elenco .percorso .crumb{min-height:0;padding:0;font-size:inherit}
+  #v-elenco .gc-tw button,#v-elenco .gc-tw .btn,#v-elenco .gc-tw input,#v-elenco .gc-tw select{min-height:26px;padding-top:2px;padding-bottom:2px;font-size:12px}
+  #v-elenco label:has(> input[type=checkbox]),#v-elenco label:has(> input[type=radio]){font-size:13px}
+  #v-elenco > div[id^="p-"] .tabs button{min-height:28px;padding:3px 12px}
+  #v-elenco .tot,#v-elenco .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  /* tabelle: intestazione 30 px, righe 33 px, parole intere (la tabella scorre di lato, non spezza «emess/o») */
+  #v-elenco table.gc thead th,#v-elenco table:not(.ced):not(.al):not(.gc) th{padding:6px 12px;font-size:11px;line-height:16px}
+  #v-elenco table.gc>tbody>tr>td,#v-elenco table:not(.ced):not(.al):not(.gc) td{padding:7px 12px;line-height:18px;overflow-wrap:break-word}
+  #v-elenco table.gc>tbody>tr.gc-gruppo>td{padding:5px 12px}
+  /* schede-elenco (Anagrafica): 163 → 115 px */
+  #v-elenco .hr-card{padding:8px 12px;margin:6px 0;border-radius:8px}
+  #v-elenco .hr-nome{font-size:14px}
+  #v-elenco .hr-sub,#v-elenco .hr-det dt,#v-elenco .hr-det dd{font-size:12px}
+  #v-elenco .hr-tags,#v-elenco .hr-az{margin:4px 0 0;gap:6px}
+  #v-elenco .hr-et{padding:1px 8px;font-size:12px}
+  #v-elenco .hr-az button,#v-elenco .hr-form button,#v-elenco .hr-barra button,#v-elenco .fp-filtri button,#v-elenco .hp-barra button,#v-elenco .hp-ed button{min-height:28px;font-size:12px;padding:2px 10px}
+  #v-elenco .hr-seg button{min-height:28px;font-size:12px;padding:0 12px}
+}
+
+/* ───────── TELEFONO: fino a 900 px ───────── */
+@media (max-width:900px){
+  /* barra alta: una riga sola da 52 px (marchio, area, Esci); le 5 aree scorrono di lato */
+  header#barra.topbar{flex-wrap:nowrap;min-height:52px;padding:4px 10px;gap:4px}
+  header#barra.topbar .brand > span:last-child{display:none}
+  header#barra.topbar .toplinks{order:0;flex:1 1 0;min-width:0;width:auto;margin:0;padding:0;border-top:0;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;scrollbar-width:none}
+  header#barra.topbar .toplinks a{flex:0 0 auto}
+  .layout main,body.larga .layout main{padding:6px 12px 96px}
+  /* niente briciole (c'è «Indietro»); pillole delle pagine basse; titolo + «Come si legge» sulla stessa riga */
+  #v-elenco > #percorso{display:none}
+  #v-elenco > nav#schede{margin:0 0 4px;padding:0 0 2px;gap:6px}
+  #v-elenco > nav#schede button{min-height:34px;padding:4px 12px;font-size:14px}
+  #v-elenco > #testata{padding-right:128px;min-height:40px}
+  .gc-testata h1{font-size:20px;line-height:40px}
+  .gc-testata p{display:none}
+  #v-elenco > div[id^="p-"]{margin-top:6px}
+  #v-elenco > div[id^="p-"] > .spiega-r:first-child > .row{top:calc(-46px + 2px)}
+  #v-elenco > div[id^="p-"] > .spiega-r:first-child > .row button{min-height:36px}
+  /* filtri: due colonne; campi 44 px (si toccano con il dito) */
+  #v-elenco .fp-filtri,#v-elenco .hp-barra{grid-template-columns:1fr 1fr;gap:6px 8px}
+  #v-elenco .fp-filtri > div:first-child{grid-column:1/-1}
+  #v-elenco label{font-size:12px}
+  #v-elenco label:has(> input[type=checkbox]),#v-elenco label:has(> input[type=radio]){min-height:36px;margin-right:12px}
+  #v-elenco input[type=checkbox],#v-elenco input[type=radio]{width:20px;height:20px}
+  #v-elenco > div[id^="p-"] .tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}
+  #v-elenco > div[id^="p-"] .tabs button{min-height:36px;padding:4px 12px;flex:0 0 auto}
+  /* cifre: una striscia che scorre di lato, alta 52 px */
+  #v-elenco .tot,#v-elenco .kpis{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(136px,1fr);overflow-x:auto;gap:8px;scrollbar-width:none}
+  #v-elenco .tot div,#v-elenco .kpis div{padding:5px 12px}
+  #v-elenco .tot b,#v-elenco .kpis b{font-size:18px}
+  /* righe-scheda: meno aria */
+  #v-elenco .gc-tw{margin:6px 0}
+  #v-elenco .inv{padding:8px 12px}
+  #v-elenco table.gc>tbody>tr>td{padding:7px 12px;line-height:18px}
+  #v-elenco table.gc thead th{padding:6px 12px;line-height:16px}
+}
+/* telefono stretto (sotto 720 px la tabella diventa una pila di schede, una per riga) */
+@media (max-width:719px){
+  #v-elenco table.gc>tbody>tr{padding:6px 12px}
+  #v-elenco table.gc>tbody>tr>td{padding:1px 0;font-size:14px;line-height:1.3}
+  #v-elenco table.gc>tbody>tr>td::before{font-size:11px;letter-spacing:.04em}
+  #v-elenco table.gc>tbody>tr>td:empty{display:none}
+}
+
+/* ───────── PAGINE CAMPIONE (si possono togliere quando il JS avrà la «barra comandi» unica) ───────── */
+@media (min-width:901px){
+  /* Registro assegni: viste, «Emetti un assegno», spunte e «Azzera» sulla stessa riga; poi i filtri; poi i dati */
+  #p-assegniregistro{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
+  #p-assegniregistro > *{margin-top:0;margin-bottom:8px}
+  #p-assegniregistro > .spiega-r{flex:0 0 0;margin:0}
+  #p-assegniregistro > #rg-tabs{margin-bottom:8px;flex:0 0 auto}
+  #p-assegniregistro > #rg-corpo{display:contents}
+  #rg-corpo > details.card{flex:0 0 auto;margin:0 0 8px;padding:6px 12px}
+  #rg-corpo > details.card[open]{flex:1 1 100%;order:5}
+  #rg-corpo > .fp-filtri{order:2;flex:1 1 100%;margin:0 0 8px}
+  #rg-corpo > div:not(.fp-filtri):not(#rg-lista){order:1;flex:0 0 auto;margin:0 0 8px}
+  #rg-corpo > button{order:1;margin:0 0 8px}
+  #rg-corpo > #rg-lista{order:3;flex:1 1 100%;min-width:0}
+  #p-assegniregistro > dialog{order:9}
+}

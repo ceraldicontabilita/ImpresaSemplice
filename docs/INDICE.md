@@ -61,3 +61,5 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 - Le regole stanno in `AGENT_RULES.md`; i numeri e il lavoro fatto in `REGISTRO_RIORDINO.md`; le domande in `PROMEMORIA_APERTI.md`.
 - Il passaggio di consegne è uno solo (`HANDOFF.md`): si aggiorna, non se ne crea uno nuovo con la data nel nome.
 - Un file nuovo in `docs/` si aggiunge qui nello stesso commit.
+- `docs/REGOLA_SPAZIO_PAGINE.md` (+ `.css.txt`): regola e misure dello spazio nelle pagine (in uso).
+- `docs/CONTROLLO_PAGINE_21_11_2026.md`, `docs/PAGINE_DA_REALIZZARE.md`: controllo di tutte le pagine e pagine ancora da realizzare (in uso).
