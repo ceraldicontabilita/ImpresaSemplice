@@ -127,7 +127,7 @@
 
     <h2>Ordine asporto</h2>
     <div class="carta">
-      <p class="tenue" style="margin-top:0">Prodotti da ritirare al banco (per esempio per portarli in albergo), ai prezzi del banco. L'importo è <b>impegnato</b> subito sul credito e si addebita alla consegna, sulla quantità ritirata. Ritiro <b id="as-limite">entro le 12:00</b>: un ordine non ritirato in tempo si addebita, perché il prodotto è stato preparato.</p>
+      <p class="tenue" style="margin-top:0"><b>Si ordina entro le 14:00 del giorno prima</b>, così il bar prepara. Prodotti da ritirare al banco (per esempio per portarli in albergo), ai prezzi del banco. L'importo è <b>impegnato</b> subito sul credito e si addebita alla consegna, sulla quantità ritirata. Ritiro <b id="as-limite">entro le 12:00</b>: un ordine non ritirato in tempo si addebita, perché il prodotto è stato preparato.</p>
       <div class="griglia">
         <div><label for="as-giorno">Giorno</label><select id="as-giorno" aria-label="Giorno del ritiro"></select></div>
         <div><label for="as-ora">Ora</label><select id="as-ora" aria-label="Ora del ritiro"></select></div>
@@ -260,7 +260,11 @@
   function disegnaAsporto() {
     const s = stato; if (!s) return;
     $("as-limite").textContent = "entro le " + (s.ritiro_entro || "12:00").slice(0, 5);
-    const g = $("as-giorno"), gc = g.value; if (!g.options.length) { for (let i = 0; i < 7; i++) { const d = new Date(OGGI().getTime() + i * 86400000); const o = document.createElement("option"); o.value = isoGiorno(d); o.textContent = (i === 0 ? "Oggi " : i === 1 ? "Domani " : "") + data(d.toISOString()); g.append(o); } }
+    const g = $("as-giorno"), gc = g.value; if (!g.options.length) {
+      // L'asporto si ordina entro le 14:00 del giorno prima (0587; il limite vero è nel database, impostazione bb_asporto_ordine_entro): dopo le 14:00 il primo giorno disponibile è dopodomani.
+      const ro = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false }).format(OGGI()).split(":"), dopoLe14 = Number(ro[0]) * 60 + Number(ro[1]) > 14 * 60, da = dopoLe14 ? 2 : 1;
+      for (let i = da; i < da + 7; i++) { const d = new Date(OGGI().getTime() + i * 86400000); const o = document.createElement("option"); o.value = isoGiorno(d); o.textContent = (i === 1 ? "Domani " : "") + data(d.toISOString()); g.append(o); }
+    }
     if (gc) g.value = gc;
     const o = $("as-ora"), limite = (s.ritiro_entro || "12:00").slice(0, 5); if (!o.options.length) { for (let m = 6 * 60; m <= Number(limite.slice(0, 2)) * 60 + Number(limite.slice(3, 5)); m += 30) { const t = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); const op = document.createElement("option"); op.value = t; op.textContent = t; o.append(op); } o.value = "09:00"; }
     const box = $("as-prodotti"); box.replaceChildren();
