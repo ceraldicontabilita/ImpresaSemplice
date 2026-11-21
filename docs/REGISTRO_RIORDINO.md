@@ -1820,3 +1820,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 
 ## Coerenza POS: giorni senza corrispettivo (21/11/2026)
 - `0584`: vista `coerenza_pos_giornaliera` con esito `senza_corrispettivo` (differenza vuota, non è un errore); pagina Coerenza POS aggiornata e provata con Chromium a 390 e 1000 px. Nessun dato cancellato.
+
+## Quadratura dei corrispettivi (21/11/2026)
+- `0585`: funzione `contanti_effettivi`, colonne `contanti_effettivi` e `gravita` in `corrispettivi_elenco`, viste `corrispettivi_mesi`, `prima_nota_cassa_libro`, `cassa_saldo_giornaliero` (contanti senza gli annulli lasciati dentro i pagamenti: −320,70 € nel 2026), nuova vista `corrispettivi_giorni_senza`; pagina Cassa con filtro, IVA per aliquota e giorni senza corrispettivo, provata con Chromium a 390 e 1000 px. Nessun dato cancellato.
