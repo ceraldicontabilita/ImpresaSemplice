@@ -386,3 +386,4 @@ Il programma Google (Apps Script) del promemoria 64 funzionava fino a ieri; dal 
 - 53 (chiuso 21/11/2026): B&B servizio al tavolo: 1,50 € a persona, pagato dall'albergatore dal credito, scelto alla creazione dei QR (al banco senza supplemento). Costruito (`0571`).
 - 57 (chiuso 21/11/2026): posta a parole chiave: il titolare ha deciso che il testo delle mail resta nel database (visibile solo agli utenti ammessi).
 
+- 58 (21/11/2026): bonifico di 5.800,00 € del 16/11/2026 in uscita «a favore di Ceraldi Vincenzo», senza causale. Nell'anagrafica ci sono tre persone con il cognome Ceraldi: quale? E che cos'è (acconto, stipendio, rimborso, movimento da socio)? Si associa in Fascicolo paghe › «Bonifici da chiarire».
