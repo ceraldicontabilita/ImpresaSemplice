@@ -279,6 +279,32 @@ Sui 360 «da chiarire» del nuovo, le parole del vecchio ne riconoscerebbero 89:
 
 Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`bonifici_elenco`, migrazione 0377) elenca i bonifici già letti dai PDF della banca e non va confusa con la distinta.
 
+### 2.13 Fatture estere: abbinamento ai pagamenti
+
+**Vecchio, visto (screenshot del 21/11/2026, `gestionalecloud.onrender.com/fatture-estere-verifica`):** per ogni fattura estera si apre «Movimenti per fattura» e si sceglie a mano il movimento da collegare con «Collega». Esempio visto: fattura da 327,42 € con un solo movimento dello stesso importo, marcato «Solo importo: verifica necessaria». Quindi nel vecchio ogni abbinamento è un clic del titolare.
+
+**Nuovo, visto nel codice e nel database (sola lettura):**
+
+- Funzione `aggancia_fatture_estere()` (migrazione 0050 e successive, versione attuale nel database).
+- Abbina **in automatico**, senza conferma, solo se trova **un solo candidato**:
+  - PayPal: stesso valore e stesso segno del netto, data da 5 giorni prima a 30 dopo, nome del fornitore nella controparte o nell'email.
+  - Banca (solo in euro): importo tra il totale e il totale + 2 €, data da 5 giorni prima a 45 dopo, nome del fornitore nella descrizione del movimento.
+- Se i candidati sono due o più, o il nome non coincide, **non abbina e non chiede**. Resta senza pagamento.
+- La pagina «Fatture estere» legge soltanto (commento nel codice: «La pagina legge e basta»). Non ha nessun bottone per confermare gli incerti.
+- **Gap 1: non parte da sola all'arrivo di un estratto bancario.** La funzione è chiamata da `leggi_fatture_estere`, `leggi_paypal` e `dopo_paypal_api`. Non trovo nessuna chiamata dall'import della banca (`leggi_banca`). Quindi una fattura estera pagata con un movimento che arriva dopo resta aperta finché non arriva una nuova fattura o un import PayPal. Da verificare con un caso reale.
+- **Gap 2: il pagamento con carta non si aggancia da solo.** La funzione guarda solo i movimenti di banca e PayPal. Il pagamento con carta è in un altro archivio (estratti carta).
+- **Dati (visto nel database, 21/11/2026):** 32 fatture estere in tutto. 9 hanno un pagamento agganciato. 23 no, di cui 4 del 2026. Le 23 comprendono le storiche (prima del 2026) che, secondo la tua regola del 12/11, vanno comunque agganciate a PayPal o carta.
+- Non ho trovato nessuna pianificazione automatica (cron) per queste funzioni.
+
+**Stato:** da costruire o da completare, con questa logica:
+
+1. Abbinamento automatico quando c'è un solo candidato (già nel nuovo: da tenere).
+2. Richiamare l'abbinamento anche quando arriva un estratto bancario o carta (gap 1).
+3. Aggiungere il caso carta (gap 2).
+4. Elenco degli incerti (più candidati o nome non coincidente): solo questi chiedono una conferma, con i candidati da scegliere (in tutto il resto nessuna conferma).
+
+**Domanda per il titolare:** per gli incerti, vuoi vedere il candidato più probabile già scelto dal sistema, con un solo tasto «Conferma»? Oppure la lista di tutti i candidati senza preferenza?
+
 ### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
