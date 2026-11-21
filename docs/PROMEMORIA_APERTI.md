@@ -381,3 +381,5 @@ Il programma Google (Apps Script) del promemoria 64 funzionava fino a ieri; dal 
 - Escludi dalla coda: il movimento escluso resta visibile in una lista a parte, oppure sparisce dalla coda? (`docs/AUDIT_FUNZIONI_VECCHIO_NUOVO.md`, 2.11)
 - Fatture estere incerte: vuoi il candidato più probabile già scelto con un solo tasto «Conferma», oppure la lista di tutti i candidati senza preferenza? (2.13)
 - Conti: intendevi le schede dei conti correnti (banca) o il piano dei conti? (2.23)
+- 57: posta a parole chiave (21/11/2026): costruita; resta una domanda: il testo delle mail resta nel database del gestionale (visibile solo agli utenti ammessi)? Va bene, oppure salviamo solo oggetto e mittente?
+- 53 (aggiornato 21/11/2026): B&B servizio al tavolo = 1,50 € per camera, altrimenti colazione al banco (risposta del titolare). Da chiarire: chi paga (credito dell'hotel o ospite al banco), per ogni colazione o per camera al giorno, e chi sceglie tavolo/banco (albergatore, per camera).

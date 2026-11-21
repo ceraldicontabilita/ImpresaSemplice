@@ -1,6 +1,6 @@
 # Audit funzioni: vecchio «Ceraldi ERP» contro ImpresaSemplice
 
-Iniziato il 21/11/2026. Versione unita (21/11/2026): unisce i due rami di audit (`audit-vecchio-nuovo` e `audit-vecchio-nuovo-assegni`) e applica la regola del titolare: dove il nuovo è migliore resta il nuovo; dove il vecchio ha regole più precise o automatiche si importa il ragionamento, non i dati. Solo analisi nel documento; la migrazione `0560` è stata applicata al database il 21/11/2026 (solo funzioni).
+Iniziato il 21/11/2026. Versione unita (21/11/2026): unisce i due rami di audit (`audit-vecchio-nuovo` e `audit-vecchio-nuovo-assegni`) e applica la regola del titolare: dove il nuovo è migliore resta il nuovo; dove il vecchio ha regole più precise o automatiche si importa il ragionamento, non i dati. Solo analisi nel documento; la migrazione `0570` è stata applicata al database il 21/11/2026 (solo funzioni).
 
 Fonti: codice vecchio `ceraldicontabilita/GestionaleCloud` (revisione `57be6c4`, 20/11/2026), vecchio database `lohczjdiawjryuopncwc` (sola lettura), vecchio sito aperto nel browser del titolare; codice nuovo `public/index.html` e migrazioni (revisione `49e9ae8`), nuovo database `qswbzkfyphpzivjogthe`, nuovo sito.
 
@@ -11,7 +11,7 @@ Come leggere le prove: **visto** = guardato sul sito o misurato con una query; *
 | Area | Stato |
 |---|---|
 | 2. Banca: Eccezioni, «Classifica e collega», Regole banca, Riconciliazione | analizzata (2.1-2.9, 2.25) |
-| 2. Banca: Assegni | analizzata; livelli 2-4 costruiti (0560, applicata, non ancora automatica) |
+| 2. Banca: Assegni | analizzata; livelli 2-4 costruiti (0570, applicata, non ancora automatica) |
 | 2. Banca: Fatture estere, pagamenti confermati, Stipendi | analizzate; da costruire o completare (2.13, 2.14, 2.21) |
 | 2. Banca: PagoPA, PayPal, Prima nota, riepilogo, Conti | analizzate in parte; logiche da importare (2.17-2.24, 2.26) |
 | 2. Banca: pagina «Banca» a 390 px, Documenti | **non verificata** a 390 px; Documenti: eliminare (2.20) |
@@ -353,13 +353,13 @@ Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`boni
 
 **Stato:** la parte base è fatta. I livelli 2-4 sono costruiti (vedi 2.16). Resta da decidere l'apprendimento per fornitore (vedi 2.25, punto 8).
 
-**Scheda B5. Assegni: livelli 2-4 (media).** Costruita e applicata al database il 21/11/2026 (migrazione `0560`); non ancora collegata all'import della banca.
+**Scheda B5. Assegni: livelli 2-4 (media).** Costruita e applicata al database il 21/11/2026 (migrazione `0570`); non ancora collegata all'import della banca.
 
 ### 2.16 Assegni: misura e costruzione dei livelli 2-4 (21/11/2026)
 
 Misurato nel database nuovo (sola lettura): **6 assegni del 2026 non ancora collegati**. Nessuno ha più di un'operazione (`volte = 1`). La tabella delle righe assegno-fattura (`assegni_fatture`) ha **0 righe**. Quindi oggi **nessun caso** ricadrebbe nei livelli 2, 3 e 4 (gruppi uguali, somma, un assegno per più fatture).
 
-**Costruito (21/11/2026), in bozza locale:** `supabase/migrations/0560_assegni_gruppi_e_somme.sql` sul ramo `audit-vecchio-nuovo-assegni`.
+**Costruito (21/11/2026) e applicato al database:** `supabase/migrations/0570_assegni_gruppi_e_somme.sql` nel ramo `audit-unito` (il file si chiamava `0560` prima della fusione con la posta, che ha già preso `0560`).
 
 - `assegni_gruppi_proposte()`: sola lettura. Trova i gruppi e le somme (livelli 2 e 3: una fattura = 2-4 assegni dello stesso fornitore; livello 4: un assegno = 2-4 fatture). Propone solo le combinazioni **uniche**: se ce ne sono più di una, non propone nulla.
 - `assegni_gruppi_applica()`: scrive in `banca_collegamenti` solo le proposte, con esito «automatico» e il motivo. Non cancella niente.
@@ -372,7 +372,7 @@ Misurato nel database nuovo (sola lettura): **6 assegni del 2026 non ancora coll
 - **Non verificata** sui casi veri: nessun caso reale per ora. Va provata con dati di prova in un ramo Supabase prima di applicarla.
 - **Applicata** al database il 21/11/2026 (solo creazione delle due funzioni; nessun dato scritto). Verificato dopo: funzioni presenti, 0 proposte, 0 collegamenti automatici.
 - **Non ancora automatica**: nessun automatismo la chiama. Va agganciata all'import della banca, da decidere.
-- **Nel repository**: il file `0560` è nel ramo unito (vedi intestazione). Il caricamento su GitHub dipende dal permesso di scrittura (vedi sezione 2.27).
+- **Nel repository**: il file `0570` è nel ramo unito (vedi intestazione). Il caricamento su GitHub dipende dal permesso di scrittura (vedi sezione 2.27).
 
 ### 2.17 PagoPA: ricevute e associazioni
 
@@ -478,7 +478,7 @@ Regola del titolare: dove il nuovo è migliore, resta il nuovo. Dove il vecchio 
 **Da non importare (il nuovo è migliore):**
 
 - **Stipendi**: il nuovo abbina in automatico con livelli (esatto, somma, finanziamento, lontano). Il vecchio chiede una scelta a ogni caso. Resta il nuovo. Vedi 2.21.
-- **Assegni, abbinamento base**: il nuovo ha già il livello 1 automatico. Dal vecchio importati solo i livelli 2-4, già costruiti in migrazione 0560. Vedi 2.15-2.16.
+- **Assegni, abbinamento base**: il nuovo ha già il livello 1 automatico. Dal vecchio importati solo i livelli 2-4, già costruiti in migrazione 0570. Vedi 2.15-2.16.
 - **Fatture estere con nome del fornitore**: il nuovo abbina in automatico con più controlli (importo, date, nome). Resta il nuovo. Vedi 2.13.
 
 ### 2.26 Chiusura del giro (21/11/2026): risultati

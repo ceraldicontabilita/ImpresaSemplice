@@ -1775,6 +1775,15 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - Uniti i due rami di audit (`audit-vecchio-nuovo` e `audit-vecchio-nuovo-assegni`) nel ramo `audit-unito`. Il ramo `audit-vecchio-nuovo` è già contenuto in quello degli assegni.
 - Regola del titolare applicata al documento: dove il nuovo è migliore resta il nuovo; dove il vecchio ha regole più precise o automatiche si importa il ragionamento (sezione 2.25, punti 1-9).
 - Corretto il doppione «2.13» in fondo al documento: ora è la sezione 2.27 (aperti, domande, prossimi passi).
-- Migrazione `0560` (assegni, livelli 2-4): applicata al database il 21/11/2026, nessun dato scritto. Il file è nel ramo unito.
+- Migrazione assegni, livelli 2-4 (file `0570_assegni_gruppi_e_somme.sql`, prima chiamata `0560`, rinumerata dopo la fusione con la posta che aveva già `0560`): applicata al database il 21/11/2026, solo funzioni, nessun dato scritto.
 - Domande per il titolare aggiunte in `docs/PROMEMORIA_APERTI.md` (3 domande). La tabella `promemoria_titolare` non è stata aggiornata.
 - Nessuna modifica al codice dei siti. Viste a 390 px ancora non verificate.
+## Corrispettivi 06/11–18/11/2026 (21/11/2026)
+- Zip del titolare (69 XML, 01/09–18/11): 55 già presenti e identici, 14 nuovi (progressivi 2687–2700) caricati in `02 Corrispettivi` e letti: 14 righe in `corrispettivi`.
+- Nessun file in più su Drive, nessuna migrazione. Mancano dal 19/11.
+
+## Posta a parole chiave (21/11/2026)
+- Migrazioni `0560`–`0565`; funzione `posta-parole` pubblicata (`supabase/functions/posta-parole/`); lavoro pianificato `posta-parole` (ogni 5 minuti); pagina «Posta da leggere».
+- Prova sugli ultimi 3 giorni: 48 messaggi trovati, 7 presi nei primi giri, 23 allegati registrati, 16 giudicati dal contenuto. Due copie Excel (mie, da un messaggio spedito da noi) cestinate su Drive; da allora gli allegati dei messaggi spediti da noi non si scaricano.
+- Lista dei mittenti da scartare (`0567`-`0568`) e ritmo a 12 messaggi per giro; funzione `posta-parole` versione 4; la pagina mostra e modifica la lista.
+
