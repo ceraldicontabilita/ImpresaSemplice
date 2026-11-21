@@ -43,3 +43,11 @@ Non serve un nuovo programma Google: la lettura della posta usa già IMAP, e Gma
 1. ~~L'elenco va bene?~~ Sì, esteso a tutte le sezioni (fatto).
 2. ~~Allegati per quali parole?~~ Sempre, per tutte (fatto).
 3. ~~Il testo delle mail resta nel database?~~ **Sì, tienilo** (titolare, 21/11/2026, `0572`): resta nel database, visibile solo agli utenti ammessi.
+
+## UNILAV dalla posta alla scheda del dipendente (21/11/2026, `0573`-`0574`)
+- Perché: il titolare ha chiesto che i suoi UNILAV stiano nell'anagrafica del dipendente e nel suo portale, e che un UNILAV nuovo aggiorni da solo la posizione (da tirocinante a dipendente o altro contratto). Niente pagina della persona.
+- Come: la mail con l'UNILAV (da Ferrantini o da qualunque mittente) scarica l'allegato → il lettore dei documenti ne salva il testo (`documenti_testo`) → `unilav_leggi_nuovi()` (ogni 10 minuti, `cron unilav-leggi`) legge **dal contenuto** codice comunicazione, lavoratore (codice fiscale + cognome e nome), tipo (sezioni Inizio / Proroga / Trasformazione / Cessazione), date, tipologia, orario, mansione, ente promotore e li registra in `unilav_letti` (`unilav_documenti` ricorda i documenti già letti; due copie della stessa comunicazione fanno una riga sola).
+- Posizione: la vista `anagrafica_collaboratori` prende l'ultima comunicazione (assunzione, proroga o trasformazione) e aggiorna contratto e orario. La cessazione non mette il dipendente tra i cessati (decide il titolare): resta nello storico.
+- Dove si vede: Anagrafica › «Apri fascicolo» › «Rapporto di lavoro» (con etichetta «UNILAV nuova» finché non si preme «Segna come vista»); portale del dipendente, scheda «Il mio lavoro» (senza importi). Funzioni: `rapporto_eventi(uuid)` (interna), `dipendente_rapporto(uuid)`, `dipendente_unilav_visto(uuid)`, `portale_dati` (chiave `rapporto`).
+- Prima lettura: 95 ricevute → 69 comunicazioni nuove, 18 collegate a righe già inserite a mano, 8 copie; 104 righe in tutto. Tutti i 95 lavoratori trovati per codice fiscale. Murolo ora ha tirocinio e proroga da UNILAV; la sua assunzione del 26/11/2025 resta «periodo documentato» finché non arriva l'UNILAV (da cercare nella posta).
+

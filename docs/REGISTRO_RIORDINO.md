@@ -1790,3 +1790,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 ## B&B servizio al tavolo (21/11/2026)
 - Migrazioni `0566` (dato) e `0571` (colonne `servizio` e `supplemento` su `bb_voucher`, funzioni `bb_alb_emetti_servizio`, `bb_disponibile`, `bb_voucher_consuma`, `bb_alb_borsellino`, `bb_banco_ultime`, `bb_ospite_apri`, `bb_impostazione_salva`, vista `bb_riepilogo_mensile`); funzione `bb-albergatore` v7; pagine `albergatore.html`, `banco.html`, `ospite.html`, gestionale.
 
+## UNILAV in automatico (21/11/2026)
+- Migrazioni `0573` (colonne su `unilav_letti`, tabella `unilav_documenti`, funzioni `unilav_leggi_nuovi`, `rapporto_eventi`, `dipendente_rapporto`, `dipendente_unilav_visto`, `portale_dati` con `rapporto`, vista `anagrafica_collaboratori` con `unilav_da_vedere`) e `0574` (lavoro pianificato `unilav-leggi`). Pagine: anagrafica (fascicolo) e `portale.html`.
+

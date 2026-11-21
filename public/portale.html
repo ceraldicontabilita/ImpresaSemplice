@@ -109,11 +109,11 @@
 
   /* DATI */
   async function carica() { try { dati = await chiama({ azione: "dati" }); disegnaMenu(); disegna(); } catch (e) { if (e.message !== "scaduta") msg("Non riesco a leggere i dati. Riprova.", "err"); } }
-  const SCHEDE = [["oggi", "Oggi"], ["turni", "Turni"], ["ferie", "Ferie"], ["cedolini", "Cedolini"], ["documenti", "Documenti"]];
+  const SCHEDE = [["oggi", "Oggi"], ["turni", "Turni"], ["ferie", "Ferie"], ["cedolini", "Cedolini"], ["rapporto", "Il mio lavoro"], ["documenti", "Documenti"]];
   function disegnaMenu() { $("menu").replaceChildren(...SCHEDE.map(([id, nome]) => el("button", { type: "button", class: id === scheda ? "on" : "", testo: nome, suclick: () => { scheda = id; msg(""); disegnaMenu(); disegna(); riavviaTimer(); } }))); }
   function disegna() {
     const v = $("vista"); v.replaceChildren();
-    if (scheda === "oggi") vistaOggi(v); else if (scheda === "turni") vistaTurni(v); else if (scheda === "ferie") vistaFerie(v); else if (scheda === "cedolini") vistaCedolini(v); else vistaDocumenti(v);
+    if (scheda === "oggi") vistaOggi(v); else if (scheda === "turni") vistaTurni(v); else if (scheda === "ferie") vistaFerie(v); else if (scheda === "cedolini") vistaCedolini(v); else if (scheda === "rapporto") vistaRapporto(v); else vistaDocumenti(v);
   }
 
   /* OGGI: timbratura */
@@ -194,6 +194,29 @@
     const c = dati.cedolini || [];
     if (!c.length) v.append(el("p", { class: "tenue", testo: "Nessun cedolino disponibile." }));
     c.forEach((x) => v.append(el("div", { class: "carta riga" }, el("div", {}, el("b", { testo: MESI[(x.mese || 1) - 1] + " " + x.anno }), el("div", { class: "tenue", testo: (x.tipo && x.tipo !== "mensile" ? x.tipo + " · " : "") + (x.netto != null ? "netto " + euro(x.netto) : "") })), el("button", { type: "button", class: "doc", testo: "Apri", suclick: () => apri(x.documento_id) }))));
+  }
+  /* IL MIO LAVORO: assunzione, proroghe, trasformazioni, cessazione, tirocinio (dalle comunicazioni obbligatorie UNILAV; 0573) */
+  function vistaRapporto(v) {
+    v.append(el("h2", { testo: "Il mio rapporto di lavoro" }));
+    const ev = dati.rapporto || [];
+    if (!ev.length) { v.append(el("p", { class: "tenue", testo: "Non ci sono ancora comunicazioni sul tuo rapporto di lavoro." })); return; }
+    const d = (x) => (x ? new Date(String(x).slice(0, 10) + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }) : "");
+    const qual = (x) => String(x || "").replace(/^[0-9.]+\s*-\s*/, "");
+    const cap = (x) => String(x || "").charAt(0).toUpperCase() + String(x || "").slice(1);
+    ev.forEach((x) => {
+      let titolo, righe = [];
+      if (x.tipo === "cessazione") { titolo = "Fine del rapporto"; righe.push("Dal " + d(x.data_evento)); }
+      else if (x.tipo === "proroga") { titolo = "Proroga"; righe.push("Il contratto continua fino al " + d(x.al)); if (x.tipologia) righe.push(cap(x.tipologia)); }
+      else if (x.tipo === "trasformazione") { titolo = "Cambio di contratto"; righe.push("Dal " + d(x.data_evento) + ": " + (x.tipologia || "") + (x.orario ? " · " + x.orario : "")); }
+      else if (x.tipo === "assunzione" && x.fonte === "UNILAV") { titolo = x.tipologia === "tirocinio" ? "Inizio del tirocinio" : "Assunzione"; righe.push("Dal " + d(x.dal) + (x.al ? " al " + d(x.al) : ""));
+        righe.push(cap(x.tipologia) + (x.orario ? " · " + x.orario : "")); }
+      else { titolo = cap(x.tipo); righe.push("Dal " + d(x.dal) + (x.al ? " al " + d(x.al) : "")); }
+      if (x.qualifica) righe.push("Mansione: " + qual(x.qualifica));
+      if (x.promotore && x.tipologia === "tirocinio") righe.push("Ente promotore: " + x.promotore);
+      if (x.inviata_il && x.fonte === "UNILAV") righe.push("Comunicata il " + d(x.inviata_il));
+      v.append(el("div", { class: "carta" }, el("b", { testo: titolo }), ...righe.map((t) => el("div", { class: "tenue", testo: t }))));
+    });
+    v.append(el("p", { class: "tenue", testo: "Le comunicazioni originali sono nei Documenti, sotto «Comunicazioni obbligatorie (Unilav)». I cedolini sono nella scheda Cedolini." }));
   }
   function vistaDocumenti(v) {
     v.append(el("h2", { testo: "I tuoi documenti" }));
