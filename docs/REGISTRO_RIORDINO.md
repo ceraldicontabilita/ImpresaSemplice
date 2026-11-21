@@ -1761,3 +1761,7 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Script Drive versione 2 installato dal titolare: provati `salva`, `rinomina`, `cestina` (file di prova cestinato, nessuna traccia).
 - Verificato perché il tirocinio non era nel sistema: la posta legge solo mittenti attendibili e solo allegati, senza testo; proposta di regole a parole chiave in `docs/POSTA_PAROLE_CHIAVE.md` e domande al titolare (`0559`).
 - Scritto `docs/PROMPT_AUDIT_VECCHIO_NUOVO.md`: prompt per una chat di audit visivo e di codice del vecchio gestionale contro il nuovo.
+
+## Corrispettivi 06/11–18/11/2026 (21/11/2026)
+- Zip del titolare (69 XML, 01/09–18/11): 55 già presenti e identici, 14 nuovi (progressivi 2687–2700) caricati in `02 Corrispettivi` e letti: 14 righe in `corrispettivi`.
+- Nessun file in più su Drive, nessuna migrazione. Mancano dal 19/11.
