@@ -1,6 +1,16 @@
 # Posta: parole chiave da cercare, leggere e salvare (proposta del 21/11/2026)
 
-**Stato: PROPOSTA, da confermare dal titolare. Nulla è ancora costruito.**
+**Stato (21/11/2026): COSTRUITO.** Il titolare ha approvato l'elenco («deve coprire tutte le sezioni del gestionale») e ha deciso che **gli allegati sono sempre da scaricare, leggere e giudicare: da elaborare o da cestinare**. Migrazioni `0560`–`0565`, funzione `supabase/functions/posta-parole/`, lavoro pianificato `posta-parole` (ogni 5 minuti, minuto 2), pagina «Posta da leggere» (`#/s2/posta-parole`).
+
+## Come funziona (costruito)
+- **Parole**: tabella `posta_regole` (parola, area, `solo_oggetto` per parole corte come CU o rata, attiva). Circa 140 parole in 11 aree (Personale, Fisco, Contratti, Verbali, Banca, Fornitori, HACCP, B&B, Veicoli, Legale, Studio). Si accendono, spengono e aggiungono dalla pagina; una parola non si cancella.
+- **Ricerca**: IMAP in sola lettura, comando Gmail `X-GM-RAW` su «Tutti i messaggi» (senza Cestino e Spam; esclusi promozioni, social, forum: `impostazioni.posta_parole_esclusioni`). Da qualunque mittente. Fase `posta_parole_fase`: storico (tutta la posta) o giornaliera (ultimi 3 giorni).
+- **Messaggi**: `posta_messaggi` (oggetto, testo, parole scattate, aree, stato da leggere/letto/collegato/ignorato). Anche i messaggi inoltrati dentro un altro messaggio sono letti (il tirocinio di Murolo era così).
+- **Allegati**: `posta_allegati`. Tutti scaricati su Drive in «00 DA LEGGERE» (dove li legge il lettore dei documenti). Esclusi: le immagini incorporate nel corpo (logo, firma), i PDF/XML dei mittenti attendibili (li scarica già `posta-leggi`), gli allegati dei messaggi **spediti da noi** (file nostri, già in archivio; regola aggiunta dopo che due Excel miei sono stati scaricati per errore e cestinati). Stesso file già scaricato (sha256) = non si ripete.
+- **Giudizio** (`posta_valuta_allegati`, dal contenuto letto, mai dal nome): duplicato scartato o copia di cortesia → **da cestinare**; tipo riconosciuto → **da elaborare**; scansione senza testo, XML non letto, tipo non riconosciuto, non ancora letto → restano **da valutare** (una scansione di un verbale può essere importante: si guarda l'immagine). **Niente si cestina da solo**: i «da cestinare» si cestinano su Drive (script `cestina`) solo dopo l'ok del titolare.
+- **Sicurezza di lettura**: un messaggio si segna completo solo a fine lavoro; se la funzione si ferma si riprova, al massimo 3 volte (`tentativi`). Messaggi oltre 12 MB: solo intestazione.
+
+## Perché (storia)
 
 ## Perché
 Il tirocinio di Murolo era nella posta ma il gestionale non lo sapeva. Oggi la lettura della posta (`supabase/functions/posta-leggi`):
@@ -11,7 +21,7 @@ Il tirocinio di Murolo era nella posta ma il gestionale non lo sapeva. Oggi la l
 
 I dati importanti stavano nel **testo** della mail (date UNILAV, retribuzione), non solo negli allegati.
 
-## Proposta: regole nel database, non un altro script
+## Proposta iniziale (poi costruita come sopra)
 Non serve un nuovo programma Google: la lettura della posta usa già IMAP, e Gmail via IMAP accetta la stessa ricerca di Gmail (`X-GM-RAW`). Si fa così:
 1. Tabella `posta_regole` (parola o frase, area, che cosa fare): `leggi_testo` (salva oggetto e testo), `scarica_allegati`, `avvisa` (mette in un elenco «Posta da leggere» del gestionale con il motivo).
 2. Tabella `posta_messaggi`: mittente, data, oggetto, testo, regole che sono scattate, allegati scaricati, stato (da leggere / letto / collegato a persona o pratica).
@@ -27,7 +37,7 @@ Non serve un nuovo programma Google: la lettura della posta usa già IMAP, e Gma
 **Banca e finanziamenti**: mutuo, finanziamento, rata, fido, estratto conto, addebito, SDD.
 **Legale**: PEC, atto giudiziario, notifica, citazione, ricorso.
 
-## Domande al titolare (una alla volta)
-1. L'elenco va bene o vuoi togliere/aggiungere parole?
-2. Per quali parole vuoi **anche gli allegati** (tutte, o solo Personale, Fisco, Verbali)?
-3. Il testo delle mail resta nel database del gestionale (accesso solo agli utenti ammessi): va bene?
+## Domande al titolare
+1. ~~L'elenco va bene?~~ Sì, esteso a tutte le sezioni (fatto).
+2. ~~Allegati per quali parole?~~ Sempre, per tutte (fatto).
+3. **Aperta**: il testo delle mail resta nel database del gestionale (accesso solo agli utenti ammessi): va bene? (promemoria `0565`)
