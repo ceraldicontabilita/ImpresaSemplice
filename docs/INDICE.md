@@ -36,6 +36,8 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 | `PAGINE_DA_COSTRUIRE.md`, `GUIDA_PAGINE_STATO.md` | da costruire: pagine del vecchio gestionale |
 | `ORDINI_DA_COSTRUIRE.md`, `RICETTE_PREZZI_DA_COSTRUIRE.md` | da costruire |
 | `ESTRATTO_VECCHIO_GESTIONALE.md` | in uso: come si usa il pacchetto di codice del vecchio gestionale (zip da ricaricare in chat), che cosa è stato preso e che cosa resta |
+| `PROMPT_AUDIT_VECCHIO_NUOVO.md` | in uso: prompt da incollare in una chat nuova per l'audit visivo e di codice del vecchio gestionale contro il nuovo (solo analisi; produce `AUDIT_FUNZIONI_VECCHIO_NUOVO.md`) |
+| `POSTA_PAROLE_CHIAVE.md` | proposta (da confermare): regole a parole chiave per leggere testo e allegati della posta |
 | `CONFRONTO_BB_VECCHIO_NUOVO.md` | in uso: confronto funzione per funzione tra il B&B del vecchio gestionale e il nuovo (che cosa c'è, che cosa manca, che cosa è stato scelto di non portare) |
 
 ## 5. Passaggio di consegne
