@@ -387,3 +387,4 @@ Il programma Google (Apps Script) del promemoria 64 funzionava fino a ieri; dal 
 - 57 (chiuso 21/11/2026): posta a parole chiave: il titolare ha deciso che il testo delle mail resta nel database (visibile solo agli utenti ammessi).
 
 - 58 (21/11/2026): bonifico di 5.800,00 € del 16/11/2026 in uscita «a favore di Ceraldi Vincenzo», senza causale. Nell'anagrafica ci sono tre persone con il cognome Ceraldi: quale? E che cos'è (acconto, stipendio, rimborso, movimento da socio)? Si associa in Fascicolo paghe › «Bonifici da chiarire».
+- 107-111 (21/11/2026, dal vecchio gestionale, `0580`): serve il libro giornale in partita doppia o basta il bilancio dello studio? Ferie e ROL solo dal cedolino o anche calcolati? Serve il responsabile dei turni? QR ospite B&B: somma dei prezzi banco o importo del menu, e asporto entro le 14:00 del giorno prima? Pacchetto mensile per il commercialista (nel vecchio mai inviato)?

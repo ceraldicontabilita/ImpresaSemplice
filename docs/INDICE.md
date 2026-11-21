@@ -38,6 +38,7 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 | `ESTRATTO_VECCHIO_GESTIONALE.md` | in uso: come si usa il pacchetto di codice del vecchio gestionale (zip da ricaricare in chat), che cosa è stato preso e che cosa resta |
 | `PROMPT_AUDIT_VECCHIO_NUOVO.md` | in uso: prompt da incollare in una chat nuova per l'audit visivo e di codice del vecchio gestionale contro il nuovo (solo analisi; produce `AUDIT_FUNZIONI_VECCHIO_NUOVO.md`) |
 | `AUDIT_FUNZIONI_VECCHIO_NUOVO.md`, cartella `audit/` | in uso (dal 21/11/2026): risultato dell'audit vecchio contro nuovo, area per area, con le schede di costruzione; screenshot in `docs/audit/`. Fatta la prima parte dell'area 2 (Banca) |
+| cartella `logiche_vecchio/` | **in uso (dal 21/11/2026, è il riferimento per capire il vecchio gestionale)**: logiche pagina per pagina del vecchio «Ceraldi ERP» (codice, dati veri, giro live). Si parte da `00_INDICE_E_MANCANZE.md` (mappa vecchio → nuovo, 113 funzioni mancanti, ordine di costruzione); file 01-10 per gruppo di pagine, `11_giro_live.md` |
 | `POSTA_PAROLE_CHIAVE.md` | posta a parole chiave (costruita il 21/11/2026): come funziona, parole, giudizio degli allegati |
 | `DEBUG_21_11_2026.md` | controllo con Chromium e sui dati del 21/11/2026: errori trovati, correzioni, segnalazioni da decidere |
 | `AUDIT_AREA_1_INSERIMENTO_DASHBOARD.md` | audit area 1 (Inserimento e Dashboard, vecchio contro nuovo) con l'esito della costruzione (`0575`) |

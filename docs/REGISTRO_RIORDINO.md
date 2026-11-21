@@ -1807,3 +1807,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 
 ## Fatture «cassa» come nell'app di Valerio (21/11/2026)
 - Migrazione `0579`: tabella `fatture_contanti_app`, stati `pagata_contanti` (27) e `cassa_da_verificare` (11) al posto di `cassa_dichiarata`; viste `fatture_pagamento_controllo`, `fatture_da_collegare_dettaglio` e funzione `alert_riepilogo` aggiornate; pagina «Da collegare» con il nuovo motivo. Nessun file né dato cancellato.
+
+## Logiche del vecchio gestionale (21/11/2026)
+- Nuova cartella `docs/logiche_vecchio/` (12 file): analisi pagina per pagina del vecchio «Ceraldi ERP» (codice, dati veri in sola lettura, giro live delle 72 pagine) con indice e mancanze del nuovo. Migrazione `0580` (5 promemoria). Nessun file né dato cancellato; nessuna richiesta di scrittura verso il vecchio sito.
