@@ -1098,6 +1098,9 @@
         <button type="button" id="ins-indietro" class="btn">Indietro</button>
         <button type="button" id="ins-salva" class="btn primary">Salva</button>
       </div>
+      <h3 style="margin:.8rem 0 .2rem">Ultime registrazioni fatte a mano</h3>
+      <p class="muted">Se hai sbagliato, «Annulla»: la riga non si cancella, resta annullata con la data. I corrispettivi e i versamenti in banca non si inseriscono qui: arrivano dai file del registratore e dall'estratto della banca.</p>
+      <div id="ins-ultimi"></div>
     </div>
     <div id="p-importa" hidden>
       <p class="muted">Carica fatture elettroniche (XML o ZIP con XML). Le fatture già presenti vengono riconosciute e non si duplicano. I PDF, gli estratti e gli F24 arrivano da Drive, nella cartella «00 DA LEGGERE»: il sistema li legge da solo ogni 5 minuti.</p>
@@ -7572,7 +7575,7 @@
     catch (e) { $("cq-qr").textContent = "QR non disponibile: " + e.message; }
     const [c, p] = await Promise.all([db.rpc("carta_pubblica"), db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,prezzo_tavolo,visibilita,categoria").order("nome").limit(3000)]);
     if (c.error || p.error) { avviso("Lettura non riuscita: " + (c.error || p.error).message); return; }
-    const inCarta = new Set(); (c.data.categorie || []).forEach((k) => k.prodotti.forEach((x) => inCarta.add(x.id)));
+    const inCarta = new Set(); ((c.data && c.data.categorie) || []).forEach((k) => (k.prodotti || []).forEach((x) => inCarta.add(x.id)));
     const fuori = (p.data || []).filter((x) => !inCarta.has(x.id));
     $("cq-n").textContent = inCarta.size; $("cq-no").textContent = fuori.length;
     const l = $("lista-cq"); l.replaceChildren();
@@ -9236,6 +9239,7 @@
       $("ins-salva").onclick = salvaInserimento;
     }
     if (!$("ins-data").value) $("ins-data").value = oggiIt();
+    insUltimi();
     insSetVerso(insVerso);
   }
   async function salvaInserimento() {
@@ -9252,6 +9256,25 @@
     if (error) return avviso("Non registrato: " + error.message);
     $("ins-importo").value = ""; $("ins-descrizione").value = "";
     avviso("Registrato in prima nota (numero " + id + ").", true);
+    insUltimi();
+  }
+  // Ultime 5 registrazioni fatte a mano, con «Annulla» (audit area 1, 0575): la riga non si cancella, resta annullata.
+  async function insUltimi() {
+    const box = $("ins-ultimi"); if (!box) return;
+    const r = await db.from("prima_nota").select("id,registro,data,importo,categoria,nota,creato_il").eq("fonte", "inserimento manuale del titolare").is("annullato_il", null).order("creato_il", { ascending: false }).limit(5);
+    box.replaceChildren();
+    if (r.error) { box.append(el("p", { class: "muted" }, "Non letto: " + r.error.message)); return; }
+    if (!(r.data || []).length) { box.append(el("p", { class: "muted" }, "Nessuna registrazione a mano ancora.")); return; }
+    box.append(tabellaGC([
+      { t: "Data", v: (x) => data(x.data) }, { t: "Registro", v: (x) => x.registro }, { t: "Importo", n: true, v: (x) => euro(x.importo) },
+      { t: "Che cosa", forte: true, v: (x) => (x.categoria ? x.categoria + " · " : "") + (x.nota || "") },
+      { t: "", az: true, v: (x) => pulsanteGC("Annulla", async (b) => {
+        if (!confirm("Annullare questa registrazione? Resta nell'elenco come annullata.")) return;
+        b.disabled = true; const a = await db.rpc("prima_nota_annulla_manuale", { p_id: x.id, p_motivo: null });
+        if (a.error) { avviso("Non annullata: " + a.error.message); b.disabled = false; return; }
+        avviso(a.data === "annullata" ? "Registrazione annullata." : "Questa registrazione non si può annullare da qui.", a.data === "annullata"); insUltimi();
+      }) },
+    ], r.data));
   }
   // ── Importa: fatture XML / ZIP (stessa funzione fatture-carica, con esito per file) ──
   let imLegato = false;

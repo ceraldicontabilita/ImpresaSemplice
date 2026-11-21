@@ -39,6 +39,8 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 | `PROMPT_AUDIT_VECCHIO_NUOVO.md` | in uso: prompt da incollare in una chat nuova per l'audit visivo e di codice del vecchio gestionale contro il nuovo (solo analisi; produce `AUDIT_FUNZIONI_VECCHIO_NUOVO.md`) |
 | `AUDIT_FUNZIONI_VECCHIO_NUOVO.md`, cartella `audit/` | in uso (dal 21/11/2026): risultato dell'audit vecchio contro nuovo, area per area, con le schede di costruzione; screenshot in `docs/audit/`. Fatta la prima parte dell'area 2 (Banca) |
 | `POSTA_PAROLE_CHIAVE.md` | posta a parole chiave (costruita il 21/11/2026): come funziona, parole, giudizio degli allegati |
+| `DEBUG_21_11_2026.md` | controllo con Chromium e sui dati del 21/11/2026: errori trovati, correzioni, segnalazioni da decidere |
+| `AUDIT_AREA_1_INSERIMENTO_DASHBOARD.md` | audit area 1 (Inserimento e Dashboard, vecchio contro nuovo) con l'esito della costruzione (`0575`) |
 | `CONFRONTO_BB_VECCHIO_NUOVO.md` | in uso: confronto funzione per funzione tra il B&B del vecchio gestionale e il nuovo (che cosa c'è, che cosa manca, che cosa è stato scelto di non portare) |
 
 ## 5. Passaggio di consegne

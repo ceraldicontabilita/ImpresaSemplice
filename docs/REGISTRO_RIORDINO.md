@@ -1793,3 +1793,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 ## UNILAV in automatico (21/11/2026)
 - Migrazioni `0573` (colonne su `unilav_letti`, tabella `unilav_documenti`, funzioni `unilav_leggi_nuovi`, `rapporto_eventi`, `dipendente_rapporto`, `dipendente_unilav_visto`, `portale_dati` con `rapporto`, vista `anagrafica_collaboratori` con `unilav_da_vedere`) e `0574` (lavoro pianificato `unilav-leggi`). Pagine: anagrafica (fascicolo) e `portale.html`.
 
+## Inserisci più sicuro e controllo con Chromium (21/11/2026)
+- `0575`: «Inserisci» rifiuta corrispettivi, versamenti a mano e doppioni; ultime 5 registrazioni con «Annulla» (`prima_nota_annulla_manuale`).
+- `0576`: corretti `aggancia_fatture_estere` (paypal-sync tornato a 200) e `carica_f24_semplificato` (non più eseguibile dall'anonimo). Registro in `docs/DEBUG_21_11_2026.md`.
+
