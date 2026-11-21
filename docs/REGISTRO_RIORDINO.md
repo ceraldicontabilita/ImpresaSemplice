@@ -1837,3 +1837,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - Regola «sopra i dati max 5 cm» (CLAUDE.md, `docs/REGOLA_SPAZIO_PAGINE.md`): CSS in fondo agli stili di `public/index.html`, id doppi corretti, moduli spostati sotto i dati. Misura: mediana da 418 a 198 px a 1600×900.
 - `0593` (testo «perché» delle fatture da collegare), `0594` (viste di lettura: schema `privato` + viste con `ammesso()`).
 - Audit pagine: `docs/CONTROLLO_PAGINE_21_11_2026.md`, `docs/PAGINE_DA_REALIZZARE.md`.
+- Voce 6 (`0595`): Prima nota «Provvisori», conferma in cassa con data e motivo, decisioni, modifica con storico, blocco parole bancarie in cassa.
