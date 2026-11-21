@@ -273,6 +273,27 @@ Sui 360 «da chiarire» del nuovo, le parole del vecchio ne riconoscerebbero 89:
 
 **Stato:** da costruire, ma con un dubbio da chiarire prima: il vecchio tiene i movimenti «esclusi» e i duplicati con un campo dedicato, il nuovo non ha ancora questo concetto. Serve una scelta tua (vedi domanda sotto).
 
-### 2.12 Ancora da guardare nell'area 2
+### 2.12 Distinta bonifici fornitori
+
+**Vecchio, dal codice (`app/services/distinta_bonifici.py`, 277 righe; `frontend/src/pages/DistintaBonifici.jsx`, 226 righe):**
+
+- Crea un file SEPA `pain.001.001.03` da caricare a mano nell'home banking. Il gestionale **non paga**.
+- Raggruppa le fatture scelte in un bonifico per fornitore, con i numeri delle fatture in causale (massimo 140 caratteri).
+- Cerca l'IBAN in quest'ordine: anagrafica del fornitore, XML della fattura, un'altra fattura dello stesso fornitore. Ogni IBAN passa il controllo MOD 97: se è sbagliato il fornitore viene scartato, non «corretto».
+- Scarta con motivo dichiarato: fattura non trovata, non attiva, nota di credito, già pagata o annullata, residuo zero, IBAN mancante o non valido.
+- Non cambia lo stato di nessuna fattura. La prova del pagamento è l'addebito sull'estratto.
+- Rende il testo nel set di caratteri SEPA (niente accenti, niente simboli).
+
+**Nuovo, visto nel codice e nel database:**
+
+- Nessun file `pain.001`, nessuna funzione di creazione del bonifico, nessun controllo MOD 97 per i fornitori (ricerca nel codice e nelle migrazioni: nessun risultato).
+- La voce «Bonifici» del nuovo (`bonifici_elenco`, migrazione 0377) è un'altra cosa: elenca i bonifici già letti dai PDF della banca. Non prepara pagamenti.
+- «Da pagare» elenca le fatture da pagare, ma non genera il file.
+
+**Stato:** da costruire. È una funzione che manca del tutto nel nuovo. Dipende dall'IBAN dei fornitori: la qualità dei dati va verificata prima (quanti fornitori hanno IBAN valido nel nuovo; non ancora misurato).
+
+**Scheda B4. Distinta bonifici fornitori (media-grande).** Stesse regole del vecchio: un bonifico per fornitore, scarti dichiarati, nessuno stato cambiato, file scaricabile.
+
+### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Distinta bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
