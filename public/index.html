@@ -2061,7 +2061,6 @@
     <div class="card" id="d-testa"></div>
     <div class="card"><h2 style="margin-top:0">Righe</h2><div class="tw"><table id="d-righe"></table></div></div>
     <div class="card"><h2 style="margin-top:0">IVA</h2><div class="tw"><table id="d-iva"></table></div></div>
-    <div class="card"><h2 style="margin-top:0">Pagamento chiesto dal fornitore</h2><div class="tw"><table id="d-scad"></table></div></div>
   </section>
   <div id="tast" class="tast" hidden><div role="dialog" aria-modal="true" aria-labelledby="tast-tit">
     <p class="tit" id="tast-tit"></p><div class="vis" id="tast-vis"></div>
@@ -2350,19 +2349,15 @@
     else t.append(el("p", { class: "muted" }, "Originale su Drive: non disponibile."));
     t.append(el("p", { class: "muted" }, "File: " + f.nome_file));
 
-    const [r, i, s] = await Promise.all([
+    const [r, i] = await Promise.all([
       db.from("fatture_righe").select("*").eq("fattura_id", f.id).order("numero_linea"),
       db.from("fatture_iva").select("*").eq("fattura_id", f.id).order("aliquota_iva"),
-      db.from("fatture_scadenze").select("*").eq("fattura_id", f.id).order("scadenza"),
     ]);
-    const err = r.error || i.error || s.error; if (err) avviso("Lettura non riuscita: " + err.message);
+    const err = r.error || i.error; if (err) avviso("Lettura non riuscita: " + err.message);
     tabella($("d-righe"), [["Descrizione"], ["Q.tà", 1], ["Prezzo", 1], ["Totale", 1], ["IVA", 1]],
       (r.data || []).map((x) => [x.descrizione || "", num(x.quantita) + (x.unita_misura ? " " + x.unita_misura : ""), num(x.prezzo_unitario, 4), x.prezzo_totale === null ? "" : euro(x.prezzo_totale), x.aliquota_iva === null ? (x.natura || "") : num(x.aliquota_iva) + "%"]));
     tabella($("d-iva"), [["Aliquota"], ["Imponibile", 1], ["Imposta", 1]],
       (i.data || []).map((x) => [num(x.aliquota_iva) + "%" + (x.natura ? " (" + x.natura + ")" : ""), euro(x.imponibile), euro(x.imposta)]));
-    const MP = { MP01: "contanti", MP02: "assegno", MP05: "bonifico", MP08: "carta", MP12: "RIBA", MP19: "SEPA", MP23: "PagoPA" };
-    tabella($("d-scad"), [["Modalità"], ["Scadenza"], ["Importo", 1], ["IBAN"]],
-      (s.data || []).map((x) => [x.modalita ? (MP[x.modalita] || x.modalita) : "", data(x.scadenza), x.importo === null ? "" : euro(x.importo), x.iban || ""]));
   }
 
   let contoAperto = null, movimentiEstratto = [];
@@ -2736,7 +2731,7 @@
     ], [...fornitori.values()]));
     if (!fornitori.size) lm.append(el("p", { class: "muted" }, "Tutti i fornitori hanno un metodo."));
     const lp = $("lista-cl-perche"); lp.replaceChildren();
-    const NOME_CL = { non_ancora_scaduta: "Non ancora scaduta", contanti_in_fattura: "Contanti in fattura", contanti_da_verificare: "Contanti da verificare (non nell'app di Valerio)", bonifico_non_trovato: "Pagamento non trovato (metodo del fornitore: bonifico)", addebito_non_trovato: "Pagamento non trovato (metodo del fornitore: addebito)", assegno_non_trovato: "Pagamento non trovato (metodo del fornitore: assegno)", carta: "Carta di pagamento", parziale: "Pagata in parte", senza_modalita: "Senza modalità" };
+    const NOME_CL = { recente: "Fattura recente", contanti_da_verificare: "Cassa da confermare (non nell'app di Valerio)", banca_non_trovato: "Pagamento non trovato (metodo del fornitore: banca)", metodo_misto: "Fornitore misto: da decidere", senza_metodo: "Metodo del fornitore non scritto", parziale: "Pagata in parte" };
     if (!perCollegare.length) { lp.append(el("p", { class: "muted" }, "Nessuna fattura aperta.")); return; }
     const classi = [...new Set(perCollegare.map((x) => x.classe))], sc = el("select", { "aria-label": "Motivo" }, el("option", { value: "" }, "Tutti i motivi"), ...classi.map((c) => el("option", { value: c }, (NOME_CL[c] || c) + " (" + perCollegare.filter((x) => x.classe === c).length + ")")));
     sc.value = clClasse; const fuori = el("div", {});
@@ -2745,10 +2740,9 @@
       fuori.append(tabellaGC([
         { t: "Fornitore e fattura", forte: true, v: (x) => x.denominazione + " · " + x.numero },
         { t: "Data", v: (x) => data(x.data) },
-        { t: "Scadenza", v: (x) => (x.scadenza ? data(x.scadenza) : "—") },
-        { t: "Come si paga", v: (x) => x.modalita_nome || "non indicato" },
+        { t: "Metodo del fornitore", v: (x) => x.metodo || "non scritto" },
         { t: "Manca", n: true, v: (x) => el("b", {}, euro(x.resta)) },
-        { t: "Motivo", v: (x) => etichettaGC(NOME_CL[x.classe] || x.classe, x.classe === "non_ancora_scaduta" ? "neutro" : x.classe === "parziale" ? "rosso" : "giallo") },
+        { t: "Motivo", v: (x) => etichettaGC(NOME_CL[x.classe] || x.classe, x.classe === "recente" ? "neutro" : x.classe === "parziale" ? "rosso" : "giallo") },
       ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.perche))); } })); };
     sc.addEventListener("change", mostra); lp.append(skFiltro(["Motivo", sc]), fuori); mostra();
   }
