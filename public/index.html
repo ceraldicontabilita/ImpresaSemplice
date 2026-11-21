@@ -2292,24 +2292,52 @@
     $("cs-venduto").textContent = euro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
     $("cs-contanti").textContent = euro(r.contanti); $("cs-pos").textContent = euro(r.elettronico);
     $("cs-nota").textContent = (r.storico ? "Anno precedente al 2026: dato storico, solo per confronto. " : "") + (r.da_verificare ? r.da_verificare + " chiusure da confrontare con lo scontrino." : "");
-    const copia = await listaCopia({ nome: "corrispettivi", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
+    const copia = await listaCopia({ nome: "corrispettivi_q", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
-    const d = copia.data.filter((x) => x.data && x.data >= m + "-01" && x.data <= fine);
+    const tutte = copia.data.filter((x) => x.data && x.data >= m + "-01" && x.data <= fine);
     const l = $("lista-chiusure"); l.replaceChildren();
-    if (!d.length) { l.append(el("p", { class: "muted" }, "Nessuna chiusura in questo mese.")); return; }
-    const coloreCh = (c) => c.controllo === "venduto oltre i pagamenti" ? "giallo" : c.controllo === "pagamenti oltre il venduto" ? "rosso" : "";
-    l.append(tabellaGC([
-      { t: "Data", forte: true, v: (c) => data(c.data) },
-      { t: "Chiusura", n: true, v: (c) => c.progressivo },
-      { t: "Controllo", v: (c) => coloreCh(c) ? etichettaGC(c.controllo + " " + euro(Math.abs(Number(c.differenza))), coloreCh(c))
-        : c.controllo === "torna con annulli e resi" ? etichettaGC("annulli/resi " + euro(Number(c.annulli_lordi || 0) + Number(c.resi_lordi || 0)), "info") : "" },
-      { t: "Venduto", n: true, v: (c) => el("b", {}, euro(c.venduto)) },
-      { t: "Contanti", n: true, v: (c) => euro(c.pagato_contanti) },
-      { t: "POS", n: true, v: (c) => euro(c.pagato_elettronico) },
-      { t: "Ticket / non riscosso", n: true, v: (c) => [c.pagato_ticket ? "ticket " + euro(c.pagato_ticket) : "", c.non_riscosso ? "non riscosso " + euro(c.non_riscosso) : ""].filter(Boolean).join(" · ") },
-      { t: "Scontrini", n: true, v: (c) => c.documenti_commerciali ?? "" },
-      { t: "XML", az: true, v: (c, apri) => c.drive_id ? pulsanteGC("Vedi XML", apri) : "" },
-    ], d, { classe: coloreCh, dettaglio: (c, det) => { det.replaceChildren(); if (c.drive_id) mostraXml(c.drive_id, det, false); } }));
+    if (!tutte.length) { l.append(el("p", { class: "muted" }, "Nessuna chiusura in questo mese.")); return; }
+    // Quadratura (0585, come il vecchio): rosso se mancano 50 € o più o se i pagamenti superano il venduto, giallo sotto 50 €, azzurro per gli annulli dentro i pagamenti.
+    const coloreCh = (c) => (c.gravita === "alta" || c.gravita === "errore" ? "rosso" : c.gravita === "bassa" ? "giallo" : "");
+    const contr = el("select", { "aria-label": "Quali chiusure" }, el("option", { value: "tutte" }, "Tutte le chiusure"), el("option", { value: "controllare" }, "Da controllare con lo scontrino (" + tutte.filter((x) => ["alta", "bassa", "errore"].includes(x.gravita)).length + ")"), el("option", { value: "annulli" }, "Con annulli (" + tutte.filter((x) => x.gravita === "annulli").length + ")"));
+    const corpo = el("div", {});
+    const disegna = () => {
+      corpo.replaceChildren();
+      const d = tutte.filter((x) => contr.value === "controllare" ? ["alta", "bassa", "errore"].includes(x.gravita) : contr.value === "annulli" ? x.gravita === "annulli" : true);
+      if (!d.length) { corpo.append(el("p", { class: "muted" }, "Nessuna chiusura con questo filtro.")); return; }
+      corpo.append(tabellaGC([
+        { t: "Data", forte: true, v: (c) => data(c.data) },
+        { t: "Chiusura", n: true, v: (c) => c.progressivo },
+        { t: "Controllo", v: (c) => (c.gravita === "alta" || c.gravita === "bassa" ? etichettaGC((c.gravita === "alta" ? "Da verificare " : "Differenza ") + euro(Math.abs(Number(c.differenza))), coloreCh(c))
+          : c.gravita === "errore" ? etichettaGC("Pagamenti oltre il venduto " + euro(Math.abs(Number(c.differenza))), "rosso")
+          : c.gravita === "annulli" ? etichettaGC("Annulli/resi " + euro(Number(c.annulli_lordi || 0) + Number(c.resi_lordi || 0)), "info")
+          : c.gravita === "ok" ? "Quadra" : "Non verificabile") },
+        { t: "Venduto", n: true, v: (c) => el("b", {}, euro(c.venduto)) },
+        { t: "Contanti", n: true, v: (c) => (c.gravita === "annulli" ? euro(c.contanti_effettivi) + " (stampati " + euro(c.pagato_contanti) + ")" : euro(c.contanti_effettivi ?? c.pagato_contanti)) },
+        { t: "POS", n: true, v: (c) => euro(c.pagato_elettronico) },
+        { t: "Ticket / non riscosso", n: true, v: (c) => [c.pagato_ticket ? "ticket " + euro(c.pagato_ticket) : "", c.non_riscosso ? "non riscosso " + euro(c.non_riscosso) : ""].filter(Boolean).join(" · ") },
+        { t: "Scontrini", n: true, v: (c) => c.documenti_commerciali ?? "" },
+        { t: "XML", az: true, v: (c, apri) => c.drive_id ? pulsanteGC("Vedi XML", apri) : "" },
+      ], d, { classe: coloreCh, dettaglio: async (c, det) => {
+        det.replaceChildren();
+        const iv = await db.from("corrispettivi_iva").select("aliquota_iva,natura,ammontare,importo_parziale,imposta,annulli,resi").eq("corrispettivo_id", c.id).order("aliquota_iva");
+        if (!iv.error && (iv.data || []).length) det.append(el("h3", { style: "margin:.2rem 0" }, "IVA per aliquota"), tabellaGC([
+          { t: "Aliquota", forte: true, v: (x) => (x.natura ? "Natura " + x.natura : (x.aliquota_iva ?? 0) + " %") },
+          { t: "Imponibile", n: true, v: (x) => euro(x.importo_parziale ?? x.ammontare) }, { t: "IVA", n: true, v: (x) => euro(x.imposta) },
+          { t: "Annulli", n: true, v: (x) => (Number(x.annulli || 0) ? euro(x.annulli) : "") }, { t: "Resi", n: true, v: (x) => (Number(x.resi || 0) ? euro(x.resi) : "") },
+        ], iv.data));
+        if (c.gravita === "alta" || c.gravita === "bassa") det.append(el("p", { class: "muted" }, "Il venduto dei riepiloghi supera i pagamenti di " + euro(c.differenza) + ": non è né non riscosso né credito. Si confronta con lo scontrino cartaceo."));
+        if (c.gravita === "annulli") det.append(el("p", { class: "muted" }, "L'RT ha lasciato gli annulli dentro i pagamenti: lo scontrino annullato non è denaro in cassa, quindi i contanti sono venduto − POS = " + euro(c.contanti_effettivi) + "."));
+        if (c.drive_id) mostraXml(c.drive_id, det, false);
+      } }));
+    };
+    contr.addEventListener("change", disegna); l.append(el("div", { class: "row", style: "margin:6px 0" }, contr), corpo); disegna();
+    // Giorni senza corrispettivo con incasso POS (informativo): il file dell'RT non c'è, il POS si vede ma non si confronta.
+    const gs = await db.from("corrispettivi_giorni_senza").select("*").gte("data", m + "-01").lte("data", fine).order("data");
+    if (!gs.error && (gs.data || []).length) {
+      l.append(el("h3", { style: "margin:.8rem 0 .3rem" }, "Giorni senza corrispettivo con incasso POS"), el("p", { class: "muted" }, "Il corrispettivo di questi giorni non è stato caricato: il POS è quello già incassato, non c'è un XML di riferimento e non è un errore."));
+      l.append(tabellaGC([{ t: "Giorno", forte: true, v: (g) => data(g.data) }, { t: "POS incassato", n: true, v: (g) => euro(g.pos_totale) }, { t: "Circuito", v: (g) => g.circuiti }], gs.data));
+    }
   }
 
   // ── Coerenza POS: XML elettronico contro POS del giorno (vista coerenza_pos_giornaliera) ──
