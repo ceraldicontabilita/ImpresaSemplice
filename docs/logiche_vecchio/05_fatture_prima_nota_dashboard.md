@@ -263,3 +263,153 @@ Centri (codice · detraibilità IVA · deducibilità IRES): 1.1 Caffè e bevande
 - **Bollo**: nessuna lettura (3.A.1).
 
 ---
+
+## 4. Corrispettivi (`/fatture/corrispettivi`)
+
+**Scopo.** Elenco delle chiusure giornaliere del registratore telematico (RT) dell'anno globale, con quadratura dei pagamenti, IVA per aliquota, fatture emesse del giorno e dettaglio. [codice: `Corrispettivi.jsx`, `invoices/corrispettivi.py`, `corrispettivi_parser.py`, `corrispettivi_helpers.py`]
+
+**Dati letti.** `GET /api/corrispettivi?anno&limit=2500` (collezione `corrispettivi`, esclusi `entity_status = deleted` e `status` in `deleted, archived`; ordine per data decrescente; senza filtro anno usa l'anno corrente). A ogni riga si aggiungono `fatture_emesse`, `riga_somma_fatture`, `totale_giorno_con_fatture` (da `fatture_emesse`); se manca l'XML di un giorno con fatture compare una riga «Nessun corrispettivo RT in archivio per questo giorno». [codice]
+
+### 4.1 Come si legge un file COR10 (`parse_corrispettivo_xml`)
+1. Pulizia namespace; trasmissione (progressivo, formato, dispositivo = **matricola RT**, P.IVA/CF esercente, data/ora). **Data** = `DataOraRilevazione` (solo la parte data), altrimenti `DataOraTrasmissione`, altrimenti oggi.
+2. **Riepilogo IVA** (un blocco per aliquota/natura): base fiscale = `ImportoParziale` **se presente** (è già netto di resi e annulli; uno zero esplicito vale), altrimenti `Ammontare`. `Imposta` è forzata a 0 se c'è `Natura` o `VentilazioneIVA = SI`. Lordo riga = base + imposta. Salva anche `ammontare_xml`, `annulli_xml` (`TotaleAmmontareAnnulli`), `resi_xml`.
+3. **Pagamenti** da `Totali`: `PagatoContanti`, `PagatoElettronico`, `NumeroDocCommerciali`. Formati legacy: se entrambi sono 0 legge i `Pagamento` (tipo con POS/CARTA/ELETTRONICO → elettronico, altrimenti contanti); se ancora 0 e c'è `ImportoTotale`, tutto contanti (non per i periodi inattivi).
+4. **Non riscosso**: conta **solo** le voci che l'RT scrive (`NonRiscossoServizi/Fatture/DCRaSSN/Omaggio`, `PagatoNonRiscosso`), cercate prima in `Totali`, poi nei riepiloghi, mai in entrambi. Se stanno nei riepiloghi (basi nette) non diventano credito: la giornata resta «da verificare». Mai calcolato come `lordo − (contanti + POS)`.
+5. **Totale** = contanti + elettronico + non riscosso dichiarato (se 0: lordo dei riepiloghi).
+6. **Quadratura** (`_motivo_scarto_giornata`): quadra se `contanti + POS + non riscosso = lordo riepiloghi` al centesimo, oppure se `... − annulli lordi = lordo` (l'RT di Ceraldi, matricola 99MEY026532, lascia gli annulli **dentro** i pagamenti; annullo lordo = (annulli+resi) × (1 + aliquota/100), con aliquota 0 se natura/ventilazione).
+   - **Annulli nei pagamenti** (`annulli_nei_pagamenti`): il venduto vero è il lordo dei riepiloghi; **contanti = lordo − POS − non riscosso** (lo scontrino annullato non è denaro in cassa); i valori stampati restano in `pagato_contanti_rt`/`pagato_elettronico_rt`. Se i contanti risultano negativi → scarto.
+   - Annulli maggiori dell'eccedenza dei pagamenti → registrata, contanti = venduto − POS, la parte non spiegata (`annulli − eccedenza`) è «da verificare».
+   - **Venduto > pagamenti senza voce che lo spieghi** (titolare 05/11/2026): la giornata si **registra** col venduto e l'IVA del file; la differenza è `differenza_da_verificare`, né non riscosso, né credito, né cassa; la pagina la colora (confronto con lo scontrino cartaceo). Prima 57 giornate 2025–2026 erano scartate (anche per 1,20 €).
+   - Pagamenti oltre il venduto più gli annulli → **scartata** con `motivo_scarto` (`MOTIVO_NON_RISCOSSO_NON_QUADRATO` / `..._NON_DICHIARATO`).
+   - Voci non supportate (`ScontoApagare`, `PagatoTicket`, `BeniInSospeso`, `TotaleDaFattureRT`, non riscosso nei riepiloghi, annulli senza `ImportoParziale`) → `componenti_fiscali_da_verificare`, `quadratura_pagamenti_status = NON_VERIFICABILE`, scarto «componenti fiscali non supportate».
+7. Stato quadratura pagamenti: `NON_VERIFICABILE` (componenti non supportate o nessun riepilogo/pagamenti), `ERRORE` (scarto), `DA_VERIFICARE` (differenza), `VERIFICATA`. Stato IVA: `VERIFICATA` se ogni riepilogo ha `Imposta` **scritta** e `imponibile + IVA = totale`; `ERRORE` se non quadra; `NON_VERIFICABILE` se l'imposta manca (**mai scorporata dal lordo**). `iva_source = XML_STAMPATO` o `NON_DISPONIBILE`.
+8. **Chiave** `corrispettivo_key = PIVA_data_matricola_progressivo` (maiuscolo, senza spazi, `/` → `-`); se troppo corta usa un hash md5 del file. Versione parser `corrispettivi_xml_v5_differenza_da_verificare`. Tutti gli importi sono salvati anche in centesimi interi (`*_cents`).
+
+### 4.2 Ingresso, deduplica e scritture (`ingest_corrispettivo_parsed`)
+- File accettati: XML singolo, bulk, ZIP, CSV (import CSV AdE provvisorio), inserimento **manuale provvisorio** (`POST /manuale`, `stato = provvisorio/manca_xml`, `source` in `manuale_serale, manuale, manual_entry`) e la chiusura RT dalla cartella unica Drive (`e_chiusura_rt`).
+- Se il parser ha `motivo_scarto` la giornata **non si registra** (azione `scartato`, motivo mostrato; il file resta fra gli errori).
+- **Anti-doppione a 4 livelli** (`_find_existing_corrispettivo`, esclusi cancellati/archiviati): 1) stessa chiave XML; 2) stessa data + stessa matricola (se la riga trovata non è un'altra chiusura con la sua chiave); 3) stessa data + totale ±0,01; 3b) l'XML promuove la chiusura **manuale serale** provvisoria dello stesso giorno anche con totale diverso (prima i contanti entravano due volte: 310 + 300); 4) la «giornata senza documento» (chiusura storica) dello stesso giorno con gli stessi contanti. Una chiusura XML vuota non sostituisce nulla.
+- Promozione manuale → XML: `stato = definitivo_xml`, `totale_xml`, `data_import_xml`; restano `totale_manuale` e `data_inserimento_manuale`. Una giornata storica senza documento superata dall'XML entra come riga propria e la vecchia si **ritira** dopo (l'incasso non manca mai).
+- Inserimento atomico per chiave (`find_one_and_update` con upsert `$setOnInsert`): due upload simultanei non creano due documenti. Poi: archivia le dichiarazioni manuali del giorno, cancella le righe di Prima Nota del corrispettivo, ricrea le scritture, `_check_coerenza_pos` (confronto elettronico/accredito Nexi, non bloccante), libro giornale.
+- **Scritture in Prima Nota** (`registra_corrispettivo`, modello POS del 18/07/2026 e 07/08/2026):
+  - **Cassa**: **una sola entrata** = `pagato_contanti` (categoria «Corrispettivi», `source = corrispettivo_import`, dettaglio contanti/elettronico/matricola/n. documenti, imponibile e IVA del file o `None`). Se i contanti sono 0 **nessuna** riga. Se nessuna quota è dichiarata (RT legacy) il totale va tutto in cassa «non scomposto». Idempotente per `corrispettivo_id` o data + matricola. Se l'origine è XML sostituisce la chiusura serale scritta a mano coincidente per importo/direzione/data (altrimenti proposta).
+  - **POS**: l'**XML non genera mai** un'uscita POS per circuito (non sa quanta parte sia Numia e quanta SumUp). Se esiste una chiusura reale del terminale, per **ogni circuito** una riga in Banca «Credito verso <gestore> — POS gg/mm/aaaa» (`source = trasferimento_pos`, `natura = credito_pos`, `in_transito`, conto di credito 15.07.xx, `trasferimento_id` per circuito). Senza chiusura reale: stato `attende_chiusura_pos_reale` **e**, per decisione del titolare 02/10/2026, il credito si apre comunque dall'elettronico XML sul gruppo 15.07 «circuito non noto» (`senza_chiusura_terminale`, `fonte_credito = xml`); la chiusura del terminale lo sostituisce se i totali coincidono al centesimo, altrimenti resta con la differenza; l'accredito in banca lo chiude. L'accredito dell'estratto **non** crea mai un'entrata: riconcilia il credito del giorno.
+  - `corrispettivi` riceve `prima_nota_id`, `prima_nota_cassa_id`, `prima_nota_banca_id`.
+
+### 4.3 Che cosa mostra la pagina [codice]
+- Riepilogo (a scomparsa): **Totale** = Σ `totale` (o imponibile+IVA); **Pagato cassa** = Σ `pagato_contanti`; **Pagato POS** = Σ `pagato_elettronico`; **IVA** e imponibile: per riga, imponibile = `totale_imponibile` o somma `ammontare/imponibile` delle righe; IVA = `totale_iva` o Σ `imposta`; caso legacy (vecchi record con `totale_iva` > 50 % del totale e senza righe) = `totale_iva` è in realtà l'imponibile e l'IVA si ricava per differenza. L'etichetta «IVA 10 %» è fissa (bar/pasticceria).
+- **Badge di controllo giornata** (`controlloGiornata`): `annulli` (annulli nei pagamenti, importo annulli); `annulli_da_verificare`; `alta` (differenza da verificare ≥ **50 €**, rosso); `da_verificare` (< 50 €, giallo); «Quadra» solo se `VERIFICATA`; altrimenti «Non verificabile». Filtri: Tutte / «Da controllare con lo scontrino» / «Con annulli». Deep link `#selected=<id>`.
+- **Dettaglio**: dati generali (data, matricola, P.IVA, n. documenti), pagamenti, IVA, spiegazione del controllo, **fatture emesse del giorno** («compresa nel corrispettivo» in verde non si somma; «in più del corrispettivo» in giallo si somma; riga «Corrispettivo X + fattura n Y = Totale giorno Z»), provenienza (file, SHA-256, parser, stato), riepilogo per aliquota (aliquota %, natura, imponibile, imposta, totale).
+- **Azione**: per le fatture «in più» non incassate/acconto, 3 tasti **Contanti / Carta (POS) / Bonifico** (`POST /api/invoices/emesse/{id}/metodo-incasso`, solo admin): il metodo NON si legge mai dalla fattura (titolare 06/11/2026); fonti in ordine: scelta del titolare sulla fattura → anagrafica `fornitori` per P.IVA (`cassa/contanti`→contanti, `banca/bonifico`→bonifico, `carta/pos`→carta) → «da definire». Cambio rifiutato se esiste un incasso registrato. Contanti: entrata in Cassa del giorno **solo** con la conferma del titolare «non nei corrispettivi»; carta: con gli incassi POS; bonifico: in attesa di riconciliazione bancaria.
+- Altri endpoint della famiglia [codice]: `GET /periodo`, `/totals`, `DELETE /{id}` (soft), `hard-delete(+bulk)`, `elimina-duplicati`, `cleanup-duplicati-forte`, `GET/POST/DELETE /chiusure` (giorni di chiusura attività: ferie/ristrutturazione, non «giorni non caricati»), `GET /manuali-senza-xml`, `POST /aggiorna-stati-mancanti`, `POST /normalizza-pagamenti`, `POST /import-csv`.
+
+### 4.4 Casi limite
+Più chiusure RT nello stesso giorno sono righe distinte (chiave = id, mai la sola data). Il lordo `totale` non è mai un ricavo (Dashboard usa l'imponibile). `stato_import = archivio_storico` o `status` archiviata esclude dai calcoli. Un file senza imposta resta registrato ma «NON_VERIFICABILE» per l'IVA e rende non attendibile il mese nella liquidazione.
+
+### 4.5 Numeri reali [dati]
+584 documenti totali; validi: **2025 → 356 giornate** (311 senza quadratura calcolata, 38 `DA_VERIFICARE`, 7 `VERIFICATA`; 940.000 € lordi circa, IVA ~85.400 €); **2026 → 228 giornate** (203 senza stato, 22 `DA_VERIFICARE` per 69.236,49 €, 3 `VERIFICATA`; 639.977 € lordi; IVA ~58.180 €). Tutte `stato = definitivo_xml`. Prima Nota cassa 2026: 220 entrate `corrispettivo_import` (190.192,10 €). Prima Nota banca 2026: 385 crediti `trasferimento_pos` (694.031,78 €), 101 `chiusura_credito_pos` (189.931,17 €), 101 `accredito_payout` (188.407,58 €). `pos_chiusure_audit` 557, `chiusure_pos_manuali` 296.
+
+### Nel nuovo
+**Parziale.** `corrispettivi_elenco`/vista `corrispettivi` (sola lettura dal 2026): data, progressivo, cassa, venduto, IVA, contanti, elettronico, non riscosso, resi, annulli, con totali. **Mancano**: quadratura dei pagamenti e i 4 stati/badge, contanti = lordo − POS con annulli, differenza «da verificare» con soglia 50 €, il dettaglio per aliquota, la provenienza (file/sha/parser), le fatture emesse del giorno con la riga «corrispettivo + fattura = totale giorno» e il metodo di incasso, i giorni senza RT, il filtro «da controllare», la generazione automatica della Prima Nota (cassa contanti + credito POS per circuito) e la chiusura POS serale.
+
+---
+
+## 5. Verifica fatture estere (`/fatture-estere-verifica`)
+
+**Scopo.** Coda di controllo delle fatture di fornitori **esteri** che arrivano solo come **PDF via email** (lo SDI è solo italiano) e vengono lette da un'AI: il titolare conferma o corregge e, per ogni fornitore, si costruisce un rating di affidabilità della lettura. [codice: `FattureEstereVerifica.jsx`, `fatture_estera_verifica.py`, `process_fattura_estera_pdf`]
+
+**Dati.** `GET /api/fatture-estere/da-verificare` (invoices con `verifica_ai = in_attesa`, max 200, per `created_at` decrescente); `GET /verificate` (`verifica_ai` in `confermata`/`corretta`, per `verifica_ai_at`, limite 50–200, con stato pagamento e candidati PayPal); `GET /affidabilita`; scrive `invoices`, `fatture_estere_verifiche`, `partite_aperte`. [codice]
+
+**Logica di ingresso.**
+1. Il PDF arriva dalla posta (`email_gmail_estera`) o da Documenti. `process_document_from_base64(..., document_type="fattura")` (estrattore AI, stessa chiave API degli altri documenti) restituisce numero, data, fornitore (denominazione, P.IVA, codice fiscale, indirizzo), cliente, totale, imponibile, IVA, descrizione righe.
+2. Se l'estrazione fallisce o mancano numero **e** totale: nessuna fattura creata, il PDF resta solo archiviato (meglio che dati inventati). Importi non obbligatori: `parse_amount(required=False)`.
+3. **Esclusione** se il fornitore sembra italiano: P.IVA che inizia per `IT` o di 11 cifre → `fattura_italiana_pdf` («arriva come XML dallo SDI»).
+4. Importata con la pipeline condivisa `import_parsed_invoice` (stessa deduplica, stesso fornitore con validatore P.IVA **estera**, stessa Prima Nota provvisoria, stesso event bus), `tipo_documento` vuoto, `divisa` EUR, nessuna riga/riepilogo IVA; poi marcata `verifica_ai = in_attesa` con `documento_inbox_id` e alert `FAT_ESTERA_DA_VERIFICARE` (link `/fatture-estere-verifica`).
+
+**Azioni.**
+- **Conferma / Correggi** (`POST /{id}/verifica`): si possono correggere `invoice_number, invoice_date, supplier_name, supplier_vat, imponibile, iva, total_amount` (importi con parser dei numeri italiani; il totale è obbligatorio). Se un campo non è toccato resta quello dell'AI. Esito `confermata` (nessuna correzione) o `corretta` (con `verifica_ai_campi_corretti`). Cambiando numero/P.IVA/data si ricalcola `invoice_key` e `anno`. Se cambia il totale e la partita aperta non ha pagamenti (`residuo = importo_originale`) si aggiorna la partita. Si scrive una riga in `fatture_estere_verifiche` (fattura, P.IVA, nome, esito, campi corretti, data). Poi **ricalcolo contabile**: ri-esegue classificazione e IVA detraibile; se il conto di costo o il totale della scrittura del libro giornale non tornano più, **storna** la registrazione (mai corretta sul posto) e la **ri-registra**. Quindi tenta il collegamento PayPal automatico.
+- **Collega PayPal** (`POST /{id}/collega-paypal`): sulle verificate senza pagamento si propongono i pagamenti PayPal **candidati** (importo al centesimo); il titolare sceglie la transazione. Errore 409 `PAYPAL_NON_COLLEGABILE` con motivo.
+- **Stato pagamento delle verificate** (`_stato_pagamento_verificata`): `paypal` («PayPal · addebito in banca trovato» o «collegato · addebito da trovare»); `cassa` («Pagata in cassa»); `banca_dichiarata` (movimento da trovare), `carta`, `banca` (movimento collegato); `pagata`; altrimenti `da_collegare` («Pagamento da collegare»). Il bonifico si cerca nell'estratto conto.
+- **Affidabilità**: per fornitore (P.IVA) `totale` verifiche, `corrette` = quelle con esito `confermata`, `percentuale_corrette = round(100 × corrette / totale, 1)`.
+
+**Numeri reali** [dati]: 39 fatture con `verifica_ai = confermata`, 0 in attesa, 0 corrette; 39 righe in `fatture_estere_verifiche`, tutte `confermata`.
+
+**Nel nuovo.** **Parziale.** `fatture_estere_elenco` mostra per anno fornitore + paese, numero, data, totale in valuta, tipo (beni/servizi), partita IVA estera, imponibile, IVA o inversione contabile, **proposta per il commercialista con scadenza di integrazione**, data di ricezione, pagamento PayPal/banca/da agganciare, anomalie, originale su Drive. È una lettura diversa (integrazione/autofattura per il commercialista) e **non** ha: conferma/correzione dei campi letti dall'AI, rating di affidabilità per fornitore, ricalcolo e storno del libro giornale dopo la correzione, scelta del pagamento PayPal fra i candidati. [non verificato se il lettore AI esiste nel nuovo]
+
+---
+
+## 6. Fatture emesse (`/fatture/emesse`)
+
+**Scopo.** Le fatture che Ceraldi **emette** (il cedente ha la nostra P.IVA): archivio, aggancio al corrispettivo, decisione «già nei corrispettivi sì/no», incassi, clienti. [codice: `FattureEmesse.jsx`, `invoices_emesse.py`, `fatture_emesse.py`, `incassi_fatture_emesse.py`, `foglio_corrispettivi_fatture.py`]
+
+**Dati.** `GET /api/invoices/emesse?anno` (collezione `fatture_emesse`, solo attive, senza `xml_raw`/`righe`, per data+numero decrescente, riepilogo: n., totale, per stato aggancio, corrispettivi da confermare, con IVA a debito, acconti da incassare); `GET /clienti`; `GET /incassi/promemoria`; `GET /{id}/vista` (foglio leggibile ASSO) e `?scarica`; XML originale; `GET /elenco-senza-scontrino?anno&mese`. [codice]
+
+### 6.1 Come si registra (`registra_fattura_emessa`)
+1. Riconosciuta all'import (cedente = nostra P.IVA, `IT` ignorata). Senza numero o data → errore.
+2. `id = id_fattura_emessa(numero, data)` stabile (stessa fattura da un'altra copia = stesso id). `cerca_doppione`: stesso id + stesso `sha256` → doppione; stesso numero e data ma **cliente o totale diversi** → conflitto, **nulla sovrascritto**, errore a parole.
+3. Cliente: anagrafica `clienti` (`salva_cliente`, id da P.IVA/CF/denominazione).
+4. **Scontrino dalla causale** (`scontrino_da_xml`): cerca nella causale e nelle descrizioni righe una **data** (formati `gg/mm/aaaa`, `gg-mm-aaaa`, `gg.mm.aaaa`, «12 gennaio 2026») **e** un **numero** `NNNN-NNNN` (es. «scontrino 0123-0456»), ma il numero solo se compare la dicitura («scontrino/scontino/sc.../corrispettiv»). Se la dicitura manca la data non vale («DATA BUONO 12/12/2023» non è uno scontrino).
+5. Esito dallo scontrino: `con_scontrino` (data **e** numero) → già nei corrispettivi, `pagato = true`, `stato = incassata_con_scontrino`; `ambigua` (dicitura senza numero/data) → proposta «sì, da confermare»; `senza_scontrino` → proposta «no, da confermare».
+6. Salva imponibile, IVA, totale, righe, riepilogo IVA, causale, modalità e **tutte** le rate di pagamento, hash, file. Poi `aggancia_corrispettivo` e l'avviso `segnala_emessa` (attesa decisione).
+
+### 6.2 «È già nei corrispettivi?» (`stato_corrispettivi`, ordine di precedenza)
+1. Dichiarazione del titolare (`corrispettivo.dichiarazione_titolare`) → vale, `confermato = true`.
+2. Corrispettivo scelto a mano (`scelto_da_titolare` + `corrispettivo_id`) → sì, confermato.
+3. Vendita autonoma documentata (`confermata` + documento prova + motivo + chi) → no, confermato.
+4. Scontrino con data **e** numero nell'XML → sì, confermato (fonte XML).
+5. Dicitura senza numero/data → proposta **sì** (non confermata).
+6. Nessuna dicitura → proposta **no** (non confermata).
+Le proposte valgono **già nei calcoli** (se «no»: IVA a debito e ricavo), ma la fattura resta fra le «da verificare» finché il titolare non conferma. Testi: «già nei corrispettivi: non aumenta ricavi né IVA» / «non nei corrispettivi: genera IVA a debito e ricavo».
+- **Effetti sui numeri**: ricavo = imponibile e IVA a debito = |IVA| − IVA scissa (`EsigibilitaIVA = S`), con segno negativo per TD04/TD08; fatture con importi illeggibili, data mancante o IVA ignota sono «da verificare» e rendono ignoto il periodo (Dashboard ricavi `None`, IVA del mese `DATI_MANCANTI`).
+
+### 6.3 Aggancio al corrispettivo (`_aggancio_calcolato`)
+Mai riscritto se `scelto_da_titolare`. Senza scontrino data+numero → `DA_VERIFICARE` («manca riferimento esplicito allo scontrino»). Con scontrino: cerca i corrispettivi di quel giorno: **uno** → `SODDISFATTO` (collegata, `corrispettivo_id`, totale); **più** → `DA_VERIFICARE` con candidati; **nessuno** → `ATTESO` («corrispettivo non arrivato»). Una fattura `autonoma` → `NON_APPLICABILE` («vendita autonoma documentata»). Scrittura con lock e `versione_incassi` (compare-and-set).
+
+### 6.4 Azioni dell'utente [codice]
+- **Già nei corrispettivi: Sì / No** (`POST .../gia-in-corrispettivi`, solo admin): scrive `gia_in_corrispettivi`, `incide_su_ricavi = !valore`, `corrispettivo.dichiarazione_titolare`, riga di `storico`, senza quote: aggiorna anche `pagato/stato_pagamento/stato` (sì → `pagata/incassata_con_scontrino`; no → `non_pagata/da_incassare`). Rifiutato se «sì» ma esiste già un incasso in contanti in Prima Nota Cassa per quella fattura (andrebbe stornato prima: si conterebbe due volte). Ripetere la stessa scelta non scrive.
+- **Scegli il corrispettivo** (candidati da −3 a +3 giorni dallo scontrino; `POST .../corrispettivo`): vince sempre su ogni aggancio automatico.
+- **Vendita autonoma con prova** (`POST .../vendita-autonoma`): richiede documento in `documents_inbox` (non cancellato), motivo e conferma esplicita «ho verificato l'assenza del corrispettivo»; rifiutato se è già nei corrispettivi (409). Scrive `vendita_autonoma`, `gia_in_corrispettivi = false`, `incide_su_ricavi = true`, `corrispettivo.NON_APPLICABILE`, storico.
+- **Metodo di incasso** (contanti/carta/bonifico): vedi §4.3.
+- **Storno incasso** (`GET /{id}/incassi/{mov}/storno` anteprima, `POST .../storna` con motivo): storna l'**intero** movimento (tutte le fatture che salda), riprendibile; richiede admin.
+- **Riconciliazione incassi** (`POST /incassi/riconcilia?anteprima=true|false`): collega i bonifici in **entrata** alle fatture citate in causale (numero fattura riconosciuto come serie/progressivo/anno: «FPR 18/25»; rifiuta note di credito e suffissi; acconto se la causale contiene `ACCONT*`/`ANTICIP*`; rimborso `RIMBORS*/STORN*/RESTITU*`). Alert `INC_FATTURA_EMESSA_MANCANTE` / `..._DA_VERIFICARE`; `promemoria` = fatture citate ma mancanti.
+- **Elenco mensile senza scontrino** per il commercialista (`/elenco-senza-scontrino`, e `POST .../comunicato` registra l'invio, non la conferma fiscale). `POST /riallinea`: rete di sicurezza (passive sbagliate, agganci aperti).
+- Scarica fattura leggibile / XML.
+
+### 6.5 Stato di incasso (`stato_incasso`, sempre ricalcolato dalle quote)
+`non_applicabile` (TD04, TD08, TD27); `dato_non_disponibile` (totale illeggibile); dovuto = totale cliente senza IVA scissa; con quote: `incassata` (residuo 0: «Incassata in cassa/banca») o `acconto_ricevuto_saldo_da_incassare`; senza quote: `incassata_al_banco` se è nei corrispettivi, altrimenti `da_incassare`.
+
+### 6.6 Numeri reali [dati]
+25 fatture emesse. 2022: 1 (6.492,50 €, IVA 1.170,78), 2023: 3 (15.010,30 €), 2025: 19 di cui 15 `incassata_con_scontrino` e collegate (2.742,20 €) e 4 `da_verificare`, 2026: 2 `incassata_con_scontrino` (45,00 € in stato `ATTESO`, 45,30 € `SODDISFATTO`). 8 fatture (1 del 2022, 3 del 2023, 4 del 2025) risultano `DA_VERIFICARE` per il corrispettivo (quindi la card ricavi della Dashboard mostrerebbe «Dato non disponibile» sul totale se cadono nel periodo).
+
+### Nel nuovo
+**Parziale/molto ridotto.** Elenco `fatture_emesse` (numero, data, cliente, tipo, totale, marcatura «storico» prima del 2026). **Mancano**: lettura dello scontrino dalla causale, la decisione sì/no «già nei corrispettivi» con proposta/conferma e storico, l'aggancio al corrispettivo del giorno, la vendita autonoma con prova, i metodi di incasso, gli incassi da bonifico e storno, i clienti, l'elenco mensile senza scontrino per il commercialista, la vista leggibile, l'impatto sui ricavi e sull'IVA a debito.
+
+---
+
+## 7. Righe acquisti (`/fatture/righe`)
+
+**Scopo.** Tutte le **righe** delle fatture di acquisto in un'unica lista in sola lettura, con classificazione (natura, categoria, conto, centro di costo, destinazione) proposta dall'AI o confermata dal titolare, e collegamento agli articoli di Lotti. Nessun secondo archivio: le righe si ricostruiscono ogni volta da `invoices.linee`. [codice: `RigheAcquisti.jsx`, `righe_acquisti.py`, `agenti_proposte.py`, `righe_acquisti_lotti.py`]
+
+**Dati.** `GET /api/righe-acquisti?anno&fornitore&testo&natura&conto&metodo&stato_ai&anomalie&skip&limit≤200`; `GET /classificazione/stato` (admin); `POST /classificazione/giro?limit` (admin, 1–50); `POST /classificazione/{riga}/decisione`; `GET /prodotti-lotti?q`; `GET /proposta-categoria?categoria`; `GET/PUT /regole-categoria`; `POST /{riga}/prodotto-lotti`; `GET /{riga}/proposta-lotti`. [codice]
+
+**Logica passo per passo** (`costruisci_righe`):
+1. Legge **tutte** le fatture attive (`FILTRO_FATTURA_ATTIVA`, senza XML/foto), ordinate per `invoice_date` decrescente. Nessuna deduplica per hash (solo il filtro «attiva»).
+2. Per ogni riga `linee[i]`: `id = {fattura_id}:{numero_linea o indice+1}`; descrizione originale (`descrizione_originale` o `descrizione`), descrizione normalizzata (minuscolo, senza accenti/punteggiatura), codici articolo, fornitore, P.IVA, numero e data fattura, anno, tipo documento, ordini/contratti/DDT della fattura, quantità, UM, prezzo unitario, sconti/maggiorazioni, **imponibile** (`prezzo_totale` o `imponibile`), **aliquota IVA**, natura IVA, **imposta = imponibile × aliquota / 100** (solo se c'è aliquota e **non** c'è `Natura`; totale = imponibile + imposta, altrimenti totale = imponibile), valuta, **piano di pagamento dichiarato** (rate XML con descrizione MP01 Contanti ... MP23 PagoPA; se mancano le rate usa `modalita_pagamento_xml`), `metodo_previsto` (`metodo_pagamento` della fattura, quindi spesso «sospesa»), `metodo_effettivo`.
+3. **Classificazione** (`_classificazione_linea`): `CONFERMATA` se la riga ha `classificazione_confermata`; `PROPOSTA` se ha `proposta_ai`/`classificazione_ai`; altrimenti `DA_VERIFICARE`. I campi sono natura, categoria, conto, centro di costo, destinazione operativa, confidenza, spiegazione, regola, versione. Le decisioni vere stanno nella collezione `righe_acquisti_classificazioni` e si sovrappongono alle righe (`sovrapponi_classificazioni`).
+4. **Anomalie** per riga: `descrizione_assente`; `hash_originale_assente`; `identita_documentale_da_verificare` (collisione o revisione duplicati); `nota_credito_<stato>` se la nota non è collegata; `identita_riga_ambigua` (stesso id riga ripetuto: la `chiave_visuale` aggiunge `#occorrenza-N`).
+5. **Nota di credito** (`_stato_nota_credito`): `collegata` (c'è `fattura_collegata_id`); `trovata_da_collegare` (stesso fornitore + numero normalizzato = `IdDocumento` della fattura collegata, anche con più candidati: prende la più recente); `da_recuperare` («carica o recupera la fattura X del Y; la nota resta DA_VERIFICARE»); `riferimento_assente` (nessun `DatiFattureCollegate`).
+6. Filtri (tutti sull'insieme costruito): anno, fornitore (nome o P.IVA), testo (descrizione, numero fattura, ordini, codici articolo), natura (natura IVA/natura/categoria), conto (conto/centro/destinazione), metodo di pagamento (codice o descrizione fra i `pagamenti_dichiarati`), stato AI, solo anomalie. Paginazione 200; il pulsante «carica altre» passa `skip`. Conteggi `da_verificare` e `anomalie`.
+
+**Classificazione AI** (`agenti_proposte.giro_righe_acquisti`, versione prompt 1): lavora a lotti, salva solo **proposte**, **mai scritture contabili**; un client unico con timeout, ritentativi, tetto giornaliero (`AGENTI_AI_TETTO_GIORNALIERO`, default 200 chiamate, giorno di Roma), cache per SHA-256 + versione prompt, `usage` in `agenti_ai_chiamate`; spento con `AGENTI_AI=false` o senza chiave. Nature ammesse: prodotto, ingrediente, servizio, trasporto, sconto, arrotondamento, utensile, attrezzatura, cespite, pulizia, cancelleria, canone, consulenza, spesa, reso, altro. L'impronta della riga è deterministica; l'identità-regola evita di estendere una scelta a tutto un fornitore.
+
+**Azioni.**
+- **Decisione** (`POST /classificazione/{riga}/decisione`: azione conferma/correggi/rifiuta, motivazione, correzione, regola fiscale): scrive il record di classificazione; errori 404 (proposta non trovata) e 400 (non applicabile).
+- **Collega a un articolo di Lotti** (`POST /{riga}/prodotto-lotti`): in un gesto solo: 1) scrive la conferma dell'articolo (`articoli_fattura.conferma_articolo`, unico scrittore di `nome_mapping`: da lì Lotti popola magazzino, FIFO e lotti); 2) conferma la classificazione della riga (natura, categoria, destinazione, conto, centro: ogni campo lo corregge il titolare; se non lo tocca conto e centro vengono dalla **regola per categoria**, altrimenti **restano vuoti**, mai un valore plausibile); 3) **estende** la stessa conferma alle altre righe dello **stesso fornitore con la stessa descrizione esatta** che non hanno ancora una decisione umana (max 500). Flag «non è un cespite» (shopper, buste, materiale di consumo): letto dai due punti che creano cespiti da una fattura.
+- **Regole per categoria** (`PUT /regole-categoria/{categoria}`): conto e centro di costo per categoria di Lotti; partono **vuote**, le dice il titolare (la collezione `righe_acquisti_regole_categoria` ha 0 righe nei dati). La proposta (`proponi`) suggerisce categoria e natura **dal nome** (materiale di consumo non alimentare né ammortizzabile: imballi → conto 55.01.09, ecc.) e resta una proposta.
+
+**Numeri reali** [dati]: **13.429 righe** nelle 2.491 fatture attive 2025–2026 (e pochi anni prima); `agenti_proposte`: 228 in stato `proposta`, 21 `confermata`; **nessuna riga** nei dati porta `proposta_ai` o `classificazione_confermata` dentro `linee` (le decisioni vivono a parte); `righe_acquisti_regole_categoria` e `righe_acquisti_classificazioni`: 0 righe nell'estratto controllato. Quindi quasi tutte le righe sono `DA_VERIFICARE`.
+
+### Nel nuovo
+**Parziale.** `fatture_righe` (500 righe recenti): descrizione, quantità, UM, prezzo unitario, aliquota IVA, totale, con ricerca per descrizione. **Mancano**: filtri (anno, fornitore, natura, conto, metodo, anomalie), imposta calcolata e natura IVA, piano di pagamento dichiarato, stato nota di credito, anomalie, classificazione (proposta AI, conferma, correzione), regole per categoria, collegamento a Lotti e propagazione alla stessa descrizione dello stesso fornitore, link all'originale.
+
+---
