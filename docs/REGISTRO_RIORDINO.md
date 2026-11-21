@@ -1765,3 +1765,8 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 ## Corrispettivi 06/11–18/11/2026 (21/11/2026)
 - Zip del titolare (69 XML, 01/09–18/11): 55 già presenti e identici, 14 nuovi (progressivi 2687–2700) caricati in `02 Corrispettivi` e letti: 14 righe in `corrispettivi`.
 - Nessun file in più su Drive, nessuna migrazione. Mancano dal 19/11.
+
+## Posta a parole chiave (21/11/2026)
+- Migrazioni `0560`–`0565`; funzione `posta-parole` pubblicata (`supabase/functions/posta-parole/`); lavoro pianificato `posta-parole` (ogni 5 minuti); pagina «Posta da leggere».
+- Prova sugli ultimi 3 giorni: 48 messaggi trovati, 7 presi nei primi giri, 23 allegati registrati, 16 giudicati dal contenuto. Due copie Excel (mie, da un messaggio spedito da noi) cestinate su Drive; da allora gli allegati dei messaggi spediti da noi non si scaricano.
+

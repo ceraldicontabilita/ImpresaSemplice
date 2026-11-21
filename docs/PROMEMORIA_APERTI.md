@@ -376,3 +376,5 @@ Aggiornamento del 20/11/2026 al promemoria «Altri verbali: 18 senza pagamento»
 
 ## Script Drive in errore 403: posta e PDF PayPal fermi (21/11/2026) — promemoria 0549
 Il programma Google (Apps Script) del promemoria 64 funzionava fino a ieri; dal pomeriggio del 20/11 risponde «403». La posta non salva più gli allegati (378 messaggi rimasti) e il PDF mensile PayPal non si carica su Drive. Cosa fare, 3 minuti, con ceraldicontabilita@gmail.com: script.google.com › il progetto › «Distribuisci › Gestisci distribuzioni» › matita › «Esegui come: Me», «Chi ha accesso: Chiunque» › Distribuisci. Se l'indirizzo `/exec` cambia, mandarlo a Claude.
+
+- 57: posta a parole chiave (21/11/2026): costruita; resta una domanda: il testo delle mail resta nel database del gestionale (visibile solo agli utenti ammessi)? Va bene, oppure salviamo solo oggetto e mittente?
