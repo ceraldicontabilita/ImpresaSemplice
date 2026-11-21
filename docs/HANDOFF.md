@@ -4,6 +4,30 @@ Aggiornato il **21/11/2026** (riepilogo in testa). È l'unico passaggio di conse
 
 Serve a continuare il lavoro in una chat nuova **senza ricominciare da capo**: tutto quello che è stato fatto è già nel database, su Drive e in `docs/`.
 
+## Riepilogo del 21/11/2026: cosa è fatto, cosa resta (ricreato su richiesta del titolare)
+
+**Fatto il 21/11/2026**
+- **Prima nota come la vecchia** (cassa, banca BPM, SumUp): righe dalla più recente, Entrate/Uscite/Saldo progressivo; corrispettivi in cassa (`0557`). **Corrispettivi 06–18/11/2026 caricati** (14 giorni); mancano dal 19/11.
+- **PDF mensili su Drive** (PayPal 14 mesi, Nexi 13, SumUp ago–ott) con script Apps Script v2 (salva, cestina, sposta, rinomina); file superati cestinati; regola «mai lasciare tracce».
+- **Natura dei pagamenti dai documenti** (15/07 stipendio, InfoCert = prestito personale), **Murolo** (tirocinio e assunzione in `rapporti_periodi`).
+- **Posta a parole chiave** (`0560`–`0569`, `0572`): ~140 parole su tutte le sezioni, da qualunque mittente; testo e oggetto salvati; allegati sempre scaricati e giudicati dal contenuto; lista dei mittenti da scartare (newsletter, avvisi) con interruttore; ricevute PEC, posta inviata e mittenti attendibili (Ferrantini, SumUp, PartenoPay, scadenze dipendenti) si leggono; pagina «Posta da leggere». Storico in corso: ~4.400 messaggi rimasti, 12 ogni 5 minuti (circa 30 ore).
+- **UNILAV in automatico** (`0573`–`0574`): lettore dal contenuto, contratto aggiornato dall'ultima comunicazione, storico in Anagrafica › fascicolo e nel portale («Il mio lavoro»). Strazzullo: tirocinio dal 19/11/2026.
+- **B&B servizio al tavolo** (`0566`, `0571`): 1,50 € a persona, scelto dall'albergatore, pagato dal suo credito; scritta al banco.
+- **Inserisci più sicuro** (`0575`): niente corrispettivi né versamenti a mano, niente doppioni, ultime registrazioni con «Annulla».
+- **Controllo con Chromium e correzioni** (`docs/DEBUG_21_11_2026.md`, `0576`): `paypal-sync` falliva ogni ora (UPDATE senza WHERE) → corretto e verificato; funzione F24 aperta all'anonimo → protetta; pagina Carta e QR → corretta. 123 pagine provate a 390 e 1280 px: nessuna rotta.
+- **Regole nuove in `CLAUDE.md`**: la posta si legge tutta e aggiorna il gestionale; UNILAV aggiornano la posizione; tracce inutili.
+
+**Resta da completare**
+1. Posta: finire lo storico; cercare l'UNILAV di assunzione di Murolo (26/11/2025); guardare i 146 allegati «da valutare» e i «da cestinare» (si cestinano solo con l'ok del titolare).
+2. Stessi lettori (tabella, funzione, cron, scheda) per gli altri tipi di posta: F24, verbali, cartelle, polizze (da dire al titolare quale per primo).
+3. PDF mensili: cestinare in automatico la versione vecchia quando si rifà un PDF (`rifai`).
+4. Corrispettivi dal 19/11/2026 (file da mandare).
+5. Audit vecchio contro nuovo: aree 2–12 ancora da fare (area 1 e parte dell'area 2 consegnate; `docs/AUDIT_FUNZIONI_VECCHIO_NUOVO.md`, `docs/AUDIT_AREA_1_INSERIMENTO_DASHBOARD.md`). Area 1: restano acconto con nome automatico e cifre della dashboard (scelte del titolare).
+6. B&B: promemoria 52, 54, 55, 56 (avvisi al bar, sospensione e fatture ricariche, allergie, recensioni).
+7. Risposte del titolare: stipendi acconto o saldo; fattura InfoCert per Antonietta; elenco documenti da rileggere (entro lunedì 23/11); SumUp causali mancanti; Nexi febbraio.
+8. Sicurezza e pulizia (S2–S7 in `docs/DEBUG_21_11_2026.md`): tabella di prova `_prova_tdv_prima` da togliere (serve l'ok: la regola vieta `drop`); mettere le 3 librerie esterne del sito dentro `public/`; protezione password in Supabase Auth.
+9. Cessazioni UNILAV: oggi solo registrate; decidere se debbano segnalare il dipendente come cessato.
+
 ## Riepilogo di oggi (20/11/2026): cosa è fatto, cosa resta
 
 **Ultime cose (sera 20/11/2026):**
