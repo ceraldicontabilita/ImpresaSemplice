@@ -324,6 +324,34 @@ Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`boni
 
 **Stato:** da costruire in automatico. Il titolare ha stabilito (21/11/2026): tutto automatico, domande solo quando una scrittura è dubbia. Le scritture certe (gruppo A) si fanno da sole; le dubbie (gruppi C, D, E) restano in attesa di una sua conferma.
 
+### 2.15 Assegni: carnet, registro, abbinamento
+
+**Vecchio, visto nel codice (`app/routers/bank/assegni.py`, 2.000+ righe, 25 endpoint; `app/routers/bank/assegni_auto_match.py`; `app/routers/bank/assegni_learning.py`; pagina `GestioneAssegni.jsx`, 3.593 righe):**
+
+- Stati, generazione del carnet, emissione, incasso, annullo, storno, rettifica, foto fronte e retro, collegamento a più fatture.
+- Matcher automatico a **quattro livelli**, con vincolo sulla P.IVA del fornitore e tolleranza di mezzo centesimo:
+  - L1: un assegno = una fattura, stesso importo.
+  - L2: N assegni uguali dello stesso fornitore = una fattura divisa in parti uguali (finestra max 4 mesi, max 4 rate).
+  - L3: 2-4 assegni di importi diversi dello stesso fornitore = una fattura.
+  - L4: un assegno = 2-4 fatture dello stesso fornitore.
+- Se trova più candidati validi non decide: segnala «ambiguo» nella lista da confermare.
+- «Learning»: dagli assegni già collegati impara le parole chiave per fornitore (`/learn`).
+- Il 28/09/2026 ha tolto abbinamenti per importo con 5 € di tolleranza, e la pulizia che cancellava con `delete_one` (dal commento del file).
+
+**Nuovo, visto nel database (21/11/2026):**
+
+- Funzioni presenti: carnet (`assegni_carnet_crea`, `assegni_genera_carnet`, `assegni_carnet_stato`, `assegni_carnet_foto`), emissione, compilazione, annullo, storno, rettifica, associazione a fattura, sostituzione, riconciliazione con la banca, controllo, riassegnazione. Copre quasi tutte le operazioni del vecchio.
+- Abbinamento automatico (`assegni_aggancia_esatti`, definizione di 3.102 caratteri, letta per intero): due soli inserimenti.
+  - Primo: un assegno = una fattura, stesso importo al centesimo, solo movimenti dal 2026.
+  - Secondo: un movimento = una sola fattura candidata, data entro 150 giorni prima, esclusi i fornitori marcati «non si paga».
+- **Non trovo i livelli 2, 3 e 4** (gruppi uguali, somma, un assegno per più fatture). Nessuna funzione «learning» per fornitore.
+- **Non trovo una cancellazione di pulizia** (il vecchio la aveva). Va bene così: la regola del gestionale è non cancellare.
+- Le funzioni hanno la stessa sicurezza (`ammesso()` per gli utenti autenticati).
+
+**Stato:** la parte base è fatta. Da completare: livelli 2-4 e l'apprendimento per fornitore, se servono davvero.
+
+**Scheda B5. Assegni: livelli 2-4 (media).** Solo dove il vecchio li usava davvero: da verificare con i dati dal 2026 quanti assegni cadrebbero in L2-L4 prima di costruirli.
+
 ### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
