@@ -1839,3 +1839,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - Audit pagine: `docs/CONTROLLO_PAGINE_21_11_2026.md`, `docs/PAGINE_DA_REALIZZARE.md`.
 - Voce 6 (`0595`): Prima nota «Provvisori», conferma in cassa con data e motivo, decisioni, modifica con storico, blocco parole bancarie in cassa.
 - `0596`: metodo di pagamento solo dall'anagrafica fornitore; la modalità dell'XML non si legge, non si salva, non si mostra.
+- Pagine sopra i 5 cm, secondo giro: 43 pagine su 44 dentro i 189 px a 1600×900; telefono con filtri chiusi. Restano da rifinire 14 pagine a 390 px.

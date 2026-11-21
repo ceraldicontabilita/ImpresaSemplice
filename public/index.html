@@ -920,6 +920,55 @@
   /* Viste di controllo HR: ripetono il menu a sinistra, su PC non servono */
   #hc-tabs{display:none}
 }
+
+/* Pagine sopra i 5 cm, secondo giro (21/11/2026): paragrafi vuoti non occupano spazio */
+#v-elenco p.muted:empty,#v-elenco p:empty{display:none}
+
+/* Secondo giro 5 cm: cifre da 36 px, nota sotto le cifre su una riga, righe di comandi più strette */
+@media (min-width:901px){
+  #v-elenco .tot div,#v-elenco .kpis div{padding:3px 12px}
+  #v-elenco .tot b,#v-elenco .kpis b{font-size:16px;line-height:20px}
+  #v-elenco .tot span,#v-elenco .kpis span{font-size:10.5px;line-height:13px}
+  #v-elenco .tot + p.muted{margin:2px 0 4px;font-size:11px;line-height:14px}
+  #v-elenco > div[id^="p-"] .row{margin:4px 0}
+  #v-elenco .fp-filtri{margin:4px 0}
+}
+
+/* Schede e filtri sulla stessa riga (PC): pannello con schede + corpo che inizia con i filtri; casella + filtri */
+@media (min-width:901px){
+  #v-elenco > div[id^="p-"]:has(> .tabs + div > .fp-filtri:first-child){display:flex;flex-wrap:wrap;column-gap:12px;align-items:end}
+  #v-elenco > div[id^="p-"]:has(> .tabs + div > .fp-filtri:first-child) > *{flex:1 1 100%}
+  #v-elenco > div[id^="p-"]:has(> .tabs + div > .fp-filtri:first-child) > .tabs{flex:0 0 auto;margin:0 0 4px}
+  #v-elenco > div[id^="p-"]:has(> .tabs + div > .fp-filtri:first-child) > .tabs + div{display:contents}
+  #v-elenco > div[id^="p-"]:has(> .tabs + div > .fp-filtri:first-child) > .tabs + div > .fp-filtri{flex:1 1 640px;min-width:0}
+  #v-elenco > div[id^="p-"]:has(> .tabs + div > .fp-filtri:first-child) > .tabs + div > :not(.fp-filtri){flex:1 1 100%;min-width:0}
+  #v-elenco div:has(> label:first-child + .fp-filtri){display:flex;flex-wrap:wrap;column-gap:12px;align-items:end}
+  #v-elenco div:has(> label:first-child + .fp-filtri) > *{flex:1 1 100%;min-width:0}
+  #v-elenco div:has(> label:first-child + .fp-filtri) > label:first-child{flex:0 0 auto;margin:0 0 12px}
+  #v-elenco div:has(> label:first-child + .fp-filtri) > .fp-filtri{flex:1 1 640px}
+  #v-elenco div:has(> label:first-child + .fp-filtri) > button{flex:0 0 auto;margin:0 0 4px}
+  #v-elenco div:has(> label:first-child + .fp-filtri) > .fp-filtri{flex:1 1 400px}
+}
+
+/* Portale collaboratori: il riquadro di spiegazione va in fondo */
+#po-corpo{display:flex;flex-direction:column}
+#po-corpo > *{min-width:0}
+#po-corpo > details.card{order:9}
+
+/* Archivio Dolce: testata, ricerca e filtri compatti (PC) */
+@media (min-width:901px){
+  #p-archiviodolce .ard{padding:8px 12px}
+  #p-archiviodolce .ard .ard-testa{margin:0 0 6px;align-items:center}
+  #p-archiviodolce .ard .ard-testa p{display:none}
+  #p-archiviodolce .ard .ard-titolo{font-size:1.5rem}
+  #p-archiviodolce .ard .ard-num{font-size:1.4rem}
+  #p-archiviodolce .ard .ard-barra{display:flex;flex-wrap:wrap;align-items:center;padding:6px;margin-bottom:6px}
+  #p-archiviodolce .ard .ard-barra > input{flex:1 1 280px;min-height:34px;width:auto}
+  #p-archiviodolce .ard .ard-barra > .ard-riga{flex:3 1 700px;grid-template-columns:auto 1fr 1fr 1fr auto;align-items:center}
+  #p-archiviodolce .ard select,#p-archiviodolce .ard .ard-btn{min-height:34px}
+  #p-archiviodolce .ard .ard-seg button{min-height:28px}
+  #p-archiviodolce .ard .ard-conto{margin:0 0 6px}
+}
 </style>
 </head>
 <body>
@@ -5391,7 +5440,12 @@
   const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
   let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
   /* PAGINE DELLO SCHELETRO COLLEGATE AL DATABASE NUOVO (19/11/2026): IVA, INPS, Verbali dei noleggi, PayPal, Soci */
-  const skFiltro = (...campi) => el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => el("div", {}, el("label", {}, etichetta), ctl)));
+  const skFiltro = (...campi) => {
+    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => el("div", {}, el("label", {}, etichetta), ctl)));
+    // telefono: i filtri stanno in un riquadro chiuso (regola dello spazio, 21/11/2026)
+    if (window.innerWidth <= 900 && campi.length > 1) return el("details", { class: "card filtri-tel", style: "margin:6px 0" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Filtri"), griglia);
+    return griglia;
+  };
   const skOpzioni = (valori, tutti) => [el("option", { value: "" }, tutti), ...valori.map((v) => el("option", { value: v }, v))];
   const skOriginale = (r, testo = "Apri originale") => (r.drive_id ? fpLink(r.drive_id, testo) : "");
   const skTabs = (idTabs, viste, corrente, imposta, ridisegna) => { const t = $(idTabs); t.replaceChildren(); viste.forEach(([k, n]) => { const b = el("button", { type: "button", class: k === corrente ? "on" : "" }, n); b.addEventListener("click", () => { imposta(k); ridisegna(); }); t.append(b); }); };
@@ -5887,12 +5941,11 @@
   function cgFornitori(box) {
     const solo = el("input", { type: "checkbox", style: "width:auto;min-height:0;margin-right:6px", id: "cg-merce" }); solo.checked = cgSoloMerce;
     const ce = el("input", { type: "search", placeholder: "Cerca un fornitore", autocomplete: "off", "aria-label": "Cerca un fornitore" }); ce.value = cgCercaF;
-    box.append(el("label", { style: "display:flex;align-items:center;margin:4px 0 8px" }, solo, "Solo fornitori di merce (non bollette e servizi)"), skFiltro(["Cerca", ce]));
+    box.append(el("label", { style: "display:flex;align-items:center;margin:4px 0 8px" }, solo, "Solo fornitori di merce (non bollette e servizi)"), skFiltro(["Cerca", ce]), pulsanteGC("Confronto prezzi tra fornitori ›", () => vaiA("s14/comparatore"), "btn small"));
     const out = el("div", {}); box.append(out);
     const vai = () => { cgSoloMerce = solo.checked; cgCercaF = ce.value; out.replaceChildren(); const q = cgCercaF.trim().toLowerCase();
       const r = cgForn.filter((x) => (!cgSoloMerce || x.stato_fornitore === "merce") && (!q || (x.denominazione || "").toLowerCase().includes(q))).sort((a, b) => b.articoli - a.articoli);
       out.append(cifreGC([["Fornitori", String(r.length)], ["Articoli", num(r.reduce((t, x) => t + Number(x.articoli), 0))], ["Associati a un nome nostro", num(r.reduce((t, x) => t + Number(x.associati), 0))], ["Da associare", num(r.reduce((t, x) => t + Number(x.da_associare), 0))]]));
-      out.append(el("div", { class: "row" }, pulsanteGC("Confronto prezzi tra fornitori ›", () => vaiA("s14/comparatore"), "btn small")));
       out.append(tabellaGC([
         { t: "Fornitore", forte: true, v: (x) => (x.denominazione || "").replace(/^"|"$/g, "") }, { t: "Articoli", n: true, v: (x) => num(x.articoli) }, { t: "Associati", n: true, v: (x) => num(x.associati) }, { t: "Da associare", n: true, v: (x) => num(x.da_associare) },
         { t: "Listino", v: (x) => (Number(x.righe_listino) ? etichettaGC(x.righe_listino + " righe", "fatto") : "") }, { t: "Ultimo acquisto", v: (x) => (x.ultima_data ? data(x.ultima_data) : "") },
@@ -6175,13 +6228,12 @@
       ctrl, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x[1].length ? x[1].slice(0, 40).join(" · ") + (x[1].length > 40 ? " …" : "") : "Tutto a posto."))); } }));
   }
   function hcImpostazioni(box) {
-    box.append(el("p", { class: "muted" }, "Come è impostato il personale. Qui si guarda soltanto: ogni voce si cambia nella sua pagina."));
-    box.append(el("h3", {}, "Sedi per le timbrature")); box.append(hcD.sedi.length ? tabellaGC([{ t: "Sede", forte: true, v: (x) => x.nome }, { t: "Posizione", v: (x) => (x.lat != null ? x.lat + ", " + x.lon : etichettaGC("manca", "giallo")) }, { t: "Raggio", n: true, v: (x) => (x.raggio_m ? x.raggio_m + " m" : "") }, { t: "Stato", v: (x) => (x.attiva ? "attiva" : "non attiva") }], hcD.sedi) : el("p", { class: "muted" }, "Nessuna sede impostata."));
-    box.append(el("div", { class: "row" }, hcLink("Imposta le sedi ›", "s11/timbrature")));
-    box.append(el("h3", {}, "Tipi di turno")); box.append(hcD.turni.length ? tabellaGC([{ t: "Turno", forte: true, v: (x) => x.nome }, { t: "Orario", v: (x) => String(x.inizio).slice(0, 5) + "–" + String(x.fine).slice(0, 5) }, { t: "Stato", v: (x) => (x.attivo ? "attivo" : "non attivo") }], hcD.turni) : el("p", { class: "muted" }, "Nessun tipo di turno creato."));
-    box.append(el("div", { class: "row" }, hcLink("Crea i turni ›", "s11/turni")));
+    const voceImp = (titolo, lista, tabella, vuoto, link) => { if (lista.length) box.append(el("h3", {}, titolo), tabella(), el("div", { class: "row" }, link)); else box.append(el("div", { class: "row", style: "align-items:center" }, el("b", {}, titolo), el("span", { class: "muted" }, vuoto), link)); };
+    voceImp("Sedi per le timbrature", hcD.sedi, () => tabellaGC([{ t: "Sede", forte: true, v: (x) => x.nome }, { t: "Posizione", v: (x) => (x.lat != null ? x.lat + ", " + x.lon : etichettaGC("manca", "giallo")) }, { t: "Raggio", n: true, v: (x) => (x.raggio_m ? x.raggio_m + " m" : "") }, { t: "Stato", v: (x) => (x.attiva ? "attiva" : "non attiva") }], hcD.sedi), "Nessuna sede impostata.", hcLink("Imposta le sedi ›", "s11/timbrature"));
+    voceImp("Tipi di turno", hcD.turni, () => tabellaGC([{ t: "Turno", forte: true, v: (x) => x.nome }, { t: "Orario", v: (x) => String(x.inizio).slice(0, 5) + "–" + String(x.fine).slice(0, 5) }, { t: "Stato", v: (x) => (x.attivo ? "attivo" : "non attivo") }], hcD.turni), "Nessun tipo di turno creato.", hcLink("Crea i turni ›", "s11/turni"));
+    box.append(el("div", { class: "row", style: "align-items:center" }, el("b", {}, "Accesso al portale"), el("span", { class: "muted" }, hcAttivi().filter((x) => x.pin_impostato).length + " attivi su " + hcAttivi().length + " hanno il PIN."), hcLink("PIN in Anagrafica ›", "s11/anagrafica"), hcLink("Portale ›", "s13/portale-collaboratori")));
     box.append(el("h3", {}, "Codici delle presenze")); box.append(tabellaGC([{ t: "Codice", forte: true, v: (x) => x.codice }, { t: "Significato", v: (x) => x.voce || "" }, { t: "Certezza", v: (x) => (x.certo ? "certo" : etichettaGC("da confermare", "giallo")) }], hcD.codici));
-    box.append(el("h3", {}, "Accesso al portale")); box.append(el("p", {}, hcAttivi().filter((x) => x.pin_impostato).length + " attivi su " + hcAttivi().length + " hanno il PIN."), el("div", { class: "row" }, hcLink("PIN in Anagrafica ›", "s11/anagrafica"), hcLink("Portale ›", "s13/portale-collaboratori")));
+    box.append(el("p", { class: "muted" }, "Come è impostato il personale. Qui si guarda soltanto: ogni voce si cambia nella sua pagina."));
   }
   function hcRiepilogo(box) {
     const per = new Map(); const dai = (n) => { if (!per.has(n)) per.set(n, { n, ced: 0, dovuto: 0, pag: 0, pagato: 0, ultimoC: null, ultimoP: null }); return per.get(n); };
@@ -7062,9 +7114,8 @@
     const indirizzo = location.origin + "/portale.html";
     const copia = el("button", { type: "button" }, "Copia l'indirizzo");
     copia.addEventListener("click", async () => { try { await navigator.clipboard.writeText(indirizzo); avviso("Indirizzo copiato."); } catch (e) { avviso("Non riesco a copiare: " + indirizzo); } });
-    box.append(el("div", { class: "card" }, el("b", {}, "Indirizzo del portale"), el("p", {}, el("a", { href: indirizzo, target: "_blank", rel: "noopener" }, indirizzo)),
-      el("div", { class: "row" }, copia, pulsanteGC("Apri il portale", () => window.open(indirizzo, "_blank"), "sec")),
-      el("p", { class: "muted" }, "Il collaboratore lo apre dal telefono e può aggiungerlo alla schermata iniziale. Il PIN si genera nell'Anagrafica; chi lo dimentica ne riceve uno nuovo. Dopo 10 PIN sbagliati in 15 minuti l'accesso si ferma per un quarto d'ora.")));
+    box.append(el("div", { class: "row", style: "align-items:center" }, el("b", {}, "Indirizzo del portale"), el("a", { href: indirizzo, target: "_blank", rel: "noopener" }, indirizzo), copia, pulsanteGC("Apri il portale", () => window.open(indirizzo, "_blank"), "sec")));
+    box.append(el("details", { class: "card" }, el("summary", { style: "cursor:pointer" }, "Come si usa il portale"), el("p", { class: "muted" }, "Il collaboratore lo apre dal telefono e può aggiungerlo alla schermata iniziale. Il PIN si genera nell'Anagrafica; chi lo dimentica ne riceve uno nuovo. Dopo 10 PIN sbagliati in 15 minuti l'accesso si ferma per un quarto d'ora.")));
     const sedi = (se.data || []).filter((x) => x.attiva && x.lat !== null && x.lon !== null);
     if (!sedi.length) box.append(el("div", { class: "msg" }, "Nessuna sede con posizione: le timbrature del portale si registrano ma senza la distanza dalla sede. Imposta la sede in ", el("a", { href: "#/s11/timbrature" }, "Timbrature"), "."));
     const attivi = pers.filter((x) => x.attivo), senza = attivi.filter((x) => !x.pin_impostato);
@@ -10284,7 +10335,7 @@
     const d = r.data || {}, num0 = (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("it-IT"));
     const ora = (iso) => (iso ? new Date(iso).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
     const storico = d.fase !== "giornaliera";
-    box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, storico ? "Lettura di tutto lo storico" : "Lettura giornaliera"),
+    box.append(el("details", { class: "card" }, el("summary", { style: "font-weight:700;cursor:pointer" }, (storico ? "Lettura di tutto lo storico" : "Lettura giornaliera") + (storico ? " · mancano " + num0(d.rimasti) + " messaggi" : "")),
       cifreGC([["Messaggi che mancano", num0(d.rimasti)], ["Messaggi trovati", num0(d.trovati)], ["Letti finora", num0(d.messaggi_letti)], ["Allegati caricati", num0(d.allegati_caricati)]]),
       el("p", {}, storico && d.rimasti > 0 ? (d.ore_alla_fine ? "Al ritmo di " + num0(d.ultima_ora) + " messaggi all'ora finisce fra circa " + (d.ore_alla_fine < 1.5 ? "1 ora" : Math.round(d.ore_alla_fine) + " ore") + "." : "Appena parte il prossimo giro si calcola quando finisce.")
         : storico && d.storico_completato_il ? "Storico finito il " + ora(d.storico_completato_il) + "." : storico ? "Il conteggio dei messaggi non è ancora completo." : "Ogni giro rilegge gli ultimi 2 giorni."),
@@ -10294,7 +10345,7 @@
     if (d.da_riprovare) note.push(d.da_riprovare + " da riprovare");
     if (d.bloccati) note.push(d.bloccati + (d.bloccati === 1 ? " bloccato" : " bloccati"));
     if (d.da_leggere_in_drive) note.push(d.da_leggere_in_drive + " file ancora in «00 DA LEGGERE»");
-    if (storico) box.append(el("div", { class: d.pronta_giornaliera ? "msg ok" : "msg" }, d.pronta_giornaliera ? "Lo storico è finito e tutto è letto e catalogato: si può passare alla lettura giornaliera (lo decide il titolare)." : "La lettura giornaliera non può partire ancora" + (note.length ? ": " + note.join(", ") + "." : (d.rimasti > 0 ? ": mancano ancora messaggi." : "."))));
+    if (storico) (d.pronta_giornaliera ? box : (box.querySelector("details") || box)).append(el("div", { class: d.pronta_giornaliera ? "msg ok" : "msg" }, d.pronta_giornaliera ? "Lo storico è finito e tutto è letto e catalogato: si può passare alla lettura giornaliera (lo decide il titolare)." : "La lettura giornaliera non può partire ancora" + (note.length ? ": " + note.join(", ") + "." : (d.rimasti > 0 ? ": mancano ancora messaggi." : "."))));
     if ((d.problemi || []).length) box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "Messaggi con problemi"), tabellaGC([
       { t: "Mittente", forte: true, v: (x) => x.mittente },
       { t: "Stato", v: (x) => etichettaGC(POSTA_STATO[String(x.stato)] || String(x.stato), x.stato === -3 ? "rosso" : "giallo") },
@@ -10320,7 +10371,7 @@
     const r = await db.from("mittenti_attendibili").select("email,tipo,descrizione,canale,destinazione,attivo").eq("attivo", true).order("tipo");
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
-    box.append(el("div", { class: "card" }, el("div", { class: "row" }, el("span", {}, "Mittenti attendibili"), el("b", {}, String(righe.length)))));
+    box.append(el("p", { class: "muted", style: "margin:4px 0" }, "Mittenti attendibili: " + righe.length));
     box.append(tabellaGC([
       { t: "Mittente", v: (x) => x.descrizione || x.email, forte: true },
       { t: "Email", v: (x) => x.email },
@@ -10358,14 +10409,13 @@
       catch (err) { esito.textContent = "Non riuscito: " + err.message; }
       b.disabled = false;
     }, "btn primary");
-    c.append(el("div", { class: "row" }, bottone), esito);
 
     // Filtri
     const aree = [...new Set(regole.map((x) => x.area))].sort();
     const fArea = el("select", {}, el("option", { value: "" }, "Tutte le aree"), ...aree.map((a) => el("option", { value: a }, a)));
     const fStato = el("select", {}, el("option", { value: "da_leggere" }, "Da leggere"), el("option", { value: "letto" }, "Letti"), el("option", { value: "collegato" }, "Collegati"), el("option", { value: "ignorato" }, "Ignorati"), el("option", { value: "" }, "Tutti"));
     const fTesto = el("input", { type: "search", placeholder: "Cerca nell'oggetto o nel mittente" });
-    c.append(el("div", { class: "row" }, fArea, fStato, fTesto));
+    c.append(el("div", { class: "row" }, bottone, fArea, fStato, fTesto), esito);
     const lista = el("div"); c.append(lista);
     function disegna() {
       lista.replaceChildren();
