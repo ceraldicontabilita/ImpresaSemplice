@@ -1761,3 +1761,20 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Script Drive versione 2 installato dal titolare: provati `salva`, `rinomina`, `cestina` (file di prova cestinato, nessuna traccia).
 - Verificato perché il tirocinio non era nel sistema: la posta legge solo mittenti attendibili e solo allegati, senza testo; proposta di regole a parole chiave in `docs/POSTA_PAROLE_CHIAVE.md` e domande al titolare (`0559`).
 - Scritto `docs/PROMPT_AUDIT_VECCHIO_NUOVO.md`: prompt per una chat di audit visivo e di codice del vecchio gestionale contro il nuovo.
+
+## 21/11/2026 · Audit vecchio contro nuovo: area 2 (Banca), prima parte
+
+Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZIONI_VECCHIO_NUOVO.md`, screenshot in `docs/audit/` (9 file).
+- Ricostruite dal codice e viste sul sito vecchio: «Eccezioni da riconciliare», «Classifica e collega» (10 scelte), «Regole di riconoscimento banca».
+- Numeri del vecchio, 2026: 2.033 movimenti, 1.648 riconciliati, 385 no (22 scelti a mano il 10/11/2026, tutti «Altro»; 0 documenti collegati a mano; 0 regole imparate).
+- Numeri del nuovo, 2026: 2.032 movimenti, 360 da chiarire; le parole del vecchio ne riconoscerebbero 89.
+- Tre segnalazioni sul nuovo, non corrette: «Riconciliazione banca» si ferma a 1.000 movimenti (163 da chiarire invece di 360); 45 uscite e 2 giroconti segnati «incasso POS» per le parole `nexi` e `sumup`; `bollo` e `canone` da soli nella regola delle commissioni.
+- Non fatto: viste a 390 px (la finestra del browser non si è ristretta); pagina vecchia «Banca» con «Vedi prova»; resto dell'area 2 e aree 1, 3-12.
+
+## 21/11/2026 · Audit: versione unita e regola di confronto
+- Uniti i due rami di audit (`audit-vecchio-nuovo` e `audit-vecchio-nuovo-assegni`) nel ramo `audit-unito`. Il ramo `audit-vecchio-nuovo` è già contenuto in quello degli assegni.
+- Regola del titolare applicata al documento: dove il nuovo è migliore resta il nuovo; dove il vecchio ha regole più precise o automatiche si importa il ragionamento (sezione 2.25, punti 1-9).
+- Corretto il doppione «2.13» in fondo al documento: ora è la sezione 2.27 (aperti, domande, prossimi passi).
+- Migrazione `0560` (assegni, livelli 2-4): applicata al database il 21/11/2026, nessun dato scritto. Il file è nel ramo unito.
+- Domande per il titolare aggiunte in `docs/PROMEMORIA_APERTI.md` (3 domande). La tabella `promemoria_titolare` non è stata aggiornata.
+- Nessuna modifica al codice dei siti. Viste a 390 px ancora non verificate.
