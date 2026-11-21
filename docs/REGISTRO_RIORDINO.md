@@ -1756,3 +1756,8 @@ Richiesta del titolare: «guarda la cartella del 2026 ancora aperta».
 - Migrazione `0557`: viste dei libri Cassa, Banca BPM e SumUp con saldo progressivo; pagina Prima nota rifatta (fasce per giorno, più recente in alto, Entrate/Uscite/Saldo, testi corti, corrispettivi in cassa). `tabellaGC` ora sa raggruppare le righe. Prova con dati finti a 390 e 1280 px, nessun errore.
 - Migrazione `0558`: tabella `rapporti_periodi` con i due periodi di Murolo (date lette dalla posta: UNILAV del 19/11/2024). Nessuna modifica a `rapporti_lavoro`.
 - `strumenti/drive_salva_file.gs` versione 2 (cestina, sposta, rinomina). Da incollare e ridistribuire dal titolare.
+
+## Script Drive v2 provato, posta, audit (21/11/2026)
+- Script Drive versione 2 installato dal titolare: provati `salva`, `rinomina`, `cestina` (file di prova cestinato, nessuna traccia).
+- Verificato perché il tirocinio non era nel sistema: la posta legge solo mittenti attendibili e solo allegati, senza testo; proposta di regole a parole chiave in `docs/POSTA_PAROLE_CHIAVE.md` e domande al titolare (`0559`).
+- Scritto `docs/PROMPT_AUDIT_VECCHIO_NUOVO.md`: prompt per una chat di audit visivo e di codice del vecchio gestionale contro il nuovo.
