@@ -305,6 +305,27 @@ Nel nuovo non esiste ed è corretto così. La voce «Bonifici» del nuovo (`boni
 
 **Domanda per il titolare:** per gli incerti, vuoi vedere il candidato più probabile già scelto dal sistema, con un solo tasto «Conferma»? Oppure la lista di tutti i candidati senza preferenza?
 
+### 2.14 Pagamenti confermati dal titolare (dichiarazioni in chat)
+
+**Vecchio, visto nel codice (`app/services/pagamenti_confermati_titolare.py`, 1.397 righe; `frontend/src/pages/PagamentiConfermati.jsx`, 177 righe; router `app/routers/invoices/pagamenti_confermati.py`, 70 righe):**
+
+- Il titolare dichiara in chat, fattura per fattura, come e quando ha pagato. Un assistente prepara un file JSON con le righe (fattura, metodo, data, importo, riferimento del movimento). Il gestionale non legge fogli Excel o TSV: riceve solo il JSON.
+- Prima c'è un'anteprima, poi «Applica». Le righe vengono classificate in cinque gruppi:
+  - **A**: aperta o provvisoria nel gestionale, pagata per il titolare. Si sposta.
+  - **B**: già pagata e coerente, o aperta in entrambi. Nessuna azione.
+  - **C**: pagata nel gestionale con metodo o data diversi. Si segnala e non si tocca. Un collegamento bancario provato vince sulla dichiarazione.
+  - **D**: da pagare per il titolare, ma pagata nel gestionale. Si segnala.
+  - **E**: fattura assente o abbinamento non univoco.
+- Scrive solo con i writer esistenti: contanti in Cassa, assegni con addebito certo, bonifici/SDD/carta con movimento certo in banca. Senza movimento certo usa «pagata per dichiarazione, in attesa di riscontro banca», e i motori bancari la cercano dopo.
+- È idempotente (una chiave per fattura e origine) e annullabile: le righe di Prima nota si **archiviano**, non si cancellano. Ha un registro.
+- Accesso solo amministratore (`get_current_admin_user`) su anteprima, applica, annulla e registro.
+
+**Nuovo, visto nel database (21/11/2026):** nessuna funzione per registrare o annullare pagamenti dichiarati. Nessuna pagina per caricare o confermare questo tipo di dichiarazione. Nel database esistono solo `pagamento_stipendio_conferma` e `ordine_pagamento` (per gli stipendi, non per le fatture).
+
+**Stato:** da decidere prima di costruire. È una funzione grande e sostituisce un lavoro manuale del titolare. Va chiarito se le dichiarazioni in chat servono ancora, visto che la regola del gestionale è leggere i documenti e non chiedere informazioni che stanno lì.
+
+**Domanda per il titolare:** le dichiarazioni «ho pagato questa fattura in questo modo» vanno ancora usate nel nuovo gestionale, oppure il sistema deve trovare da solo il pagamento nei documenti (estratti, ricevute, quietanze)? In quest'ultimo caso questa funzione non si costruisce.
+
 ### 2.13 Ancora da guardare nell'area 2
 
 Pagina vecchia «Banca» (le viste a 390 px), Riepilogo, Stipendi, Documenti, Assegni, Bonifici, Pagamenti confermati, PagoPA, PayPal, Conti, Prima nota e «Verifica e pulizia prima nota». Viste a 390 px di tutte le pagine.
