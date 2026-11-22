@@ -67,6 +67,7 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | `documenti_testo` | dati | documento_id → documenti |  |
 | `documenti_tipo_letto` | dati | regola_id → — (id esterno, vuota) |  |
 | `drive_altri` | dati |  |  |
+| `drive_copie_da_cestinare` | dati | documento_id → documenti; drive_id, tenuta_drive_id (id esterni) |  |
 | `drive_csv_movimenti` | dati |  |  |
 | `drive_file` | dati | parent_id → — (id esterno) |  |
 | `drive_immagini` | dati | parent_id → — (id esterno) |  |
@@ -210,6 +211,8 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | `cassetto_versamenti_blocchi`, `cassetto_versamenti_righe` | dati | documento_id → documenti |  |
 | `inps_dilazioni` | dati | doc_accoglimento_id, doc_domanda_id, doc_revoca_id → documenti | inps_dilazioni_rate |
 | `inps_dilazioni_rate` | dati | f24_id → f24; protocollo → inps_dilazioni |  |
+| `riscossione_rateizzi` | dati | documento_id → documenti | riscossione_rate |
+| `riscossione_rate` | dati | protocollo → riscossione_rateizzi; movimento_id → movimenti_banca; f24_id → f24; ricevuta_documento_id → documenti |  |
 | `inps_f24_righe`, `inps_f24_riepilogo_annuo` | dati | documento_id → documenti |  |
 | `inps_f24_documenti`, `inps_comunicazioni_lette` | dati |  |  |
 | `dichiarazioni_770` | dati |  | d770_quadri |
