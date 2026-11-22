@@ -392,3 +392,4 @@ Il programma Google (Apps Script) del promemoria 64 funzionava fino a ieri; dal 
 - 107-111 chiusi tutti tranne il libro giornale (21/11/2026): asporto B&B entro le 14:00 = sì (fatto `0587`), QR ospite = importo del menu, pacchetto commercialista = contenuto indicato dal titolare (fatto `0586`).
 
 - 112 (22/11/2026): copie di cortesia cestinate il 14/11. Controllo sul testo: 37 dei 41 PDF hanno già la fattura nel gestionale (la frase «le 41 fatture non sono nel gestionale» era sbagliata). 4 non trovate (2 Kimbo 2022, 1 del 2020, 1 del 2025): le ripristino dal cestino (recuperabili fino al 14/12/2026) e le tengo in `01 Fatture/Copie di cortesia senza XML`?
+- 112 (chiuso 22/11/2026): il titolare ha detto «sì, ripristina i 4 PDF»: non è possibile, i file cestinati il 14/11 non esistono più in Drive. Kimbo e Fattura24 hanno altre fonti (vedi `docs/HANDOFF.md`).
