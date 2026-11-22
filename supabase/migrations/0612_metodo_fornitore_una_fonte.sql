@@ -1,4 +1,4 @@
--- 0610: il metodo di pagamento del fornitore ha una sola fonte: fornitori_anagrafica.metodo (22/11/2026).
+-- 0612: il metodo di pagamento del fornitore ha una sola fonte: fornitori_anagrafica.metodo (22/11/2026).
 -- Prima: i bottoni Cassa/Banca/Misto della pagina «Fatture da collegare» scrivevano in fornitori_metodi_pagamento,
 -- che la scheda fornitore (fornitori_scheda) non legge; la vista fatture_pagamento_controllo univa le due tabelle
 -- per partita IVA o nome. Ora:
@@ -67,12 +67,12 @@ create or replace trigger fornitori_metodi_pagamento_in_anagrafica
   after insert or update of metodo on public.fornitori_metodi_pagamento
   for each row execute function public.fornitori_metodi_pagamento_in_anagrafica();
 
-comment on table public.fornitori_metodi_pagamento is 'Storico (fino al 22/11/2026). Il metodo di pagamento del fornitore si legge e si scrive solo in fornitori_anagrafica.metodo (0610).';
-comment on table public.anagrafica_fornitori is 'Storico del vecchio gestionale: non letta da nessuna pagina. Il metodo di pagamento sta in fornitori_anagrafica.metodo (0610).';
+comment on table public.fornitori_metodi_pagamento is 'Storico (fino al 22/11/2026). Il metodo di pagamento del fornitore si legge e si scrive solo in fornitori_anagrafica.metodo (0612).';
+comment on table public.anagrafica_fornitori is 'Storico del vecchio gestionale: non letta da nessuna pagina. Il metodo di pagamento sta in fornitori_anagrafica.metodo (0612).';
 
 -- 4) Any Lamp B.V.: metodo scritto solo nella tabella vecchia
 update public.fornitori_anagrafica
-   set metodo = 'banca', aggiornato_il = now(), aggiornato_da = 'rapporto Fatture ricevute 2026 del titolare (23/09/2026), da fornitori_metodi_pagamento (0610)'
+   set metodo = 'banca', aggiornato_il = now(), aggiornato_da = 'rapporto Fatture ricevute 2026 del titolare (23/09/2026), da fornitori_metodi_pagamento (0612)'
  where partita_iva = '821186462B01' and metodo is null;
 
 -- fonte del dato
@@ -86,3 +86,12 @@ insert into public.promemoria_titolare (da_riproporre_il, argomento, dettaglio)
 select date '2026-11-22', 'Metodo di pagamento: EDILIZIA SANTAMARIA IMPORT EXPORT SRL',
  'Nell''anagrafica fornitori è «cassa» (esportazione del vecchio gestionale, 12/11/2026); nel tuo rapporto Fatture ricevute 2026 (23/09/2026) era «banca». Oggi vale «cassa» (1 fattura nel 2026). Quale è giusto? Si cambia nella scheda del fornitore.'
 where not exists (select 1 from public.promemoria_titolare where argomento = 'Metodo di pagamento: EDILIZIA SANTAMARIA IMPORT EXPORT SRL');
+
+-- albero delle relazioni (0611): le due tabelle vecchie sono storico, la fonte è fornitori_anagrafica
+update public.albero_relazioni
+   set protezione = 'copia di prova o storico',
+       nota = 'storico del metodo di pagamento (0612): la fonte è fornitori_anagrafica.metodo; le scritture rimaste passano lì con un trigger'
+ where da_tabella = 'fornitori_metodi_pagamento' and da_colonna = 'partita_iva';
+update public.albero_tabelle
+   set nota = 'storico (0612): il metodo di pagamento si legge e si scrive solo in fornitori_anagrafica.metodo'
+ where tabella in ('fornitori_metodi_pagamento', 'anagrafica_fornitori');
