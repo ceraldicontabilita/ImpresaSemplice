@@ -1800,6 +1800,7 @@
       <div class="fp-filtri">
         <div><label for="dc-persona">Persona</label><select id="dc-persona"></select></div>
         <div><label for="dc-cerca">Cerca nei documenti</label><input id="dc-cerca" type="search" placeholder="Per esempio un anno o un mese" autocomplete="off"></div>
+        <div id="dc-registro" hidden style="flex:0 0 auto"></div>
       </div>
       <div id="dc-cifre"></div>
       <div id="dc-corpo"></div>
@@ -4822,8 +4823,17 @@
   // Legame documento → persona letto dentro i documenti (vista documenti_personali, migrazioni 0364-0366). Mai dal titolo del file.
   const DC_GRUPPI = ["Cedolini", "Bonifici", "CU", "Contratti", "Comunicazioni obbligatorie (Unilav)", "Dimissioni e dichiarazioni", "Formazione e attestati", "Fogli presenze", "Comunicazioni INPS", "Prospetti paghe e Libro unico", "TFR", "Curriculum", "Altri documenti"];
   let dcScelta = "", dcRighe = [], dcAperti = new Set(), dcLimite = 100;
+  // Registro Protocollo (22/11/2026): sito a parte, collegato a questo database con la funzione registro-api. Il link non porta né invia PIN o token: il sito chiede il PIN da solo.
+  // Si vede solo a chi può leggere i dati personali (utente ammesso, verificato dal database con ammesso()).
+  const REGISTRO_PROTOCOLLO_URL = "https://ceraldicontabilita.github.io/registro-protocollo/";
+  async function mostraRegistroProtocollo() {
+    const box = $("dc-registro"); box.hidden = true; box.replaceChildren();
+    const r = await db.rpc("ammesso"); if (r.error || r.data !== true) return;
+    box.append(el("a", { class: "btn small sec", href: REGISTRO_PROTOCOLLO_URL, target: "_blank", rel: "noopener" }, "Dati personali / Registro Protocollo")); box.hidden = false;
+  }
   async function caricaDocPers() {
     avviso("");
+    mostraRegistroProtocollo();
     const r = await db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500);
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const sel = $("dc-persona"); sel.replaceChildren(el("option", { value: "" }, "Scegli una persona"));
