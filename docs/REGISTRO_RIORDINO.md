@@ -1857,6 +1857,9 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0609`: tabella `liste_modifiche` (una riga per chiave, aggiornata, nessuna cancellazione) e trigger su fatture, corrispettivi, corrispettivi_iva, f24, f24_righe, cedolini, fatture_estere, documenti_posizioni, avvisi (fatture estere), documenti (nome file), soggetti (nome, P.IVA, CF), movimenti_banca e paypal_movimenti (solo i campi mostrati nelle fatture estere).
 - `public/index.html`, `listaCopia`: oltre alla coda recente rilegge le righe segnate dopo l'ultima lettura (margine 10 minuti), di qualunque data, e toglie quelle che non ci sono più. Le copie vecchie si riscaricano una volta. Vale per Fatture, Corrispettivi, F24, Fatture estere, Cedolini. Provato con un database finto (riga vecchia modificata, riga eliminata, riga nuova) e con i trigger in una transazione annullata sul database vero.
 - 22/11/2026 (sera): `0606` cinque fornitori «misto» (decisione del titolare); `0607` fornitori «cassa»: nuove fatture in Prima nota cassa da sole; `0608` F24 TARI del Comune senza ipotesi; PR 247 provata: l'import da `cdn.sheetjs.com` non è accettato da Supabase.
+- `0610`: causale delle ricevute SumUp copiata nei riferimenti dei pagamenti del partitario (23 riferimenti SumUp su 38 hanno ora una causale letta dal documento).
+
+- 22/11/2026: `docs/MAPPA_DATI.md` (mappa delle tabelle verificata sul database, con le differenze dall'albero del titolare); migrazione SumUp rinumerata da `0609` a `0610` (0609 già usata da `liste_modifiche`); 25 migrazioni recuperate in `supabase/migrations/recuperate_dal_database/` e funzione `registro-api` salvate nel repository.
 
 ## 22/11/2026 · albero delle relazioni, regola vincolante
 - Richiesta del titolare: «si crea albero relazione completo e fai in modo che deve essere costruito così e che non si inventano cose nuove o associazioni in posti sbagliati».
