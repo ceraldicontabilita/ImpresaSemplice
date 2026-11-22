@@ -7531,12 +7531,39 @@
     box.append(cifreGC(["da_decidere", "attesa_banca", "cassa", "parziale"].map((g) => [GRUPPI_PROV[g][0], conta(g) + " · " + euro(somma(g))])));
     const sel = el("select", { "aria-label": "Gruppo" }, el("option", { value: "" }, "Tutti i gruppi"), ...Object.keys(GRUPPI_PROV).map((g) => el("option", { value: g }, GRUPPI_PROV[g][0] + " (" + conta(g) + ")")));
     sel.value = provFiltro; const cerca = el("input", { type: "search", placeholder: "Cerca fornitore o numero", "aria-label": "Cerca" }); cerca.value = provCerca;
-    const lista = el("div"); box.append(el("div", { class: "row" }, sel, cerca), lista);
+    const lista = el("div"), barra = el("div", { class: "row", hidden: "" }); const provSel = new Set();
+    const filtra = () => { const q = norm2(cerca.value || ""); return righe.filter((x) => (!sel.value || x.gruppo === sel.value) && (!q || norm2((x.denominazione || "") + " " + (x.numero || "")).includes(q))); };
+    const chiSel = () => righe.filter((x) => provSel.has(x.fattura_id));
+    const nomeDi = (id) => { const x = righe.find((y) => y.fattura_id === id); return x ? x.denominazione + " " + x.numero : String(id).slice(0, 8); };
+    // selezione multipla (0597): più fatture insieme, ognuna per conto suo
+    const info = el("b", {});
+    const dataSel = el("select", { "aria-label": "Data del pagamento" }, el("option", { value: "fattura" }, "Alla data di ogni fattura"), el("option", { value: "oggi" }, "Oggi"), el("option", { value: "altra" }, "Altra data…"));
+    const dataTxt = el("input", { type: "text", inputmode: "numeric", placeholder: "gg/mm/aaaa", "aria-label": "Altra data", hidden: "", style: "max-width:130px" });
+    const motivo = el("input", { type: "text", placeholder: "Motivo (se la data non è oggi)", "aria-label": "Motivo", style: "flex:2 1 220px" });
+    const aggBarra = () => { const l = chiSel(); barra.hidden = !l.length; info.textContent = l.length + (l.length === 1 ? " selezionata · " : " selezionate · ") + euro(l.reduce((t, x) => t + Number(x.resta || 0), 0)); dataTxt.hidden = dataSel.value !== "altra"; };
+    dataSel.addEventListener("change", aggBarra);
+    const esito = (r) => {
+      if (r.error) { avviso("Non registrato: " + r.error.message); return false; }
+      const ok = (r.data.confermate || r.data.registrate); const nOk = Array.isArray(ok) ? ok.length : ok, ko = r.data.scartate || [];
+      avviso((r.data.confermate ? "Scritte in Prima nota cassa: " : "Decisioni registrate: ") + nOk + (ko.length ? ". Non passate " + ko.length + ": " + ko.map((k) => nomeDi(k.fattura) + " (" + k.motivo + ")").join("; ") : "."), !ko.length);
+      provSel.clear(); tutte(); return true;
+    };
+    const eseguiCassa = async (b) => {
+      const ids = [...provSel]; let pdata = null; const oggi = oggiRoma();
+      if (dataSel.value === "oggi") pdata = oggi; else if (dataSel.value === "altra") { pdata = dataIso(dataTxt.value.trim()); if (!pdata) { avviso("Data non valida: scrivila come gg/mm/aaaa."); return; } }
+      if (pdata !== oggi && motivo.value.trim().length < 5) { avviso("La data non è oggi: scrivi il motivo."); return; }
+      const l = chiSel(); if (!confirm("Scrivere " + l.length + " pagamenti in contanti in Prima nota cassa, per " + euro(l.reduce((t, x) => t + Number(x.resta || 0), 0)) + "?")) return;
+      b.disabled = true; esito(await db.rpc("provvisorio_conferma_cassa_multipla", { p_fatture: ids, p_data: pdata, p_motivo: motivo.value.trim() || null })); b.disabled = false;
+    };
+    const eseguiDecidi = async (b, cosa) => { b.disabled = true; esito(await db.rpc("provvisorio_decidi_multipla", { p_fatture: [...provSel], p_esito: cosa, p_nota: motivo.value.trim() || null })); b.disabled = false; };
+    barra.append(info, dataSel, dataTxt, motivo, pulsanteGC("Pagate in cassa", eseguiCassa), pulsanteGC("Attendi la banca", (b) => eseguiDecidi(b, "attesa_banca"), "small sec"), pulsanteGC("Da decidere", (b) => eseguiDecidi(b, "da_decidere"), "small sec"), pulsanteGC("Nessuna", () => { provSel.clear(); mostra(); }, "small sec"));
+    const tutteBtn = pulsanteGC("Seleziona le visibili", () => { filtra().filter((x) => x.gruppo !== "parziale").forEach((x) => provSel.add(x.fattura_id)); mostra(); }, "small sec");
+    box.append(el("div", { class: "row" }, sel, cerca, tutteBtn), barra, lista);
     const mostra = () => {
-      lista.replaceChildren(); const q = norm2(cerca.value || "");
-      const vis = righe.filter((x) => (!sel.value || x.gruppo === sel.value) && (!q || norm2((x.denominazione || "") + " " + (x.numero || "")).includes(q)));
+      lista.replaceChildren(); const vis = filtra(); aggBarra();
       if (!vis.length) { lista.append(el("p", { class: "muted" }, "Nessuna fattura con questi filtri.")); return; }
       lista.append(tabellaGC([
+        { t: "", az: true, v: (x) => { if (x.gruppo === "parziale") return ""; const c = el("input", { type: "checkbox", "aria-label": "Scegli " + x.denominazione + " " + x.numero }); c.checked = provSel.has(x.fattura_id); c.addEventListener("change", () => { if (c.checked) provSel.add(x.fattura_id); else provSel.delete(x.fattura_id); aggBarra(); }); return c; } },
         { t: "Data", v: (x) => data(x.data) }, { t: "Fornitore", forte: true, v: (x) => x.denominazione }, { t: "Fattura", v: (x) => x.numero },
         { t: "Resta", n: true, v: (x) => euro(x.resta) }, { t: "Metodo del fornitore", v: (x) => x.metodo || "non scritto" },
         { t: "Gruppo", v: (x) => etichettaGC(GRUPPI_PROV[x.gruppo][0], GRUPPI_PROV[x.gruppo][1]) },
