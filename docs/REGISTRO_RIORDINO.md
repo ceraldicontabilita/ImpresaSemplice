@@ -1889,3 +1889,5 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - 22/11/2026: `0627` clienti in anagrafica (`fatture_emesse.soggetto_id`, 14 clienti creati dall'XML, vista `soggetti_ruoli`, trigger), `0628` promemoria 115. Pagina Fatture emesse con la sezione Clienti provata con Chromium (1600, 1280, 390 px, nessuno scorrimento laterale, nessun errore) e sui dati veri letti dal database (nomi e partite IVA leggibili). `scansione_testi_rotti()` non lanciabile da qui (serve l'utente autenticato).
 
 - 22/11/2026: `drive-leggi-altri` (versione 6 già pubblicata): `fflate` 0.8.3 nel file del repository, intestazione allineata (anche .docx e .txt, una chiamata per file). `xlsx` resta 0.18.5: scelta aperta tra `@e965/xlsx` e il file ufficiale scaricato a mano. Riportata dalla pull request 247, in conflitto.
+
+- 22/11/2026: `0629` annullata la marcatura «sparito» dell'inventario di Drive (4 campioni su 4 esistevano ancora) e tolta dalla funzione del giro; da rifare con verifica file per file. Coda delle copie doppie finita (705 nel cestino). PR 247: conflitti, modifiche riportate con la PR 264.
