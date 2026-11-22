@@ -1847,3 +1847,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0601`-`0603`: descrizioni in base64 decodificate, codifica sbagliata riparata, `scansione_testi_rotti()`; regola «le pagine si controllano anche sui dati veri».
 - `0604`: «°» nelle 5 righe con carattere rotto; promemoria 112 chiuso (PDF cestinati non recuperabili).
 - `0605`: fornitore dalla fattura collegata nel Registro assegni; menu Assegni a voce unica; tabelle senza scorrimento laterale (misura dentro le tabelle).
+
+## 22/11/2026 · le liste con copia locale si aggiornano dopo ogni salvataggio
+- `0606`: tabella `liste_modifiche` (una riga per chiave, aggiornata, nessuna cancellazione) e trigger su fatture, corrispettivi, corrispettivi_iva, f24, f24_righe, cedolini, fatture_estere, documenti_posizioni, avvisi (fatture estere), documenti (nome file), soggetti (nome, P.IVA, CF), movimenti_banca e paypal_movimenti (solo i campi mostrati nelle fatture estere).
+- `public/index.html`, `listaCopia`: oltre alla coda recente rilegge le righe segnate dopo l'ultima lettura (margine 10 minuti), di qualunque data, e toglie quelle che non ci sono più. Le copie vecchie si riscaricano una volta. Vale per Fatture, Corrispettivi, F24, Fatture estere, Cedolini. Provato con un database finto (riga vecchia modificata, riga eliminata, riga nuova) e con i trigger in una transazione annullata sul database vero.
