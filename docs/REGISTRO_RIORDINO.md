@@ -1846,3 +1846,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0599`: «Associa assegno» in Provvisori (vista `fatture_assegni_proposti`, `fatture_provvisori.assegni_associati`). `0600`: promemoria 112.
 - `0601`-`0603`: descrizioni in base64 decodificate, codifica sbagliata riparata, `scansione_testi_rotti()`; regola «le pagine si controllano anche sui dati veri».
 - `0604`: «°» nelle 5 righe con carattere rotto; promemoria 112 chiuso (PDF cestinati non recuperabili).
+- `0605`: fornitore dalla fattura collegata nel Registro assegni; menu Assegni a voce unica; tabelle senza scorrimento laterale (misura dentro le tabelle).

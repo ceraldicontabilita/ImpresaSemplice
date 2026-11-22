@@ -1,0 +1,11 @@
+const RIGA = () => new Proxy({ id: 1, importo: 1234.56, data: '2026-05-04', totale: 99.5, n: 3 }, { get: (t, k) => (k in t ? t[k] : (typeof k === 'string' && /(^|_)(data|dal|al|il)(_|$)/.test(k) ? '2026-05-04' : 'Valore di prova abbastanza lungo 12345')) });
+
+window.__sessione = { user: { email: 'x@y.it' } }; window.__chiamate = [];
+const MODO = ${JSON.stringify(modo)};
+const esito = (data) => MODO === 'errore' ? { data: null, error: { message: 'errore di prova', code: 'X' } } : { data, error: null };
+const mk = (t) => { const q = {};
+  ['select','eq','neq','in','is','not','ilike','like','gte','lte','gt','lt','order','limit','range','or','filter','contains','match','insert','update','upsert','delete','textSearch','overlaps'].forEach((m) => { q[m] = () => q; });
+  q.maybeSingle = () => Promise.resolve(esito(null)); q.single = () => Promise.resolve(esito(null));
+  q.then = (res, rej) => Promise.resolve(esito([RIGA(), RIGA()])).then(res, rej); window.__chiamate.push(t); return q; };
+window.supabase = { createClient: () => ({ auth: { getUser: async()=>({data:{user:{id:'u1',email:'x@y.it'}},error:null}), onAuthStateChange: (f) => { setTimeout(() => f('SIGNED_IN', window.__sessione), 30); return { data: { subscription: { unsubscribe(){} } } }; }, getSession: async () => ({ data: { session: Object.assign({ access_token: 'x' }, window.__sessione) } }), signOut: async () => ({}) },
+  from: (t) => mk(t), rpc: async (n) => { window.__chiamate.push('rpc:' + n); return esito(null); }, storage: { from: () => ({ list: async () => esito([]), download: async () => esito(null) }) } }) };
