@@ -1871,3 +1871,5 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `docs/ALBERO_RELAZIONI.md`: albero completo, ramo per ramo; regola in `CLAUDE.md`.
 
 - 22/11/2026: `0615` e `0616` piani di rateizzazione della riscossione rata per rata (tabelle, lettore dal contenuto, viste, funzioni di collegamento); la `0616` corregge il controllo: l'importo rateizzato è capitale + mora + compensi, gli interessi di dilazione si aggiungono alle rate. `0617` scansione «rateizzo cartella VERBALE.pdf» letta come immagine (era «Da eliminare»). `0618` promemoria 113. Piano 396164 caricato (72 rate). Pagina Cartelle e avvisi › Rateizzi provata con Chromium a 1600, 1280 e 390 px (nessuno scorrimento laterale, nessun errore). Controllo sui dati veri: elenco e rate lette dal database (72 rate, totale 19.362,22 €); non ho potuto provare il sito vero (serve l'accesso Google del titolare).
+
+- 22/11/2026: bottone «Dati personali / Registro Protocollo» nella pagina Documenti personali (solo per utenti ammessi, `rel=noopener`, nessun PIN nel link). Nessuna modifica al database.
