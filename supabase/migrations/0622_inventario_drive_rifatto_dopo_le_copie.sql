@@ -1,3 +1,6 @@
+-- STATO 22/11/2026: applicati al database a pezzi (colonna sparito_il = «drive_inventario_colonna_sparito», tre viste = «inventario_viste_senza_file_spariti»).
+-- Restano da applicare le tre funzioni, i due lavori pianificati e la fonte in fonti_dati. Il connettore si è bloccato (domanda senza risposta) sulla versione con un update senza where:
+-- ora l'update ha un where.
 -- 0622: l'inventario di Drive si rifà da solo quando finisce il giro delle copie doppie (titolare 22/11/2026: «quando finisce rifai l'inventario di Drive»).
 -- Un nuovo giro riguarda tutte le cartelle già note: la funzione drive-inventario aggiorna le righe riviste (visto_il, nome, md5, percorso)
 -- e a fine giro i file che non si sono più visti in una cartella riletta con successo sono segnati «sparito_il» (nessuna riga si cancella).
@@ -42,7 +45,7 @@ begin
   if coalesce(v_corso, '') <> '' then return 'giro già in corso dal ' || v_corso; end if;
   insert into public.impostazioni(chiave, valore) values ('drive_inventario_giro_inizio', now()::text)
     on conflict (chiave) do update set valore = excluded.valore;
-  update public.drive_inventario_cartelle set stato = 'da_vedere', errore = null;
+  update public.drive_inventario_cartelle set stato = 'da_vedere', errore = null where stato is distinct from 'da_vedere';
   get diagnostics v_n = row_count;
   perform cron.alter_job((select jobid from cron.job where jobname = 'drive-inventario-giro'), active := true);
   return format('inventario da rifare: %s cartelle da rivedere', v_n);
