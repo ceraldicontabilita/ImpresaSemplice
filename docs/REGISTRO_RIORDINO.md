@@ -1885,3 +1885,5 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - 22/11/2026: `0622` inventario di Drive rifatto dopo le copie (applicata a pezzi), `0623` dipendente_id con chiave esterna nelle 5 tabelle degli stipendi + trigger, `0624` promemoria 114. `albero_controllo()`: 0 errori. Il connettore si bloccava su un `update` senza `where` (corretto con una condizione).
 
 - 22/11/2026: `0625` sette schede «cessato» (codice fiscale dai documenti) e `dipendente_id` completo, `0626` nome intero dove era tagliato; promemoria 114 chiuso. `albero_controllo()`: 0 errori.
+
+- 22/11/2026: `0627` clienti in anagrafica (`fatture_emesse.soggetto_id`, 14 clienti creati dall'XML, vista `soggetti_ruoli`, trigger), `0628` promemoria 115. Pagina Fatture emesse con la sezione Clienti provata con Chromium (1600, 1280, 390 px, nessuno scorrimento laterale, nessun errore) e sui dati veri letti dal database (nomi e partite IVA leggibili). `scansione_testi_rotti()` non lanciabile da qui (serve l'utente autenticato).

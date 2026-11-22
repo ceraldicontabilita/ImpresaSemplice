@@ -10541,7 +10541,7 @@
   // ── Fatture emesse (sola lettura) ──
   async function caricaEmesse() {
     const box = $("em-box"); box.textContent = "Carico…";
-    const r = await db.from("fatture_emesse").select("numero,data,tipo_documento,cessionario_nome,cessionario_piva,importo_totale").order("data", { ascending: false }).order("numero", { ascending: false }).limit(500);
+    const r = await db.from("fatture_emesse").select("numero,data,tipo_documento,cessionario_nome,cessionario_piva,importo_totale,soggetto_id").order("data", { ascending: false }).order("numero", { ascending: false }).limit(500);
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     const tot = righe.reduce((t, x) => t + Number(x.importo_totale || 0), 0);
@@ -10554,6 +10554,18 @@
       { t: "Tipo", v: (x) => { const s = el("span", {}); if (x.tipo_documento) s.append(el("span", { class: "tag neutro" }, x.tipo_documento)); if (x.data < "2026-01-01") s.append(el("span", { class: "tag giallo" }, "storico")); return s; } },
       { t: "Totale", n: true, v: (x) => soldi(x.importo_totale) },
     ], righe));
+    // Clienti (22/11/2026): stanno nell'anagrafica unica (soggetti); qui il quadro per cliente, letto dalle stesse fatture
+    const gruppi = new Map();
+    righe.forEach((x) => { const k = x.soggetto_id || "n:" + (x.cessionario_nome || ""); const g = gruppi.get(k) || { nome: x.cessionario_nome || "", piva: x.cessionario_piva || "", n: 0, tot: 0, ultima: "", collegato: !!x.soggetto_id }; g.n++; g.tot += Number(x.importo_totale || 0); if (!g.ultima || x.data > g.ultima) g.ultima = x.data; gruppi.set(k, g); });
+    const clienti = [...gruppi.values()].sort((a, b) => b.tot - a.tot);
+    box.append(el("h3", { style: "margin:16px 0 6px" }, "Clienti (" + clienti.length + ")"), tabellaGC([
+      { t: "Cliente", v: (x) => x.nome, forte: true },
+      { t: "Partita IVA", v: (x) => x.piva || "" },
+      { t: "Fatture", n: true, v: (x) => String(x.n) },
+      { t: "Totale emesso", n: true, v: (x) => soldi(x.tot) },
+      { t: "Ultima", v: (x) => data(x.ultima) },
+      { t: "Anagrafica", v: (x) => (x.collegato ? etichettaGC("in anagrafica", "fatto") : etichettaGC("manca partita IVA o codice fiscale", "giallo")) },
+    ], clienti));
   }
 
   // Stato della lettura della posta (funzione posta_stato): quanti messaggi mancano, quando finisce, cosa è bloccato.
