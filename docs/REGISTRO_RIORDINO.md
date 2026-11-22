@@ -1847,3 +1847,6 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0601`-`0603`: descrizioni in base64 decodificate, codifica sbagliata riparata, `scansione_testi_rotti()`; regola «le pagine si controllano anche sui dati veri».
 - `0604`: «°» nelle 5 righe con carattere rotto; promemoria 112 chiuso (PDF cestinati non recuperabili).
 - `0605`: fornitore dalla fattura collegata nel Registro assegni; menu Assegni a voce unica; tabelle senza scorrimento laterale (misura dentro le tabelle).
+
+## 22/11/2026 · letture oltre 1000 righe
+- `public/index.html`: 59 letture con `limit(1500…20000)` (si fermavano a 1000, il massimo del server) e la Verifica prima nota 2026 (`limit(1000)`, 1.104 righe) passano da `tutteLePagine`, con ordine su una chiave unica (colonne controllate sul database). `tutteLePagine` accetta un tetto facoltativo (`posta_da_leggere`: 1.500). Nessuna modifica al database.
