@@ -2239,7 +2239,7 @@
 
   // ── Copia locale delle liste che crescono ────────────────────────────────
   // La prima volta si scarica tutto; dopo si rilegge solo la coda recente (colonna data) e si uniscono le righe nuove.
-  // La copia sta nel browser (IndexedDB). Non è un dato riservato. Dopo 30 giorni si riscarica tutto; prima, a ogni apertura si rileggono le righe segnate in liste_modifiche (0606).
+  // La copia sta nel browser (IndexedDB). Non è un dato riservato. Dopo 30 giorni si riscarica tutto; prima, a ogni apertura si rileggono le righe segnate in liste_modifiche (0609).
   const COPIA = (() => {
     let base = null;
     const apri = () => base ||= new Promise((ok, ko) => {
@@ -2274,11 +2274,11 @@
   }
 
   // Lista con copia locale. colData: colonna che ordina nel tempo (data o anno). colChiave: identifica la riga.
-  // lista: nome in liste_modifiche (0606). Ogni salvataggio nel database (pagina, posta, lavori pianificati) segna lì
+  // lista: nome in liste_modifiche (0609). Ogni salvataggio nel database (pagina, posta, lavori pianificati) segna lì
   // la chiave della riga cambiata; qui si rileggono quelle righe, anche se vecchie, e si tolgono quelle che non ci sono più.
   async function listaCopia({ nome, lista, tabella, colData, colChiave, select = "*", filtro = (q) => q, giorniRelettura = 30 }) {
     const copia = await COPIA.leggi(nome);
-    // Copie scritte prima di 0606 (senza «segno») si riscaricano una volta per intero.
+    // Copie scritte prima di 0609 (senza «segno») si riscaricano una volta per intero.
     const recente = copia && copia.ultimo != null && copia.segno && (Date.now() - copia.scritto) < giorniRelettura * 864e5;
     const mappa = new Map();
     // Segno = ultima modifica vista sul server, letto prima delle righe: ciò che cambia durante la lettura si rilegge la volta dopo.

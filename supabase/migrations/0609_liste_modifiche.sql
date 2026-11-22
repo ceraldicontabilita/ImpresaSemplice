@@ -1,4 +1,4 @@
--- 0606: Le liste con copia locale si aggiornano dopo ogni salvataggio (22/11/2026)
+-- 0609: Le liste con copia locale si aggiornano dopo ogni salvataggio (22/11/2026)
 -- Problema: Fatture, Corrispettivi, F24, Fatture estere e Cedolini tengono una copia nel browser per 30 giorni
 -- e rileggono solo gli ultimi 60 giorni (cedolini: ultimi 2 anni). Una riga più vecchia modificata, annullata
 -- o con il file spostato su Drive restava vecchia nella pagina.
