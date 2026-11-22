@@ -903,9 +903,6 @@
   #p-assegniregistro > #rg-corpo{display:contents}
   #rg-corpo > details.card{flex:0 0 auto;margin:0 0 8px;padding:6px 12px}
   #rg-corpo > details.card[open]{flex:1 1 100%;order:5}
-  #rg-corpo > .fp-filtri{order:2;flex:1 1 100%;margin:0 0 8px}
-  #rg-corpo > div:not(.fp-filtri):not(#rg-lista){order:1;flex:0 0 auto;margin:0 0 8px}
-  #rg-corpo > button{order:1;margin:0 0 8px}
   #rg-corpo > #rg-lista{order:3;flex:1 1 100%;min-width:0}
   #p-assegniregistro > dialog{order:9}
 }
@@ -1024,6 +1021,34 @@
   #hc-corpo > .row > b{flex:0 0 auto}
   #hc-corpo > .row > span{flex:1 1 60px;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #hc-corpo > .row > button,#hc-corpo > .row > a{flex:0 0 auto;min-height:32px;padding:3px 10px}
+}
+
+/* Registro assegni (22/11/2026): una riga di comandi, tabella a 7 colonne senza scorrimento laterale */
+#rg-corpo > .rg-rapidi{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px}
+#rg-corpo > .rg-rapidi > input[type=search]{flex:1 1 220px;min-width:180px;width:auto}
+#rg-corpo > .rg-rapidi > details.rg-altri{flex:0 0 auto}
+#rg-corpo > .rg-rapidi > details.rg-altri[open]{flex:1 1 100%}
+#rg-corpo > .rg-rapidi > details.rg-altri > summary{cursor:pointer;font-weight:650;min-height:0!important;padding:4px 8px}
+#rg-lista .gc-tw table.gc th,#rg-lista .gc-tw table.gc td{white-space:normal;overflow-wrap:anywhere}
+@media (min-width:901px){
+  #rg-corpo > .rg-rapidi{order:2;flex:1 1 620px}
+  #rg-corpo > details.rg-emetti{order:1}
+}
+
+/* Gruppo di schede (Assegni in banca, Carnet, Registro) accanto al titolo, su PC */
+#testata .tabs.gruppo{margin:0;flex:0 0 auto;gap:4px}
+#testata .tabs.gruppo button{min-height:26px;padding:2px 12px;font-size:12px}
+
+/* Tabelle senza scorrimento laterale (22/11/2026): intestazioni e celle vanno a capo; resta nowrap solo sui numeri */
+@media (min-width:901px){
+  #v-elenco .gc-tw table.gc thead th{white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
+  #v-elenco .gc-tw table.gc > tbody > tr > td:not(.n){overflow-wrap:anywhere}
+  #v-elenco .gc-tw table.gc > tbody > tr > td,#v-elenco .gc-tw table.gc thead th{padding-left:8px;padding-right:8px}
+}
+@media (min-width:901px){
+  #v-elenco .gc-tw td button,#v-elenco .gc-tw td a.btn{white-space:normal;text-align:left;max-width:100%;height:auto}
+  #v-elenco .gc-tw td.az{min-width:0;white-space:normal}
+  #v-elenco .gc-tw td button *,#v-elenco .gc-tw td a.btn *{white-space:normal}
 }
 </style>
 </head>
@@ -6544,10 +6569,10 @@
       az.append(cop); if (x.foto_copertina) az.append(asPulsante("Apri la copertina", async () => asApriFoto(x.foto_copertina)));
       dett.append(az, box2); td.append(dett);
     } }));
-    box.append(el("h3", {}, "Numeri visti in banca"), el("p", { class: "muted" }, "Gruppi di numeri vicini trovati nell'estratto conto. Servono a ricostruire i carnet storici: «Prepara il carnet» riempie il modulo qui sopra, tu controlli e confermi. Nessun carnet viene creato da solo."));
+    box.append(el("h3", {}, "Numeri visti in banca"), el("p", { class: "muted" }, "Ogni riga è una serie di assegni (da un numero all'altro) che la banca ha già pagato. Il carnet è il libretto di assegni: crearlo serve a sapere quali moduli sono ancora in bianco o mancano. «Compila il modulo» copia numeri e date nel modulo «Nuovo carnet» qui sopra: tu controlli e premi «Crea il carnet». Non crea nulla da solo e non cambia gli assegni già visti in banca."));
     if (!asSerie.length) box.append(el("p", { class: "muted" }, "Nessun numero visto solo in banca."));
     else box.append(tabellaGC([{ t: "Dal numero", forte: true, v: (x) => x.primo }, { t: "Al numero", v: (x) => x.ultimo }, { t: "In banca", n: true, v: (x) => x.assegni_in_banca }, { t: "Moduli nella serie", n: true, v: (x) => x.moduli_nella_serie }, { t: "Dal", v: (x) => (x.dal ? data(x.dal) : "") }, { t: "Al", v: (x) => (x.al ? data(x.al) : "") }, { t: "Totale", n: true, v: (x) => asNumero(x.totale) }, { t: "Carnet", v: (x) => (x.in_carnet ? etichettaGC("già in un carnet", "fatto") : etichettaGC("senza carnet", "giallo")) },
-      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Prepara il carnet", async () => { inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo preparato: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
+      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
   }
   function asStampa(titolo, righe) {
     const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa: consenti i popup."); return; }
@@ -6601,16 +6626,18 @@
         avviso(String(c.data || "Salvato.") + " Quando l'assegno arriva in banca, lo trovi in Prima nota banca cliccando il numero.", true); await caricaRegAssegni();
       } catch (err) { avviso("Non salvato: " + ((err && err.message) || err)); bt.disabled = false; }
     });
-    box.append(el("details", { class: "card", style: "margin:6px 0" }, el("summary", {}, el("b", {}, "Emetti un assegno: foto e numero")), el("p", { class: "muted" }, "Scrivi il numero, il beneficiario e l'importo e scatta la foto. Resta come assegno disposto; quando la banca lo incassa si collega da solo e dalla Prima nota banca si legge il fornitore."), nn, nb, ni, nc, nf, el("div", { class: "row", style: "margin-top:6px" }, salva)));
+    box.append(el("details", { class: "card rg-emetti", style: "margin:6px 0" }, el("summary", {}, el("b", {}, "Emetti un assegno: foto e numero")), el("p", { class: "muted" }, "Scrivi il numero, il beneficiario e l'importo e scatta la foto. Resta come assegno disposto; quando la banca lo incassa si collega da solo e dalla Prima nota banca si legge il fornitore."), nn, nb, ni, nc, nf, el("div", { class: "row", style: "margin-top:6px" }, salva)));
     const idxFiltri = box.children.length;
     const f = asFiltro, inp = (id, ph, k) => { const i = el("input", { type: "search", id, placeholder: ph, "aria-label": ph, autocomplete: "off" }); i.value = f[k]; i.addEventListener("input", () => { f[k] = i.value; asVisibili = 150; aggiornaListaRegistro(); }); return i; };
     const sc = el("select", { "aria-label": "Carnet" }, el("option", { value: "" }, "Tutti i carnet"), el("option", { value: "senza" }, "Senza carnet (visti in banca)"), ...asCarnet.map((c) => el("option", { value: c.carnet_id }, c.nome))); sc.value = f.carnet; sc.addEventListener("change", () => { f.carnet = sc.value; asVisibili = 150; aggiornaListaRegistro(); });
     const ss = el("select", { "aria-label": "Stato" }, el("option", { value: "" }, "Tutti gli stati"), ...Object.keys(AS_STATI).map((k) => el("option", { value: k }, AS_STATI[k][0]))); ss.value = f.stato; ss.addEventListener("change", () => { f.stato = ss.value; asVisibili = 150; aggiornaListaRegistro(); });
     const anni = [...new Set(asReg.map((r) => (r.data_emissione || r.data_addebito || r.data_compilazione || "").slice(0, 4)).filter(Boolean))].sort().reverse(); const sa = el("select", { "aria-label": "Anno" }, el("option", { value: "" }, "Tutti gli anni"), ...anni.map((a) => el("option", { value: a }, a))); sa.value = f.anno; sa.addEventListener("change", () => { f.anno = sa.value; asVisibili = 150; aggiornaListaRegistro(); });
     const cb = (t, k) => { const i = el("input", { type: "checkbox" }); i.checked = f[k]; i.addEventListener("change", () => { f[k] = i.checked; asVisibili = 150; aggiornaListaRegistro(); }); return el("label", { style: "display:inline-flex;gap:4px;align-items:center;margin-right:10px" }, i, t); };
-    box.append(skFiltro(["Carnet", sc], ["Stato", ss], ["Anno", sa], ["Numero (da 3 cifre)", inp("rg-num", "Numero assegno", "numero")], ["Beneficiario o fornitore", inp("rg-testo", "Beneficiario o fornitore", "testo")], ["Fattura", inp("rg-fatt", "Numero fattura", "fattura")], ["Importo esatto", inp("rg-esatto", "Importo esatto", "esatto")], ["Minimo", inp("rg-min", "Importo minimo", "min")], ["Massimo", inp("rg-max", "Importo massimo", "max")]));
-    box.append(el("div", { style: "margin:6px 0" }, cb("Solo senza foto", "senzaFoto"), cb("Solo senza fattura", "senzaFattura"), cb("Solo in attesa banca", "attesa"), cb("Solo da verificare", "verificare"), cb("Solo annullati, respinti o stornati", "annullati")));
-    const az = el("button", { type: "button", class: "sec small" }, "Azzera i filtri"); az.addEventListener("click", () => { Object.assign(asFiltro, { carnet: "", stato: "", testo: "", numero: "", esatto: "", min: "", max: "", fattura: "", anno: "", senzaFoto: false, senzaFattura: false, attesa: false, verificare: false, annullati: false }); disegnaRegAssegni(); }); box.append(az);
+    // una sola riga: ricerca, cinque spunte rapide, «Azzera» e «Altri filtri» (chiuso); regola dello spazio, 22/11/2026
+    const grid = el("div", { class: "fp-filtri" }, ...[["Carnet", sc], ["Stato", ss], ["Anno", sa], ["Numero (da 3 cifre)", inp("rg-num", "Numero assegno", "numero")], ["Fattura", inp("rg-fatt", "Numero fattura", "fattura")], ["Importo esatto", inp("rg-esatto", "Importo esatto", "esatto")], ["Minimo", inp("rg-min", "Importo minimo", "min")], ["Massimo", inp("rg-max", "Importo massimo", "max")]].map(([e, c]) => el("div", {}, el("label", {}, e), c)));
+    const az = el("button", { type: "button", class: "sec small" }, "Azzera i filtri"); az.addEventListener("click", () => { Object.assign(asFiltro, { carnet: "", stato: "", testo: "", numero: "", esatto: "", min: "", max: "", fattura: "", anno: "", senzaFoto: false, senzaFattura: false, attesa: false, verificare: false, annullati: false }); disegnaRegAssegni(); });
+    box.append(el("div", { class: "rg-rapidi" }, inp("rg-testo", "Beneficiario o fornitore", "testo"), cb("Senza foto", "senzaFoto"), cb("Senza fattura", "senzaFattura"), cb("In attesa banca", "attesa"), cb("Da verificare", "verificare"), cb("Annullati, respinti, stornati", "annullati"), az,
+      el("details", { class: "rg-altri" }, el("summary", {}, "Altri filtri"), grid)));
     // telefono: i filtri stanno in un riquadro chiuso, per vedere subito l'elenco (regola spazio, 21/11/2026)
     if (window.innerWidth <= 900) { const det = el("details", { class: "card", style: "margin:6px 0" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Filtri")); [...box.children].slice(idxFiltri).forEach((k) => det.append(k)); box.append(det); }
     box.append(el("div", { id: "rg-lista" })); aggiornaListaRegistro();
@@ -6620,13 +6647,15 @@
     const tot = r.reduce((t, x) => t + Number(x.importo || 0), 0);
     l.append(cifreGC([["Assegni", String(r.length)], ["Totale", asNumero(tot)], ["Senza foto", String(r.filter((x) => !x.foto_presente).length)], ["In attesa banca", String(r.filter((x) => x.stato_bancario === "in attesa banca").length)], ["Da verificare", String(r.filter((x) => x.stato_ciclo === "da_verificare").length)]]));
     if (!r.length) { l.append(el("p", { class: "muted" }, "Nessun assegno con questi filtri.")); return; }
+    const due = (alto, basso) => el("div", {}, el("div", {}, alto), basso ? el("div", { class: "muted", style: "font-size:.85em" }, basso) : "");
     l.append(tabellaGC([
-      { t: "Numero", forte: true, v: (x) => x.numero }, { t: "Carnet", v: (x) => x.carnet || "—" }, { t: "Compilato", v: (x) => (x.data_compilazione ? data(x.data_compilazione) : "") }, { t: "Emesso", v: (x) => (x.data_emissione ? data(x.data_emissione) : "") },
-      { t: "Beneficiario", v: (x) => x.beneficiario || (x.origine === "banca" ? "da recuperare" : "") }, { t: "Importo", n: true, v: (x) => asNumero(x.importo) }, { t: "Causale", v: (x) => x.causale || "" }, { t: "Fornitore", v: (x) => x.fornitore || "" },
-      { t: "Fattura / rata", v: (x) => ((x.fatture || x.fatture_banca || "") + (x.residuo_fattura != null ? " · residuo " + asNumero(x.residuo_fattura) : "")) || "non associato" },
-      { t: "Foto", v: (x) => (x.foto_presente ? etichettaGC("presente", "fatto") : etichettaGC("mancante", "giallo")) }, { t: "Stato", v: (x) => asStato(x.stato_ciclo) }, { t: "Banca", v: (x) => x.stato_bancario }, { t: "Addebito", v: (x) => (x.data_addebito ? data(x.data_addebito) : "") },
-      { t: "Sostituzione", v: (x) => (x.sostituisce_numero ? "sostituisce " + x.sostituisce_numero : x.sostituito_da_numero ? "sostituito da " + x.sostituito_da_numero : "") },
-      { t: "Azioni", az: true, v: (x) => asPulsante("Apri la scheda", async () => asApriScheda(x.id), "small", "Compila, foto, fattura, annulla, storna, storico") },
+      { t: "Numero", forte: true, v: (x) => due(x.numero, x.carnet ? "carnet " + x.carnet : "") },
+      { t: "Emesso", v: (x) => due(x.data_emissione ? data(x.data_emissione) : x.data_compilazione ? "compilato " + data(x.data_compilazione) : "—", x.data_addebito ? "addebitato " + data(x.data_addebito) : "") },
+      { t: "Beneficiario / fornitore", v: (x) => { const nome = x.beneficiario || x.fornitore; if (nome) return due(nome, x.fornitore && x.beneficiario && x.fornitore !== x.beneficiario ? x.fornitore : ""); if (x.fornitore_fattura) return due(x.fornitore_fattura, "dalla fattura collegata"); return due(x.origine === "banca" ? "non scritto" : "", x.origine === "banca" ? "l'estratto non riporta il beneficiario" : ""); } },
+      { t: "Importo", n: true, v: (x) => asNumero(x.importo) },
+      { t: "Fattura / causale", v: (x) => due(((x.fatture || x.fatture_banca || "") + (x.residuo_fattura != null ? " · residuo " + asNumero(x.residuo_fattura) : "")) || "non associata", x.causale || "") },
+      { t: "Stato", v: (x) => el("div", {}, asStato(x.stato_ciclo), " ", etichettaGC(x.foto_presente ? "foto" : "senza foto", x.foto_presente ? "fatto" : "giallo"), (x.sostituisce_numero || x.sostituito_da_numero) ? el("div", { class: "muted", style: "font-size:.85em" }, x.sostituisce_numero ? "sostituisce " + x.sostituisce_numero : "sostituito da " + x.sostituito_da_numero) : "", x.stato_bancario ? el("div", { class: "muted", style: "font-size:.85em" }, x.stato_bancario) : "") },
+      { t: "", az: true, v: (x) => asPulsante("Apri", async () => asApriScheda(x.id), "small", "Compila, foto, fattura, annulla, storna, storico") },
     ], vis, { clic: (x) => asApriScheda(x.id) }));
     if (vis.length < r.length) { const b = el("button", { type: "button", class: "sec" }, "Mostra altri (" + (r.length - vis.length) + ")"); b.addEventListener("click", () => { asVisibili += 150; aggiornaListaRegistro(); }); l.append(b); }
   }
@@ -9642,9 +9671,9 @@
       { id: "riconc", nome: "Riconciliazione banca", pannello: "riconc" },
       { id: "cassa", nome: "Cassa", pannello: "cassa" },
       { id: "coerenza", nome: "Coerenza POS", pannello: "coerenza" },
-      { id: "assegni", nome: "Assegni", pannello: "assegni" },
-      { id: "carnet", nome: "Carnet", pannello: "assegnicarnet" },
-      { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro" },
+      { id: "assegni", nome: "Assegni", pannello: "assegni", gruppo: "assegni", breve: "Assegni in banca" },
+      { id: "carnet", nome: "Carnet", pannello: "assegnicarnet", gruppo: "assegni", breve: "Carnet" },
+      { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro", gruppo: "assegni", breve: "Registro" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
       { id: "cartepers", nome: "Carte personali", pannello: "cartepers" },
       { id: "estratti-tutti", nome: "Estratti", pannello: "estrattitutti" },
@@ -9769,6 +9798,11 @@
     document.querySelectorAll(".gc-assorbito").forEach((e) => e.classList.remove("gc-assorbito"));
     if (s.vuota) { t.hidden = true; return; }
     t.append(el("div", { class: "area" }, z.nome), el("h1", {}, s.nome));
+    if (s.gruppo && window.innerWidth > 900) {
+      const g = el("div", { class: "tabs gruppo", role: "group", "aria-label": "Viste di questa pagina" });
+      z.schede.filter((x) => x.gruppo === s.gruppo && x.pannello).forEach((x) => { const b = el("button", { type: "button", class: x.id === s.id ? "on" : "" }, x.breve || x.nome); b.addEventListener("click", () => vaiNav(z.id + "/" + x.id)); g.append(b); });
+      t.append(g);
+    }
     // la prima riga di spiegazione del pannello (senza id: quelle con id si aggiornano da sole) passa nella scheda del titolo
     const p = document.getElementById("p-" + s.pannello);
     const intro = p && p.firstElementChild && p.firstElementChild.matches("p.muted") && !p.firstElementChild.id ? p.firstElementChild : null;
@@ -9805,9 +9839,12 @@
     area.sezioni.forEach((zid) => {
       const zz = SEZIONI.find((x) => x.id === zid); if (!zz) return;
       m.append(el("div", { class: "navgroup" }, zz.nome));
-      schedeVisibili(zz).forEach((ss) => {
+      const viste = schedeVisibili(zz), capoGruppo = new Set();
+      viste.forEach((ss) => {
+        if (ss.gruppo) { if (capoGruppo.has(ss.gruppo)) return; capoGruppo.add(ss.gruppo); }   // una sola voce per gruppo (Assegni, Carnet, Registro)
+        const attiva = zz.id === z.id && (ss.id === s.id || (ss.gruppo && ss.gruppo === s.gruppo));
         const a = el("a", { href: "#/" + zz.id + "/" + ss.id }, el("i", { class: "tiny-dot" }), ss.nome);
-        if (zz.id === z.id && ss.id === s.id) { a.className = "active"; a.setAttribute("aria-current", "page"); }
+        if (attiva) { a.className = "active"; a.setAttribute("aria-current", "page"); }
         a.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(zz.id + "/" + ss.id); });
         m.append(a);
       });
