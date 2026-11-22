@@ -7594,12 +7594,18 @@
         const iso = dataIso(dt.value.trim()); if (!iso) { avviso("Data non valida: scrivila come gg/mm/aaaa."); b.disabled = false; return; }
         const imp = numIt(im.value); if (!(imp > 0)) { avviso("Importo non valido."); b.disabled = false; return; }
         r = await db.rpc("provvisorio_conferma_cassa", { p_fattura: x.fattura_id, p_data: iso, p_importo: imp, p_motivo: mo.value.trim() || null });
+      } else if (cosa === "divisione") {
+        const iso = dataIso(dt.value.trim()); if (!iso) { avviso("Data non valida: scrivila come gg/mm/aaaa."); b.disabled = false; return; }
+        const parte = numIt(pc.value); if (!(parte > 0)) { avviso("Scrivi quanto hai pagato in cassa."); b.disabled = false; return; }
+        r = await db.rpc("provvisorio_conferma_divisione", { p_fattura: x.fattura_id, p_data: iso, p_importo_cassa: parte, p_motivo: mo.value.trim() || null });
       } else r = await db.rpc("provvisorio_decidi", { p_fattura: x.fattura_id, p_esito: cosa, p_nota: mo.value.trim() || null });
       if (r.error) { avviso("Non registrato: " + r.error.message); b.disabled = false; return; }
-      avviso(cosa === "cassa" ? "Scritto in Prima nota cassa (numero " + r.data + "): pagata in contanti." : "Decisione registrata.", true); ricarica();
+      avviso(cosa === "cassa" ? "Scritto in Prima nota cassa (numero " + r.data + "): pagata in contanti." : cosa === "divisione" ? "Parte in cassa scritta (numero " + r.data + "). Il resto resta in attesa della banca." : "Decisione registrata.", true); ricarica();
     };
+    const pc = el("input", { type: "text", inputmode: "decimal", placeholder: "Parte pagata in cassa", "aria-label": "Parte pagata in cassa", style: "max-width:200px" });
     d.append(el("p", { class: "muted", style: "margin:.4rem 0 .2rem" }, "Pagata in contanti? La riga va in Prima nota cassa alla data che scrivi."),
       el("div", { class: "row" }, dt, im, mo, pulsanteGC("Pagata in cassa", (b) => fai(b, "cassa"))),
+      el("div", { class: "row" }, pc, pulsanteGC("Dividi: parte in cassa, resto in banca", (b) => fai(b, "divisione"), "small sec"), el("span", { class: "muted" }, "Usa la data e il motivo di sopra; il resto resta in attesa della banca.")),
       el("div", { class: "row" }, pulsanteGC("Attendi la banca", (b) => fai(b, "attesa_banca"), "small sec"), pulsanteGC("Da decidere", (b) => fai(b, "da_decidere"), "small sec"), pulsanteGC("Segnala dubbio", (b) => fai(b, "dubbio"), "small sec"), ...(x.decisione ? [pulsanteGC("Togli la decisione", (b) => fai(b, "nessuna"), "small sec")] : [])));
   }
   function schedaModificaPN(x, d, storico, ricarica) {
