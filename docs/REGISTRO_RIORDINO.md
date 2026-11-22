@@ -1875,3 +1875,5 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - 22/11/2026: bottone «Dati personali / Registro Protocollo» nella pagina Documenti personali (solo per utenti ammessi, `rel=noopener`, nessun PIN nel link). Nessuna modifica al database.
 
 - 22/11/2026: `0619` risposta al promemoria 113 (quali file Drive del rateizzo 396164 sono collegati al gestionale: 3 su 30). Pacchetto «ESTRATTO_UTILE» del vecchio gestionale riguardato: per i rateizzi (`ader_rate_plan_guards.py`, `dilazioni_pagate.py`) le regole coincidono con quanto fatto (piani discordanti non si caricano, pagamento solo se dichiarato/visto, mai un secondo registro).
+
+- 22/11/2026: cestinate 5 copie identiche (sha256 uguale a file collegati) del rateizzo 396164 su Drive; nessuna modifica al database (non erano registrate). Ricontrollo Drive/gestionale in sola lettura: 52.056 file nell'inventario, 9.362 non collegati, 10.625 documenti con copie multiple (15.365 in più). Non cestinati: fogli Excel «protocollo» (file di lavoro del titolare) e script di «Codice vecchio».
