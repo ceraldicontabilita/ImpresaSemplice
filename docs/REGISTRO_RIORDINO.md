@@ -1841,3 +1841,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0596`: metodo di pagamento solo dall'anagrafica fornitore; la modalità dell'XML non si legge, non si salva, non si mostra.
 - Pagine sopra i 5 cm, secondo giro: 43 pagine su 44 dentro i 189 px a 1600×900; telefono con filtri chiusi. Restano da rifinire 14 pagine a 390 px.
 - Telefono, terzo giro: 42 pagine su 44 dentro i 250 px sopra i dati (390×844).
+- `0597`: conferma multipla in Provvisori (pagate in cassa, attendi la banca, da decidere).
