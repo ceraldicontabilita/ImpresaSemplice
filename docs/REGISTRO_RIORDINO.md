@@ -1850,3 +1850,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0604`: «°» nelle 5 righe con carattere rotto [non verificato 22/11/2026: `0604`: «°» al posto del carattere rotto dopo una cifra (nessuna riga rotta rimasta). [numero «5 righe»: non verificato]]; promemoria 112 chiuso (PDF cestinati non recuperabili).
 - `0605`: fornitore dalla fattura collegata nel Registro assegni; menu Assegni a voce unica; tabelle senza scorrimento laterale (misura dentro le tabelle).
 - 22/11/2026 (sera): `0606` cinque fornitori «misto» (decisione del titolare); `0607` fornitori «cassa»: nuove fatture in Prima nota cassa da sole; `0608` F24 TARI del Comune senza ipotesi; PR 247 provata: l'import da `cdn.sheetjs.com` non è accettato da Supabase.
+- `0609`: causale delle ricevute SumUp copiata nei riferimenti dei pagamenti del partitario (23 riferimenti SumUp su 38 hanno ora una causale letta dal documento).
