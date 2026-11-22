@@ -5796,16 +5796,16 @@
   }
 
   /* AVVISI E CARTELLE (19/11/2026): riscossione, atti pagati con F24, tributi locali */
-  const AV_VISTE = [["riscossione", "Cartelle e avvisi"], ["atti", "Atti pagati con F24"], ["locali", "Tributi locali"]];
-  let avVista = "riscossione", avRis = [], avAtti = [], avLoc = [], avFam = "", avTipo = "", avCerca = "", avAnno = "";
+  const AV_VISTE = [["riscossione", "Cartelle e avvisi"], ["rateizzi", "Rateizzi"], ["atti", "Atti pagati con F24"], ["locali", "Tributi locali"]];
+  let avVista = "riscossione", avRis = [], avAtti = [], avLoc = [], avRz = [], avRate = [], avFam = "", avTipo = "", avCerca = "", avAnno = "";
   const avNome = (s) => (s || "senza tipo").replace(/_/g, " ");
   async function caricaCartelle() {
     avviso("");
-    const [r, a, l] = await Promise.all([tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")), db.from("atti_riscossione").select("*").order("primo_versamento").limit(500), tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id"))]);
-    const err = r.error || a.error || l.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    avRis = r.data || []; avAtti = a.data || []; avLoc = l.data || []; disegnaCartelle();
+    const [r, a, l, rz, rt] = await Promise.all([tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")), db.from("atti_riscossione").select("*").order("primo_versamento").limit(500), tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")), db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).limit(200), tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n"))]);
+    const err = r.error || a.error || l.error || rz.error || rt.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    avRis = r.data || []; avAtti = a.data || []; avLoc = l.data || []; avRz = rz.data || []; avRate = rt.data || []; disegnaCartelle();
   }
-  function disegnaCartelle() { skTabs("av-tabs", AV_VISTE, avVista, (k) => { avVista = k; avFam = ""; avTipo = ""; avCerca = ""; avAnno = ""; }, disegnaCartelle); const box = $("av-corpo"); box.replaceChildren(); ({ riscossione: avRiscossione, atti: avAttiF24, locali: avLocali })[avVista](box); }
+  function disegnaCartelle() { skTabs("av-tabs", AV_VISTE, avVista, (k) => { avVista = k; avFam = ""; avTipo = ""; avCerca = ""; avAnno = ""; }, disegnaCartelle); const box = $("av-corpo"); box.replaceChildren(); ({ riscossione: avRiscossione, rateizzi: avRateizzi, atti: avAttiF24, locali: avLocali })[avVista](box); }
   function avRiscossione(box) {
     const fam = [...new Set(avRis.map((x) => x.famiglia))].sort(), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), st = el("select", { "aria-label": "Tipo di documento" }), ce = el("input", { type: "search", placeholder: "Numero atto o intestatario", autocomplete: "off", "aria-label": "Cerca" });
     const riempiTipi = () => { const tipi = [...new Set(avRis.filter((x) => !sf.value || x.famiglia === sf.value).map((x) => x.sottotipo))].sort(); st.replaceChildren(el("option", { value: "" }, "Tutti i tipi"), ...tipi.map((t) => el("option", { value: t || "" }, avNome(t)))); if (tipi.includes(avTipo)) st.value = avTipo; else avTipo = ""; };
@@ -5831,6 +5831,49 @@
         x.campi_mancanti && x.campi_mancanti.length ? el("p", { class: "muted" }, "Dati non trovati nel documento: " + x.campi_mancanti.join(", ") + ".") : "", x.note_lettura ? el("p", { class: "muted" }, x.note_lettura) : "")); } }));
     };
     sf.addEventListener("change", () => { avTipo = ""; riempiTipi(); vai(); }); st.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
+  }
+  // RATEIZZI DELLA RISCOSSIONE (22/11/2026): piano rata per rata, letto dalla lettera di accoglimento
+  function avRateizzi(box) {
+    const scadute = avRz.reduce((t, x) => t + Number(x.rate_scadute_da_associare || 0), 0), pagate = avRz.reduce((t, x) => t + Number(x.rate_pagate || 0), 0);
+    box.append(cifreGC([["Piani letti", String(avRz.length)], ["Rate pagate collegate", String(pagate)], ["Rate scadute senza pagamento collegato", String(scadute)]]));
+    box.append(el("p", { class: "muted" }, "Le rate si leggono dalla lettera di accoglimento (Equitalia / Agenzia delle entrate-Riscossione). Una rata diventa «pagata» solo dopo aver visto il pagamento: movimento di banca, F24 o ricevuta del bollettino. Il piano non si carica se le cifre non quadrano."));
+    if (!avRz.length) { box.append(el("p", { class: "muted" }, "Nessun piano di rateizzazione letto.")); return; }
+    box.append(tabellaGC([
+      { t: "Protocollo", forte: true, v: (x) => x.protocollo },
+      { t: "Istanza del", v: (x) => (x.data_istanza ? data(x.data_istanza) : "") },
+      { t: "Cartella", v: (x) => (x.cartelle || []).join(", ") + (x.ente_creditore ? " (" + x.ente_creditore + ")" : "") },
+      { t: "Importo rateizzato", n: true, v: (x) => euro(x.importo_rateizzato) },
+      { t: "Rate", n: true, v: (x) => x.n_rate + " (" + data(x.prima_scadenza) + " – " + data(x.ultima_scadenza) + ")" },
+      { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
+      { t: "Originali", az: true, v: (x) => el("span", {}, ...(x.drive_piano || []).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
+    ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const rr = avRate.filter((y) => y.protocollo === x.protocollo), out = el("div", {});
+      const pannello = el("div", {});
+      td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, "Totale delle rate " + euro(x.totale_piano) + ": comprende gli interessi di dilazione, che si sommano all'importo rateizzato di " + euro(x.importo_rateizzato) + "."), out, pannello));
+      const via = { banca: "banca", f24: "F24", bollettino: "bollettino", cassa: "cassa", altro: "altro" };
+      const disegna = () => { out.replaceChildren(); out.append(tabellaGC([
+        { t: "Rata", v: (y) => y.n }, { t: "Scadenza", v: (y) => data(y.scadenza) },
+        { t: "Capitale e compensi", n: true, v: (y) => euro(Number(y.quota_capitale) + Number(y.quota_compensi) + Number(y.quota_mora)) },
+        { t: "Interessi", n: true, v: (y) => euro(y.quota_interessi) }, { t: "Importo", n: true, v: (y) => euro(y.importo) },
+        { t: "Pagamento", v: (y) => (y.stato === "pagata" ? etichettaGC("pagata " + (y.pagata_il ? data(y.pagata_il) : "") + " (" + (via[y.via] || "") + ")", "fatto") : etichettaGC(y.scaduta_senza_pagamento ? "da collegare" : "non ancora scaduta", y.scaduta_senza_pagamento ? "giallo" : "neutro")) },
+        { t: "", az: true, v: (y) => { const b = el("button", { type: "button", class: "ghost" }, y.stato === "pagata" ? "Scollega" : "Collega"); b.addEventListener("click", () => (y.stato === "pagata" ? scollega(y) : apri(y))); return b; } },
+      ], rr)); };
+      const ricarica = async () => { const r = await db.from("riscossione_rate_stato").select("*").eq("protocollo", x.protocollo).order("n"); if (r.error) { avviso(r.error.message); return; }
+        avRate = avRate.filter((y) => y.protocollo !== x.protocollo).concat(r.data || []).sort((a, b) => (a.protocollo === b.protocollo ? a.n - b.n : a.protocollo < b.protocollo ? -1 : 1)); pannello.replaceChildren(); disegna(); };
+      const scollega = async (y) => { const r = await db.rpc("riscossione_scollega_rata", { p_protocollo: y.protocollo, p_n: y.n }); if (r.error) { avviso(r.error.message); return; } await ricarica(); };
+      const collega = async (y, vi, quando, importo, mov, f24, ric, nota) => { const r = await db.rpc("riscossione_collega_rata", { p_protocollo: y.protocollo, p_n: y.n, p_via: vi, p_pagata_il: quando, p_importo: importo, p_movimento: mov, p_f24: f24, p_ricevuta: ric, p_nota: nota || null }); if (r.error) { avviso(r.error.message); return; } await ricarica(); };
+      const apri = async (y) => {
+        pannello.replaceChildren(el("p", { class: "muted" }, "Cerco pagamenti con lo stesso importo (" + euro(y.importo) + ") vicino alla scadenza…"));
+        const c = await db.rpc("riscossione_rata_candidati", { p_protocollo: y.protocollo, p_n: y.n }); if (c.error) { avviso(c.error.message); return; }
+        const cand = c.data || [];
+        pannello.replaceChildren(el("p", {}, "Rata " + y.n + " del " + data(y.scadenza) + ", " + euro(y.importo) + ". " + (cand.length ? "Pagamenti con lo stesso importo: guardali prima di collegare." : "Nessun pagamento con lo stesso importo in banca, F24 o ricevute. Se l'hai pagata con un bollettino, collega a mano dopo aver visto la ricevuta.")));
+        if (cand.length) pannello.append(tabellaGC([{ t: "Fonte", v: (z) => z.fonte }, { t: "Data", v: (z) => (z.data ? data(z.data) : "") }, { t: "Importo", n: true, v: (z) => euro(z.importo) }, { t: "Descrizione", v: (z) => z.testo || "" },
+          { t: "", az: true, v: (z) => { const b = el("button", { type: "button" }, "Collega"); b.addEventListener("click", () => collega(y, z.fonte === "banca" ? "banca" : z.fonte === "F24" ? "f24" : "bollettino", z.data, z.importo, z.fonte === "banca" ? Number(z.riferimento) : null, z.fonte === "F24" ? z.riferimento : null, z.fonte === "ricevuta" ? z.riferimento : null, null)); return b; } }], cand));
+        const sv = el("select", { "aria-label": "Come è stata pagata" }, ...Object.entries(via).map(([k, n]) => el("option", { value: k }, n))), dd = el("input", { type: "date", "aria-label": "Data del pagamento" }), im = el("input", { type: "number", step: "0.01", value: y.importo, "aria-label": "Importo pagato" }), nt = el("input", { type: "text", placeholder: "Nota (per esempio numero del bollettino)", "aria-label": "Nota" });
+        const ok = el("button", { type: "button" }, "Collega a mano"); ok.addEventListener("click", () => { if (!dd.value) { avviso("Scrivi la data del pagamento letta nel documento."); return; } collega(y, sv.value, dd.value, Number(im.value), null, null, null, nt.value); });
+        pannello.append(el("details", {}, el("summary", {}, "Collega a mano (dopo aver visto la ricevuta)"), skFiltro(["Come", sv], ["Data", dd], ["Importo", im], ["Nota", nt]), ok));
+      };
+      disegna();
+    } }));
   }
   function avAttiF24(box) {
     box.append(cifreGC([["Atti con versamenti", String(avAtti.length)], ["Imposta pagata (cod. 9001)", euro(avAtti.reduce((t, x) => t + Number(x.imposta_9001 || 0), 0))], ["Sanzioni e interessi (9002)", euro(avAtti.reduce((t, x) => t + Number(x.sanzioni_interessi_9002 || 0), 0))], ["Da confermare", String(avAtti.filter((x) => x.da_confermare).length)]]));
