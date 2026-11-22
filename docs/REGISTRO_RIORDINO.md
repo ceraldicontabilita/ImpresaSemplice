@@ -1883,3 +1883,5 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - 22/11/2026: `docs/ALBERO_RELAZIONI.md` completato con le tabelle nuove `riscossione_rateizzi`, `riscossione_rate` e `drive_copie_da_cestinare` (già scritte nell'albero del database; `albero_controllo()` errori: 0).
 
 - 22/11/2026: `0622` inventario di Drive rifatto dopo le copie (applicata a pezzi), `0623` dipendente_id con chiave esterna nelle 5 tabelle degli stipendi + trigger, `0624` promemoria 114. `albero_controllo()`: 0 errori. Il connettore si bloccava su un `update` senza `where` (corretto con una condizione).
+
+- 22/11/2026: `0625` sette schede «cessato» (codice fiscale dai documenti) e `dipendente_id` completo, `0626` nome intero dove era tagliato; promemoria 114 chiuso. `albero_controllo()`: 0 errori.
