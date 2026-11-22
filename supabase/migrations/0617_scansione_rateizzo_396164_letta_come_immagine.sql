@@ -1,4 +1,4 @@
--- 0613: «rateizzo cartella  VERBALE.pdf» era segnato «Da eliminare - Scansioni senza testo» solo perché il PDF non ha testo.
+-- 0617: «rateizzo cartella  VERBALE.pdf» era segnato «Da eliminare - Scansioni senza testo» solo perché il PDF non ha testo.
 -- Letto come immagine il 22/11/2026: è la prima pagina della lettera di accoglimento dell'istanza di rateizzazione
 -- protocollo 396164 del 15/12/2016 (Equitalia, CERALDI GROUP SRL, 72 rate): la stessa lettera dei due file già letti.
 -- Il tipo si decide dal contenuto (regola del titolare 19/11/2026). Il file non si sposta e non si cancella: lo decide il titolare.

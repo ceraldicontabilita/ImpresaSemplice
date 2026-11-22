@@ -1,4 +1,4 @@
--- 0611: piani di rateizzazione della riscossione (Equitalia / Agenzia delle entrate-Riscossione), rata per rata.
+-- 0615 (applicata come «rateizzi_riscossione» il 22/11/2026; numero scelto dopo la 0611 albero_relazioni): piani di rateizzazione della riscossione (Equitalia / Agenzia delle entrate-Riscossione), rata per rata.
 -- Titolare 22/11/2026: la rateizzazione 396164 aveva solo la lettera letta, le 72 rate non erano nel gestionale
 -- e non c'era nessun collegamento ai pagamenti (bollettino RAV, banca, F24). Le rate si leggono dal CONTENUTO
 -- della lettera di accoglimento (documenti_testo), mai dal nome del file. Nessun collegamento si scrive da solo:

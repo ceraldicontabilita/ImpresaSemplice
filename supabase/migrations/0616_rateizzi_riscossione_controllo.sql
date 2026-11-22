@@ -1,4 +1,4 @@
--- 0612: correzione del lettore dei piani di rateizzazione (0611). L'importo complessivo rateizzato della lettera
+-- 0616: correzione del lettore dei piani di rateizzazione (0615). L'importo complessivo rateizzato della lettera
 -- è capitale + mora + compensi di riscossione: gli interessi di dilazione si aggiungono alle singole rate.
 -- Il controllo vecchio sommava anche gli interessi e rifiutava il piano 396164 (19.362,22 contro 17.450,66).
 -- Ogni riga del piano deve quadrare (capitale + mora + interessi + compensi = importo rata), altrimenti il piano non si carica.
