@@ -7,6 +7,7 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 |---|---|---|
 | `CLAUDE.md` (radice) | in uso | Regole di avvio di ogni chat e regole sul database. |
 | `docs/HANDOFF.md` | in uso | Passaggio di consegne unico: dove sta ogni cosa, regole, stato, da fare, query di verifica. Si aggiorna, non se ne crea un altro. |
+| `docs/MAPPA_DATI.md` | in uso | Come sono collegate le tabelle (da `documenti` alle fatture, banca, F24, stipendi, personale, magazzino, B&B), con conteggi e differenze verificate sul database (22/11/2026). |
 | `docs/AGENT_RULES.md` | in uso | Regole stabili del progetto, scritte dal titolare. Prevale su ogni altro file. |
 | `docs/PROMEMORIA_APERTI.md` | in uso | Domande aperte per il titolare (copia della tabella `promemoria_titolare`, che resta la fonte). |
 | `docs/REGISTRO_RIORDINO.md` | in uso | Cosa è stato fatto, con numeri e motivi. Si aggiunge in fondo a fine lavoro. |
