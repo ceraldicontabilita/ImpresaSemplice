@@ -48,14 +48,14 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
   .muted{color:var(--muted);font-size:.9rem}
   label{display:block;font-size:.9rem;color:var(--muted);margin:10px 0 4px}
-  input,select{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:48px}
+  input,select{width:100%;max-width:100%;min-width:0;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:48px}
   button{font:inherit;font-weight:700;min-height:48px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
   button.sec{background:var(--card);color:var(--accent)}
   button.small{min-height:40px;padding:6px 12px;font-size:.9rem}
   .bbp button.small,.bbp a.btn{min-height:44px}
   button:disabled{opacity:.55}
   .row{display:flex;gap:8px;flex-wrap:wrap}
-  .row > *{flex:1 1 140px}
+  .row > *{flex:1 1 140px;min-width:0}
   .tabs{display:flex;gap:4px;margin:4px 0 8px;overflow-x:auto}
   .tabs button{flex:1 0 auto;background:var(--card);color:var(--accent);padding:10px 8px;font-size:.92rem}
   .tabs button.on{background:var(--accent);color:var(--on-accent)}
@@ -408,7 +408,7 @@
   body.larga main{max-width:1180px}
 
   /* tabelle a colonne: intestazioni in maiuscolo piccolo, importi a destra in carattere a larghezza fissa; su telefono ogni riga diventa una scheda */
-  .gc-tw{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow-x:auto;margin:8px 0}
+  .gc-tw{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-lg);box-shadow:var(--sh-card);overflow-x:auto;margin:8px 0;container:gcw / inline-size}
   table.gc{width:100%;border-collapse:collapse;font-size:.95rem}
   table.gc thead th{padding:12px 14px;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:var(--card);border-bottom:2px solid var(--line);text-align:left;white-space:nowrap}
   table.gc>tbody>tr>td{padding:12px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle;overflow-wrap:anywhere}
@@ -432,7 +432,8 @@
   table.gc>tbody>tr>td.n .pos{color:var(--ok)}
   table.gc>tbody>tr>td.az button,.gc-tw button{min-height:44px}
   .num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-  @media (max-width:719px){
+  /* Tabelle fluide (22/11/2026): la tabella diventa «schede» quando lo spazio che ha DAVVERO (non lo schermo) è sotto 720 px; con il menu laterale aperto su un tablet ne resta meno dello schermo */
+  @container gcw (max-width:719px){
     table.gc thead{display:none}
     table.gc,table.gc>tbody{display:block}
     table.gc>tbody>tr{display:block;padding:10px 12px;border-bottom:1px solid var(--line-soft)}
@@ -1040,15 +1041,14 @@
 #testata .tabs.gruppo button{min-height:26px;padding:2px 12px;font-size:12px}
 
 /* Tabelle senza scorrimento laterale (22/11/2026): intestazioni e celle vanno a capo; resta nowrap solo sui numeri */
-@media (min-width:901px){
+@container gcw (min-width:720px){
   #v-elenco .gc-tw table.gc thead th{white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
   #v-elenco .gc-tw table.gc > tbody > tr > td:not(.n){overflow-wrap:anywhere}
   #v-elenco .gc-tw table.gc > tbody > tr > td,#v-elenco .gc-tw table.gc thead th{padding-left:8px;padding-right:8px}
-}
-@media (min-width:901px){
-  #v-elenco .gc-tw td button,#v-elenco .gc-tw td a.btn{white-space:normal;text-align:left;max-width:100%;height:auto}
-  #v-elenco .gc-tw td.az{min-width:0;white-space:normal}
-  #v-elenco .gc-tw td button *,#v-elenco .gc-tw td a.btn *{white-space:normal}
+  /* i bottoni vanno a capo solo fra le parole, mai lettera per lettera; la colonna dei bottoni non scende sotto una larghezza minima */
+  #v-elenco .gc-tw td button,#v-elenco .gc-tw td a.btn{white-space:normal;text-align:left;max-width:100%;height:auto;overflow-wrap:normal;word-break:normal;hyphens:manual}
+  #v-elenco .gc-tw table.gc > tbody > tr > td.az{min-width:7.5rem;white-space:normal;overflow-wrap:normal;word-break:normal}
+  #v-elenco .gc-tw td button *,#v-elenco .gc-tw td a.btn *{white-space:normal;overflow-wrap:normal;word-break:normal}
 }
 </style>
 </head>
