@@ -1,0 +1,6 @@
+-- 0624: domanda al titolare sui 7 ex dipendenti (2011-2020) che non sono in dipendenti (promemoria 114). Vedi 0623.
+insert into public.promemoria_titolare (id, da_riproporre_il, argomento, dettaglio, stato)
+select 114, date '2026-11-23', 'Sette ex dipendenti 2011-2020 non sono nell''anagrafica: creo la scheda «cessato»?',
+ 'Nelle tabelle degli stipendi (partitario, storici dei cedolini, prima nota Excel) compaiono 7 persone che non sono nell''anagrafica dei dipendenti: TRAMONTANO GIUSEPPE, CICCO ANTONIO, GALLO ALBERTO, VITIELLO JESSICA, AURIGEMMA VINCENZO, DELL''AQUILA MARIAGRAZIA, DEL DEO IVAN (anni 2011-2020). Per l''albero delle relazioni ogni riga deve puntare a una persona con il suo id. Non ho il codice fiscale. Vuoi che crei per ognuno una scheda «cessato» con il solo nome (il codice fiscale si aggiunge se lo trovo nei documenti)? Finché non rispondi restano senza id: 25 righe nel partitario, 23 nei cedolini storici, 20 e 2 nella prima nota Excel, 2 nei riferimenti dei pagamenti. 22/11/2026: «RABUKKKANA MAGGONAGE KUSAL PRA» e «RABUKKANA MAGGONAGE KUSAL PRASANGA» sono la stessa persona (risposta del titolare): collegata.',
+ 'aperto'
+where not exists (select 1 from public.promemoria_titolare where id = 114);

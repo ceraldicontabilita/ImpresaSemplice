@@ -1881,3 +1881,5 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - 22/11/2026: `0620` coda delle copie doppie su Drive (`drive_copie_da_cestinare`, `drive_copie_prepara()`, vista `drive_copie_stato`, fonte `drive_copie_doppie` in `fonti_dati`), funzione `drive-copie` (controlli in diretta, cestino con lo script Apps Script), `0621` lavoro pianificato `drive-copie-cestina`. Copia tenuta = prima posizione del documento. 14.647 copie in coda; prova su 13 file verificata su Drive.
 
 - 22/11/2026: `docs/ALBERO_RELAZIONI.md` completato con le tabelle nuove `riscossione_rateizzi`, `riscossione_rate` e `drive_copie_da_cestinare` (già scritte nell'albero del database; `albero_controllo()` errori: 0).
+
+- 22/11/2026: `0622` inventario di Drive rifatto dopo le copie (applicata a pezzi), `0623` dipendente_id con chiave esterna nelle 5 tabelle degli stipendi + trigger, `0624` promemoria 114. `albero_controllo()`: 0 errori. Il connettore si bloccava su un `update` senza `where` (corretto con una condizione).
