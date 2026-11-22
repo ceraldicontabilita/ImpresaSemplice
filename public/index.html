@@ -418,7 +418,7 @@
   table.gc>tbody>tr>td.n{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
   table.gc>tbody>tr>td.n::before{font-family:var(--font)}
   table.gc>tbody>tr>td.n b{font-weight:700}
-  table.gc>tbody>tr>td .tag{margin:0}
+  table.gc>tbody>tr>td .tag{margin:0;white-space:normal;max-width:100%;overflow-wrap:anywhere}
   table.gc>tbody>tr.clic{cursor:pointer}
   table.gc>tbody>tr>td.forte{font-weight:700}
   table.gc>tbody>tr.rosso>td:first-child{box-shadow:inset 6px 0 0 var(--neg)}
@@ -456,6 +456,29 @@
     table.gc>tbody>tr>td.az{justify-content:flex-end;flex-wrap:wrap}
     table.gc>tbody>tr>td.az::before{margin-right:auto}
   }
+  /* stesse regole, attivate dal JS (classe gc-cards) quando la tabella non sta nello spazio che ha: si adatta al contenuto, non a una larghezza fissa */
+    .gc-tw.gc-cards table.gc thead{display:none}
+    .gc-tw.gc-cards table.gc,.gc-tw.gc-cards table.gc>tbody{display:block}
+    .gc-tw.gc-cards table.gc>tbody>tr{display:block;padding:10px 12px;border-bottom:1px solid var(--line-soft)}
+    .gc-tw.gc-cards table.gc>tbody>tr:last-child{border-bottom:0}
+    .gc-tw.gc-cards table.gc>tbody>tr>td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;border:0;text-align:right}
+    .gc-tw.gc-cards table.gc>tbody>tr>td::before{content:attr(data-l);flex:0 0 auto;font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left}
+    .gc-tw.gc-cards table.gc>tbody>tr>td.n{white-space:normal}
+    .gc-tw.gc-cards table.gc>tbody>tr:hover>td{background:transparent}
+    .gc-tw.gc-cards table.gc>tbody>tr.gc-det{display:block;padding:0}
+    .gc-tw.gc-cards table.gc>tbody>tr.gc-det>td{display:block}
+    .gc-tw.gc-cards table.gc>tbody>tr.gc-det>td::before{content:none}
+    .gc-tw.gc-cards table.gc>tbody>tr.gc-gruppo{display:block;padding:0;border-bottom:0}
+    .gc-tw.gc-cards table.gc>tbody>tr.gc-gruppo>td{display:block}
+    .gc-tw.gc-cards table.gc>tbody>tr.gc-gruppo>td::before{content:none}
+    .gc-tw.gc-cards table.gc>tbody>tr.rosso>td:first-child,.gc-tw.gc-cards table.gc>tbody>tr.giallo>td:first-child,.gc-tw.gc-cards table.gc>tbody>tr.verde>td:first-child{box-shadow:none}
+    .gc-tw.gc-cards table.gc>tbody>tr.rosso{box-shadow:inset 6px 0 0 var(--neg);padding-left:16px}
+    .gc-tw.gc-cards table.gc>tbody>tr.giallo{box-shadow:inset 6px 0 0 var(--warn-accent);padding-left:16px}
+    .gc-tw.gc-cards table.gc>tbody>tr.verde{box-shadow:inset 6px 0 0 var(--ok);padding-left:16px}
+    .gc-tw.gc-cards table.gc>tbody>tr>td>span{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+    .gc-tw.gc-cards table.gc>tbody>tr>td.az{justify-content:flex-end;flex-wrap:wrap}
+    .gc-tw.gc-cards table.gc>tbody>tr>td.az::before{margin-right:auto}
+
   table.gc>tbody>tr[hidden]{display:none!important}
   /* Rifinitura: caratteri non piccoli, niente colore chiaro su fondo chiaro, moduli non troppo larghi su schermo grande */
   ::placeholder{color:#6b7669}
@@ -1042,13 +1065,13 @@
 
 /* Tabelle senza scorrimento laterale (22/11/2026): intestazioni e celle vanno a capo; resta nowrap solo sui numeri */
 @container gcw (min-width:720px){
-  #v-elenco .gc-tw table.gc thead th{white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
-  #v-elenco .gc-tw table.gc > tbody > tr > td:not(.n){overflow-wrap:anywhere}
-  #v-elenco .gc-tw table.gc > tbody > tr > td,#v-elenco .gc-tw table.gc thead th{padding-left:8px;padding-right:8px}
+  #v-elenco .gc-tw:not(.gc-cards) table.gc thead th{white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
+  #v-elenco .gc-tw:not(.gc-cards) table.gc > tbody > tr > td:not(.n){overflow-wrap:anywhere}
+  #v-elenco .gc-tw:not(.gc-cards) table.gc > tbody > tr > td,#v-elenco .gc-tw:not(.gc-cards) table.gc thead th{padding-left:8px;padding-right:8px}
   /* i bottoni vanno a capo solo fra le parole, mai lettera per lettera; la colonna dei bottoni non scende sotto una larghezza minima */
-  #v-elenco .gc-tw td button,#v-elenco .gc-tw td a.btn{white-space:normal;text-align:left;max-width:100%;height:auto;overflow-wrap:normal;word-break:normal;hyphens:manual}
-  #v-elenco .gc-tw table.gc > tbody > tr > td.az{min-width:7.5rem;white-space:normal;overflow-wrap:normal;word-break:normal}
-  #v-elenco .gc-tw td button *,#v-elenco .gc-tw td a.btn *{white-space:normal;overflow-wrap:normal;word-break:normal}
+  #v-elenco .gc-tw:not(.gc-cards) td button,#v-elenco .gc-tw:not(.gc-cards) td a.btn{white-space:normal;text-align:left;max-width:100%;height:auto;overflow-wrap:normal;word-break:normal;hyphens:manual}
+  #v-elenco .gc-tw:not(.gc-cards) table.gc > tbody > tr > td.az{min-width:7.5rem;white-space:normal;overflow-wrap:normal;word-break:normal}
+  #v-elenco .gc-tw:not(.gc-cards) td button *,#v-elenco .gc-tw:not(.gc-cards) td a.btn *{white-space:normal;overflow-wrap:normal;word-break:normal}
 }
 </style>
 </head>
@@ -2414,8 +2437,16 @@
         if (opz.aperta && opz.aperta(x)) { opz.dettaglio(x, dtd); dtr.hidden = false; tr.classList.add("aperta"); }
       } else if (opz.clic) tr.addEventListener("click", (e) => { if (!dentro(e)) opz.clic(x); });
     });
-    t.append(tb); tw.append(t); return tw;
+    t.append(tb); tw.append(t); osservaGC(tw); return tw;
   }
+  // Tabelle fluide (22/11/2026): se la tabella non sta nello spazio che ha (scorrerebbe di lato) o lo spazio è sotto 720 px, ogni riga diventa una scheda; si ricalcola quando cambia la larghezza
+  const osservatoreGC = typeof ResizeObserver === "function" ? new ResizeObserver((voci) => voci.forEach((v) => adattaGC(v.target))) : null;
+  function adattaGC(tw) {
+    const w = Math.round(tw.clientWidth); if (!w) return; if (tw._wGC === w && tw._okGC) return; tw._wGC = w;
+    tw.classList.remove("gc-cards"); if (w < 720 || tw.scrollWidth > tw.clientWidth + 1) tw.classList.add("gc-cards"); tw._okGC = true;
+  }
+  function osservaGC(tw) { if (osservatoreGC) { osservatoreGC.observe(tw); new MutationObserver(() => { tw._okGC = false; requestAnimationFrame(() => adattaGC(tw)); }).observe(tw, { childList: true, subtree: true }); } }
+
   // Pulsante grande dentro una riga di tabella (min 44 px come da regola del titolare): tabellaGC({... az: true, v: (x) => pulsanteGC("Apri", () => ...) })
   function pulsanteGC(testo, fn, classe = "small") {
     const b = el("button", { type: "button", class: classe }, testo); b.addEventListener("click", (e) => { e.stopPropagation(); fn(b, e); }); return b;
