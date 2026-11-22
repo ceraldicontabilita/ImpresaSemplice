@@ -1897,3 +1897,11 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 ## Web app Lotti V32 — 22/11/2026
 
 - **Web app Lotti V32 pubblicata** (22/11/2026): https://ceraldi-lotti.ceraldigroupsrl.chatgpt.site, accesso privato del titolare. Riusa `ricette` (244), `ricette_ingredienti` (1.821), foto, `lotti`, `lotti_usi`, `produzioni`, `produzioni_ingredienti` e `magazzino_movimenti`; nessuna nuova tabella. Migrazione `20261122104851_lotti_web_v32` applicata; Edge Function `lotti-web` v1 pubblicata, accessibile solo dal server del sito con credenziale runtime. Le 308 schede originali V32 restano conservate (quelle storiche prive di ID sono consultabili e non producibili finché non collegate). Dati interfaccia e revisione conflitti in `impostazioni.lotti_web_v32_interfaccia`; modifiche ricette in `ricette.web_dati` con copia in `ricettario_backup`; carichi verificati in `lotti` con `riga_id` FK. Lettura paginata solo fornitori merce ammessi, 2.395 righe fattura 2026: due sincronizzazioni reali senza duplicati né giacenze automatiche; riapertura DOM sul backend reale riuscita. Test SQL con rollback: carico fisico, produzione/movimenti, idempotenza e conflitto revisione. Nessuna produzione o giacenza fittizia lasciata nel database. `albero_controllo`: zero errori. Fonte front-end nel repository Sites della web app; la V32 HTML originale non è stata modificata. Restano collaudo grafico browser e stampa fisica.
+
+
+## Cartella del PC «Nuova cartella»: censimento e riordino per contenuto (22/11/2026, migrazione 0631)
+- 194.420 file censiti (48 GB), impronta sha256 di ognuno; 53.953 contenuti diversi.
+- 137.035 copie identiche spostate in `99 Copie da eliminare/Copie identiche/<percorso di prima>`; nessuna cancellazione.
+- Tipologia dal contenuto: 31.709 contenuti dal censimento del gestionale (stessa impronta), gli altri dal testo letto (regole del gestionale e regole sul testo). Mai il nome del file.
+- 162.676 spostamenti, 0 errori; 9 originali spariti prima dello spostamento rimessi a posto da una copia identica; 5.897 file «da leggere» restano dove erano.
+- Indice in `_INDICE_CENSIMENTO/` della cartella; dettagli in `docs/RIORDINO_CARTELLA_LOCALE.md`; fonte `cartella_locale_riordinata` in `fonti_dati`.
