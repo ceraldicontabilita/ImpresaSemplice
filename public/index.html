@@ -2239,7 +2239,7 @@
 
   // ── Copia locale delle liste che crescono ────────────────────────────────
   // La prima volta si scarica tutto; dopo si rilegge solo la coda recente (colonna data) e si uniscono le righe nuove.
-  // La copia sta nel browser (IndexedDB). Non è un dato riservato. Dopo 30 giorni si riscarica tutto.
+  // La copia sta nel browser (IndexedDB). Non è un dato riservato. Dopo 30 giorni si riscarica tutto; prima, a ogni apertura si rileggono le righe segnate in liste_modifiche (0609).
   const COPIA = (() => {
     let base = null;
     const apri = () => base ||= new Promise((ok, ko) => {
@@ -2274,25 +2274,46 @@
   }
 
   // Lista con copia locale. colData: colonna che ordina nel tempo (data o anno). colChiave: identifica la riga.
-  async function listaCopia({ nome, tabella, colData, colChiave, select = "*", filtro = (q) => q, giorniRelettura = 30 }) {
+  // lista: nome in liste_modifiche (0609). Ogni salvataggio nel database (pagina, posta, lavori pianificati) segna lì
+  // la chiave della riga cambiata; qui si rileggono quelle righe, anche se vecchie, e si tolgono quelle che non ci sono più.
+  async function listaCopia({ nome, lista, tabella, colData, colChiave, select = "*", filtro = (q) => q, giorniRelettura = 30 }) {
     const copia = await COPIA.leggi(nome);
-    const recente = copia && copia.ultimo != null && (Date.now() - copia.scritto) < giorniRelettura * 864e5;
+    // Copie scritte prima di 0609 (senza «segno») si riscaricano una volta per intero.
+    const recente = copia && copia.ultimo != null && copia.segno && (Date.now() - copia.scritto) < giorniRelettura * 864e5;
     const mappa = new Map();
+    // Segno = ultima modifica vista sul server, letto prima delle righe: ciò che cambia durante la lettura si rilegge la volta dopo.
+    const ult = await db.from("liste_modifiche").select("cambiato_il").eq("lista", lista).order("cambiato_il", { ascending: false }).limit(1);
+    if (ult.error) return { error: ult.error };
+    const segno = ult.data?.[0]?.cambiato_il || "1970-01-01T00:00:00Z";
     let res;
     if (recente) {
       // coda recente: dall'ultimo valore visto, con un margine per le righe registrate in ritardo
-      for (const r of copia.righe) mappa.set(r[colChiave], r);
+      for (const r of copia.righe) mappa.set(String(r[colChiave]), r);
       const u = copia.ultimo;
       const da = typeof u === "number" ? u - 2 : new Date(new Date(u).getTime() - 60 * 864e5).toISOString().slice(0, 10);
       res = await tutteLePagine(() => filtro(db.from(tabella).select(select)).gte(colData, da).order(colData, { ascending: false }).order(colChiave));
+      if (res.error) return { error: res.error };
+      // righe cambiate dopo l'ultima lettura (10 minuti di margine per i salvataggi lunghi), di qualunque data
+      const da_segno = new Date(new Date(copia.segno).getTime() - 10 * 60e3).toISOString();
+      const mod = await tutteLePagine(() => db.from("liste_modifiche").select("chiave").eq("lista", lista).gte("cambiato_il", da_segno).order("chiave"));
+      if (mod.error) return { error: mod.error };
+      const nellaCoda = new Set(res.data.map((r) => String(r[colChiave])));
+      const chiavi = [...new Set(mod.data.map((x) => x.chiave))].filter((k) => !nellaCoda.has(k));
+      for (let i = 0; i < chiavi.length; i += 150) {
+        const pezzo = chiavi.slice(i, i + 150);
+        const { data: nuove, error } = await filtro(db.from(tabella).select(select)).in(colChiave, pezzo);
+        if (error) return { error };
+        pezzo.forEach((k) => mappa.delete(k));   // annullate, eliminate o uscite dal filtro: spariscono
+        (nuove || []).forEach((r) => mappa.set(String(r[colChiave]), r));
+      }
     } else {
       res = await tutteLePagine(() => filtro(db.from(tabella).select(select)).order(colData, { ascending: false }).order(colChiave));
+      if (res.error) return { error: res.error };
     }
-    if (res.error) return { error: res.error };
-    for (const r of res.data) mappa.set(r[colChiave], r);
+    for (const r of res.data) mappa.set(String(r[colChiave]), r);
     const righe = [...mappa.values()].sort((a, b) => (a[colData] < b[colData] ? 1 : a[colData] > b[colData] ? -1 : 0));
     const ultimo = righe.reduce((m, r) => (r[colData] != null && (m == null || r[colData] > m) ? r[colData] : m), null);
-    await COPIA.scrivi(nome, { righe, ultimo, scritto: Date.now() });
+    await COPIA.scrivi(nome, { righe, ultimo, segno, scritto: Date.now() });
     return { data: righe };
   }
 
@@ -2318,7 +2339,7 @@
     const m = $("mese").value; if (!m) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
-    const copia = await listaCopia({ nome: "fatture_" + verso, tabella: "fatture_elenco", colData: "data", colChiave: "id", filtro: (q) => q.eq("verso", verso) });
+    const copia = await listaCopia({ nome: "fatture_" + verso, lista: "fatture", tabella: "fatture_elenco", colData: "data", colChiave: "id", filtro: (q) => q.eq("verso", verso) });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     righeMese = copia.data.filter((x) => x.data && x.data >= m + "-01" && x.data <= fine)
       .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : (a.numero > b.numero ? 1 : -1))).slice(0, 2000);
@@ -2595,7 +2616,7 @@
     $("cs-venduto").textContent = euro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
     $("cs-contanti").textContent = euro(r.contanti); $("cs-pos").textContent = euro(r.elettronico);
     $("cs-nota").textContent = (r.storico ? "Anno precedente al 2026: dato storico, solo per confronto. " : "") + (r.da_verificare ? r.da_verificare + " chiusure da confrontare con lo scontrino." : "");
-    const copia = await listaCopia({ nome: "corrispettivi_q", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
+    const copia = await listaCopia({ nome: "corrispettivi_q", lista: "corrispettivi", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     const tutte = copia.data.filter((x) => x.data && x.data >= m + "-01" && x.data <= fine);
     // Fatture emesse del giorno (0589): accanto al corrispettivo, con il numero in evidenza; il pulsante apre la fattura. «Già nel corrispettivo» = scontrino scritto nella causale (numero di chiusura dell'RT).
@@ -8602,7 +8623,7 @@
   // ── F24 ───────────────────────────────────────────────────────────────────
   let f24Anno = [];
   async function caricaF24() {
-    const copia = await listaCopia({ nome: "f24", tabella: "f24_elenco", colData: "data_versamento", colChiave: "id" });
+    const copia = await listaCopia({ nome: "f24", lista: "f24", tabella: "f24_elenco", colData: "data_versamento", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     f24Anno = copia.data;
     const anni = [...new Set(f24Anno.map((x) => x.data_versamento.slice(0, 4)))];
@@ -8640,7 +8661,7 @@
   const importoValuta = (v, val) => v === null || v === undefined ? "non letto"
     : (val && val !== "EUR" ? Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + val : euro(v));
   async function caricaEstere() {
-    const copia = await listaCopia({ nome: "estere", tabella: "fatture_estere_elenco", colData: "data", colChiave: "documento_id" });
+    const copia = await listaCopia({ nome: "estere", lista: "fatture_estere", tabella: "fatture_estere_elenco", colData: "data", colChiave: "documento_id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     estere = copia.data;
     const anni = [...new Set(estere.map((x) => x.data ? x.data.slice(0, 4) : ""))].sort().reverse();
@@ -9047,7 +9068,7 @@
   // proroga (sposta la fine, stessa data di inizio), dimissioni/risoluzione (fine = giorno prima della decorrenza), cessazione (ultimo giorno).
   let cedTutti = [], cedEventi = [];
   async function caricaCedolini() {
-    const copia = await listaCopia({ nome: "cedolini", tabella: "cedolini_elenco", colData: "anno", colChiave: "id" });
+    const copia = await listaCopia({ nome: "cedolini", lista: "cedolini", tabella: "cedolini_elenco", colData: "anno", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     cedTutti = copia.data;
     const ev = await db.from("rapporto_eventi").select("*").limit(3000);
