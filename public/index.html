@@ -7607,6 +7607,25 @@
       el("div", { class: "row" }, dt, im, mo, pulsanteGC("Pagata in cassa", (b) => fai(b, "cassa"))),
       el("div", { class: "row" }, pc, pulsanteGC("Dividi: parte in cassa, resto in banca", (b) => fai(b, "divisione"), "small sec"), el("span", { class: "muted" }, "Usa la data e il motivo di sopra; il resto resta in attesa della banca.")),
       el("div", { class: "row" }, pulsanteGC("Attendi la banca", (b) => fai(b, "attesa_banca"), "small sec"), pulsanteGC("Da decidere", (b) => fai(b, "da_decidere"), "small sec"), pulsanteGC("Segnala dubbio", (b) => fai(b, "dubbio"), "small sec"), ...(x.decisione ? [pulsanteGC("Togli la decisione", (b) => fai(b, "nessuna"), "small sec")] : [])));
+    const boxAss = el("div"); d.append(boxAss); assegniProposti(x, boxAss, ricarica);
+  }
+  // Associa assegno dai Provvisori (0599): assegni dello stesso fornitore o dello stesso importo; l'assegno non è una prova, lo è l'addebito in banca
+  async function assegniProposti(x, box, ricarica) {
+    if (x.assegni_associati) box.append(el("p", {}, etichettaGC("Assegno associato: " + x.assegni_associati, "info"), " Attende l'addebito in banca: la prova è la banca."));
+    const r = await db.from("fatture_assegni_proposti").select("*").eq("fattura_id", x.fattura_id).order("data_emissione", { ascending: false, nullsFirst: false }).limit(20);
+    if (r.error || !(r.data || []).length) return;
+    box.append(el("p", { class: "muted", style: "margin:.4rem 0 .2rem" }, "Assegni che potrebbero averla pagata. Controlla il beneficiario: lo stesso importo da solo non basta."),
+      tabellaGC([
+        { t: "Assegno", forte: true, v: (a) => a.assegno_numero }, { t: "Emesso", v: (a) => (a.data_emissione ? data(a.data_emissione) : "–") }, { t: "Beneficiario", v: (a) => a.beneficiario || "non scritto" },
+        { t: "Importo", n: true, v: (a) => euro(a.importo) }, { t: "Libero", n: true, v: (a) => euro(a.libero) }, { t: "Perché", v: (a) => etichettaGC(a.perche, a.perche === "stesso importo" ? "giallo" : "fatto") },
+        { t: "Foto", v: (a) => (a.foto_presente ? "sì" : "no") },
+        { t: "", az: true, v: (a) => pulsanteGC("Associa " + euro(a.quota_proposta), async (b) => {
+          if (!confirm("Associare l'assegno " + a.assegno_numero + " a questa fattura per " + euro(a.quota_proposta) + "? Non crea nessun movimento: la fattura resta in attesa della banca.")) return;
+          b.disabled = true; const q = await db.rpc("assegno_associa_fattura", { p_id: a.assegno_id, p_fattura: x.fattura_id, p_quota: a.quota_proposta });
+          if (q.error) { avviso("Non associato: " + q.error.message); b.disabled = false; return; }
+          avviso("Assegno " + a.assegno_numero + " associato. La fattura resta in attesa dell'addebito in banca.", true); ricarica();
+        }, "small sec") },
+      ], r.data));
   }
   function schedaModificaPN(x, d, storico, ricarica) {
     d.replaceChildren(el("p", { class: "muted" }, "Per cambiare data o importo serve il motivo: la riga resta e il cambio va nello storico."));
