@@ -30,6 +30,7 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 | `ANTEPRIMA_*.md` (19 file) | storico: ognuno è l'anteprima di un passo del riordino, già applicato; l'esito è nel registro. Lo stato è scritto in cima a ciascun file |
 | `SCRIPT_DA_ESEGUIRE.md` | in uso: script Drive da lanciare sul PC, uno alla volta |
 | `CENSIMENTO_CONTENUTO.md` | in uso: censimento dei file dal contenuto (nomi e cartelle), script Gemini per Drive (`strumenti/drive_censimento_gemini.gs`) |
+| `RIORDINO_CARTELLA_LOCALE.md` | in uso: censimento e riordino per contenuto della cartella del PC «Nuova cartella» (22/11/2026), indice in `_INDICE_CENSIMENTO/` |
 
 ## 4. Vecchio gestionale e pagine da costruire
 | File | Stato |

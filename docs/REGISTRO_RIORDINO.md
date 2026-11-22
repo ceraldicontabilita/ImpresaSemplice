@@ -1901,3 +1901,11 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 ## Conversioni Lotti web — 22/11/2026
 
 - **Conversioni della web app Lotti** (22/11/2026, `20261122110005_lotti_web_v32_conversioni` applicata): il lotto conserva la quantità fisica nell’unità verificata; `magazzino_movimenti` registra la quantità convertita nell’unità nativa della fattura, compatibile con le viste esistenti. Rapporti fra unità note controllati; conversione documentata richiesta nel modulo inventario. Nessun arrotondamento silenzioso: la precisione esistente 0,001 viene rispettata con rifiuto dei prelievi non rappresentabili. Test SQL con rollback: 1 kg da confezioni da 2 kg produce 0,5 unità di riga fattura. Modulo inventario DOM verificato anche per impronta sorgente e audit; la copia V32 originale resta invariata.
+
+
+## Cartella del PC «Nuova cartella»: censimento e riordino per contenuto (22/11/2026, migrazione 0631)
+- 194.420 file censiti (48 GB), impronta sha256 di ognuno; 53.953 contenuti diversi.
+- 137.035 copie identiche spostate in `99 Copie da eliminare/Copie identiche/<percorso di prima>`; nessuna cancellazione.
+- Tipologia dal contenuto: 31.709 contenuti dal censimento del gestionale (stessa impronta), gli altri dal testo letto (regole del gestionale e regole sul testo). Mai il nome del file.
+- 162.676 spostamenti, 0 errori; 9 originali spariti prima dello spostamento rimessi a posto da una copia identica; 5.897 file «da leggere» restano dove erano.
+- Indice in `_INDICE_CENSIMENTO/` della cartella; dettagli in `docs/RIORDINO_CARTELLA_LOCALE.md`; fonte `cartella_locale_riordinata` in `fonti_dati`.
