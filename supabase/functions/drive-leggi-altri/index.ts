@@ -2,8 +2,8 @@
 // (testo + posizione). Sola lettura su Drive. Autenticazione: header x-chiave uguale a impostazioni.chiave_giro. Corpo: { limite, salta }.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
-import * as XLSX from "npm:xlsx@0.18.5";
-import { unzipSync } from "npm:fflate@0.8.2";
+import * as XLSX from "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs";
+import { unzipSync } from "npm:fflate@0.8.3";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

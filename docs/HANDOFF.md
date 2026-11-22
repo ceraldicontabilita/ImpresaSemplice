@@ -4,6 +4,8 @@ Aggiornato il **21/11/2026** (riepilogo in testa). È l'unico passaggio di conse
 
 Serve a continuare il lavoro in una chat nuova **senza ricominciare da capo**: tutto quello che è stato fatto è già nel database, su Drive e in `docs/`.
 
+**22/11/2026 · dipendenze**: nel file `drive-leggi-altri` aggiornati `xlsx` (SheetJS 0.20.3) e `fflate` 0.8.3 per le vulnerabilità. Da ripubblicare su Supabase e provare con un Excel e uno ZIP veri.
+
 ## Riepilogo del 21/11/2026: cosa è fatto, cosa resta (ricreato su richiesta del titolare)
 
 **Fatto il 21/11/2026**

@@ -1846,3 +1846,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0599`: «Associa assegno» in Provvisori (vista `fatture_assegni_proposti`, `fatture_provvisori.assegni_associati`). `0600`: promemoria 112.
 - `0601`-`0603`: descrizioni in base64 decodificate, codifica sbagliata riparata, `scansione_testi_rotti()`; regola «le pagine si controllano anche sui dati veri».
 - `0604`: «°» nelle 5 righe con carattere rotto; promemoria 112 chiuso (PDF cestinati non recuperabili).
+
+## 22/11/2026 · aggiornamento dipendenze (sicurezza)
+- `drive-leggi-altri`: `xlsx` 0.18.5 (npm, con 2 CVE: prototype pollution e ReDoS) sostituito da SheetJS 0.20.3 dal sito ufficiale; `fflate` 0.8.2 → 0.8.3 (DoS su ZIP64 malformati). Nessuna modifica al database.
+- DA FARE: ripubblicare la funzione su Supabase e provarla con un Excel e uno ZIP veri (da qui il sito SheetJS non era raggiungibile, import non provato).
