@@ -4,7 +4,7 @@ Aggiornato il **21/11/2026** (riepilogo in testa). È l'unico passaggio di conse
 
 Serve a continuare il lavoro in una chat nuova **senza ricominciare da capo**: tutto quello che è stato fatto è già nel database, su Drive e in `docs/`.
 
-**22/11/2026 · dipendenze**: nel file `drive-leggi-altri` aggiornati `xlsx` (SheetJS 0.20.3) e `fflate` 0.8.3 per le vulnerabilità. Da ripubblicare su Supabase e provare con un Excel e uno ZIP veri.
+**22/11/2026 · dipendenze**: `drive-leggi-altri` v6 con `fflate` 0.8.3 (pubblicata). `xlsx` ancora 0.18.5 con 2 CVE: SheetJS 0.20.x non importabile da Supabase; decisione del titolare su `@e965/xlsx` o file scaricato a mano.
 
 ## Riepilogo del 21/11/2026: cosa è fatto, cosa resta (ricreato su richiesta del titolare)
 

@@ -1,8 +1,9 @@
-// Legge e-mail (.eml) e fogli di calcolo (.xlsx, .xls, .xlsm, .csv) elencati in altri_da_leggere e li salva come documenti
-// (testo + posizione). Sola lettura su Drive. Autenticazione: header x-chiave uguale a impostazioni.chiave_giro. Corpo: { limite, salta }.
+// Legge e-mail (.eml), fogli di calcolo (.xlsx, .xls, .xlsm, .csv), documenti Word (.docx) e file di testo (.txt) elencati in altri_da_leggere
+// e li salva come documenti (testo + posizione). Sola lettura su Drive. Autenticazione: header x-chiave uguale a impostazioni.chiave_giro. Corpo: { limite, salta }.
+// I file si leggono uno dopo l'altro; per i fogli grandi si usa una chiamata per file (limite 1, salta = posizione in coda).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
-import * as XLSX from "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs";
+import * as XLSX from "npm:xlsx@0.18.5";
 import { unzipSync } from "npm:fflate@0.8.3";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;

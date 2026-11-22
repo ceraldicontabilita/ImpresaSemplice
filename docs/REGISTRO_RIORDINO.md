@@ -1848,5 +1848,5 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0604`: «°» nelle 5 righe con carattere rotto; promemoria 112 chiuso (PDF cestinati non recuperabili).
 
 ## 22/11/2026 · aggiornamento dipendenze (sicurezza)
-- `drive-leggi-altri`: `xlsx` 0.18.5 (npm, con 2 CVE: prototype pollution e ReDoS) sostituito da SheetJS 0.20.3 dal sito ufficiale; `fflate` 0.8.2 → 0.8.3 (DoS su ZIP64 malformati). Nessuna modifica al database.
-- DA FARE: ripubblicare la funzione su Supabase e provarla con un Excel e uno ZIP veri (da qui il sito SheetJS non era raggiungibile, import non provato).
+- `drive-leggi-altri` (versione 6 pubblicata): `fflate` 0.8.2 → 0.8.3 (DoS su ZIP64 malformati). Nessuna modifica al database.
+- `xlsx` resta 0.18.5 (2 CVE: prototype pollution e ReDoS): la versione 0.20.x esiste solo su cdn.sheetjs.com e il server di Supabase non può importarla («Cannot import from cdn.sheetjs.com»). Scelta aperta: pacchetto npm `@e965/xlsx` 0.20.3 (copia non ufficiale di SheetJS) oppure file xlsx.mjs ufficiale scaricato a mano e messo nella cartella della funzione.
