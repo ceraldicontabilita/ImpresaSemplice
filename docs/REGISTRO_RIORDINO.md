@@ -1860,3 +1860,12 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0610`: causale delle ricevute SumUp copiata nei riferimenti dei pagamenti del partitario (23 riferimenti SumUp su 38 hanno ora una causale letta dal documento).
 
 - 22/11/2026: `docs/MAPPA_DATI.md` (mappa delle tabelle verificata sul database, con le differenze dall'albero del titolare); migrazione SumUp rinumerata da `0609` a `0610` (0609 già usata da `liste_modifiche`); 25 migrazioni recuperate in `supabase/migrations/recuperate_dal_database/` e funzione `registro-api` salvate nel repository.
+
+## 22/11/2026 · albero delle relazioni, regola vincolante
+- Richiesta del titolare: «si crea albero relazione completo e fai in modo che deve essere costruito così e che non si inventano cose nuove o associazioni in posti sbagliati».
+- `0611`: `albero_tabelle` (310 tabelle, ognuna con ramo e ruolo), `albero_relazioni` (315 legami: 258 chiavi esterne, 24 legami per testo da sistemare, 2 in collegamenti, 25 id esterni, 6 copie), vista `albero_elenco`.
+- 44 chiavi esterne nuove su colonne che puntavano ad altre tabelle senza protezione (`movimento_id`, `documento_id`, `fattura_id`, `f24_id`, `dipendente_id`…): 0 righe orfane; in `categorie_proposte` 1 orfana, chiave «not valid».
+- `collegamenti_tipi` (8 tipi) e `collegamenti_ammessi` (14 coppie, quelle già in uso); trigger `collegamenti_albero`: rifiuta coppie non previste e id che non esistono.
+- Trigger sugli eventi `albero_blocca_ddl`: rifiuta tabelle, colonne `*_id` e chiavi esterne nuove non scritte nell'albero. Provato: tabella non scritta rifiutata, colonna non scritta rifiutata, tabella scritta accettata; collegamento fattura → f24 rifiutato, id inesistente rifiutato, collegamento giusto accettato (prove annullate, nulla rimasto).
+- `albero_controllo()`: 0 errori; 9 «dati da sistemare» (nomi di dipendenti e fornitori scritti a mano che non trovano la riga: 42 in `partitario_stipendi`, 40 in `cedolini_storici_drive`, 37 in `prima_nota_excel_mensile`, 91 in `preventivi_pagamenti`…).
+- `docs/ALBERO_RELAZIONI.md`: albero completo, ramo per ramo; regola in `CLAUDE.md`.
