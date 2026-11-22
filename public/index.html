@@ -1712,7 +1712,7 @@
       <div id="forn-banner-2"></div>
       <div class="ced-barra">
         <input id="fo-cerca" type="search" placeholder="Cerca fornitore o partita IVA" aria-label="Cerca fornitore">
-        <select id="fo-filtro" aria-label="Quali fornitori"><option value="tutti">Tutti</option><option value="nuovi">Nuovi da completare</option><option value="mancanti">Con dati mancanti</option><option value="merce">Merce (Lotti)</option><option value="non_merce">Non è merce (Lotti)</option><option value="da_decidere">Da decidere (Lotti)</option><option value="fuori_magazzino">Fuori dal magazzino</option><option value="cessati">Cessati</option></select>
+        <select id="fo-filtro" aria-label="Quali fornitori"><option value="tutti">Tutti</option><option value="nuovi">Nuovi da completare</option><option value="mancanti">Con dati mancanti</option><option value="merce">Merce (Lotti)</option><option value="non_merce">Non è merce (Lotti)</option><option value="da_decidere">Da decidere (Lotti)</option><option value="fuori_magazzino">Fuori dal magazzino</option><option value="cessati">Cessati</option><option value="m_cassa">Metodo: cassa</option><option value="m_banca">Metodo: banca</option><option value="m_misto">Metodo: misto</option><option value="m_nonsipaga">Metodo: non si paga</option><option value="m_nessuno">Metodo non scritto</option></select>
       </div>
       <div class="tot">
         <div><span>Fornitori</span><b id="fo-n">–</b></div>
@@ -3311,6 +3311,11 @@
       if (fl === "merce" || fl === "non_merce" || fl === "da_decidere") return x.lotti_stato === fl;
       if (fl === "fuori_magazzino") return x.escluso_magazzino;
       if (fl === "cessati") return x.cessato;
+      if (fl === "m_cassa") return x.metodo === "cassa" && !x.cessato;
+      if (fl === "m_banca") return x.metodo === "banca" && !x.cessato;
+      if (fl === "m_misto") return x.metodo === "misto" && !x.cessato;
+      if (fl === "m_nonsipaga") return x.metodo === "non si paga" && !x.cessato;
+      if (fl === "m_nessuno") return !x.metodo && !x.cessato;
       return true;
     });
     const l = $("fo-lista"); l.replaceChildren();
@@ -3325,6 +3330,7 @@
         if (x.escluso_magazzino) t.append(etichettaGC("Fuori dal magazzino", "neutro"));
         if (x.cessato) t.append(etichettaGC("Cessato", "rosso"));
         return t; } },
+      { t: "Metodo di pagamento", v: (x) => x.metodo ? etichettaGC(({ cassa: "Cassa (contanti)", banca: "Banca", misto: "Misto", "non si paga": "Non si paga" })[x.metodo] || x.metodo, x.metodo === "banca" ? "info" : x.metodo === "cassa" ? "giallo" : "neutro") : etichettaGC("non scritto", "neutro") },
       { t: "Fatture", n: true, v: (x) => num(x.n_fatture) },
       { t: "Ultima", v: (x) => x.ultima_fattura ? data(x.ultima_fattura) : "" },
       { t: "Scheda", az: true, v: (x) => el("span", { class: "tag " + ((x.mancanti || []).length && x.origine === "fattura" ? "giallo" : "neutro") }, "Apri e completa") },
@@ -3355,7 +3361,8 @@
     f.append(blocco("email_ordini", "Email per gli ordini", x.email_ordini, "email", "email_ordini"), blocco("iban", "IBAN", x.iban, "text", null));
     const sm = el("select", { "aria-label": "Modalità di pagamento" }); sm.append(el("option", { value: "" }, "— scegli —"));
     [["cassa", "Cassa (contanti)"], ["banca", "Banca (pagamento tracciato)"], ["misto", "Misto (si decide fattura per fattura)"], ["non si paga", "Non si paga"]].forEach(([v, n]) => sm.append(el("option", { value: v }, n))); sm.value = x.metodo || "";
-    f.append(el("label", { style: "margin:8px 0 2px" }, "Modalità di pagamento"), sm);
+    f.append(el("label", { style: "margin:8px 0 2px" }, "Metodo di pagamento (decide dove va la fattura)"), sm,
+      el("p", { class: "muted", style: "margin:2px 0 6px" }, "Solo questo campo decide: «Cassa» → la fattura va in Prima nota cassa; «Banca» → resta in attesa del movimento in Prima nota banca; «Misto» → si decide fattura per fattura. Il metodo scritto nella fattura XML non si legge mai."));
     // Due scelte indipendenti (come nel vecchio gestionale): «Escludi da Lotti» e «Escludi dal magazzino». Nulla viene cancellato: si può sempre tornare indietro.
     const sl = el("select", { "aria-label": "Escludi da Lotti" });
     [["merce", "No: è merce, alimenta Lotti"], ["non_merce", "Sì: non è merce, fuori da Lotti"], ["da_decidere", "Da decidere"]].forEach(([v, n]) => sl.append(el("option", { value: v }, n))); sl.value = x.lotti_stato || "da_decidere";
