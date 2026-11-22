@@ -1850,6 +1850,9 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0604`: «°» nelle 5 righe con carattere rotto [non verificato 22/11/2026: `0604`: «°» al posto del carattere rotto dopo una cifra (nessuna riga rotta rimasta). [numero «5 righe»: non verificato]]; promemoria 112 chiuso (PDF cestinati non recuperabili).
 - `0605`: fornitore dalla fattura collegata nel Registro assegni; menu Assegni a voce unica; tabelle senza scorrimento laterale (misura dentro le tabelle).
 
+## 22/11/2026 · letture oltre 1000 righe
+- `public/index.html`: 59 letture con `limit(1500…20000)` (si fermavano a 1000, il massimo del server) e la Verifica prima nota 2026 (`limit(1000)`, 1.104 righe) passano da `tutteLePagine`, con ordine su una chiave unica (colonne controllate sul database). `tutteLePagine` accetta un tetto facoltativo (`posta_da_leggere`: 1.500). Nessuna modifica al database.
+
 ## 22/11/2026 · le liste con copia locale si aggiornano dopo ogni salvataggio
 - `0609`: tabella `liste_modifiche` (una riga per chiave, aggiornata, nessuna cancellazione) e trigger su fatture, corrispettivi, corrispettivi_iva, f24, f24_righe, cedolini, fatture_estere, documenti_posizioni, avvisi (fatture estere), documenti (nome file), soggetti (nome, P.IVA, CF), movimenti_banca e paypal_movimenti (solo i campi mostrati nelle fatture estere).
 - `public/index.html`, `listaCopia`: oltre alla coda recente rilegge le righe segnate dopo l'ultima lettura (margine 10 minuti), di qualunque data, e toglie quelle che non ci sono più. Le copie vecchie si riscaricano una volta. Vale per Fatture, Corrispettivi, F24, Fatture estere, Cedolini. Provato con un database finto (riga vecchia modificata, riga eliminata, riga nuova) e con i trigger in una transazione annullata sul database vero.
