@@ -2239,7 +2239,7 @@
 
   // ── Copia locale delle liste che crescono ────────────────────────────────
   // La prima volta si scarica tutto; dopo si rilegge solo la coda recente (colonna data) e si uniscono le righe nuove.
-  // La copia sta nel browser (IndexedDB). Non è un dato riservato. Dopo 30 giorni si riscarica tutto.
+  // La copia sta nel browser (IndexedDB). Non è un dato riservato. Dopo 30 giorni si riscarica tutto; prima, a ogni apertura si rileggono le righe segnate in liste_modifiche (0609).
   const COPIA = (() => {
     let base = null;
     const apri = () => base ||= new Promise((ok, ko) => {
@@ -2263,36 +2263,61 @@
   })();
 
   // Tutte le righe di una query, a pagine di 1000 (il server ne restituisce al massimo 1000 per richiesta).
-  async function tutteLePagine(costruisci) {
+  // La query deve avere un ordine che identifica la riga (per esempio .order("id")), altrimenti tra una pagina e l'altra
+  // si possono perdere o ripetere righe. max: tetto facoltativo di righe.
+  async function tutteLePagine(costruisci, max = Infinity) {
     const out = [];
-    for (let da = 0; ; da += 1000) {
-      const { data, error } = await costruisci().range(da, da + 999);
-      if (error) return { error };
+    for (let da = 0; da < max; da += 1000) {
+      const a = Math.min(da + 999, max - 1);
+      const { data, error } = await costruisci().range(da, a);
+      if (error) return { data: null, error };
       out.push(...(data || []));
-      if (!data || data.length < 1000) return { data: out };
+      if (!data || data.length < a - da + 1) break;
     }
+    return { data: out, error: null };
   }
 
   // Lista con copia locale. colData: colonna che ordina nel tempo (data o anno). colChiave: identifica la riga.
-  async function listaCopia({ nome, tabella, colData, colChiave, select = "*", filtro = (q) => q, giorniRelettura = 30 }) {
+  // lista: nome in liste_modifiche (0609). Ogni salvataggio nel database (pagina, posta, lavori pianificati) segna lì
+  // la chiave della riga cambiata; qui si rileggono quelle righe, anche se vecchie, e si tolgono quelle che non ci sono più.
+  async function listaCopia({ nome, lista, tabella, colData, colChiave, select = "*", filtro = (q) => q, giorniRelettura = 30 }) {
     const copia = await COPIA.leggi(nome);
-    const recente = copia && copia.ultimo != null && (Date.now() - copia.scritto) < giorniRelettura * 864e5;
+    // Copie scritte prima di 0609 (senza «segno») si riscaricano una volta per intero.
+    const recente = copia && copia.ultimo != null && copia.segno && (Date.now() - copia.scritto) < giorniRelettura * 864e5;
     const mappa = new Map();
+    // Segno = ultima modifica vista sul server, letto prima delle righe: ciò che cambia durante la lettura si rilegge la volta dopo.
+    const ult = await db.from("liste_modifiche").select("cambiato_il").eq("lista", lista).order("cambiato_il", { ascending: false }).limit(1);
+    if (ult.error) return { error: ult.error };
+    const segno = ult.data?.[0]?.cambiato_il || "1970-01-01T00:00:00Z";
     let res;
     if (recente) {
       // coda recente: dall'ultimo valore visto, con un margine per le righe registrate in ritardo
-      for (const r of copia.righe) mappa.set(r[colChiave], r);
+      for (const r of copia.righe) mappa.set(String(r[colChiave]), r);
       const u = copia.ultimo;
       const da = typeof u === "number" ? u - 2 : new Date(new Date(u).getTime() - 60 * 864e5).toISOString().slice(0, 10);
       res = await tutteLePagine(() => filtro(db.from(tabella).select(select)).gte(colData, da).order(colData, { ascending: false }).order(colChiave));
+      if (res.error) return { error: res.error };
+      // righe cambiate dopo l'ultima lettura (10 minuti di margine per i salvataggi lunghi), di qualunque data
+      const da_segno = new Date(new Date(copia.segno).getTime() - 10 * 60e3).toISOString();
+      const mod = await tutteLePagine(() => db.from("liste_modifiche").select("chiave").eq("lista", lista).gte("cambiato_il", da_segno).order("chiave"));
+      if (mod.error) return { error: mod.error };
+      const nellaCoda = new Set(res.data.map((r) => String(r[colChiave])));
+      const chiavi = [...new Set(mod.data.map((x) => x.chiave))].filter((k) => !nellaCoda.has(k));
+      for (let i = 0; i < chiavi.length; i += 150) {
+        const pezzo = chiavi.slice(i, i + 150);
+        const { data: nuove, error } = await filtro(db.from(tabella).select(select)).in(colChiave, pezzo);
+        if (error) return { error };
+        pezzo.forEach((k) => mappa.delete(k));   // annullate, eliminate o uscite dal filtro: spariscono
+        (nuove || []).forEach((r) => mappa.set(String(r[colChiave]), r));
+      }
     } else {
       res = await tutteLePagine(() => filtro(db.from(tabella).select(select)).order(colData, { ascending: false }).order(colChiave));
+      if (res.error) return { error: res.error };
     }
-    if (res.error) return { error: res.error };
-    for (const r of res.data) mappa.set(r[colChiave], r);
+    for (const r of res.data) mappa.set(String(r[colChiave]), r);
     const righe = [...mappa.values()].sort((a, b) => (a[colData] < b[colData] ? 1 : a[colData] > b[colData] ? -1 : 0));
     const ultimo = righe.reduce((m, r) => (r[colData] != null && (m == null || r[colData] > m) ? r[colData] : m), null);
-    await COPIA.scrivi(nome, { righe, ultimo, scritto: Date.now() });
+    await COPIA.scrivi(nome, { righe, ultimo, segno, scritto: Date.now() });
     return { data: righe };
   }
 
@@ -2318,7 +2343,7 @@
     const m = $("mese").value; if (!m) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
-    const copia = await listaCopia({ nome: "fatture_" + verso, tabella: "fatture_elenco", colData: "data", colChiave: "id", filtro: (q) => q.eq("verso", verso) });
+    const copia = await listaCopia({ nome: "fatture_" + verso, lista: "fatture", tabella: "fatture_elenco", colData: "data", colChiave: "id", filtro: (q) => q.eq("verso", verso) });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     righeMese = copia.data.filter((x) => x.data && x.data >= m + "-01" && x.data <= fine)
       .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : (a.numero > b.numero ? 1 : -1))).slice(0, 2000);
@@ -2542,7 +2567,7 @@
     if (x.drive_id) t.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view" }, "Apri estratto originale su Drive"));
     t.append(el("p", { class: "muted" }, "File: " + x.nome_file));
     $("e-cerca").value = "";
-    const { data: d, error } = await db.from("movimenti_banca").select("riga,data_contabile,data_valuta,importo,descrizione").eq("estratto_id", x.id).order("riga").limit(5000);
+    const { data: d, error } = await tutteLePagine(() => db.from("movimenti_banca").select("riga,data_contabile,data_valuta,importo,descrizione").eq("estratto_id", x.id).order("riga").order("id"));
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     movimentiEstratto = d || []; disegnaMovimenti();
   }
@@ -2595,7 +2620,7 @@
     $("cs-venduto").textContent = euro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
     $("cs-contanti").textContent = euro(r.contanti); $("cs-pos").textContent = euro(r.elettronico);
     $("cs-nota").textContent = (r.storico ? "Anno precedente al 2026: dato storico, solo per confronto. " : "") + (r.da_verificare ? r.da_verificare + " chiusure da confrontare con lo scontrino." : "");
-    const copia = await listaCopia({ nome: "corrispettivi_q", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
+    const copia = await listaCopia({ nome: "corrispettivi_q", lista: "corrispettivi", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     const tutte = copia.data.filter((x) => x.data && x.data >= m + "-01" && x.data <= fine);
     // Fatture emesse del giorno (0589): accanto al corrispettivo, con il numero in evidenza; il pulsante apre la fattura. «Già nel corrispettivo» = scontrino scritto nella causale (numero di chiusura dell'RT).
@@ -2687,7 +2712,7 @@
   // Credito verso SumUp (0588): vista pos_crediti_sumup. Niente da scrivere a mano: l'incassato viene dalle API SumUp, l'accredito dal resoconto SumUp.
   async function disegnaCreditoSumup() {
     const box = $("co-sumup"); box.replaceChildren();
-    const { data: r, error } = await db.from("pos_crediti_sumup").select("*").order("data", { ascending: false }).limit(2000);
+    const { data: r, error } = await tutteLePagine(() => db.from("pos_crediti_sumup").select("*").order("data", { ascending: false }));
     if (error) { box.append(el("p", { class: "muted" }, "Lettura non riuscita: " + error.message)); return; }
     const righe = r || [], somma = (k, f = () => true) => righe.filter(f).reduce((t, x) => t + Number(x[k] || 0), 0);
     const aperti = righe.filter((x) => x.stato !== "accreditato");
@@ -2781,8 +2806,8 @@
     // Prima collega da solo ciò che PayPal prova (fattura = pagamento PayPal = addebito in banca): il titolare non deve controllare.
     await db.rpc("banca_collega_paypal").then((r) => r, () => null);
     const [pr, fa, pe] = await Promise.all([
-      db.from("banca_proposte_collegamento").select("*").order("data_fattura", { ascending: false }).limit(2000),
-      db.from("fatture_pagamento_controllo").select("id,soggetto_id,denominazione,partita_iva,dovuto,stato").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]).limit(2000),
+      tutteLePagine(() => db.from("banca_proposte_collegamento").select("*").order("data_fattura", { ascending: false }).order("fattura_id").order("movimento_id")),
+      tutteLePagine(() => db.from("fatture_pagamento_controllo").select("id,soggetto_id,denominazione,partita_iva,dovuto,stato").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]).order("id")),
       db.from("fatture_da_collegare_dettaglio").select("*").order("data", { ascending: false }).limit(500),
     ]);
     const errore = pr.error || fa.error;
@@ -2885,7 +2910,7 @@
   async function caricaProduzione() {
     avviso("");
     const [ri, st] = await Promise.all([
-      db.from("ricette").select("id,nome,semilavorato,nascosta").eq("nascosta", false).order("nome").limit(2000),
+      tutteLePagine(() => db.from("ricette").select("id,nome,semilavorato,nascosta").eq("nascosta", false).order("nome").order("id")),
       db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito,scaricato_quantita,scaricato_unita)").order("id", { ascending: false }).limit(50),
     ]);
     const errore = ri.error || st.error;
@@ -2987,7 +3012,7 @@
     avviso("");
     const [pr, og] = await Promise.all([
       db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito)").order("id", { ascending: false }).limit(1000),
-      db.from("produzioni_origini").select("*").limit(8000),
+      tutteLePagine(() => db.from("produzioni_origini").select("*").order("produzione_id").order("riga_id")),
     ]);
     const errore = pr.error || og.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
@@ -3062,9 +3087,9 @@
   async function caricaAllergeni() {
     avviso("");
     const [pr, al, ing] = await Promise.all([
-      db.from("menu_prodotti_elenco").select("id,codice,nome,categoria,origine,ricetta_id,ricetta_nome,allergeni,allergeni_confermati,allergeni_fonte,tracce,allergeni_proposti").order("nome").limit(3000),
+      tutteLePagine(() => db.from("menu_prodotti_elenco").select("id,codice,nome,categoria,origine,ricetta_id,ricetta_nome,allergeni,allergeni_confermati,allergeni_fonte,tracce,allergeni_proposti").order("nome").order("id")),
       db.from("allergeni").select("codice,nome,ordine").order("ordine"),
-      db.from("ricette_ingredienti").select("ricetta_id,testo,quantita,unita,ordine").order("ordine").limit(20000),
+      tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,quantita,unita,ordine").order("ordine").order("id")),
     ]);
     const errore = pr.error || al.error || ing.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
@@ -3140,11 +3165,11 @@
     $("et-w").value = memoLocale.get("et_w") || ""; $("et-h").value = memoLocale.get("et_h") || ""; impostaModoStampa();
     const [pr, st, og, sc, ing, pd, al] = await Promise.all([
       db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500),
-      db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").limit(5000),
-      db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").limit(8000),
-      db.from("produzioni_schede").select("produzione_id,schede").limit(8000),
-      db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").order("ordine").limit(20000),
-      db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").not("ricetta_id", "is", null).limit(3000),
+      tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")),
+      tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")),
+      tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")),
+      tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").order("ordine").order("id")),
+      tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").not("ricetta_id", "is", null).order("id")),
       db.from("allergeni").select("codice,nome"),
     ]);
     const errore = pr.error || st.error || og.error || sc.error || ing.error || pd.error || al.error;
@@ -3293,7 +3318,7 @@
   async function caricaFornitori() {
     avviso("");
     $("fo-filtro").value = ricorda("forn_filtro") || "tutti";
-    const r = await db.from("fornitori_scheda").select("*").order("ultima_fattura", { ascending: false, nullsFirst: false }).limit(3000);
+    const r = await tutteLePagine(() => db.from("fornitori_scheda").select("*").order("ultima_fattura", { ascending: false, nullsFirst: false }).order("soggetto_id"));
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     fornTutti = r.data || [];
     disegnaFornitori(); caricaBannerFornitori();
@@ -3545,7 +3570,7 @@
   async function caricaOrdini(tab) {
     avviso(""); if (tab) orTab = tab;
     const [fo, ca, rq, iv] = await Promise.all([
-      db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,escluso_magazzino,cessato,ultima_fattura,email,email_ordini,agente_email,telefono,agente_telefono,agente_nome").order("denominazione").limit(3000),
+      tutteLePagine(() => db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,escluso_magazzino,cessato,ultima_fattura,email,email_ordini,agente_email,telefono,agente_telefono,agente_nome").order("denominazione").order("soggetto_id")),
       db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"),
       db.from("ordini_richieste").select("*").order("id", { ascending: false }).limit(300),
       db.from("ordini").select("*,righe:ordini_righe(descrizione,quantita,unita,prezzo_unitario)").order("id", { ascending: false }).limit(100),
@@ -3568,7 +3593,7 @@
   async function caricaArticoliOrdini() {
     const id = $("or-forn").value; ricorda("or_forn", id);
     if (!id) { orArt = []; disegnaArticoliOrdini(); return; }
-    const r = await db.from("ordini_prezzi_ultimi").select("*").eq("soggetto_id", id).order("data_fattura", { ascending: false }).order("descrizione").limit(3000);
+    const r = await tutteLePagine(() => db.from("ordini_prezzi_ultimi").select("*").eq("soggetto_id", id).order("data_fattura", { ascending: false }).order("descrizione").order("chiave"));
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } orArt = r.data || []; disegnaArticoliOrdini();
   }
   function rigaArticolo(x, conForn) {
@@ -3765,10 +3790,10 @@
     avviso(""); $("og-data").textContent = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
     const ieri = new Date(oggiRoma() + "T12:00:00"); ieri.setDate(ieri.getDate() - 1); const ieriS = ieri.toISOString().slice(0, 10);
     const [ar, ca, lv, bv, sc, fp, di, cm, cp] = await Promise.all([
-      db.from("magazzino_articoli").select("prima_data,nome_nostro_id").limit(3000), db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
+      tutteLePagine(() => db.from("magazzino_articoli").select("prima_data,nome_nostro_id").order("soggetto_id").order("chiave").order("unita").order("nome_nostro_id")), db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
       db.from("lavagna_magazzino").select("id").eq("stato", "da_prendere"), db.from("banco_giornata_elenco").select("chiuso,data").in("data", [oggiRoma(), ieriS]),
-      db.from("schede_tecniche_mancanti").select("nome_nostro_id"), db.from("fatture_da_pagare").select("importo,stato").limit(3000), db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500),
-      db.from("controllo_mattina").select("tipo,residuo").limit(3000), db.from("carte_personali_riepilogo").select("da_rimborsare")]);
+      db.from("schede_tecniche_mancanti").select("nome_nostro_id"), tutteLePagine(() => db.from("fatture_da_pagare").select("importo,stato").order("id")), db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500),
+      tutteLePagine(() => db.from("controllo_mattina").select("tipo,residuo").order("tipo").order("fattura_id")), db.from("carte_personali_riepilogo").select("da_rimborsare")]);
     const n = (r) => (r.data || []).length, l = $("og-lista"); l.replaceChildren(); const pl = (k, u, m) => k + " " + (k === 1 ? u : m);
     // Controllo di ogni mattina (20/11/2026): ancora da pagare e addebiti diretti (vista controllo_mattina, scritta ogni giorno in controllo_mattina_giorni)
     const cmRighe = (t) => (cm.data || []).filter((x) => x.tipo === t), cmTot = (t) => cmRighe(t).reduce((a, x) => a + Number(x.residuo || 0), 0);
@@ -3798,9 +3823,9 @@
   async function caricaStanze() {
     avviso("");
     const [fp, pr, fc, di, ca, lv] = await Promise.all([
-      db.from("fatture_da_pagare").select("importo").limit(3000),
-      db.from("banca_proposte_collegamento").select("fattura_id").limit(2000),
-      db.from("fatture_pagamento_controllo").select("id").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]).limit(2000),
+      tutteLePagine(() => db.from("fatture_da_pagare").select("importo").order("id")),
+      tutteLePagine(() => db.from("banca_proposte_collegamento").select("fattura_id").order("fattura_id").order("movimento_id")),
+      tutteLePagine(() => db.from("fatture_pagamento_controllo").select("id").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]).order("id")),
       db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500),
       db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
       db.from("lavagna_magazzino").select("id").eq("stato", "da_prendere")]);
@@ -3838,7 +3863,7 @@
   // ── Da pagare ──
   let daPagare = [];
   async function caricaDaPagare() {
-    avviso(""); const r = await db.from("fatture_da_pagare").select("*").order("data").limit(3000); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    avviso(""); const r = await tutteLePagine(() => db.from("fatture_da_pagare").select("*").order("data").order("id")); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     daPagare = r.data || []; disegnaDaPagare();
   }
   function disegnaDaPagare() {
@@ -3950,9 +3975,9 @@
     const q = (t) => db.from(t).select("*");
     const [es, cs, as, bo, fe, rm, rf, f2] = await Promise.all([
       q("estratti_documenti").gte("mese", da).lte("mese", a).order("societa").order("conto").limit(500),
-      q("prima_nota_cassa_libro").gte("data", da).lte("data", a).order("seq").limit(2000),
+      tutteLePagine(() => q("prima_nota_cassa_libro").gte("data", da).lte("data", a).order("seq")),
       q("assegni_registro").or("and(data_emissione.gte." + da + ",data_emissione.lte." + a + "),and(data_addebito.gte." + da + ",data_addebito.lte." + a + ")").order("numero").limit(1000),
-      q("pacchetto_bonifici_emessi").gte("data", da).lte("data", a).order("data").order("importo", { ascending: false }).limit(2000),
+      tutteLePagine(() => q("pacchetto_bonifici_emessi").gte("data", da).lte("data", a).order("data").order("importo", { ascending: false }).order("conto").order("beneficiario").order("tipo").order("descrizione_estratto")),
       q("fatture_estere_elenco").gte("data_ricezione", da).lte("data_ricezione", a).order("data_ricezione").limit(500),
       q("ritenute_mese").eq("anno", Number(m.slice(0, 4))).eq("mese", Number(m.slice(5, 7))).limit(5),
       q("ritenute_fatture").eq("anno_pagamento", Number(m.slice(0, 4))).eq("mese_pagamento", Number(m.slice(5, 7))).order("data").limit(1000),
@@ -4012,7 +4037,7 @@
   // ── Estratti (20/11/2026): vista estratti_documenti, per società e mese crescente, con PDF da scaricare ──
   async function caricaEstrattiTutti() {
     avviso("");
-    const { data: d, error } = await db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").limit(5000);
+    const { data: d, error } = await tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id"));
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const righe = d || [], c = $("et-corpo"); c.replaceChildren();
     const senza = righe.filter((x) => !x.drive_id).length;
@@ -4135,7 +4160,7 @@
   // ── Calendario e scadenze (20/11/2026): vista calendario_scadenze ──
   let caOrigine = "", caVecchie = false;
   async function caricaCalendario() {
-    avviso(""); const r = await db.from("calendario_scadenze").select("*").order("scadenza").limit(2000);
+    avviso(""); const r = await tutteLePagine(() => db.from("calendario_scadenze").select("*").order("scadenza").order("origine").order("titolo").order("importo").order("dettaglio"));
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const tutte = r.data || [], c = $("ca-corpo"); c.replaceChildren();
     const limite = new Date(oggiRoma() + "T12:00:00"); limite.setFullYear(limite.getFullYear() - 1); const limS = limite.toISOString().slice(0, 10);
@@ -4311,7 +4336,7 @@
   const etMese = (m) => MESI_IT[Number(m.slice(5, 7)) - 1] + " " + m.slice(2, 4);
   async function caricaAnalitiche() {
     avviso("");
-    const [m, p, a, sp, bv] = await Promise.all([db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48), db.from("analitiche_prezzi").select("*").limit(3000), db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300), db.from("smaltimenti").select("*").is("annullato_il", null).limit(5000), db.from("banco_vendite_elenco").select("*").limit(20000)]);
+    const [m, p, a, sp, bv] = await Promise.all([db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48), tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")), db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300), tutteLePagine(() => db.from("smaltimenti").select("*").is("annullato_il", null).order("id")), tutteLePagine(() => db.from("banco_vendite_elenco").select("*").order("data").order("ricetta_id"))]);
     const er = m.error || p.error || a.error || sp.error || bv.error; if (er) { avviso("Lettura non riuscita: " + er.message); return; }
     anDati = { mesi: (m.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)), prezzi: p.data || [], articoli: a.data || [], spreco: sp.data || [], banco: bv.data || [] }; disegnaAnalitiche();
   }
@@ -4388,7 +4413,7 @@
     avviso("");
     const [r, c] = await Promise.all([
       db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500),
-      db.from("cedolini_elenco").select("nominativo,anno,mese,tipo").limit(5000),
+      tutteLePagine(() => db.from("cedolini_elenco").select("nominativo,anno,mese,tipo").order("id")),
     ]);
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     hrDati = r.data || [];
@@ -6078,7 +6103,7 @@
   let olVista = "aperti", olGiorno = "", olOrdini = [], olRighe = new Map(), olProd = [], olSale = [], olForm = null;
   async function caricaOrdiniLocale() {
     avviso(""); if (!olGiorno) olGiorno = hrOggi(); $("ol-giorno").value = olGiorno;
-    const [o, p, s] = await Promise.all([db.from("menu_ordini").select("*").eq("giorno", olGiorno).order("numero_giorno", { ascending: true }).limit(500), db.from("menu_vetrina").select("id,nome,categoria,prezzo_banco,prezzo_tavolo,visibilita").neq("visibilita", "nascosto").order("nome").limit(3000), db.from("menu_sale").select("*").order("nome")]);
+    const [o, p, s] = await Promise.all([db.from("menu_ordini").select("*").eq("giorno", olGiorno).order("numero_giorno", { ascending: true }).limit(500), tutteLePagine(() => db.from("menu_vetrina").select("id,nome,categoria,prezzo_banco,prezzo_tavolo,visibilita").neq("visibilita", "nascosto").order("nome").order("id")), db.from("menu_sale").select("*").order("nome")]);
     const err = o.error || p.error || s.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
     olOrdini = o.data || []; olProd = p.data || []; olSale = s.data || []; olRighe = new Map();
     if (olOrdini.length) { const r = await db.from("menu_ordini_righe").select("*").in("ordine_id", olOrdini.map((x) => x.id)).order("id"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } (r.data || []).forEach((x) => { if (!olRighe.has(x.ordine_id)) olRighe.set(x.ordine_id, []); olRighe.get(x.ordine_id).push(x); }); }
@@ -7306,7 +7331,7 @@
   }
   async function caricaLavMag() {
     avviso("");
-    const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000)]);
+    const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"))]);
     if (lv.error || nn.error) { avviso("Lettura non riuscita: " + (lv.error || nn.error).message); return; }
     nomiNostri = nn.data || []; const dl = $("lm-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
     const l = $("lm-lista"); l.replaceChildren();
@@ -7330,7 +7355,7 @@
   let scFornitori = [], scArticoli = [];
   async function caricaScorte() {
     avviso("");
-    const [sc, nn, fo] = await Promise.all([db.from("scorte_minime").select("*").limit(1000), db.from("nomi_nostri").select("id,nome").order("nome").limit(3000), db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,escluso_magazzino,cessato").order("denominazione").limit(3000)]);
+    const [sc, nn, fo] = await Promise.all([db.from("scorte_minime").select("*").limit(1000), tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id")), tutteLePagine(() => db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,escluso_magazzino,cessato").order("denominazione").order("soggetto_id"))]);
     const errore = sc.error || nn.error || fo.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     nomiNostri = nn.data || []; scFornitori = (fo.data || []).filter((x) => !x.escluso_magazzino && !x.cessato);
     const sn = $("sc-nome"); sn.replaceChildren(el("option", { value: "" }, "Scegli il prodotto…")); nomiNostri.forEach((n) => sn.append(el("option", { value: n.id }, n.nome)));
@@ -7375,14 +7400,14 @@
   let fornitoriAssegni = [];
   async function caricaAssegni() {
     avviso("");
-    if (!fornitoriAssegni.length) { const fr = await db.from("fornitori_anagrafica").select("nome").order("nome").limit(3000); fornitoriAssegni = [...new Set((fr.data || []).map((x) => x.nome).filter(Boolean))]; }
+    if (!fornitoriAssegni.length) { const fr = await tutteLePagine(() => db.from("fornitori_anagrafica").select("nome").order("nome").order("chiave")); fornitoriAssegni = [...new Set((fr.data || []).map((x) => x.nome).filter(Boolean))]; }
     const [ab, nt, nm, pr, cf, rp] = await Promise.all([
-      db.from("assegni_banca").select("*").gte("data", "2026-01-01").order("data", { ascending: false }).limit(2000),
+      tutteLePagine(() => db.from("assegni_banca").select("*").gte("data", "2026-01-01").order("data", { ascending: false }).order("movimento_id")),
       db.from("assegni_non_transitati").select("*").order("data_consegna").limit(500),
       db.from("assegni_numeri_mancanti").select("numero").order("numero", { ascending: false }).limit(500),
-      db.from("banca_proposte_collegamento").select("*").not("numero_assegno", "is", null).limit(2000),
-      db.from("assegni_da_confermare").select("*").limit(2000),
-      db.from("report_fatture_2026").select("numero,totale,movimenti").like("movimenti", "B,%").limit(3000),
+      tutteLePagine(() => db.from("banca_proposte_collegamento").select("*").not("numero_assegno", "is", null).order("fattura_id").order("movimento_id")),
+      tutteLePagine(() => db.from("assegni_da_confermare").select("*").order("collegamento_id")),
+      tutteLePagine(() => db.from("report_fatture_2026").select("numero,totale,movimenti").like("movimenti", "B,%").order("id")),
     ]);
     const errore = ab.error || nt.error || nm.error || pr.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
@@ -7523,7 +7548,7 @@
   async function caricaPrimaNota() {
     avviso("");
     const [pn, sc] = await Promise.all([
-      db.from("prima_nota").select("id,registro,data,importo,esito,nota,riferimento,metodo,fattura:fatture(numero,soggetto:soggetti(denominazione))").is("annullato_il", null).order("data", { ascending: false, nullsFirst: false }).limit(5000),
+      tutteLePagine(() => db.from("prima_nota").select("id,registro,data,importo,esito,nota,riferimento,metodo,fattura:fatture(numero,soggetto:soggetti(denominazione))").is("annullato_il", null).order("data", { ascending: false, nullsFirst: false }).order("id")),
       db.from("prima_nota_scarti").select("motivo,dettaglio,report_id").is("risolto_il", null).order("report_id").limit(1000),
     ]);
     const errore = pn.error || sc.error;
@@ -7932,8 +7957,8 @@
     avviso("");
     const [im, pr, of] = await Promise.all([
       db.from("impostazioni_leggibili").select("valore").eq("chiave", "bb_offerte").maybeSingle(),
-      db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,bb,categoria").order("nome").limit(2000),
-      db.from("bb_offerte_prodotti").select("offerta,prodotto_id,ruolo,attivo").limit(2000),
+      tutteLePagine(() => db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,bb,categoria").order("nome").order("id")),
+      tutteLePagine(() => db.from("bb_offerte_prodotti").select("offerta,prodotto_id,ruolo,attivo").order("offerta").order("prodotto_id")),
     ]);
     const errore = im.error || pr.error || of.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
@@ -8227,7 +8252,7 @@
     const [st, tel, vo, asp, no] = await Promise.all([
       db.from("bb_borsellino").select("*").order("nome"),
       db.rpc("bb_tit_telefoni"),
-      db.from("bb_voucher").select("struttura_id,stato").limit(5000),
+      tutteLePagine(() => db.from("bb_voucher").select("struttura_id,stato").order("id")),
       db.from("bb_asporto").select("struttura_id").eq("stato", "ordinato").limit(1000),
       db.from("bb_notifiche").select("struttura_id").is("letta_il", null).limit(1000),
     ]);
@@ -8333,7 +8358,7 @@
     const link = location.origin + "/carta.html"; $("cq-link").value = link; $("cq-apri").href = link;
     try { await caricaLibQr(); const q = window.qrcode(0, "M"); q.addData(link); q.make(); $("cq-qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); }
     catch (e) { $("cq-qr").textContent = "QR non disponibile: " + e.message; }
-    const [c, p] = await Promise.all([db.rpc("carta_pubblica"), db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,prezzo_tavolo,visibilita,categoria").order("nome").limit(3000)]);
+    const [c, p] = await Promise.all([db.rpc("carta_pubblica"), tutteLePagine(() => db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,prezzo_tavolo,visibilita,categoria").order("nome").order("id"))]);
     if (c.error || p.error) { avviso("Lettura non riuscita: " + (c.error || p.error).message); return; }
     const inCarta = new Set(); ((c.data && c.data.categorie) || []).forEach((k) => (k.prodotti || []).forEach((x) => inCarta.add(x.id)));
     const fuori = (p.data || []).filter((x) => !inCarta.has(x.id));
@@ -8392,7 +8417,7 @@
     $("prezzi-pannello").hidden = false; document.body.style.overflow = "hidden";
     if (typeof cerca === "string") $("prezzi-cerca").value = cerca;
     $("prezzi-avviso").hidden = true;
-    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("nome").limit(3000);
+    const r = await tutteLePagine(() => db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("nome").order("id"));
     if (r.error) { $("prezzi-avviso").hidden = false; $("prezzi-avviso").textContent = "Lettura non riuscita: " + r.error.message; return; }
     prezziDati = r.data || []; disegnaPrezzi();
   }
@@ -8418,7 +8443,7 @@
   const manca_prezzo = (x) => x.senza_prezzo || x.manca_tavolo || x.manca_banco;
   async function caricaVetrina() {
     avviso("");
-    const r = await db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("categoria", { nullsFirst: false }).order("nome").limit(3000);
+    const r = await tutteLePagine(() => db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("categoria", { nullsFirst: false }).order("nome").order("id"));
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const d = r.data || [];
     const conta = () => { $("vt-n").textContent = d.length; $("vt-sp").textContent = d.filter((x) => x.senza_prezzo).length; $("vt-mt").textContent = d.filter((x) => x.manca_tavolo).length; $("vt-sf").textContent = d.filter((x) => x.senza_foto).length; };
@@ -8443,7 +8468,7 @@
   async function caricaMagazzino() {
     avviso("");
     const [ar, ca, mo] = await Promise.all([
-      db.from("magazzino_articoli").select("*").order("descrizione").limit(3000),
+      tutteLePagine(() => db.from("magazzino_articoli").select("*").order("descrizione").order("soggetto_id").order("chiave").order("unita").order("nome_nostro_id")),
       db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"),
       db.from("magazzino_movimenti").select("id,creato_il,tipo,quantita,unita,origine,operatore,riga:fatture_righe(descrizione)").order("creato_il", { ascending: false }).limit(60),
     ]);
@@ -8602,7 +8627,7 @@
   // ── F24 ───────────────────────────────────────────────────────────────────
   let f24Anno = [];
   async function caricaF24() {
-    const copia = await listaCopia({ nome: "f24", tabella: "f24_elenco", colData: "data_versamento", colChiave: "id" });
+    const copia = await listaCopia({ nome: "f24", lista: "f24", tabella: "f24_elenco", colData: "data_versamento", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     f24Anno = copia.data;
     const anni = [...new Set(f24Anno.map((x) => x.data_versamento.slice(0, 4)))];
@@ -8640,7 +8665,7 @@
   const importoValuta = (v, val) => v === null || v === undefined ? "non letto"
     : (val && val !== "EUR" ? Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + val : euro(v));
   async function caricaEstere() {
-    const copia = await listaCopia({ nome: "estere", tabella: "fatture_estere_elenco", colData: "data", colChiave: "documento_id" });
+    const copia = await listaCopia({ nome: "estere", lista: "fatture_estere", tabella: "fatture_estere_elenco", colData: "data", colChiave: "documento_id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     estere = copia.data;
     const anni = [...new Set(estere.map((x) => x.data ? x.data.slice(0, 4) : ""))].sort().reverse();
@@ -8724,9 +8749,9 @@
   };
   const descrizioneCodice = (c) => descrCodici.get(String(c || "")) || "";
   async function caricaTributi() {
-    const [rt, rf, rc, rk] = await Promise.all([db.from("tributi_dovuto_versato").select("*").limit(5000), db.from("tributi_fascicolo").select("*").limit(5000),
+    const [rt, rf, rc, rk] = await Promise.all([tutteLePagine(() => db.from("tributi_dovuto_versato").select("*").order("sezione").order("codice").order("anno").order("mese")), tutteLePagine(() => db.from("tributi_fascicolo").select("*").order("sezione").order("codice").order("anno").order("mese")),
       db.from("codici_tributo").select("tipo,codice,etichetta,descrizione_ade").limit(1000),
-      db.from("cartelle_righe_tributi").select("*").not("codici_f24", "is", null).limit(2000)]);
+      tutteLePagine(() => db.from("cartelle_righe_tributi").select("*").not("codici_f24", "is", null).order("numero_cartella").order("riga"))]);
     const d = rt.data, error = rt.error || rf.error;
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     // Il dizionario è un aiuto: se non si legge, la pagina mostra solo il codice come prima.
@@ -8958,9 +8983,9 @@
       { t: "Righi", n: true, v: (x) => x.righi },
       { t: "Pagati", n: true, v: (x) => x.pagati },
     ], dichiarazioni, { classe: (x) => Number(x.da_guardare) ? "rosso" : "" }));
-    let q = db.from("controllo_770").select("*").eq("anno_imposta", a).eq("sostituito", false).order("anno").order("mese").order("tributo");
+    let q = db.from("controllo_770").select("*").eq("anno_imposta", a).eq("sostituito", false).order("anno").order("mese").order("tributo").order("identificativo").order("quadro").order("modulo").order("n");
     if ($("d770-filtro").value === "guardare") q = q.neq("esito", "pagato");
-    const { data: d, error } = await q.limit(2000);
+    const { data: d, error } = await tutteLePagine(() => q);
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const lr = $("d770-righi"); lr.replaceChildren();
     if (!(d || []).length) { lr.append(el("p", { class: "muted" }, "Nessun rigo da guardare per quest'anno.")); return; }
@@ -9047,10 +9072,10 @@
   // proroga (sposta la fine, stessa data di inizio), dimissioni/risoluzione (fine = giorno prima della decorrenza), cessazione (ultimo giorno).
   let cedTutti = [], cedEventi = [];
   async function caricaCedolini() {
-    const copia = await listaCopia({ nome: "cedolini", tabella: "cedolini_elenco", colData: "anno", colChiave: "id" });
+    const copia = await listaCopia({ nome: "cedolini", lista: "cedolini", tabella: "cedolini_elenco", colData: "anno", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     cedTutti = copia.data;
-    const ev = await db.from("rapporto_eventi").select("*").limit(3000);
+    const ev = await tutteLePagine(() => db.from("rapporto_eventi").select("*").order("documento_id"));
     cedEventi = ev.error ? [] : (ev.data || []);
     const anni = [...new Set(cedTutti.map((x) => x.anno))].sort((a, b) => b - a);
     const sel = $("ced-anno"); const prima = sel.value; sel.replaceChildren();
@@ -9153,7 +9178,7 @@
   // ── Proposte del dizionario (vista dizionario_proposte): conferma a gruppi, mai in automatico per i casi dubbi ──
   let proposte = [];
   async function caricaProposte() {
-    const { data: d, error } = await db.from("dizionario_proposte").select("*").limit(5000);
+    const { data: d, error } = await tutteLePagine(() => db.from("dizionario_proposte").select("*").order("articolo_id"));
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     proposte = d || []; disegnaProposte();
   }
@@ -9185,7 +9210,7 @@
   // ── Schede tecniche: prodotti senza scheda (vista schede_tecniche_mancanti) e inserimento ──
   let schedeMancanti = [], schedeAll = [], schedeEsistenti = new Map();
   async function caricaSchede() {
-    const [m, a, e] = await Promise.all([db.from("schede_tecniche_mancanti").select("*").order("ricette", { ascending: false }).limit(2000), db.from("allergeni").select("codice,nome,ordine").order("ordine"), db.from("schede_tecniche").select("*").limit(3000)]);
+    const [m, a, e] = await Promise.all([tutteLePagine(() => db.from("schede_tecniche_mancanti").select("*").order("ricette", { ascending: false }).order("nome_nostro_id")), db.from("allergeni").select("codice,nome,ordine").order("ordine"), tutteLePagine(() => db.from("schede_tecniche").select("*").order("id"))]);
     const er = m.error || a.error || e.error; if (er) { avviso("Lettura non riuscita: " + er.message); return; }
     schedeMancanti = m.data || []; schedeAll = a.data || []; schedeEsistenti = new Map((e.data || []).map((x) => [x.nome_nostro_id, x])); disegnaSchede();
   }
@@ -10201,7 +10226,7 @@
   }
   async function caricaListini() {
     const box = $("li-box"); box.textContent = "Carico…";
-    const r = await db.from("listini_elenco").select("id,fornitore,fornitore_key,partita_iva,data_listino,codice,descrizione,prezzo,unita_ordine,categoria,sottocategoria,iva_pct,nome_nostro_id,nome_nostro,nome_nostro_stato,prezzo_base,unita_base,base_nota").order("descrizione").limit(3000);
+    const r = await tutteLePagine(() => db.from("listini_elenco").select("id,fornitore,fornitore_key,partita_iva,data_listino,codice,descrizione,prezzo,unita_ordine,categoria,sottocategoria,iva_pct,nome_nostro_id,nome_nostro,nome_nostro_stato,prezzo_base,unita_base,base_nota").order("descrizione").order("id"));
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     liTutti = r.data || [];
     if (!liNomi.length) { const nn = await db.from("nomi_nostri").select("id,nome").order("nome"); liNomi = nn.data || []; }
@@ -10382,7 +10407,7 @@
   // ── Verifica prima nota (sola lettura) ──
   async function caricaVerificaPN() {
     const box = $("vp-box"); box.textContent = "Carico…";
-    const r = await db.from("prima_nota").select("id,registro,data,importo,riferimento,nota,fattura_id,movimento_id").is("annullato_il", null).gte("data", "2026-01-01").order("data", { ascending: false }).limit(1000);
+    const r = await tutteLePagine(() => db.from("prima_nota").select("id,registro,data,importo,riferimento,nota,fattura_id,movimento_id").is("annullato_il", null).gte("data", "2026-01-01").order("data", { ascending: false }).order("id"));
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     const gruppi = {};
@@ -10538,8 +10563,8 @@
     avviso("");
     const c = $("pl-corpo"); c.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const [m, al, rg, st, sc] = await Promise.all([
-      db.from("posta_da_leggere").select("*").order("data", { ascending: false }).limit(1500),
-      db.from("posta_allegati").select("id,message_id,nome,dimensione,drive_id,giudizio,motivo").order("id").limit(8000),
+      tutteLePagine(() => db.from("posta_da_leggere").select("*").order("data", { ascending: false }).order("message_id"), 1500),
+      tutteLePagine(() => db.from("posta_allegati").select("id,message_id,nome,dimensione,drive_id,giudizio,motivo").order("id")),
       db.from("posta_regole").select("*").order("area").order("parola").limit(500),
       db.from("impostazioni_leggibili").select("chiave,valore").like("chiave", "posta_parole%"),
       db.from("posta_mittenti_scartati").select("*").order("id")]);
