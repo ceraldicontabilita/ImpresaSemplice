@@ -4644,12 +4644,15 @@
   const fpTondo = (v) => Math.round(v * 100) / 100;
   const fpSomma = (arr, k) => fpTondo(arr.reduce((t, x) => t + Number(x[k] || 0), 0));
   const fpLink = (id, testo) => el("a", { class: "btn small sec", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view" }, testo);
+  // La persona si sceglie e si confronta per id (dipendente_id, albero delle relazioni); il nome serve solo per scriverlo. Se l'id manca (nome non ancora legato) si usa il nome come ripiego.
+  const fpKey = (x) => (x.dipendente_id ? String(x.dipendente_id) : "n:" + x.dipendente);
+  let fpNomi = new Map();
   const fpFiltri = () => ({ dip: $("fp-dip").value, dal: $("fp-dal").value, al: $("fp-al").value, peri: $("fp-peri").checked });
   const fpDentro = (ym, f) => (!f.dal || ym >= f.dal) && (!f.al || ym <= f.al);
   const FP_REGISTRO = "2018-01"; // i bonifici sono registrati dal 2018: prima non si può dire se un cedolino è stato pagato
   const fpNotaPrima = (box, prima) => { if (prima.length) box.append(el("p", { class: "muted" }, prima.length + (prima.length === 1 ? " cedolino prima del 2018 (" : " cedolini prima del 2018 (") + euro(fpSomma(prima, "dovuto")) + ") non hanno bonifici registrati: non entrano nel residuo. Si vedono in «Cedolini» e in «Cedolini e bonifici».")); };
-  const fpCedF = (f) => fpCed.filter((x) => (!f.dip || x.dipendente === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(fpYm(x), f));
-  const fpPagF = (f, quali) => fpPag.filter((x) => (!f.dip || x.dipendente === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(String(x.data).slice(0, 7), f) && (quali === "tutti" || (quali === "esclusi") === !!x.escluso));
+  const fpCedF = (f) => fpCed.filter((x) => (!f.dip || fpKey(x) === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(fpYm(x), f));
+  const fpPagF = (f, quali) => fpPag.filter((x) => (!f.dip || fpKey(x) === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(String(x.data).slice(0, 7), f) && (quali === "tutti" || (quali === "esclusi") === !!x.escluso));
   let fpNat = new Map(), fpDaAss = [], fpAnag = [];
   const FP_NATURE = [["stipendio", "Stipendio"], ["acconto", "Acconto"], ["saldo", "Saldo"], ["TFR", "TFR"], ["tredicesima", "Tredicesima"], ["rimborso", "Rimborso"], ["altro", "Altro"]];
   const fpNaturaEt = (x) => { const n = fpNat.get(x.partitario_id); const nat = n ? n.natura : null; const t = nat && nat !== "da confermare" ? (FP_NATURE.find((q) => q[0] === nat) || [0, nat])[1] : "Da confermare";
@@ -4675,7 +4678,8 @@
     // Natura di ogni bonifico (0578): dichiarata dal titolare, letta dalla causale del documento, o ricavata dall'abbinamento al cedolino; altrimenti «da confermare».
     fpNat = new Map(((e.data) || []).map((x) => [x.partitario_id, x])); fpDaAss = (f.data || []); fpAnag = (g.data || []).map((x) => x.nominativo);
     const sel = $("fp-dip"), prima = sel.value; sel.replaceChildren(el("option", { value: "" }, "Tutte le persone"));
-    [...new Set([...fpCed.map((x) => x.dipendente), ...fpPag.map((x) => x.dipendente)])].sort().forEach((n) => sel.append(el("option", { value: n }, n)));
+    fpNomi = new Map(); [...fpCed, ...fpPag].forEach((x) => { if (!fpNomi.has(fpKey(x))) fpNomi.set(fpKey(x), x.dipendente); });
+    [...fpNomi.entries()].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).forEach(([k, n]) => sel.append(el("option", { value: k }, n)));
     if (prima && [...sel.options].some((o) => o.value === prima)) sel.value = prima;
     disegnaFascPaghe();
   }
@@ -4685,7 +4689,7 @@
     const f = fpFiltri(), box = $("fp-corpo"); box.replaceChildren(); $("fp-cifre").replaceChildren();
     ({ saldi: fpSaldi, partitario: fpPartitario, cedolini: fpCedolini, pagamenti: fpPagamenti, abbinamenti: fpAbbinamenti, cercare: fpCercare, chiarire: fpChiarire })[fpVista](f, box);
   }
-  const fpApri = (nome, vista) => { $("fp-dip").value = nome; fpVista = vista; fpLimite = 150; disegnaFascPaghe(); window.scrollTo({ top: 0 }); };
+  const fpApri = (chiave, vista) => { $("fp-dip").value = chiave; fpVista = vista; fpLimite = 150; disegnaFascPaghe(); window.scrollTo({ top: 0 }); };
   // tabella con «Mostra altri» quando le righe sono tante
   function fpTabella(colonne, righe, opz = {}) {
     const w = el("div", {}); const mostra = righe.slice(0, fpLimite);
@@ -4698,9 +4702,9 @@
   function fpSaldi(f, box) {
     const tutti = fpCedF(f), ced = tutti.filter((x) => fpYm(x) >= FP_REGISTRO), pag = fpPagF(f, "stipendi"), esc = fpPagF(f, "esclusi");
     fpNotaPrima(box, tutti.filter((x) => fpYm(x) < FP_REGISTRO));
-    const nomi = [...new Set([...ced.map((x) => x.dipendente), ...pag.map((x) => x.dipendente)])].sort();
-    const righe = nomi.map((n) => { const c = ced.filter((x) => x.dipendente === n), p = pag.filter((x) => x.dipendente === n); const dov = fpSomma(c, "dovuto"), pg = fpSomma(p, "importo");
-      return { n, nc: c.length, dov, pg, res: fpTondo(dov - pg), conf: p.filter((x) => x.certezza === "da confermare").length, esc: esc.filter((x) => x.dipendente === n).length }; });
+    const chiavi = [...new Set([...ced.map(fpKey), ...pag.map(fpKey)])].sort((a, b) => ((fpNomi.get(a) || "") < (fpNomi.get(b) || "") ? -1 : 1));
+    const righe = chiavi.map((k) => { const c = ced.filter((x) => fpKey(x) === k), p = pag.filter((x) => fpKey(x) === k); const dov = fpSomma(c, "dovuto"), pg = fpSomma(p, "importo");
+      return { k, n: fpNomi.get(k) || "", nc: c.length, dov, pg, res: fpTondo(dov - pg), conf: p.filter((x) => x.certezza === "da confermare").length, esc: esc.filter((x) => fpKey(x) === k).length }; });
     $("fp-cifre").append(cifreGC([["Dovuto", euro(fpSomma(righe, "dov"))], ["Pagato", euro(fpSomma(righe, "pg"))], ["Residuo", euro(fpSomma(righe, "res"))]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Niente nel periodo scelto.")); return; }
     box.append(fpTabella([
@@ -4710,15 +4714,15 @@
       { t: "Pagato", n: true, v: (x) => euro(x.pg) },
       { t: "Residuo", v: (x) => fpEtichettaResiduo(x.res) },
       { t: "Da verificare", v: (x) => { const w = el("span", {}); if (x.conf) w.append(etichettaGC(x.conf + (x.conf === 1 ? " bonifico da confermare" : " bonifici da confermare"), "giallo")); if (x.esc) w.append(etichettaGC(x.esc + (x.esc === 1 ? " non stipendio escluso" : " non stipendi esclusi"), "neutro")); return w.childNodes.length ? w : "—"; } },
-      { t: "Scheda", az: true, v: (x) => pulsanteGC("Partitario", () => fpApri(x.n, "partitario"), "small sec") },
-    ], righe, { clic: (x) => fpApri(x.n, "partitario") }));
+      { t: "Scheda", az: true, v: (x) => pulsanteGC("Partitario", () => fpApri(x.k, "partitario"), "small sec") },
+    ], righe, { clic: (x) => fpApri(x.k, "partitario") }));
   }
 
   function fpPartitario(f, box) {
     if (!f.dip) {
       box.append(el("p", { class: "muted" }, "Scegli una persona per vedere la scheda mese per mese."));
-      const nomi = [...new Set(fpCedF(f).map((x) => x.dipendente))].sort(); const w = el("div", { class: "row" });
-      nomi.forEach((n) => w.append(pulsanteGC(n, () => fpApri(n, "partitario"), "sec")));
+      const chiavi = [...new Set(fpCedF(f).map(fpKey))].sort((a, b) => ((fpNomi.get(a) || "") < (fpNomi.get(b) || "") ? -1 : 1)); const w = el("div", { class: "row" });
+      chiavi.forEach((k) => w.append(pulsanteGC(fpNomi.get(k) || "", () => fpApri(k, "partitario"), "sec")));
       box.append(w); return;
     }
     const tutti = fpCedF(f), ced = tutti.filter((x) => fpYm(x) >= FP_REGISTRO), pag = fpPagF(f, "stipendi"), mesi = new Map();
@@ -4798,7 +4802,7 @@
   const FP_ABB = [["tutti", "Tutti"], ["pagato", "Pagati"], ["pagato in parte", "Pagati in parte"], ["senza pagamento", "Senza pagamento"], ["bonifici", "Bonifici senza cedolino"]];
   const fpEtStato = (st) => etichettaGC(st === "pagato" ? "Pagato" : st === "pagato in parte" ? "Pagato in parte" : st === "senza pagamento" ? "Senza pagamento" : st === "prima del registro dei bonifici" ? "Prima del 2018: bonifici non registrati" : "Netto zero", st === "pagato" ? "fatto" : st === "senza pagamento" ? "giallo" : st === "pagato in parte" ? "giallo" : "neutro");
   function fpAbbinamenti(f, box) {
-    const dentro = (x) => (!f.dip || x.dipendente === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(String(x.data).slice(0, 7), f);
+    const dentro = (x) => (!f.dip || fpKey(x) === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(String(x.data).slice(0, 7), f);
     const ced = fpAbbC.filter(dentro), pag = fpAbbP.filter(dentro);
     const conta = (st) => ced.filter((x) => x.stato === st);
     const sp = pag.filter((x) => x.non_abbinato > 0.005);
