@@ -1961,3 +1961,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: tappa 2, Fascicolo paghe: da 8 fonti a 2 all'apertura (le altre a richiesta per scheda), tolta la scheda morta «abbinamenti»; file `src/js` rinominati.
 - 23/11/2026: tappa 3: pagina di partenza unica («Cose da guardare» con le voci di Oggi e Le stanze, `0663`-`0664`), menu ERP per lavoro da fare, schede interne nascoste, vecchi indirizzi che rimandano ai nuovi.
 - 23/11/2026: tappa 5: `docs/LAVORI_PIANIFICATI.md` (56 lavori, 29 accesi, 27 spenti con il motivo).
+- 23/11/2026: tappa 4: 1.254 scansioni senza testo lette come immagine (`0665`-`0667`), nessun estratto bancario; `docs/PERCORSO_DOCUMENTI.md`.
