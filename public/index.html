@@ -4698,6 +4698,8 @@
     if (righe.length > mostra.length) { const b = el("button", { type: "button", class: "sec fp-b" }, "Mostra altri (" + (righe.length - mostra.length) + ")"); b.addEventListener("click", () => { fpLimite += 150; disegnaFascPaghe(); }); w.append(b); }
     return w;
   }
+  // Il saldo non si scrive mai con il segno meno: «Da pagare X» se resta da dare, «Pagato in più X» se si è dato troppo, «Pareggio» se torna (titolare 23/11/2026).
+  const fpTestoSaldo = (r) => (r > 0.5 ? "Da pagare " + euro(r) : r < -0.5 ? "Pagato in più " + euro(-r) : "Pareggio");
   const fpEtichettaResiduo = (r) => (r > 0.5 ? etichettaGC("Da pagare " + euro(r), "giallo") : r < -0.5 ? etichettaGC("Pagato in più " + euro(-r), "info") : etichettaGC("Pareggio", "fatto"));
 
   function fpSaldi(f, box) {
@@ -4706,7 +4708,7 @@
     const chiavi = [...new Set([...ced.map(fpKey), ...pag.map(fpKey)])].sort((a, b) => ((fpNomi.get(a) || "") < (fpNomi.get(b) || "") ? -1 : 1));
     const righe = chiavi.map((k) => { const c = ced.filter((x) => fpKey(x) === k), p = pag.filter((x) => fpKey(x) === k); const dov = fpSomma(c, "dovuto"), pg = fpSomma(p, "importo");
       return { k, n: fpNomi.get(k) || "", nc: c.length, dov, pg, res: fpTondo(dov - pg), conf: p.filter((x) => x.certezza === "da confermare").length, esc: esc.filter((x) => fpKey(x) === k).length }; });
-    $("fp-cifre").append(cifreGC([["Dovuto", euro(fpSomma(righe, "dov"))], ["Pagato", euro(fpSomma(righe, "pg"))], ["Residuo", euro(fpSomma(righe, "res"))]]));
+    $("fp-cifre").append(cifreGC([["Dovuto", euro(fpSomma(righe, "dov"))], ["Pagato", euro(fpSomma(righe, "pg"))], ["Saldo", fpTestoSaldo(fpSomma(righe, "res"))]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Niente nel periodo scelto.")); return; }
     box.append(fpTabella([
       { t: "Persona", forte: true, v: (x) => x.n },
@@ -4732,7 +4734,7 @@
     ced.forEach((x) => get(fpYm(x)).c.push(x)); pag.forEach((x) => get(String(x.data).slice(0, 7)).p.push(x));
     const ord = [...mesi.values()].sort((a, b) => (a.ym < b.ym ? -1 : 1)); let cum = 0;
     ord.forEach((m) => { m.dov = fpSomma(m.c, "dovuto"); m.pg = fpSomma(m.p, "importo"); cum = fpTondo(cum + m.dov - m.pg); m.cum = cum; });
-    $("fp-cifre").append(cifreGC([["Dovuto", euro(fpSomma(ord, "dov"))], ["Pagato", euro(fpSomma(ord, "pg"))], ["Residuo", euro(cum)]]));
+    $("fp-cifre").append(cifreGC([["Dovuto", euro(fpSomma(ord, "dov"))], ["Pagato", euro(fpSomma(ord, "pg"))], ["Saldo", fpTestoSaldo(cum)]]));
     if (!ord.length) { box.append(el("p", { class: "muted" }, "Niente nel periodo scelto.")); return; }
     box.append(fpTabella([
       { t: "Mese", forte: true, v: (m) => nomeMese(m.ym + "-01") },
