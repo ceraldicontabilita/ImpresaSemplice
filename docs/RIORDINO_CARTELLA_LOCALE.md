@@ -19,6 +19,16 @@ Stato: **in uso**. Richiesta del titolare: censire i file della cartella del PC 
 6. `desktop.ini` e collegamenti Google (.gsheet, .gdoc) non toccati.
 7. Il file che resta è quello già nella cartella giusta, poi quello in una cartella ufficiale, poi il percorso più corto. Nomi uguali nella stessa cartella: si aggiunge `[prime 6 lettere dell'impronta]`.
 
+## Riclassificazione del 23/11/2026 (titolare: «rileggi tutta la classificazione»)
+Errore trovato dal titolare: un estratto del conto personale Banco BPM 5459 era finito in `03 Banca e pagamenti/Estratti conto`. Causa: per i file letti dal testo si decideva il tipo ma non **di chi è** né **quale conto**; e un nome di persona nel testo bastava per dire «personale» (90 estratti della società erano finiti tra i file personali).
+Regole nuove (`docs/strumenti/riordino_locale/ricl.py`):
+- titolare provato solo da **conto** (IBAN, «Del conto 01788/…», riga INDEX, riferimento BNL, «sul conto corrente n.»), **codice fiscale del contribuente** (F24) o blocco **«Intestato a / Intestatario / Azienda»**; un nome in testa da solo = «probabile»: non si sposta (salvo dentro la cartella della stessa persona);
+- conti: BPM 5462 e 5627, BNL 2380 e 3192 = società; **BPM 5459 = Ceraldi Vincenzo**; persone da `f24_intestatari_personali`;
+- file personali con le stesse cartelle della società: `95 File personali/<persona>/03 Banca e pagamenti/Estratti conto/Banco BPM 5459`, `…/04 Tributi e contributi/F24/…`;
+- cedolini sempre in `05 Personale`; estratti delle carte in `03 Banca e pagamenti/Carte di credito`.
+Esito: 2.804 file riletti, 1.831 già giusti, **494 spostati** (con il sì del titolare), **479 incerti** rimasti dove erano. Elenchi in `censimento_locale/riclassifica/` (RESOCONTO.md, da_spostare.csv, incerti.csv) e sul PC in `_INDICE_CENSIMENTO/riclassifica_23-11-2026.tsv` (per tornare indietro).
+`00 DA LEGGERE` (allegati della posta arrivati dopo il censimento): 1.043 spostati dal contenuto (`dl_classifica.py`): 600 firme delle buste PEC (`smime.p7s`) e 223 dati di certificazione (`daticert.xml`) in `07 Società/PEC e comunicazioni/Buste PEC (firme e certificazioni)`, 215 email in `07 Società/PEC e comunicazioni`, il resto nella sua cartella; 203 restano (immagini, documenti senza tipo letto).
+
 ## Dove sta l'indice
 Nella cartella stessa, `_INDICE_CENSIMENTO/`:
 - `INDICE_CARTELLE.md` e `cartelle.tsv`: ogni cartella con numero di file e tipologie;

@@ -1,5 +1,5 @@
 // Posta a parole chiave (titolare, 21/11/2026): cerca in tutta la posta (oggetto, testo, allegati) le parole di posta_regole, DA QUALUNQUE MITTENTE,
-// salva oggetto e testo in posta_messaggi, scarica SEMPRE tutti gli allegati su Drive («00 DA LEGGERE», dove li legge il lettore dei documenti)
+// salva oggetto e testo in posta_messaggi, scarica SEMPRE tutti gli allegati su Drive (anche quelli dentro una PEC o un .eml allegato) («00 DA LEGGERE», dove li legge il lettore dei documenti)
 // e li registra in posta_allegati. Il giudizio «da elaborare / da cestinare» si dà solo dal contenuto letto (posta_valuta_allegati), mai dal nome.
 // Sola lettura sulla casella (IMAP EXAMINE): non etichetta, non sposta, non cancella. Non tocca posta-leggi (mittenti attendibili): i PDF e XML dei
 // mittenti attendibili li scarica già posta-leggi, qui si registrano soltanto.
@@ -139,7 +139,7 @@ function parametro(valore: string | undefined, nome: string): string | undefined
   const m = valore.match(new RegExp(nome + '\\s*=\\s*(?:"([^"]*)"|([^;\\s]+))', "i"));
   return m ? parolaMime(m[1] ?? m[2]) : undefined;
 }
-type Allegato = { nome: string; tipo: string; bytes: Uint8Array };
+type Allegato = { nome: string; tipo: string; bytes: Uint8Array; interno?: boolean };
 type Contenuto = { testo: string[]; html: string[]; allegati: Allegato[] };
 function corpoBytes(corpo: string, codifica: string): Uint8Array {
   if (codifica === "base64") { try { return Uint8Array.from(atob(corpo.replace(/\s+/g, "")), (c) => c.charCodeAt(0)); } catch { return new Uint8Array(0); } }
@@ -165,7 +165,14 @@ function percorri(raw: string, out: Contenuto, livello = 0) {
   if (nome) {
     // le immagini incorporate nel corpo (logo, firma) hanno Content-ID e non sono allegati veri
     if (intest["content-id"] && !disp.startsWith("attachment") && tipo.startsWith("image/")) return;
-    out.allegati.push({ nome: nome.replace(/[\\/]/g, "_"), tipo: tipo.split(";")[0], bytes: corpoBytes(corpo, cod) });
+    const bytes = corpoBytes(corpo, cod);
+    out.allegati.push({ nome: nome.replace(/[\\/]/g, "_"), tipo: tipo.split(";")[0], bytes });
+    // Email dentro l'email (PEC: postacert.eml; inoltri come allegato .eml): si apre e si prendono anche i suoi allegati e il suo testo (23/11/2026)
+    if (tipo.startsWith("message/rfc822") || /\.eml$/i.test(nome)) {
+      const prima = out.allegati.length;
+      percorri(new TextDecoder("latin1").decode(bytes), out, livello + 1);
+      for (let i = prima; i < out.allegati.length; i++) out.allegati[i].interno = true;
+    }
     return;
   }
   if (tipo.startsWith("text/plain")) out.testo.push(decodificaCharset(corpoBytes(corpo, cod), parametro(intest["content-type"], "charset")));
@@ -325,7 +332,7 @@ Deno.serve(async (req: Request) => {
               giudizio: "da_valutare", motivo: "inviato da noi: non scaricato (file nostro)" }) }, "resolution=ignore-duplicates,return=minimal");
             continue;
           }
-          if (attendibili.has(mittente) && /\.(pdf|xml)$/i.test(a.nome)) {
+          if (attendibili.has(mittente) && !a.interno && /\.(pdf|xml)$/i.test(a.nome)) { // posta-leggi non apre le PEC: gli allegati interni li scarica questa funzione
             await db("posta_allegati?on_conflict=message_id,nome,sha256", { method: "POST", body: JSON.stringify({ message_id: messageId, nome: a.nome, tipo: a.tipo, dimensione: a.bytes.length, sha256: hash,
               giudizio: "da_elaborare", motivo: "lo scarica posta-leggi (mittente attendibile)" }) }, "resolution=ignore-duplicates,return=minimal");
             esito.allegati_gia_noti++; continue;
