@@ -1,6 +1,6 @@
 # Lavori pianificati (tappa 5 della riprogettazione, 23/11/2026)
 
-Fotografia presa dal database il 23/11/2026: 56 lavori, **29 accesi** (tutti con l'ultima corsa riuscita, nessuna corsa fallita negli ultimi 3 giorni) e **27 spenti**. Nessun lavoro è stato cancellato: si ferma con `cron.alter_job(id, active := false)`.
+Fotografia presa dal database il 23/11/2026 (aggiornata dopo la richiesta del titolare di riaccendere i due lavori dei cedolini: ora **31 accesi, 25 spenti**): 56 lavori, **29 accesi** (tutti con l'ultima corsa riuscita, nessuna corsa fallita negli ultimi 3 giorni) e **27 spenti**. Nessun lavoro è stato cancellato: si ferma con `cron.alter_job(id, active := false)`.
 Regola: il 14/11/2026 tutti i lavori erano spenti di proposito; da allora sono stati riaccesi solo quelli che servono ogni giorno (vedi `docs/REGISTRO_RIORDINO.md`, «Cron disattivati»). Un lavoro spento non è un errore: sotto c'è il motivo di ognuno.
 
 ## Accesi (29)
@@ -42,7 +42,7 @@ I cinque lavori mensili o giornalieri di recente creazione (`f24-*`, `paypal-est
 - **Riordino dei file su Drive** (spenti di proposito; il titolare decide se rifarlo): `ordina-immagini`, `ordina-pulizia`, `ordina-nuovi`, `ordina-sposta`, `drive-copie-cestina`, `drive-inventario-giro`, `drive-inventario-dopo-copie`, `censimento-contenuto`, `censimento-approva`.
 - **B&B** (ricariche e asporto: spenti dal 14/11/2026): `bb-asporto-scadenze`, `bb-ricariche-bonifici`, `bb-ricariche-carta`, `bb-ricariche-link`, `bb-rimborsi-sumup`.
 - **Mensile da fare a mano**: `paypal-estratto-aggiorna` (rifà il PDF PayPal del 10 del mese).
-- **Cedolini**: `leggi-cedolini` (ultima corsa 14/11) e `cedolini-dividi` (ultima corsa 23/11 04:24 con 47 PDF ancora «da dividere» in `cedolini_da_dividere` e 37 «Libro unico del lavoro» 2014-2020 non ancora letti). Spenti nella riportata allo «stato di ieri mattina» del 23/11/2026: si riaccendono quando il titolare lo decide, con `select cron.alter_job(10, active := true)` e `select cron.alter_job(64, active := true)` (id dei lavori). Attenzione: `cedolini-dividi` carica file su Drive con lo script Apps Script; se risponde 403 si ferma anche la posta (promemoria `0549`).
+- **Cedolini (RIACCESI il 23/11/2026, `0668`, su richiesta del titolare)**: `leggi-cedolini` (ultima corsa 14/11) e `cedolini-dividi` (ultima corsa 23/11 04:24 con 47 PDF ancora «da dividere» in `cedolini_da_dividere` e 37 «Libro unico del lavoro» 2014-2020 non ancora letti). Spenti nella riportata allo «stato di ieri mattina» del 23/11/2026: si riaccendono quando il titolare lo decide, con `select cron.alter_job(10, active := true)` e `select cron.alter_job(64, active := true)` (id dei lavori). Attenzione: `cedolini-dividi` carica file su Drive con lo script Apps Script; se risponde 403 si ferma anche la posta (promemoria `0549`).
 
 ## Come controllare
 
