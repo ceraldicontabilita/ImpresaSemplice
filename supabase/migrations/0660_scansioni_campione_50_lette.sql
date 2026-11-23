@@ -1,0 +1,60 @@
+-- 0660: campione di 50 «Scansioni senza testo» lette come immagine (OCR del connettore Drive) il 23/11/2026, dal CONTENUTO.
+-- Esito: nessun estratto bancario; quasi tutti documenti veri (verbali e ricevute di multe, ordinanze, TARSU, CU, polizze, lettere, DVR);
+-- 3 non letti (n. 4, 28, 42). Si scrive solo la nota nel censimento: nessuna categoria cambiata, nessun file spostato o cancellato.
+update public.censimento_contenuto c
+   set nota = v.nota
+  from (values
+  ('1516448a-e8ea-4348-a8ea-381c861df299'::uuid, 'letto come immagine 23/11/2026: documento personale: contrassegno parcheggio disabili (scaduto 2025)'),
+  ('fd911b56-d6cd-4682-abc6-149501c801ca'::uuid, 'letto come immagine 23/11/2026: ricevuta raccomandata Poste quasi illeggibile, senza valore contabile'),
+  ('cadf7faf-16e5-4545-92e0-7ed23ec91dc2'::uuid, 'letto come immagine 23/11/2026: verbale CdS ZTL Napoli con ricevuta di pagamento 13/04/2015, totale 77,22 euro'),
+  ('7aebc277-1f53-4201-ae8c-3f241e039def'::uuid, 'letto come immagine 23/11/2026: NON LETTO: il connettore non estrae testo; da guardare l''immagine'),
+  ('7a77ab04-2c30-4160-8145-577eff571cf6'::uuid, 'letto come immagine 23/11/2026: ricevuta di versamento postale verbale CdS Napoli 22/08/2014, 17,50 euro'),
+  ('583f441c-82e8-4977-9f37-1d7296d49a63'::uuid, 'letto come immagine 23/11/2026: sentenza Giudice di Pace Napoli 31/01/2018: verbale annullato, rimborso spese 143 euro a favore dell''opponente'),
+  ('e366b5f8-7bcf-47bf-ad2e-494bc13f00ca'::uuid, 'letto come immagine 23/11/2026: tavola grafica (sezione, scala 1:100) via Pignasecca, allegato a pratica di deroga: da guardare l''immagine'),
+  ('b8ac7099-c7a9-4dd0-b11a-fd5fe9ae160a'::uuid, 'letto come immagine 23/11/2026: procura speciale per istanza SUAP Comune di Napoli (occupazione suolo): contiene documenti d''identita, trattare come sensibile'),
+  ('717c1a38-83c3-4e7e-bd0e-0a36723bb40b'::uuid, 'letto come immagine 23/11/2026: comunicazione rifiuti anno 2018 firmata 20/06/2019, Ceraldi Group'),
+  ('e3537a48-7535-4ca4-b79e-c673c94caac2'::uuid, 'letto come immagine 23/11/2026: ricevuta pagamento multa in contanti 27/10/2020, 31,40 euro (da associare a Prima nota cassa)'),
+  ('199cfb28-892c-4e32-b223-4bf8f351f1ef'::uuid, 'letto come immagine 23/11/2026: verbale CdS Napoli 27/11/2017 con ricevuta di pagamento 30/11/2017, 19,50 euro'),
+  ('bbde2580-7649-43b4-99c0-351cfd281862'::uuid, 'letto come immagine 23/11/2026: ordinanza-ingiunzione Prefetto di Napoli (verbale 2004), totale 58,90 euro: storico'),
+  ('7e37592d-7677-491d-9eea-f23a84847894'::uuid, 'letto come immagine 23/11/2026: documento di valutazione dei rischi (DVR) revisione 1 del 07/09/2009, Ceraldi Group; letta solo la copertina'),
+  ('604214d8-bb4a-49d3-8567-3de0e7b9cfcb'::uuid, 'letto come immagine 23/11/2026: verbale CdS Napoli 01/10/2007, 35,40 euro (intestatario persona fisica)'),
+  ('26019ed7-0bc7-41c5-a2ab-c63ea2f62521'::uuid, 'letto come immagine 23/11/2026: referto dosimetro RADON locale, 04/03/2010, Universita Federico II, richiedente APT Group'),
+  ('d1b32e98-6029-464f-8f72-6d5cb87b882f'::uuid, 'letto come immagine 23/11/2026: documento personale: tessera sanitaria scaduta'),
+  ('3d86b4a0-7d29-4bf2-8a7e-c896187ab73b'::uuid, 'letto come immagine 23/11/2026: verbale eccesso di velocita Sesto Campano 13/07/2009 con ricevuta postale 30/09/2009, 50 euro'),
+  ('eb47360c-4956-429a-8a6c-338c9f636760'::uuid, 'letto come immagine 23/11/2026: verbale ZTL Pozzuoli 31/03/2019 con ricevuta postale 17/06/2019; importo versato diverso dal dovuto: da verificare'),
+  ('d2f0594a-29b6-459e-8025-e764c00fe2ec'::uuid, 'letto come immagine 23/11/2026: dichiarazione di pagamento professionista (CILA 6601/2025) 12/11/2025: collega la fattura n. 25 del 12/11/2025'),
+  ('f4250840-1020-4381-8533-78743ae12dc2'::uuid, 'letto come immagine 23/11/2026: preavviso violazione CdS Napoli 26/05/2018, pagamento non provato nel file'),
+  ('babc14bb-faaa-4167-9ced-f28850c27dfa'::uuid, 'letto come immagine 23/11/2026: appendice di annullamento polizza HDI 21/03/2025 (decorrenza 30/04/2025)'),
+  ('58e36c35-bb08-448c-9c89-945f128a4c0b'::uuid, 'letto come immagine 23/11/2026: contratto raccolta oli esausti con Anthirat Control 16/11/2016, rinnovo tacito'),
+  ('d72ca6cd-b224-48bf-9d86-da27db6f5eab'::uuid, 'letto come immagine 23/11/2026: lettera Ceraldi Group a Regione Campania sul ripristino facciata via Pignasecca, 14/01/2007, con ricevuta A/R'),
+  ('5ae2b6d0-9acf-45c6-a795-a6e85938d31e'::uuid, 'letto come immagine 23/11/2026: lettera di accesso agli atti a INPS Napoli 31/01/2017 su avvisi di addebito e dilazione'),
+  ('d65bde4f-d6f0-4a86-83f9-25c937bee140'::uuid, 'letto come immagine 23/11/2026: ricevuta di versamento postale multa Mondragone 17/07/2019, 626,42 euro'),
+  ('0c7c8e01-32fd-4f79-870b-3f99eabcdd86'::uuid, 'letto come immagine 23/11/2026: ricevuta pagamento multa Lottomatica 14/11/2014, 19,50 euro contanti'),
+  ('1bad8d32-459d-4687-83c1-22504669aea7'::uuid, 'letto come immagine 23/11/2026: verbale CdS Napoli con ricevuta Lottomatica 29/08/2018, 61,50 euro contanti'),
+  ('945314ed-355a-4336-9f7f-67a910245e7b'::uuid, 'letto come immagine 23/11/2026: NON LETTO: Drive risponde file non trovato'),
+  ('406852d7-fc61-4d87-b7db-1b834f025708'::uuid, 'letto come immagine 23/11/2026: decreto Giudice di Pace Napoli 16/09/2005 (sospensione esecuzione, udienza 07/12/2005)'),
+  ('da1fb107-9439-4c04-8c12-4203c3d0dc48'::uuid, 'letto come immagine 23/11/2026: ricevuta pagamento multa Lottomatica 30/12/2019, 85,16 euro contanti, intestata a Ceraldi Group'),
+  ('67d72d7c-2dcb-4301-b163-46e7ebf2aa4d'::uuid, 'letto come immagine 23/11/2026: lettera commerciale Anthirat Control (offerta MUD 2020) 08/06/2020'),
+  ('a82191d1-2fff-4199-b0d4-196ee91329a0'::uuid, 'letto come immagine 23/11/2026: ordinanza-ingiunzione Prefetto di Napoli 07/03/2011, totale 97,41 euro (storico)'),
+  ('8feb4e37-91d9-4199-a791-f91f0f217d58'::uuid, 'letto come immagine 23/11/2026: due ricevute di versamento postale TARSU Comune di Napoli (2006), 240,93 e 626,33 euro, versante Ceraldi Group'),
+  ('11528d23-7c6a-4f2d-bd23-6d656dcefd52'::uuid, 'letto come immagine 23/11/2026: Certificazione Unica 2017 (anno 2016), lavoro autonomo, sostituto Ceraldi Group: somme 700 euro, ritenuta 140 euro'),
+  ('9cdffde1-3111-4349-82b5-2e357c989684'::uuid, 'letto come immagine 23/11/2026: verbale CdS Napoli 18/11/2011 con versamento postale 02/03/2012, 42,52 euro'),
+  ('96b8d1a6-e005-476d-bad9-f54c3fe9f73c'::uuid, 'letto come immagine 23/11/2026: documento personale: contrassegno europeo parcheggio disabili'),
+  ('e2bd4c1b-028d-415e-aa19-ced3cf82befb'::uuid, 'letto come immagine 23/11/2026: modulo verbale CdS Napoli quasi illeggibile (testo OCR scarso)'),
+  ('6ce93ac7-e68e-4d35-a73a-49cc84c40f6d'::uuid, 'letto come immagine 23/11/2026: verbale CdS Napoli 13/02/2017 con ricevuta di presentazione ricorso 11/07/2017'),
+  ('218e9895-2eea-472c-a45d-9dcd674894fa'::uuid, 'letto come immagine 23/11/2026: busta di mancata notifica atto (Agenzia Entrate Pescara), nessun contenuto dell''atto'),
+  ('1693d7a4-994d-4f8e-9752-0c997c1e57d1'::uuid, 'letto come immagine 23/11/2026: ricevuta pagamento condono verbali con assegno circolare 26/11/2010 a Equitalia Polis, 431,66 euro'),
+  ('782a50a2-7755-4af7-adcf-4287359dabab'::uuid, 'letto come immagine 23/11/2026: documento personale di una dipendente (permesso di soggiorno e carta d''identita): fascicolo del dipendente, riservato'),
+  ('9e68eae4-4c2e-4f98-a91f-2d96b993fc90'::uuid, 'letto come immagine 23/11/2026: NON LETTO: il connettore non estrae testo; da guardare l''immagine'),
+  ('4a6603ba-cede-447c-a405-fcfef7eab6cd'::uuid, 'letto come immagine 23/11/2026: documento personale: carta d''identita (rappresentante legale), probabilmente scaduta'),
+  ('7b4fd944-1c2d-4a56-b8aa-c9bfd88bcb19'::uuid, 'letto come immagine 23/11/2026: documento personale: tessera sanitaria scaduta (socio)'),
+  ('788feeac-a4e0-4288-95db-af908b77291e'::uuid, 'letto come immagine 23/11/2026: verbale CdS Napoli 14/11/2011 con ricevuta di raccomandata 02/03/2012'),
+  ('dcdbbf68-f90e-4401-800c-2bc7fb050a35'::uuid, 'letto come immagine 23/11/2026: ordine di fornitura software HG-MS.NET 08/02/2024, totale 2.625,44 euro, pagamento con bonifico'),
+  ('c92d39ec-17da-4541-9e50-66740e229fcd'::uuid, 'letto come immagine 23/11/2026: lettera di rettifica a INPS 11/06/2021 su richiesta FIS marzo 2021'),
+  ('efac8a83-4e3d-4874-8b7d-3caaa2f437c9'::uuid, 'letto come immagine 23/11/2026: ordinanza-ingiunzione Prefetto di Napoli (verbale 2006), totale 162,29 euro: da vedere se pagato'),
+  ('1b1fa292-c44b-4ba5-9ee0-8e08aba3ce8c'::uuid, 'letto come immagine 23/11/2026: modulo apertura sinistro Free2Move Lease e verbale di denuncia Carabinieri 17/12/2020 (tentato furto veicolo a noleggio)'),
+  ('f0a8d633-fa36-4b40-af42-701d29a4e5cb'::uuid, 'letto come immagine 23/11/2026: verbale CdS Napoli 23/06/2021 con ricevuta di versamento 71,90 euro e annotazione a mano pagato 16/09/2021: cercare il movimento di banca')
+  ) as v(documento_id, nota)
+ where c.documento_id = v.documento_id
+   and c.tipo_contenuto = 'Da eliminare - Scansioni senza testo'
+   and c.approvato_il is null;
