@@ -1,7 +1,7 @@
   // ── HR: Fascicolo paghe ──
   // Un solo calcolo: tutte le viste leggono le stesse due liste (vista paghe_cedolini e vista paghe_pagamenti) con gli stessi filtri.
   const FP_VISTE = [["saldi", "Saldi dipendenti"], ["partitario", "Partitario mensile"], ["cedolini", "Cedolini"], ["pagamenti", "Pagamenti effettuati"], ["cercare", "Documenti da cercare"], ["chiarire", "Bonifici da chiarire"]];
-  let fpCed = [], fpPag = [], fpAbbC = [], fpAbbP = [], fpAbbStato = "tutti", fpVista = "saldi", fpEsclusi = false, fpLimite = 150;
+  let fpCed = [], fpPag = [], fpVista = "saldi", fpEsclusi = false, fpLimite = 150;
   const fpYm = (x) => x.anno + "-" + String(x.mese).padStart(2, "0");
   const fpTipo = (x) => (x.tipo_cedolino === "tredicesima" ? "13ª" : x.tipo_cedolino === "quattordicesima" ? "14ª" : "mensile");
   const fpTondo = (v) => Math.round(v * 100) / 100;
@@ -26,35 +26,50 @@
     return el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, sel, pulsanteGC("Conferma", async (b) => { if (!sel.value) return; b.disabled = true;
       const r = await db.rpc("partitario_natura_imposta", { p_id: x.partitario_id, p_natura: sel.value }); if (r.error) { avviso("Non salvata: " + r.error.message); b.disabled = false; return; }
       avviso("Natura salvata.", true); await caricaFascPaghe(); }, "small sec")); };
+  // Ogni scheda legge solo ciò che le serve (tappa 2, 23/11/2026). Sempre: cedolini e pagamenti (due viste). A richiesta, una volta sola:
+  // natura dei bonifici (schede Pagamenti e Bonifici da chiarire), bonifici da associare e persone (Bonifici da chiarire), persone e rapporto di lavoro (Partitario di una persona).
+  let fpExtra = {};
+  async function fpAssicura() {
+    const f = fpFiltri(), serve = [];
+    if (["pagamenti", "chiarire"].includes(fpVista) && !fpExtra.natura) serve.push("natura");
+    if (fpVista === "chiarire" && !fpExtra.daass) serve.push("daass");
+    if ((fpVista === "chiarire" || (fpVista === "partitario" && f.dip)) && !fpExtra.persone) serve.push("persone");
+    if (fpVista === "partitario" && f.dip && !fpExtra.eventi) serve.push("eventi");
+    await Promise.all(serve.map(async (k) => {
+      if (k === "natura") { // natura di ogni bonifico (0578): dichiarata dal titolare, letta dalla causale del documento, o ricavata dall'abbinamento al cedolino
+        const r = await tutteLePagine(() => db.from("partitario_pagamenti_natura").select("*").order("partitario_id")); fpNat = new Map((r.data || []).map((x) => [x.partitario_id, x])); if (!r.error) fpExtra.natura = true;
+      } else if (k === "daass") {
+        const r = await db.from("bonifici_dipendenti_da_associare").select("*").order("data", { ascending: false }).limit(300); fpDaAss = r.data || []; if (!r.error) fpExtra.daass = true;
+      } else if (k === "persone") {
+        const r = await db.from("anagrafica_collaboratori").select("id,nominativo,attivo,codice_fiscale").order("nominativo").limit(500); fpAnag = (r.data || []).map((x) => ({ id: String(x.id), nominativo: x.nominativo, cf: x.codice_fiscale })); if (!r.error) fpExtra.persone = true;
+      } else if (k === "eventi") {
+        const r = await tutteLePagine(() => db.from("rapporto_eventi").select("*").order("documento_id")); fpEventi = r.error ? [] : (r.data || []); if (!r.error) fpExtra.eventi = true;
+      }
+    }));
+  }
+  // Ridisegna dopo aver caricato (se serve) i dati della scheda scelta.
+  const fpMostra = async () => { await fpAssicura(); disegnaFascPaghe(); };
   async function caricaFascPaghe() {
-    avviso("");
-    const [a, b, c, d, e, f, g, h] = await Promise.all([
+    avviso(""); fpExtra = {};
+    const [a, b] = await Promise.all([
       tutteLePagine(() => db.from("paghe_cedolini").select("*").order("anno").order("mese").order("partitario_id")),
       tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data").order("partitario_id")),
-      tutteLePagine(() => db.from("cedolini_pagamento_stato").select("*").order("data").order("cedolino_id")),
-      tutteLePagine(() => db.from("pagamenti_cedolino_stato").select("*").order("data").order("pagamento_id")),
-      tutteLePagine(() => db.from("partitario_pagamenti_natura").select("*").order("partitario_id")),
-      db.from("bonifici_dipendenti_da_associare").select("*").order("data", { ascending: false }).limit(300),
-      db.from("anagrafica_collaboratori").select("id,nominativo,attivo,codice_fiscale").order("nominativo").limit(500),
-      tutteLePagine(() => db.from("rapporto_eventi").select("*").order("documento_id")),
     ]);
-    if (a.error || b.error || c.error || d.error) { avviso("Lettura non riuscita: " + (a.error || b.error || c.error || d.error).message); return; }
-    fpCed = a.data; fpPag = b.data; fpAbbC = c.data; fpAbbP = d.data;
-    // Natura di ogni bonifico (0578): dichiarata dal titolare, letta dalla causale del documento, o ricavata dall'abbinamento al cedolino; altrimenti «da confermare».
-    fpNat = new Map(((e.data) || []).map((x) => [x.partitario_id, x])); fpDaAss = (f.data || []); fpAnag = (g.data || []).map((x) => ({ id: String(x.id), nominativo: x.nominativo, cf: x.codice_fiscale })); fpEventi = h.error ? [] : (h.data || []);
+    if (a.error || b.error) { avviso("Lettura non riuscita: " + (a.error || b.error).message); return; }
+    fpCed = a.data; fpPag = b.data;
     const sel = $("fp-dip"), prima = sel.value; sel.replaceChildren(el("option", { value: "" }, "Tutte le persone"));
     fpNomi = new Map(); [...fpCed, ...fpPag].forEach((x) => { if (!fpNomi.has(fpKey(x))) fpNomi.set(fpKey(x), x.dipendente); });
     [...fpNomi.entries()].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).forEach(([k, n]) => sel.append(el("option", { value: k }, n)));
     if (prima && [...sel.options].some((o) => o.value === prima)) sel.value = prima;
-    disegnaFascPaghe();
+    await fpMostra();
   }
   function disegnaFascPaghe() {
     const t = $("fp-tabs"); t.replaceChildren();
-    FP_VISTE.forEach(([k, nome]) => { const b = el("button", { type: "button", class: k === fpVista ? "on" : "" }, nome); b.addEventListener("click", () => { fpVista = k; fpLimite = 150; disegnaFascPaghe(); }); t.append(b); });
+    FP_VISTE.forEach(([k, nome]) => { const b = el("button", { type: "button", class: k === fpVista ? "on" : "" }, nome); b.addEventListener("click", () => { fpVista = k; fpLimite = 150; fpMostra(); }); t.append(b); });
     const f = fpFiltri(), box = $("fp-corpo"); box.replaceChildren(); $("fp-cifre").replaceChildren();
-    ({ saldi: fpSaldi, partitario: fpPartitario, cedolini: fpCedolini, pagamenti: fpPagamenti, abbinamenti: fpAbbinamenti, cercare: fpCercare, chiarire: fpChiarire })[fpVista](f, box);
+    ({ saldi: fpSaldi, partitario: fpPartitario, cedolini: fpCedolini, pagamenti: fpPagamenti, cercare: fpCercare, chiarire: fpChiarire })[fpVista](f, box);
   }
-  const fpApri = (chiave, vista) => { $("fp-dip").value = chiave; fpVista = vista; fpLimite = 150; disegnaFascPaghe(); window.scrollTo({ top: 0 }); };
+  const fpApri = (chiave, vista) => { $("fp-dip").value = chiave; fpVista = vista; fpLimite = 150; fpMostra(); window.scrollTo({ top: 0 }); };
   // tabella con «Mostra altri» quando le righe sono tante
   function fpTabella(colonne, righe, opz = {}) {
     const w = el("div", {}); const mostra = righe.slice(0, fpLimite);
@@ -174,44 +189,6 @@
     box.append(fpTabella(fpColonnePag(!f.dip), lista, { classe: (x) => (x.escluso ? "giallo" : "") }));
   }
 
-  // Cedolini e bonifici: ogni cedolino con i bonifici che lo pagano (tabella cedolini_abbinamenti, funzione abbina_cedolini_pagamenti, migrazione 0487).
-  const FP_ABB = [["tutti", "Tutti"], ["pagato", "Pagati"], ["pagato in parte", "Pagati in parte"], ["senza pagamento", "Senza pagamento"], ["bonifici", "Bonifici senza cedolino"]];
-  const fpEtStato = (st) => etichettaGC(st === "pagato" ? "Pagato" : st === "pagato in parte" ? "Pagato in parte" : st === "senza pagamento" ? "Senza pagamento" : st === "prima del registro dei bonifici" ? "Prima del 2018: bonifici non registrati" : "Netto zero", st === "pagato" ? "fatto" : st === "senza pagamento" ? "giallo" : st === "pagato in parte" ? "giallo" : "neutro");
-  function fpAbbinamenti(f, box) {
-    const dentro = (x) => (!f.dip || fpKey(x) === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(String(x.data).slice(0, 7), f);
-    const ced = fpAbbC.filter(dentro), pag = fpAbbP.filter(dentro);
-    const conta = (st) => ced.filter((x) => x.stato === st);
-    const sp = pag.filter((x) => x.non_abbinato > 0.005);
-    $("fp-cifre").append(cifreGC([["Pagati", String(conta("pagato").length)], ["In parte", String(conta("pagato in parte").length)], ["Senza pagamento", String(conta("senza pagamento").length)], ["Da pagare", euro(fpSomma(ced.filter((x) => x.stato === "pagato in parte" || x.stato === "senza pagamento"), "residuo"))], ["Bonifici senza cedolino", euro(fpSomma(sp, "non_abbinato"))]]));
-    const agg = pulsanteGC("Aggiorna i collegamenti", async () => { const { error } = await db.rpc("abbina_cedolini_pagamenti"); if (error) { avviso("Non aggiornato: " + error.message); return; } await caricaFascPaghe(); }, "small sec");
-    box.append(el("p", { class: "muted" }, "Ogni cedolino è agganciato ai bonifici che lo pagano: prima il bonifico uguale al netto, poi due bonifici che sommati fanno il netto, poi i bonifici restanti in ordine di data (fino a 45 giorni prima e 120 dopo), infine quelli arrivati più tardi, segnati «in ritardo». Se arrivano nuovi cedolini o bonifici, premi «Aggiorna i collegamenti». "), agg);
-    const tabs = el("div", { class: "tabs", role: "group", "aria-label": "Quali mostrare" });
-    FP_ABB.forEach(([k, nome]) => { const b = el("button", { type: "button", class: k === fpAbbStato ? "on" : "" }, nome); b.addEventListener("click", () => { fpAbbStato = k; fpLimite = 150; disegnaFascPaghe(); }); tabs.append(b); });
-    box.append(tabs);
-    if (fpAbbStato === "bonifici") {
-      if (!sp.length) { box.append(el("p", { class: "muted" }, "Tutti i bonifici del periodo sono agganciati a un cedolino.")); return; }
-      box.append(fpTabella([
-        { t: "Data", forte: true, v: (x) => data(String(x.data).slice(0, 10)) },
-        ...(f.dip ? [] : [{ t: "Persona", v: (x) => x.dipendente }]),
-        { t: "Bonifico", n: true, v: (x) => euro(x.importo) },
-        { t: "Non agganciato", n: true, v: (x) => euro(x.non_abbinato) },
-        { t: "Stato", v: (x) => etichettaGC(x.stato === "abbinato in parte" ? "Agganciato in parte" : "Senza cedolino", "giallo") },
-      ], sp.slice().sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0))));
-      return;
-    }
-    const lista = ced.filter((x) => fpAbbStato === "tutti" || x.stato === fpAbbStato).slice().sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.dipendente < b.dipendente ? -1 : 1));
-    if (!lista.length) { box.append(el("p", { class: "muted" }, "Nessun cedolino con questo stato nel periodo scelto.")); return; }
-    box.append(fpTabella([
-      { t: "Cedolino", forte: true, v: (x) => x.riferimento },
-      ...(f.dip ? [] : [{ t: "Persona", v: (x) => x.dipendente }]),
-      { t: "Netto", n: true, v: (x) => euro(x.netto) },
-      { t: "Pagato", n: true, v: (x) => euro(x.pagato) },
-      { t: "Residuo", n: true, v: (x) => (Number(x.residuo) > 0.005 ? euro(x.residuo) : "—") },
-      { t: "Stato", v: (x) => fpEtStato(x.stato) },
-      { t: "Bonifici", v: (x) => (x.n_pagamenti ? x.n_pagamenti + (x.n_pagamenti === 1 ? " bonifico del " : " bonifici dal ") + data(String(x.prima_data).slice(0, 10)) + (x.n_pagamenti > 1 && x.ultima_data !== x.prima_data ? " al " + data(String(x.ultima_data).slice(0, 10)) : "") + (Number(x.n_lontani) ? " (in ritardo di oltre 120 giorni)" : "") : "—") },
-    ], lista));
-  }
-
   function fpCercare(f, box) {
     const senza = fpPagF(f, "stipendi").filter((x) => !x.prova_drive_id && !x.fonti).sort((a, b) => (a.data < b.data ? 1 : -1));
     const soloFonte = fpPagF(f, "stipendi").filter((x) => !x.prova_drive_id && x.fonti).length;
@@ -244,7 +221,7 @@
     if (!lista.length) { box.append(el("p", { class: "muted" }, "Nessun bonifico da chiarire nel periodo scelto.")); return; }
     box.append(fpTabella([...fpColonnePag(!f.dip).filter((c) => c.t !== "Cedolino collegato")], lista, { classe: (x) => (x.escluso ? "giallo" : "") }));
   }
-  $("fp-dip").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
+  $("fp-dip").addEventListener("change", () => { fpLimite = 150; fpMostra(); });
   $("fp-peri").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
   $("fp-dal").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); }); $("fp-al").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
   $("fp-azzera").addEventListener("click", () => { $("fp-dal").value = ""; $("fp-al").value = ""; $("fp-dip").value = ""; $("fp-peri").checked = false; fpLimite = 150; disegnaFascPaghe(); });
