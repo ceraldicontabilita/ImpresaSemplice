@@ -1934,3 +1934,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0637`-`0638`: tabella `documenti_parti` (nell'albero), vista `cedolini_da_dividere` (55 PDF), periodo «13a/14a MENS.». Funzione del server `cedolini-dividi` e lavoro pianificato ogni 15 minuti. Nessun file originale toccato su Drive.
 
 - 23/11/2026: fatture estere e file personali. Letti i 18.512 PDF della cartella del PC (venditore estero) e i 15.118 PDF di 01-08 (intestatario). Col sì del titolare spostati 131 fatture estere in «01 Fatture/Ricevute/Fatture estere/<anno>» (la vecchia «01 Fatture/Estere» è vuota) e 75 file personali in «95 File personali/<persona>». Migrazioni 0641-0642. Fermati `ordina-sposta` e `censimento-approva`.
+
+## Indirizzi diretti alle pratiche (23/11/2026)
+- `public/index.html`: `#/<sezione>/<scheda>/<chiave>` per Avvisi, Tributi, PagoPA, F24, INPS, Verbali dei noleggi (chiave pulita 5-25 lettere/cifre, solo lettura). Blocco «Rate pagate» nel dettaglio dei rateizzi. Bottone «Dati personali» nella barra, solo per utenti `ammesso()`.
+- `0643_viste_stipendi_con_dipendente_id` (ex `0631`, rinumerata per conflitto con `0631_fonte_cartella_locale_riordinata`): colonna `dipendente_id` nelle viste stipendi; trigger `dipendente_id_compila`.

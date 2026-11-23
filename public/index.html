@@ -425,6 +425,7 @@
   table.gc>tbody>tr.giallo>td:first-child{box-shadow:inset 6px 0 0 var(--warn-accent)}
   table.gc>tbody>tr.verde>td:first-child{box-shadow:inset 6px 0 0 var(--ok)}
   table.gc>tbody>tr.aperta>td{background:var(--accent-soft)}
+  table.gc>tbody>tr.pratica>td{box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}
   table.gc>tbody>tr.gc-det>td{padding:12px 14px;background:var(--bg-alt,#f3eee4);border-bottom:1px solid var(--line-soft);display:table-cell;text-align:left}
   table.gc>tbody>tr>td.az{white-space:nowrap}
   table.gc>tbody>tr.gc-gruppo>td{padding:9px 14px;background:#2f5242;color:#fff;font-weight:700;border-bottom:0;display:table-cell;text-align:left;font-family:var(--font)}
@@ -1082,7 +1083,7 @@
   <button id="b-indietro" class="ghost small" type="button" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Indietro</button>
   <a class="brand" href="#/s1/stanze" id="brand-casa"><span class="brandmark" aria-hidden="true">IS</span><span><b>ImpresaSemplice</b><small>Ceraldi Group</small></span></a>
   <nav class="toplinks" id="toplinks" aria-label="Aree del gestionale"></nav>
-  <div class="topactions"><button id="esci" class="soft small" hidden>Esci</button><span class="avatar" aria-hidden="true">CG</span></div>
+  <div class="topactions"><a id="b-dati-personali" class="btn soft small" href="https://ceraldicontabilita.github.io/registro-protocollo/" target="_blank" rel="noopener" hidden>Dati personali</a><button id="esci" class="soft small" hidden>Esci</button><span class="avatar" aria-hidden="true">CG</span></div>
 </header>
 <div id="menu-velo" hidden></div>
 <div class="layout">
@@ -2251,11 +2252,12 @@
   // Un elemento con attributi e, dopo, testo o altri elementi (stringhe e numeri diventano testo; null, undefined e false si saltano).
   const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); figli.flat(Infinity).forEach((f) => { if (f === undefined || f === null || f === false) return; e.append(f instanceof Node ? f : document.createTextNode(String(f))); }); return e; };
 
-  let verso = "ricevuta", mesi = [], righeMese = [];
+  let verso = "ricevuta", mesi = [], righeMese = [], datiPersonaliVerificati = false;
 
   function mostra(vista) {
     ["v-accesso", "v-elenco", "v-dettaglio", "v-conto", "v-estratto", "v-prodotto", "v-ricetta"].forEach((v) => $(v).hidden = v !== vista);
     $("esci").hidden = vista === "v-accesso";
+    if (vista === "v-accesso") { $("b-dati-personali").hidden = true; datiPersonaliVerificati = false; } else if (!datiPersonaliVerificati) { datiPersonaliVerificati = true; mostraDatiPersonaliBarra(); }
     document.body.classList.toggle("dentro", vista !== "v-accesso");
     $("prezzi-fab").hidden = vista === "v-accesso";
     window.scrollTo(0, 0);
@@ -2410,6 +2412,23 @@
   // Tabella a colonne nello stile del vecchio sito (intestazioni in maiuscolo piccolo, importi a destra in carattere a larghezza fissa).
   // colonne: [{ t: "Numero", v: (riga) => testo o elemento, n: true se numerica (allineata a destra), forte: true per il grassetto }]
   // Su telefono ogni riga diventa una scheda con l'etichetta davanti a ogni valore. opz.clic(riga): tocco sulla riga.
+  // ── Pratica aperta da un indirizzo esterno (22/11/2026): #/s5/avvisi/396164 ──
+  // Solo lettura. La chiave è testo: si accetta solo 5-25 lettere o cifre e non entra mai nell'HTML se non come testo (el() e textContent).
+  // praticaAttiva = { chiave, ids?, trova? } vale solo per UN giro di disegno: le tabelle aprono e evidenziano la riga che corrisponde (se è una sola).
+  const PRATICHE_SCHEDE = ["avvisi", "tributi", "pagopa", "f24", "inps", "verbali-dei-noleggi"];
+  let pratica = null, praticaAttiva = null, praticaTrovate = 0;
+  const chiavePulita = (v) => { const t = String(v == null ? "" : v).trim(); return /^[A-Za-z0-9]{5,25}$/.test(t) ? t : null; };
+  const chiavePratica = (scheda) => (pratica && pratica.scheda === scheda && pratica.chiave ? pratica.chiave : null);
+  const nessunaPratica = (k) => avviso("Nessuna pratica con codice " + k);
+  function corrispondePratica(x, att) {
+    if (!att || !x || typeof x !== "object") return false;
+    if (att.trova) return !!att.trova(x);
+    if (att.ids && x.id !== undefined && att.ids.has(String(x.id))) return true;
+    const k = att.chiave, uguale = (v) => { const t = String(v); return t === k || t === k + "000" || t + "000" === k; };
+    return Object.values(x).some((v) => (Array.isArray(v) ? v.some((e) => (typeof e === "string" || typeof e === "number") && uguale(e)) : (typeof v === "string" || typeof v === "number") && uguale(v)));
+  }
+  // disegna una pagina con la pratica attiva: dopo il giro la chiave non resta (le ricerche successive sono normali)
+  function conPratica(att, disegna) { praticaAttiva = att; praticaTrovate = 0; try { disegna(); } finally { praticaAttiva = null; } return praticaTrovate; }
   function tabellaGC(colonne, righe, opz = {}) {
     const tw = el("div", { class: "gc-tw" }), t = el("table", { class: "gc" });
     const intest = el("tr"); colonne.forEach((c) => intest.append(el("th", c.n ? { class: "n" } : {}, c.t))); t.append(el("thead", {}, intest));
@@ -2418,6 +2437,7 @@
     // opz.gruppo(riga) = chiave del gruppo (es. il giorno), opz.titoloGruppo(chiave, righeDelGruppo) = testo della fascia scura che apre il gruppo
     const gruppi = new Map(); let gruppoPrec;
     if (opz.gruppo) righe.forEach((x) => { const g = opz.gruppo(x); if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push(x); });
+    const att = praticaAttiva, trovateP = att ? righe.filter((x) => corrispondePratica(x, att)) : [], unicaP = trovateP.length === 1 ? trovateP[0] : null; if (att) praticaTrovate += trovateP.length;
     righe.forEach((x) => {
       if (opz.gruppo) { const g = opz.gruppo(x); if (g !== gruppoPrec) { gruppoPrec = g; const gtd = el("td", { colspan: String(colonne.length) }, opz.titoloGruppo(g, gruppi.get(g))); tb.append(el("tr", { class: "gc-gruppo" }, gtd)); } }
       const cl = ["gc-r"]; if (opz.clic || opz.dettaglio) cl.push("clic"); const st = opz.classe ? opz.classe(x) : ""; if (st) cl.push(st);
@@ -2428,13 +2448,13 @@
         if (v instanceof Node) td.append(v); else if (v !== null && v !== undefined && v !== "") td.append(String(v));
         tr.append(td);
       });
-      tb.append(tr);
+      tb.append(tr); if (unicaP && x === unicaP) { tr.classList.add("pratica"); setTimeout(() => { try { tr.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { /* facoltativo */ } }, 120); }
       if (opz.dettaglio) {
         const dtr = el("tr", { class: "gc-det", hidden: "" }), dtd = el("td", { colspan: String(colonne.length) }); dtr.append(dtd); tb.append(dtr);
         dtd.addEventListener("click", (e) => e.stopPropagation());
         apriDett = () => { if (!dtr.hidden) { dtr.hidden = true; tr.classList.remove("aperta"); return; } opz.dettaglio(x, dtd); dtr.hidden = false; tr.classList.add("aperta"); };
         tr.addEventListener("click", (e) => { if (!dentro(e)) apriDett(); });
-        if (opz.aperta && opz.aperta(x)) { opz.dettaglio(x, dtd); dtr.hidden = false; tr.classList.add("aperta"); }
+        if ((opz.aperta && opz.aperta(x)) || (unicaP && x === unicaP)) { const pa = praticaAttiva; praticaAttiva = null; try { opz.dettaglio(x, dtd); } finally { praticaAttiva = pa; } dtr.hidden = false; tr.classList.add("aperta"); }
       } else if (opz.clic) tr.addEventListener("click", (e) => { if (!dentro(e)) opz.clic(x); });
     });
     t.append(tb); tw.append(t); osservaGC(tw); return tw;
@@ -4857,6 +4877,8 @@
   // Registro Protocollo (22/11/2026): sito a parte, collegato a questo database con la funzione registro-api. Il link non porta né invia PIN o token: il sito chiede il PIN da solo.
   // Si vede solo a chi può leggere i dati personali (utente ammesso, verificato dal database con ammesso()).
   const REGISTRO_PROTOCOLLO_URL = "https://ceraldicontabilita.github.io/registro-protocollo/";
+  // Pulsante «Dati personali» nella barra: stesso indirizzo, solo per chi è ammesso (verificato dal database)
+  async function mostraDatiPersonaliBarra() { const b = $("b-dati-personali"); if (!b) return; b.hidden = true; try { const r = await db.rpc("ammesso"); if (!r.error && r.data === true) b.hidden = false; } catch (e) { /* resta nascosto */ } }
   async function mostraRegistroProtocollo() {
     const box = $("dc-registro"); box.hidden = true; box.replaceChildren();
     const r = await db.rpc("ammesso"); if (r.error || r.data !== true) return;
@@ -5663,7 +5685,16 @@
     avviso("");
     const [r, f, c, dz, rt] = await Promise.all([db.from("inps_f24_riepilogo_annuo").select("*").order("anno", { ascending: false }).limit(200), db.from("inps_f24_documenti_elenco").select("*").limit(200), tutteLePagine(() => db.from("inps_comunicazioni_elenco").select("*").order("data_documento", { ascending: false, nullsFirst: false })), db.from("inps_dilazioni_elenco").select("*").order("data_domanda", { ascending: false }).limit(100), db.from("inps_dilazioni_rate_stato").select("*").order("scadenza").limit(500)]);
     const err = r.error || f.error || c.error || dz.error || rt.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    ipRiep = r.data || []; ipDocF24 = f.data || []; ipCom = c.data || []; ipDil = dz.data || []; ipRate = rt.data || []; disegnaInps();
+    ipRiep = r.data || []; ipDocF24 = f.data || []; ipCom = c.data || []; ipDil = dz.data || []; ipRate = rt.data || [];
+    const kp = chiavePratica("inps"); if (kp) ipPratica(kp); else disegnaInps();
+  }
+  // #/s6/inps/<codice>: protocollo della dilazione o numero/protocollo di una comunicazione. Solo lettura.
+  function ipPratica(k) {
+    const att = { chiave: k };
+    if (ipDil.some((x) => corrispondePratica(x, att))) ipVista = "dilazioni";
+    else if (ipCom.some((x) => corrispondePratica(x, att))) { ipVista = "tutte"; ipTipo = ""; ipCerca = k; }
+    else { disegnaInps(); nessunaPratica(k); return; }
+    if (!conPratica(att, disegnaInps)) { ipCerca = ""; disegnaInps(); nessunaPratica(k); }
   }
   function disegnaInps() { skTabs("ip-tabs", IP_VISTE, ipVista, (k) => { ipVista = k; }, disegnaInps); const box = $("ip-corpo"); box.replaceChildren(); ({ versato: ipVersato, dilazioni: ipDilazioni, diffide: ipDiffide, tutte: ipTutte })[ipVista](box); }
   function ipDilazioni(box) {
@@ -5730,7 +5761,14 @@
     const m = await db.from("verbali_senza_pagamento").select("numero,motivo,veicolo_personale"); vbMotivo = {}; (m.data || []).forEach((x) => { vbMotivo[x.numero] = x; });
     const cd = await db.from("verbali_conducente").select("numero,conducente"); vbCond = {}; (cd.data || []).forEach((x) => { if (x.conducente) vbCond[x.numero] = x.conducente; });
     const vg = await db.from("verbali_altri").select("*").order("pagato_il", { ascending: false, nullsFirst: false }); vbVecchi = vg.error ? [] : (vg.data || []);
-    disegnaVerbali();
+    const kp = chiavePratica("verbali-dei-noleggi"); if (kp) vbPratica(kp); else disegnaVerbali();
+  }
+  // #/s8/verbali-dei-noleggi/<codice>: numero del verbale (o targa). Solo lettura.
+  function vbPratica(k) {
+    const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() || String(x.numero || "").toLowerCase().includes(k.toLowerCase()) };
+    if (!vbRighe.some(att.trova)) { disegnaVerbali(); nessunaPratica(k); return; }
+    vbEsito = ""; vbCerca = k;
+    if (!conPratica(att, disegnaVerbali)) { vbCerca = ""; disegnaVerbali(); nessunaPratica(k); }
   }
   const vbTag = (e) => etichettaGC(e.startsWith("ok") ? "pagato" : e.startsWith("ritardo") ? "differenza da pagare" : e === "nessun pagamento trovato" ? "nessun pagamento trovato" : e, e.startsWith("ok") ? "fatto" : e.startsWith("ritardo") ? "rosso" : "giallo");
   function disegnaVerbali() {
@@ -5844,7 +5882,17 @@
     avviso("");
     const [r, a, l, rz, rt] = await Promise.all([tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")), db.from("atti_riscossione").select("*").order("primo_versamento").limit(500), tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")), db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).limit(200), tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n"))]);
     const err = r.error || a.error || l.error || rz.error || rt.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    avRis = r.data || []; avAtti = a.data || []; avLoc = l.data || []; avRz = rz.data || []; avRate = rt.data || []; disegnaCartelle();
+    avRis = r.data || []; avAtti = a.data || []; avLoc = l.data || []; avRz = rz.data || []; avRate = rt.data || [];
+    const kp = chiavePratica("avvisi"); if (kp) avPratica(kp); else disegnaCartelle();
+  }
+  // #/s5/avvisi/<codice>: rateizzazione (protocollo o cartella), cartella o avviso (numero atto, codice rateizzazione), atto pagato con F24 (codice atto)
+  function avPratica(k) {
+    const att = { chiave: k };
+    if (avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
+    else if (avRis.some((x) => corrispondePratica(x, att))) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
+    else if (avAtti.some((x) => corrispondePratica(x, att))) avVista = "atti";
+    else { disegnaCartelle(); nessunaPratica(k); return; }
+    if (!conPratica(att, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
   }
   function disegnaCartelle() { skTabs("av-tabs", AV_VISTE, avVista, (k) => { avVista = k; avFam = ""; avTipo = ""; avCerca = ""; avAnno = ""; }, disegnaCartelle); const box = $("av-corpo"); box.replaceChildren(); ({ riscossione: avRiscossione, rateizzi: avRateizzi, atti: avAttiF24, locali: avLocali })[avVista](box); }
   function avRiscossione(box) {
@@ -5888,8 +5936,15 @@
       { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
       { t: "Originali", az: true, v: (x) => el("span", {}, ...(x.drive_piano || []).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
     ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const rr = avRate.filter((y) => y.protocollo === x.protocollo), out = el("div", {});
-      const pannello = el("div", {});
-      td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, "Totale delle rate " + euro(x.totale_piano) + ": comprende gli interessi di dilazione, che si sommano all'importo rateizzato di " + euro(x.importo_rateizzato) + "."), out, pannello));
+      const pannello = el("div", {}), pagBox = el("div", {}), f24Prot = {};
+      // rate pagate: data, importo e F24 collegato (solo lettura); se non c'è nulla lo dice
+      const disegnaPagate = () => { pagBox.replaceChildren(); const pg = avRate.filter((y) => y.protocollo === x.protocollo && y.stato === "pagata");
+        if (!pg.length) { pagBox.append(el("p", { class: "muted" }, "Rate pagate: nessun pagamento di rata collegato.")); return; }
+        pagBox.append(el("p", {}, "Rate pagate: " + pg.length + " di " + x.n_rate));
+        pagBox.append(tabellaGC([{ t: "Rata", v: (y) => y.n }, { t: "Pagata il", v: (y) => (y.pagata_il ? data(y.pagata_il) : "") }, { t: "Importo pagato", n: true, v: (y) => (y.importo_pagato === null || y.importo_pagato === undefined ? "" : euro(y.importo_pagato)) },
+          { t: "Come", v: (y) => ({ banca: "banca", f24: "F24", bollettino: "bollettino", cassa: "cassa" }[y.via] || y.via || "") }, { t: "F24 collegato", v: (y) => (y.f24_id ? (f24Prot[y.f24_id] || "collegato") : "") }], pg)); };
+      const leggiF24 = async () => { const ids = [...new Set(avRate.filter((y) => y.protocollo === x.protocollo && y.f24_id).map((y) => y.f24_id))]; if (ids.length) { const r = await db.from("f24_elenco").select("id,protocollo,data_versamento").in("id", ids); (r.data || []).forEach((f) => { f24Prot[f.id] = (f.protocollo || "F24") + (f.data_versamento ? " del " + data(f.data_versamento) : ""); }); } disegnaPagate(); };
+      td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, "Totale delle rate " + euro(x.totale_piano) + ": comprende gli interessi di dilazione, che si sommano all'importo rateizzato di " + euro(x.importo_rateizzato) + "."), pagBox, out, pannello));
       const via = { banca: "banca", f24: "F24", bollettino: "bollettino", cassa: "cassa", altro: "altro" };
       const disegna = () => { out.replaceChildren(); out.append(tabellaGC([
         { t: "Rata", v: (y) => y.n }, { t: "Scadenza", v: (y) => data(y.scadenza) },
@@ -5899,7 +5954,7 @@
         { t: "", az: true, v: (y) => { const b = el("button", { type: "button", class: "ghost" }, y.stato === "pagata" ? "Scollega" : "Collega"); b.addEventListener("click", () => (y.stato === "pagata" ? scollega(y) : apri(y))); return b; } },
       ], rr)); };
       const ricarica = async () => { const r = await db.from("riscossione_rate_stato").select("*").eq("protocollo", x.protocollo).order("n"); if (r.error) { avviso(r.error.message); return; }
-        avRate = avRate.filter((y) => y.protocollo !== x.protocollo).concat(r.data || []).sort((a, b) => (a.protocollo === b.protocollo ? a.n - b.n : a.protocollo < b.protocollo ? -1 : 1)); pannello.replaceChildren(); disegna(); };
+        avRate = avRate.filter((y) => y.protocollo !== x.protocollo).concat(r.data || []).sort((a, b) => (a.protocollo === b.protocollo ? a.n - b.n : a.protocollo < b.protocollo ? -1 : 1)); pannello.replaceChildren(); disegna(); leggiF24(); };
       const scollega = async (y) => { const r = await db.rpc("riscossione_scollega_rata", { p_protocollo: y.protocollo, p_n: y.n }); if (r.error) { avviso(r.error.message); return; } await ricarica(); };
       const collega = async (y, vi, quando, importo, mov, f24, ric, nota) => { const r = await db.rpc("riscossione_collega_rata", { p_protocollo: y.protocollo, p_n: y.n, p_via: vi, p_pagata_il: quando, p_importo: importo, p_movimento: mov, p_f24: f24, p_ricevuta: ric, p_nota: nota || null }); if (r.error) { avviso(r.error.message); return; } await ricarica(); };
       const apri = async (y) => {
@@ -5913,7 +5968,7 @@
         const ok = el("button", { type: "button" }, "Collega a mano"); ok.addEventListener("click", () => { if (!dd.value) { avviso("Scrivi la data del pagamento letta nel documento."); return; } collega(y, sv.value, dd.value, Number(im.value), null, null, null, nt.value); });
         pannello.append(el("details", {}, el("summary", {}, "Collega a mano (dopo aver visto la ricevuta)"), skFiltro(["Come", sv], ["Data", dd], ["Importo", im], ["Nota", nt]), ok));
       };
-      disegna();
+      disegna(); leggiF24();
     } }));
   }
   function avAttiF24(box) {
@@ -6516,7 +6571,15 @@
   let pgDati = [], pgAnno = "", pgCerca = "", pgSolo = "azienda";
   async function caricaPagopa() {
     avviso(""); const r = await tutteLePagine(() => db.from("pagopa_pagamenti_elenco").select("*").order("data_pagamento", { ascending: false, nullsFirst: false }));
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } pgDati = r.data || []; disegnaPagopa();
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } pgDati = r.data || [];
+    const kp = chiavePratica("pagopa"); if (kp) pgPratica(kp); else disegnaPagopa();
+  }
+  // #/s5/pagopa/<codice>: codice avviso, numero del verbale o altro codice del pagamento. Solo lettura.
+  function pgPratica(k) {
+    const att = { chiave: k };
+    if (!pgDati.some((x) => corrispondePratica(x, att))) { disegnaPagopa(); nessunaPratica(k); return; }
+    pgAnno = ""; pgSolo = "tutti"; pgCerca = k;
+    if (!conPratica(att, disegnaPagopa)) { pgCerca = ""; disegnaPagopa(); nessunaPratica(k); }
   }
   function disegnaPagopa() {
     const box = $("pp-corpo"); box.replaceChildren();
@@ -8709,24 +8772,33 @@
   }
 
   // ── F24 ───────────────────────────────────────────────────────────────────
-  let f24Anno = [];
+  let f24Anno = [], f24Ids = null, f24Chiave = "";
   async function caricaF24() {
     const copia = await listaCopia({ nome: "f24", lista: "f24", tabella: "f24_elenco", colData: "data_versamento", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
-    f24Anno = copia.data;
+    f24Anno = copia.data; f24Ids = null; f24Chiave = "";
     const anni = [...new Set(f24Anno.map((x) => x.data_versamento.slice(0, 4)))];
     const sel = $("f24-anno"); const prima = sel.value; sel.replaceChildren();
     anni.forEach((a) => sel.append(el("option", { value: a }, a)));
     if (anni.includes(prima)) sel.value = prima;
-    disegnaF24();
+    const kp = chiavePratica("f24"); if (kp) await f24Pratica(kp); else disegnaF24();
+  }
+  // #/s6/f24/<codice>: codice atto (f24_codice_atto) o protocollo dell'F24. Solo lettura.
+  async function f24Pratica(k) {
+    const r = await db.from("f24_codice_atto").select("f24_id").eq("codice_atto", k).limit(200);
+    const ids = new Set((r.data || []).map((x) => String(x.f24_id)));
+    f24Anno.forEach((x) => { if (corrispondePratica(x, { chiave: k })) ids.add(String(x.id)); });
+    if (!f24Anno.some((x) => ids.has(String(x.id)))) { disegnaF24(); nessunaPratica(k); return; }
+    f24Ids = ids; f24Chiave = k; conPratica({ chiave: k, ids }, disegnaF24);
   }
   function disegnaF24() {
     const a = $("f24-anno").value, q = $("f24-cerca").value.trim().toLowerCase();
-    const anno = f24Anno.filter((x) => x.data_versamento.startsWith(a));
+    const anno = f24Ids ? f24Anno.filter((x) => f24Ids.has(String(x.id))) : f24Anno.filter((x) => x.data_versamento.startsWith(a));
     $("f24-n").textContent = anno.length;
     $("f24-tot").textContent = euro(anno.reduce((s, x) => s + Number(x.saldo), 0));
     const l = $("f24-lista"); l.replaceChildren();
-    const vis = anno.filter((x) => !q || (x.protocollo || "").toLowerCase().includes(q) || (x.sezioni || "").toLowerCase().includes(q));
+    const vis = f24Ids ? anno : anno.filter((x) => !q || (x.protocollo || "").toLowerCase().includes(q) || (x.sezioni || "").toLowerCase().includes(q));
+    if (f24Ids) { const bt = el("button", { type: "button", class: "small sec" }, "Togli il filtro"); bt.addEventListener("click", () => { f24Ids = null; f24Chiave = ""; disegnaF24(); }); l.append(el("div", { class: "msg" }, "Pratica " + f24Chiave + ": " + vis.length + (vis.length === 1 ? " F24 " : " F24 "), bt)); }
     if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessun F24 con questa scelta.")); return; }
     l.append(tabellaGC([
       { t: "Data", forte: true, v: (x) => data(x.data_versamento) },
@@ -8806,7 +8878,7 @@
 
   // ── Tributi: dovuto (770), pagato con quietanza, residuo e stato per codice e periodo ──
   // Una sola fonte: la vista tributi_dovuto_versato (migrazione 0033). La pagina legge e basta.
-  let tributi = [];
+  let tributi = [], trSolo = null;
   const COLORE_STATO = { "Pagato (quietanza)": "info", "Pagato in ritardo": "giallo", "Pagato con ravvedimento": "giallo", "Da pagare": "giallo",
     "Scaduto da verificare": "rosso", "Non trovato in archivio": "rosso", "Credito in compensazione": "info",
     "Chiuso con cartella": "info", "In cartella": "rosso" };
@@ -8868,7 +8940,13 @@
     st.append(el("option", { value: "" }, "Tutti gli stati"), el("option", { value: "guardare" }, "Da guardare"), el("option", { value: "fascicolo" }, "Fascicolo da completare"));
     [...new Set(tributi.map((x) => x.stato))].sort().forEach((s) => st.append(el("option", { value: s }, STATO_BREVE[s] || s)));
     if ([...st.options].some((o) => o.value === primaSt)) st.value = primaSt;
-    disegnaTributi();
+    trSolo = null; const kp = chiavePratica("tributi"); if (kp) trPratica(kp); else disegnaTributi();
+  }
+  // #/s5/tributi/<codice>: codice del tributo, numero della cartella abbinata o parola della descrizione. Solo lettura.
+  function trPratica(k) {
+    const att = { chiave: k, trova: (x) => (x.codice && String(x.codice) === k) || (x.cartella && String(x.cartella.numero_cartella || "").startsWith(k)) || (descrizioneCodice(x.codice) || "").toLowerCase().includes(k.toLowerCase()) };
+    if (!tributi.some(att.trova)) { disegnaTributi(); nessunaPratica(k); return; }
+    trSolo = att; conPratica(att, disegnaTributi);
   }
   function rigaCalcolo(t, etichetta, importo, fonte, apri) {
     const tr = el("tr"), voce = el("td", { style: "overflow-wrap:anywhere" }, etichetta);
@@ -9014,14 +9092,15 @@
   }
   function disegnaTributi() {
     const a = $("tr-anno").value, st = $("tr-stato").value, q = $("tr-cerca").value.trim().toLowerCase();
-    const anno = tributi.filter((x) => String(x.anno === null ? "" : x.anno) === a);
-    const righe = anno.filter((x) => (!st || (st === "guardare" ? daGuardare(x) : st === "fascicolo" ? fascicoloAperto(x) : x.stato === st)) && (!q || ((x.codice || "") + " " + descrizioneCodice(x.codice)).toLowerCase().includes(q)))
+    const anno = trSolo ? tributi.filter(trSolo.trova) : tributi.filter((x) => String(x.anno === null ? "" : x.anno) === a);
+    const righe = anno.filter((x) => trSolo || (!st || (st === "guardare" ? daGuardare(x) : st === "fascicolo" ? fascicoloAperto(x) : x.stato === st)) && (!q || ((x.codice || "") + " " + descrizioneCodice(x.codice)).toLowerCase().includes(q)))
       .sort((x, y) => (x.mese || 99) - (y.mese || 99) || String(x.codice || "").localeCompare(String(y.codice || "")));
     const somma = (campo) => { const v = righe.filter((x) => x[campo] !== null); return v.length ? euro(v.reduce((s, x) => s + Number(x[campo]), 0)) : "manca"; };
     $("tr-dovuto").textContent = somma("dovuto");
     $("tr-pagato").textContent = somma("pagato");
     $("tr-guardare").textContent = righe.filter(daGuardare).length;
     const l = $("tr-lista"); l.replaceChildren();
+    if (trSolo) { const bt = el("button", { type: "button", class: "small sec" }, "Togli il filtro"); bt.addEventListener("click", () => { trSolo = null; disegnaTributi(); }); l.append(el("div", { class: "msg" }, "Pratica " + trSolo.chiave + ": " + righe.length + (righe.length === 1 ? " riga " : " righe "), bt)); }
     if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna riga per questa scelta."));
     if (!righe.length) return;
     const coloreT = (x) => x.anomalia ? "rosso" : COLORE_STATO[x.stato] || "";
@@ -9038,9 +9117,9 @@
       { t: "Residuo", n: true, v: (x) => x.residuo !== null && x.stato !== "Credito in compensazione" ? euro(x.residuo) : "" },
     ], righe, { classe: (x) => { const c = coloreT(x); return c === "rosso" || c === "giallo" ? c : ""; }, dettaglio: (x, det) => dettaglioTributo(x, det) }));
   }
-  $("tr-anno").addEventListener("change", disegnaTributi);
-  $("tr-stato").addEventListener("change", disegnaTributi);
-  $("tr-cerca").addEventListener("input", disegnaTributi);
+  $("tr-anno").addEventListener("change", () => { trSolo = null; disegnaTributi(); });
+  $("tr-stato").addEventListener("change", () => { trSolo = null; disegnaTributi(); });
+  $("tr-cerca").addEventListener("input", () => { trSolo = null; disegnaTributi(); });
   $("tr-aiuto-b").addEventListener("click", () => { const a = $("tr-aiuto"); a.hidden = !a.hidden; $("tr-aiuto-b").textContent = a.hidden ? "Come si legge" : "Nascondi"; });
 
   // ── 770 ───────────────────────────────────────────────────────────────────
@@ -10003,7 +10082,10 @@
     const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9._-]+))?$/i); if (!m) return false;
     const z = SEZIONI.find((x) => x.id === m[1]); if (!z) return false;
     if (m[2] && z.schede.some((x) => x.id === m[2] && (x.pannello || z.tutte))) ricorda("scheda_" + z.id, m[2]);
-    if (m[2] && m[3]) ricorda("apri_" + m[2], m[3]); // terzo pezzo dell'indirizzo: elemento da aprire (per esempio #/s14/archivio-dolce/r-156)
+    // terzo pezzo dell'indirizzo: pratica da aprire (#/s5/avvisi/396164: solo lettura, letto a freddo e a ogni hashchange); per le altre schede resta l'elemento da aprire (#/s14/archivio-dolce/r-156)
+    pratica = null;
+    if (m[2] && m[3] && PRATICHE_SCHEDE.includes(m[2]) && z.schede.some((x) => x.id === m[2])) pratica = { scheda: m[2], chiave: chiavePulita(m[3]), grezza: m[3] };
+    else if (m[2] && m[3]) ricorda("apri_" + m[2], m[3]);
     sezione(z.id); return true;
   }
   window.addEventListener("hashchange", () => { if (!$("v-elenco").hidden) apriDaIndirizzo(); });
@@ -10027,7 +10109,8 @@
 
   function scheda(z, s) {
     ricorda("scheda_" + z.id, s.id);
-    try { const h = "#/" + z.id + "/" + s.id; if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
+    if (pratica && pratica.scheda !== s.id) pratica = null;
+    try { const h = "#/" + z.id + "/" + s.id + (chiavePratica(s.id) ? "/" + chiavePratica(s.id) : ""); if (location.hash !== h) history.replaceState(null, "", h); } catch { /* facoltativo */ }
     $("schede").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.scheda === s.id));
     disegnaNavigazione(z, s);
     { const k = z.id + "/" + s.id; if (pila[pila.length - 1] !== k) pila.push(k); }
@@ -10046,6 +10129,7 @@
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
+    const chiaveNonValida = pratica && pratica.scheda === s.id && !pratica.chiave; if (chiaveNonValida) pratica = null;
     const caricatori = { fonti: caricaFonti, pacchetto: caricaPacchetto, estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, cartepers: caricaCartePers, estrattitutti: caricaEstrattiTutti, postaleggere: caricaPostaLeggere, calendario: caricaCalendario, mittenti: caricaMittenti, ritenute: caricaRitenute, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
@@ -10102,6 +10186,7 @@
     else if (s.pannello === "scorte") caricaScorte();
     else if (s.pannello === "esterno") mostraEsterno(s.esterno);
     else versoFatture(ricorda("fatture_verso") || "ricevuta");
+    if (chiaveNonValida) avviso("Codice pratica non valido: servono da 5 a 25 tra lettere e cifre.");
   }
 
   // ── Inserisci: registrazione manuale in prima nota (RPC prima_nota_inserisci) ──
