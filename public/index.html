@@ -4465,13 +4465,13 @@
     avviso("");
     const [r, c] = await Promise.all([
       db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500),
-      tutteLePagine(() => db.from("cedolini_elenco").select("nominativo,anno,mese,tipo").order("id")),
+      tutteLePagine(() => db.from("cedolini_elenco").select("dipendente_id,anno,mese,tipo").order("id")),
     ]);
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     hrDati = r.data || [];
     hrCed = new Map();
     (c.data || []).forEach((x) => {
-      const k = String(x.nominativo || "").toUpperCase(), o = hrCed.get(k) || { n: 0, ultimo: 0 };
+      const k = String(x.dipendente_id || ""), o = hrCed.get(k) || { n: 0, ultimo: 0 };
       o.n++; if (x.tipo !== "tredicesima") o.ultimo = Math.max(o.ultimo, Number(x.anno) * 100 + Number(x.mese)); hrCed.set(k, o);
     });
     const dl = $("hr-ruoli"); dl.replaceChildren();
@@ -4591,7 +4591,7 @@
     const chiudi = () => { hrAperta = null; disegnaAnagrafica(); };
     const vuoto = () => el("span", { class: "hr-vuoto" }, "—");
     if (modo === "fascicolo") {
-      const ced = hrCed.get(String(d.nominativo).toUpperCase());
+      const ced = hrCed.get(String(d.id));
       const dl = el("dl");
       const riga = (a, b) => dl.append(el("dt", {}, a), el("dd", {}, b || vuoto()));
       riga("Codice fiscale", d.codice_fiscale);
@@ -4671,12 +4671,12 @@
       tutteLePagine(() => db.from("pagamenti_cedolino_stato").select("*").order("data").order("pagamento_id")),
       tutteLePagine(() => db.from("partitario_pagamenti_natura").select("*").order("partitario_id")),
       db.from("bonifici_dipendenti_da_associare").select("*").order("data", { ascending: false }).limit(300),
-      db.from("anagrafica_collaboratori").select("nominativo,attivo").order("nominativo").limit(500),
+      db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
     ]);
     if (a.error || b.error || c.error || d.error) { avviso("Lettura non riuscita: " + (a.error || b.error || c.error || d.error).message); return; }
     fpCed = a.data; fpPag = b.data; fpAbbC = c.data; fpAbbP = d.data;
     // Natura di ogni bonifico (0578): dichiarata dal titolare, letta dalla causale del documento, o ricavata dall'abbinamento al cedolino; altrimenti «da confermare».
-    fpNat = new Map(((e.data) || []).map((x) => [x.partitario_id, x])); fpDaAss = (f.data || []); fpAnag = (g.data || []).map((x) => x.nominativo);
+    fpNat = new Map(((e.data) || []).map((x) => [x.partitario_id, x])); fpDaAss = (f.data || []); fpAnag = (g.data || []).map((x) => ({ id: String(x.id), nominativo: x.nominativo }));
     const sel = $("fp-dip"), prima = sel.value; sel.replaceChildren(el("option", { value: "" }, "Tutte le persone"));
     fpNomi = new Map(); [...fpCed, ...fpPag].forEach((x) => { if (!fpNomi.has(fpKey(x))) fpNomi.set(fpKey(x), x.dipendente); });
     [...fpNomi.entries()].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).forEach(([k, n]) => sel.append(el("option", { value: k }, n)));
@@ -4860,10 +4860,10 @@
         el("p", { class: "muted" }, "Come si lega una fattura a un bonifico, qui si lega un bonifico a una persona: scegli la persona e che cos'è (acconto, saldo, stipendio, TFR…). Se non lo sai, lascia «Da confermare»."));
       box.append(tabellaGC([
         { t: "Data", forte: true, v: (x) => data(String(x.data).slice(0, 10)) }, { t: "Importo", n: true, v: (x) => euro(x.importo) }, { t: "Dalla banca", v: (x) => x.descrizione },
-        { t: "Associa a", az: true, v: (x) => { const pers = el("select", { "aria-label": "Persona" }, ...fpAnag.map((n) => el("option", { value: n }, n))); pers.value = x.candidato; const nat = el("select", { "aria-label": "Natura" }, el("option", { value: "" }, "Da confermare"), ...FP_NATURE.map(([k, t]) => el("option", { value: k }, t)));
+        { t: "Associa a", az: true, v: (x) => { const pers = el("select", { "aria-label": "Persona" }, ...fpAnag.map((n) => el("option", { value: n.id }, n.nominativo))); const cand = fpAnag.find((n) => String(n.nominativo).toUpperCase() === String(x.candidato || "").toUpperCase()); if (cand) pers.value = cand.id; const nat = el("select", { "aria-label": "Natura" }, el("option", { value: "" }, "Da confermare"), ...FP_NATURE.map(([k, t]) => el("option", { value: k }, t)));
           return el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, el("span", { class: "muted" }, x.n_candidati > 1 ? x.n_candidati + " persone con questo cognome" : ""), pers, nat,
-            pulsanteGC("Associa", async (b) => { b.disabled = true; const r = await db.rpc("partitario_associa_bonifico", { p_movimento: x.movimento_id, p_dipendente: pers.value, p_natura: nat.value || null });
-              if (r.error) { avviso("Non associato: " + r.error.message); b.disabled = false; return; } avviso("Bonifico associato a " + pers.value + ".", true); await caricaFascPaghe(); }, "small")); } },
+            pulsanteGC("Associa", async (b) => { b.disabled = true; const r = await db.rpc("partitario_associa_bonifico", { p_movimento: x.movimento_id, p_dipendente_id: pers.value, p_natura: nat.value || null });
+              if (r.error) { avviso("Non associato: " + r.error.message); b.disabled = false; return; } avviso("Bonifico associato a " + (fpNomi.get(pers.value) || pers.selectedOptions[0].textContent) + ".", true); await caricaFascPaghe(); }, "small")); } },
       ], fpDaAss));
       box.append(el("h3", { style: "margin:.8rem 0 .4rem" }, "Pagamenti da chiarire (importo o natura da confermare)"));
     }
@@ -5473,13 +5473,17 @@
   }
   // ── HR: 13ª e 14ª, TFR, Calcola F24 ──
   // Dati letti dai cedolini dello studio (tabella cedolini_voci, migrazione 0371): importi stampati, mai calcolati a mano.
-  let cvRighe = null;
+  let cvRighe = null, cvNomi = new Map();
   async function cvCarica() {
     if (cvRighe) return true;
     const q = await tutteLePagine(() => db.from("cedolini_voci_elenco").select("*").order("anno").order("mese").order("nominativo").order("cedolino_id"));
     if (q.error) { avviso("Lettura non riuscita: " + q.error.message); return false; }
-    cvRighe = q.data; return true;
+    // la persona si legge per id (dipendente_id): il nome si scrive dall'Anagrafica, non dal testo del cedolino (che in 125 casi manca)
+    const an = await db.from("anagrafica_collaboratori").select("id,nominativo").limit(500), nomiAn = new Map((an.data || []).map((x) => [String(x.id), x.nominativo]));
+    cvRighe = q.data; cvRighe.forEach((x) => { x.chiave = x.dipendente_id ? String(x.dipendente_id) : "n:" + (x.nominativo || ""); x.persona = nomiAn.get(String(x.dipendente_id)) || x.nominativo || "—"; });
+    cvNomi = new Map(cvRighe.map((x) => [x.chiave, x.persona])); return true;
   }
+  const cvNome = (k) => cvNomi.get(k) || "—", cvPerNome = (a, b) => (cvNome(a) < cvNome(b) ? -1 : cvNome(a) > cvNome(b) ? 1 : 0);
   const cvImp = (v) => (v === null || v === undefined ? "—" : euro(v));
   const cvMese = (r) => String(r.mese).padStart(2, "0") + "/" + r.anno;
   const cvApri = (r) => (r.drive_id ? fpLink(r.drive_id, "Apri cedolino") : "");
@@ -5488,14 +5492,14 @@
     avviso(""); if (!(await cvCarica())) return;
     const anni = [...new Set(cvRighe.map((x) => x.anno))].sort((a, b) => b - a), sa = $("mn-anno"), pa = sa.value;
     sa.replaceChildren(...anni.map((a) => el("option", { value: String(a) }, String(a)))); if (pa && anni.map(String).includes(pa)) sa.value = pa;
-    const sp = $("mn-persona"), pp = sp.value; sp.replaceChildren(el("option", { value: "" }, "Tutte le persone"), ...[...new Set(cvRighe.map((x) => x.nominativo))].sort().map((n) => el("option", { value: n }, n))); sp.value = pp;
+    const sp = $("mn-persona"), pp = sp.value; sp.replaceChildren(el("option", { value: "" }, "Tutte le persone"), ...[...new Set(cvRighe.map((x) => x.chiave))].sort(cvPerNome).map((k) => el("option", { value: k }, cvNome(k)))); sp.value = pp;
     disegnaHrMens();
   }
   function disegnaHrMens() {
     const anno = Number($("mn-anno").value), pers = $("mn-persona").value, box = $("mn-corpo"); box.replaceChildren(); $("mn-cifre").replaceChildren();
-    const righe = cvRighe.filter((x) => x.anno === anno && (!pers || x.nominativo === pers));
-    const per = new Map(); righe.forEach((x) => { if (!per.has(x.nominativo)) per.set(x.nominativo, []); per.get(x.nominativo).push(x); });
-    const lista = [...per.entries()].map(([n, r]) => ({ n, r, t13: r.reduce((t, x) => t + Number(x.rateo_13 || 0), 0), t14: r.reduce((t, x) => t + Number(x.rateo_14 || 0), 0), ced13: r.filter((x) => x.tipo === "tredicesima") })).filter((x) => x.t13 || x.t14 || x.ced13.length).sort((a, b) => (a.n < b.n ? -1 : 1));
+    const righe = cvRighe.filter((x) => x.anno === anno && (!pers || x.chiave === pers));
+    const per = new Map(); righe.forEach((x) => { if (!per.has(x.chiave)) per.set(x.chiave, []); per.get(x.chiave).push(x); });
+    const lista = [...per.entries()].map(([k, r]) => ({ n: cvNome(k), r, t13: r.reduce((t, x) => t + Number(x.rateo_13 || 0), 0), t14: r.reduce((t, x) => t + Number(x.rateo_14 || 0), 0), ced13: r.filter((x) => x.tipo === "tredicesima") })).filter((x) => x.t13 || x.t14 || x.ced13.length).sort((a, b) => (a.n < b.n ? -1 : 1));
     $("mn-cifre").append(cifreGC([["13ª nel " + anno, euro(lista.reduce((t, x) => t + x.t13, 0))], ["14ª nel " + anno, euro(lista.reduce((t, x) => t + x.t14, 0))]]));
     if (!lista.length) { box.append(el("p", { class: "muted" }, "Nei cedolini del " + anno + " non ci sono voci di 13ª o 14ª.")); return; }
     box.append(tabellaGC([
@@ -5520,9 +5524,9 @@
     const box = $("tf-corpo"); box.replaceChildren();
     ({ situazione: tfSituazione, acconti: tfAcconti, simulazione: tfSimulazione })[tfVista](box);
   }
-  const tfPerPersona = () => { const per = new Map(); cvRighe.forEach((x) => { if (!per.has(x.nominativo)) per.set(x.nominativo, []); per.get(x.nominativo).push(x); }); return per; };
+  const tfPerPersona = () => { const per = new Map(); cvRighe.forEach((x) => { if (!per.has(x.chiave)) per.set(x.chiave, []); per.get(x.chiave).push(x); }); return per; };
   function tfSituazione(box) {
-    const righe = [...tfPerPersona().entries()].map(([n, r]) => { const ok = r.filter((x) => x.tfr_fondo !== null); const u = ok.length ? ok[ok.length - 1] : null, g = r.filter((x) => x.tfr_grezzo).pop(); return { n, u, g, ultimo: r[r.length - 1] }; }).filter((x) => x.u || x.g).sort((a, b) => (a.n < b.n ? -1 : 1));
+    const righe = [...tfPerPersona().entries()].map(([k, r]) => { const n = cvNome(k); const ok = r.filter((x) => x.tfr_fondo !== null); const u = ok.length ? ok[ok.length - 1] : null, g = r.filter((x) => x.tfr_grezzo).pop(); return { n, u, g, ultimo: r[r.length - 1] }; }).filter((x) => x.u || x.g).sort((a, b) => (a.n < b.n ? -1 : 1));
     box.append(cifreGC([["Persone con il TFR letto", String(righe.filter((x) => x.u).length)], ["Maturato stimato (somma)", euro(righe.reduce((t, x) => t + (x.u ? tfMaturato(x.u) : 0), 0))]]));
     box.append(tabellaGC([
       { t: "Persona", forte: true, v: (x) => x.n },
@@ -5541,15 +5545,15 @@
     box.append(el("p", { class: "muted" }, "Il blocco T.F.R. dei cedolini è stato controllato sul PDF (colonne: F.do 31/12, Rivalutaz., Imp.rival., Quota anno, TFR a fondi, Anticipi)."));
   }
   function tfAcconti(box) {
-    const righe = []; tfPerPersona().forEach((r, n) => { const anni = new Map(); r.filter((x) => x.tfr_anticipi !== null).forEach((x) => { if (!anni.has(x.anno)) anni.set(x.anno, { n, anno: x.anno, importo: Number(x.tfr_anticipi), da: x }); anni.get(x.anno).importo = Number(x.tfr_anticipi); }); anni.forEach((o) => righe.push(o)); });
+    const righe = []; tfPerPersona().forEach((r, k) => { const n = cvNome(k); const anni = new Map(); r.filter((x) => x.tfr_anticipi !== null).forEach((x) => { if (!anni.has(x.anno)) anni.set(x.anno, { n, anno: x.anno, importo: Number(x.tfr_anticipi), da: x }); anni.get(x.anno).importo = Number(x.tfr_anticipi); }); anni.forEach((o) => righe.push(o)); });
     righe.sort((a, b) => b.anno - a.anno || (a.n < b.n ? -1 : 1));
     box.append(cifreGC([["Anticipi registrati", String(righe.length)], ["Importo", euro(righe.reduce((t, x) => t + x.importo, 0))]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nei cedolini letti non risultano anticipi sul TFR.")); return; }
     box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.n }, { t: "Anno", n: true, v: (x) => x.anno }, { t: "Dal cedolino di", v: (x) => cvMese(x.da) }, { t: "Anticipi nell'anno", n: true, v: (x) => euro(x.importo) }, { t: "Originale", az: true, v: (x) => cvApri(x.da) }], righe));
   }
   function tfSimulazione(box) {
-    const per = tfPerPersona(), nomi = [...per.keys()].sort();
-    const sp = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...nomi.map((n) => el("option", { value: n }, n))); sp.value = tfPers;
+    const per = tfPerPersona(), nomi = [...per.keys()].sort(cvPerNome);
+    const sp = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...nomi.map((k) => el("option", { value: k }, cvNome(k)))); sp.value = tfPers;
     box.append(el("div", { class: "fp-filtri" }, el("div", {}, el("label", {}, "Persona"), sp)));
     const out = el("div", {}); box.append(out);
     const disegna = () => { out.replaceChildren(); tfPers = sp.value; if (!tfPers) { out.append(el("p", { class: "muted" }, "Scegli una persona: la simulazione parte dal suo ultimo cedolino e si può rifare su un mese passato.")); return; }
@@ -5604,10 +5608,10 @@
   }
   function xfPersone(box) {
     const m = xfMese(), anno = Number(m.slice(0, 4)), mese = Number(m.slice(5, 7));
-    const righe = cvRighe.filter((x) => x.anno === anno && x.mese === mese && x.tipo === "mensile").map((x) => ({ x, irpef: Number(x.ritenute_irpef || 0) + Number(x.ritenute_tass_aut || 0) })).sort((a, b) => (a.x.nominativo < b.x.nominativo ? -1 : 1));
+    const righe = cvRighe.filter((x) => x.anno === anno && x.mese === mese && x.tipo === "mensile").map((x) => ({ x, irpef: Number(x.ritenute_irpef || 0) + Number(x.ritenute_tass_aut || 0) })).sort((a, b) => (a.x.persona < b.x.persona ? -1 : 1));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun cedolino letto in questo mese.")); return; }
     box.append(tabellaGC([
-      { t: "Persona", forte: true, v: (r) => r.x.nominativo }, { t: "1001", n: true, v: (r) => cvImp(r.irpef) }, { t: "1075", n: true, v: (r) => cvImp(r.x.imposta_sost) },
+      { t: "Persona", forte: true, v: (r) => r.x.persona }, { t: "1001", n: true, v: (r) => cvImp(r.irpef) }, { t: "1075", n: true, v: (r) => cvImp(r.x.imposta_sost) },
       { t: "3802", n: true, v: (r) => cvImp(r.x.add_regionale) }, { t: "3848", n: true, v: (r) => cvImp(r.x.add_comunale) }, { t: "3847", n: true, v: (r) => cvImp(r.x.acconto_add_comunale) },
       { t: "INPS lavoratore", n: true, v: (r) => cvImp(Number(r.x.contributo_ivs || 0) + Number(r.x.fis || 0)) }, { t: "Cedolino", az: true, v: (r) => cvApri(r.x) },
     ], righe));
@@ -6445,7 +6449,7 @@
   async function caricaHrControlli() {
     avviso(""); hcVista = HC_MAP[ricorda("scheda_s22")] || "pannello"; hcCerca = ""; hcAnno = "";
     const [an, ce, pa, ri, mi, se, tt, co, dsp, so, rec, inv, cu, ban, cn] = await Promise.all([
-      db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500), tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")),
+      db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500), tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,dipendente_id,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")),
       tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data", { ascending: false }).order("partitario_id")), db.from("richieste_assenza").select("id,dipendente_id,stato,creata_il").eq("stato", "in attesa").limit(500),
       db.from("missioni").select("id,stato,dal").eq("stato", "programmata").limit(500), db.from("sedi").select("*").order("nome").limit(100), db.from("turni_tipi").select("*").order("nome").limit(100), db.from("presenze_codici").select("*").limit(100),
       tutteLePagine(() => db.from("documenti_senza_persona").select("documento_id,categoria,anno_riferimento,drive_id,creato_il").order("categoria").order("documento_id")), db.from("movimenti_soci").select("socio,categoria,data,importo,causale").in("categoria", ["prestito_personale", "rimborso_prestito"]).limit(500),
@@ -6457,7 +6461,7 @@
   function disegnaHrControlli() { skTabs("hc-tabs", HC_VISTE, hcVista, (k) => { hcVista = k; hcCerca = ""; hcAnno = ""; }, disegnaHrControlli); const box = $("hc-corpo"); box.replaceChildren(); ({ pannello: hcPannello, diagnostica: hcDiagnostica, impostazioni: hcImpostazioni, riepilogo: hcRiepilogo, controllare: hcControllare, documenti: hcDocumenti, estratti: hcEstratti, finanziari: hcFinanziari, consulente: hcConsulente, pagamenti: hcPagamenti, prove: hcProve, acquisizioni: hcAcquisizioni })[hcVista](box); }
   const hcAttivi = () => hcD.pers.filter((x) => x.attivo), hcAttivi_ = hcAttivi;
   const hcPagAttivi = () => hcD.pag.filter((x) => !x.escluso), hcDaChiarire = () => hcPagAttivi().filter((x) => !x.movimento_id || x.certezza !== "certo");
-  const hcDoppi = () => { const m = new Map(); hcD.ced.filter((x) => x.tipo_cedolino === "mensile").forEach((x) => { const k = x.dipendente + "|" + x.anno + "|" + x.mese; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m.values()].filter((v) => v.length > 1); };
+  const hcDoppi = () => { const m = new Map(); hcD.ced.filter((x) => x.tipo_cedolino === "mensile").forEach((x) => { const k = (x.dipendente_id || x.dipendente) + "|" + x.anno + "|" + x.mese; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m.values()].filter((v) => v.length > 1); };
   const hcLink = (testo, h) => pulsanteGC(testo, () => vaiA(h), "sec small");
   function hcPannello(box) {
     const at = hcAttivi(), oggi = hrOggi(), dc = hcDaChiarire();
@@ -6471,7 +6475,7 @@
     box.append(el("p", { class: "muted" }, "Oggi è " + data(oggi) + ". Ultimo cedolino letto: " + (hcD.ced.length ? (() => { const u = hcD.ced[hcD.ced.length - 1]; return MESI[u.mese - 1] + " " + u.anno; })() : "nessuno") + "."));
   }
   function hcDiagnostica(box) {
-    const at = hcAttivi(), nomi = new Set(hcD.pers.map((x) => (x.nominativo || "").toUpperCase())), orfani = [...new Set(hcD.ced.map((x) => x.dipendente))].filter((n) => !nomi.has((n || "").toUpperCase()));
+    const at = hcAttivi(), orfani = [...new Set(hcD.ced.filter((x) => !x.dipendente_id).map((x) => x.dipendente))];
     const treMesi = new Date(); treMesi.setMonth(treMesi.getMonth() - 3); const lim = treMesi.toISOString().slice(0, 10);
     const sette = new Date(); sette.setDate(sette.getDate() - 7);
     const ctrl = [
@@ -6492,9 +6496,9 @@
     box.append(el("p", { class: "muted" }, "Come è impostato il personale. Qui si guarda soltanto: ogni voce si cambia nella sua pagina."));
   }
   function hcRiepilogo(box) {
-    const per = new Map(); const dai = (n) => { if (!per.has(n)) per.set(n, { n, ced: 0, dovuto: 0, pag: 0, pagato: 0, ultimoC: null, ultimoP: null }); return per.get(n); };
-    hcD.ced.forEach((x) => { const o = dai(x.dipendente); o.ced++; o.dovuto += Number(x.dovuto || 0); const k = x.anno * 100 + x.mese; if (!o.ultimoC || k > o.ultimoC) o.ultimoC = k; });
-    hcPagAttivi().forEach((x) => { const o = dai(x.dipendente); o.pag++; o.pagato += Number(x.importo || 0); if (!o.ultimoP || x.data > o.ultimoP) o.ultimoP = x.data; });
+    const per = new Map(); const dai = (x) => { const n = x.dipendente_id || x.dipendente; if (!per.has(n)) per.set(n, { n: x.dipendente, ced: 0, dovuto: 0, pag: 0, pagato: 0, ultimoC: null, ultimoP: null }); return per.get(n); };
+    hcD.ced.forEach((x) => { const o = dai(x); o.ced++; o.dovuto += Number(x.dovuto || 0); const k = x.anno * 100 + x.mese; if (!o.ultimoC || k > o.ultimoC) o.ultimoC = k; });
+    hcPagAttivi().forEach((x) => { const o = dai(x); o.pag++; o.pagato += Number(x.importo || 0); if (!o.ultimoP || x.data > o.ultimoP) o.ultimoP = x.data; });
     const r = [...per.values()].sort((a, b) => (a.n < b.n ? -1 : 1)); const tot = (f) => r.reduce((t, x) => t + x[f], 0);
     box.append(cifreGC([["Persone", String(r.length)], ["Cedolini letti", String(tot("ced"))], ["Dovuto (cedolini)", euro(tot("dovuto"))], ["Pagato", euro(tot("pagato"))]]));
     box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.n }, { t: "Cedolini", n: true, v: (x) => x.ced }, { t: "Dovuto", n: true, v: (x) => euro(x.dovuto) }, { t: "Pagamenti", n: true, v: (x) => x.pag }, { t: "Pagato", n: true, v: (x) => euro(x.pagato) },
