@@ -8927,7 +8927,12 @@
   const STATO_BREVE = { "Pagato (quietanza)": "Pagato", "Pagato in ritardo": "In ritardo", "Pagato con ravvedimento": "Ravveduto", "Da pagare": "Da pagare",
     "Scaduto da verificare": "Scaduto", "Non trovato in archivio": "Senza quietanza", "Credito in compensazione": "Credito",
     "Chiuso con cartella": "Con cartella", "In cartella": "In cartella" };
-  const daGuardare = (x) => Boolean(x.anomalia) || STATI_DA_GUARDARE.includes(x.stato);
+  // «Controllo importo» (0652): dice se la cifra torna, a parte lo stato. Solo i casi che non si spiegano da soli finiscono tra «da guardare».
+  const CONTROLLI_DA_GUARDARE = ["pagato in più", "pagato meno del dovuto"];
+  const controlloImporto = (x) => (x.fasc && x.fasc.controllo_importo) || "";
+  const controlloBreve = (x) => { const c = controlloImporto(x), d = x.fasc && x.fasc.differenza !== null && x.fasc.differenza !== undefined ? Math.abs(Number(x.fasc.differenza)) : null;
+    return c === "pagato in più" ? "in più " + euro(d) : c === "pagato meno del dovuto" ? "meno " + euro(d) : c === "pagato in più: dovuto provvisorio" ? "in più (dovuto provvisorio)" : ""; };
+  const daGuardare = (x) => Boolean(x.anomalia) || STATI_DA_GUARDARE.includes(x.stato) || CONTROLLI_DA_GUARDARE.includes(controlloImporto(x));
   const ESITO_OK = "Corretto, controllato e pagato";
   const ESITO_OK_ATTESA = "Corretto e pagato: dichiarazione non ancora dovuta";
   const esitoBuono = (e) => e === ESITO_OK || e === ESITO_OK_ATTESA;
@@ -9088,6 +9093,8 @@
       x.pagato === null ? null : (dove) => mostraQuietanze(x, dove));
     if (x.modelli) rigaCalcolo(t, x.modelli === 1 ? "Modello F24 del commercialista" : x.modelli + " modelli F24 del commercialista", x.dovuto_modello === null ? "discordanti" : euro(x.dovuto_modello),
       (x.modelli > 1 ? "importi dei modelli: " + (x.modello_importi || []).map(euro).join(" · ") + ". " : "") + "Il modello dichiara, non prova il pagamento." + (x.modello_diverso_dal_770 ? " Diverso dal 770: vale il 770." : ""));
+    if (controlloImporto(x)) rigaCalcolo(t, "La cifra torna?", controlloImporto(x) === "torna" ? "sì" : x.fasc.differenza === null || x.fasc.differenza === undefined ? "no" : (Number(x.fasc.differenza) > 0 ? "+" : "−") + euro(Math.abs(Number(x.fasc.differenza))),
+      ({ "torna": "il pagato è uguale al dovuto", "pagato senza dovuto": "c'è la quietanza ma non il dovuto (manca la dichiarazione o il modello)", "pagato meno del dovuto": "la quietanza è inferiore al dovuto", "pagato in più (ravvedimento)": "il di più è atteso: ravvedimento (interessi e sanzioni)", "pagato in più: dovuto provvisorio": "il dovuto viene dal modello F24 del commercialista e può essere incompleto: confrontare con la dichiarazione", "pagato in più": "pagato più del dovuto senza un ravvedimento che lo spieghi" })[controlloImporto(x)] || "");
     if (x.residuo !== null) rigaCalcolo(t, (x.stato_archivio || x.stato) === "Non trovato in archivio" ? "Senza quietanza in archivio" : "Residuo", euro(x.residuo), "dovuto meno pagato con quietanza, mai sotto zero");
     if (x.cartella) {
       const c = x.cartella;
@@ -9151,7 +9158,7 @@
         return t; } },
       { t: "Stato", v: (x) => x.anomalia ? etichettaGC("Da guardare", "rosso")
         : fascicoloAperto(x) ? etichettaGC(x.fasc.esito, /inferiore|Manca la fonte|Manca la quietanza/.test(x.fasc.esito) ? "rosso" : "giallo")
-        : etichettaGC(STATO_BREVE[x.stato] || x.stato, COLORE_STATO[x.stato] || "neutro") },
+        : (() => { const w = el("span", {}, etichettaGC(STATO_BREVE[x.stato] || x.stato, COLORE_STATO[x.stato] || "neutro")), cb = controlloBreve(x); if (cb) w.append(" ", etichettaGC(cb, CONTROLLI_DA_GUARDARE.includes(controlloImporto(x)) ? "giallo" : "neutro")); return w; })() },
       { t: "Dovuto", n: true, v: (x) => x.stato === "Credito in compensazione" ? "" : x.natura === "tributo" ? (x.dovuto === null ? "manca" : euro(x.dovuto)) : "" },
       { t: "Pagato", n: true, v: (x) => x.stato === "Credito in compensazione" ? "credito " + euro(x.compensato) : el("b", {}, x.pagato === null ? "nessuna quietanza" : euro(x.pagato)) },
       { t: "Residuo", n: true, v: (x) => x.residuo !== null && x.stato !== "Credito in compensazione" ? euro(x.residuo) : "" },
