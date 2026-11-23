@@ -5,7 +5,8 @@
 //  * ogni pagina deve avere un solo codice fiscale; le pagine si raggruppano per codice fiscale e periodo letto;
 //  * ogni gruppo diventa un PDF nuovo nella cartella «00 DA LEGGERE» (programma Apps Script del titolare) e si registra
 //    in documenti, documenti_testo, documenti_posizioni, documenti_parti; poi carica_cedolino lo mette nel portale;
-//  * il PDF originale non si tocca su Drive: nel gestionale si segna «diviso in N PDF».
+//  * una parte che è la copia di un cedolino già presente non si carica su Drive (resta solo nel PDF originale);
+//  * il PDF originale non si tocca su Drive: nel gestionale si segna «diviso in N parti».
 // Ripartibile: i PDF nuovi hanno date fisse, quindi la stessa parte ha sempre la stessa impronta e non si ricarica.
 // Autenticazione: header x-chiave = impostazioni.chiave_giro. Corpo: { "limite": 2, "documento_id": "…" (facoltativo), "prova": true }
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -82,13 +83,21 @@ export function periodo(p: string): string {
   const u = m[1].toUpperCase(); const n = MESI.indexOf(u);
   return n >= 0 ? `${m[2]}-${String(n + 1).padStart(2, "0")}` : `${m[2]}-${u.toLowerCase()}`;
 }
+// nei vecchi Libro Unico la tredicesima (solo voce 850) e la quattordicesima (solo voce 852) portano in testa il mese:
+// si tengono separate dalla busta del mese (la voce 999 è il TFR e non conta)
+export function voceSola(p: string): string {
+  const a = p.indexOf("CODICE D E S C R I Z I O N E"); if (a < 0) return "";
+  const b = p.indexOf("TOTALE COMPETENZE", a); const blocco = p.slice(a, b < 0 ? undefined : b);
+  const cod = [...new Set([...blocco.matchAll(/\n(\d{1,4}) \S/g)].map((m) => m[1]).filter((c) => c !== "999"))];
+  return cod.length === 1 && cod[0] === "850" ? "-tredicesima" : cod.length === 1 && cod[0] === "852" ? "-quattordicesima" : "";
+}
 type Gruppo = { cf: string; periodo: string; pagine: number[]; testo: string[] };
 export function gruppi(pz: string[]): Gruppo[] | string {
   const g = new Map<string, Gruppo>();
   for (let i = 0; i < pz.length; i++) {
     const cfs = [...new Set(pz[i].match(CF) ?? [])];
     if (cfs.length !== 1) return `pagina ${i + 1}: ${cfs.length} codici fiscali`;
-    const per = periodo(pz[i]); const k = `${cfs[0]}|${per}`;
+    const per = periodo(pz[i]) + voceSola(pz[i]); const k = `${cfs[0]}|${per}`;
     if (!g.has(k)) g.set(k, { cf: cfs[0], periodo: per, pagine: [], testo: [] });
     g.get(k)!.pagine.push(i + 1); g.get(k)!.testo.push(pz[i]);
   }
@@ -107,7 +116,7 @@ async function uno(token: string, url: string, tk: string, cartella: string, doc
   const gr = gruppi(pz);
   if (typeof gr === "string") { if (!prova) await segna(`non diviso: ${gr}`); return { documento: doc.documento_id, esito: gr }; }
   if (prova) return { documento: doc.documento_id, esito: "prova", pagine: n, parti: gr.map((g) => `${g.cf} ${g.periodo} p.${g.pagine.join(",")}`) };
-  const conteggi = { nuove: 0, gia: 0, cedolini: [] as string[] };
+  const conteggi = { nuove: 0, copie: 0, gia: 0, cedolini: [] as string[] };
   for (const g of gr) {
     if (Date.now() > fine) return { documento: doc.documento_id, esito: "tempo finito, riparte al prossimo giro", ...conteggi };
     const nuovo = await PDFDocument.create();
@@ -117,23 +126,40 @@ async function uno(token: string, url: string, tk: string, cartella: string, doc
     const bytes = await nuovo.save({ useObjectStreams: false });
     const sha = hex(await crypto.subtle.digest("SHA-256", bytes));
     const nome = `Cedolino ${g.periodo} ${g.cf}.pdf`;
-    let id: string;
+    let id: string; let esito: string;
     const esiste = await db(`documenti?sha256=eq.${sha}&select=id`);
-    if (esiste.length) { id = esiste[0].id; conteggi.gia++; }
+    if (esiste.length) {
+      id = esiste[0].id; conteggi.gia++; esito = "già fatto";
+      // letto ma il caricamento su Drive non era riuscito: si carica ora
+      const st = (await db(`documenti?id=eq.${id}&select=esito_lettura,documenti_posizioni(drive_id)`))[0];
+      if (st?.esito_lettura === "letto" && !(st.documenti_posizioni ?? []).length) {
+        const drive = await caricaSuDrive(url, tk, cartella, nome, bytes);
+        await db("documenti_posizioni?on_conflict=drive_id", { method: "POST", body: JSON.stringify([{ documento_id: id, drive_id: drive, percorso: cartella }]) }, "resolution=ignore-duplicates,return=minimal");
+        conteggi.nuove++;
+      }
+    }
     else {
-      const drive = await caricaSuDrive(url, tk, cartella, nome, bytes);
+      // prima si legge (documento e testo), poi si carica su Drive solo se è un cedolino che nel gestionale mancava:
+      // una copia di un cedolino già presente non diventa un file in più
       const ins = await db("documenti", { method: "POST", body: JSON.stringify([{ sha256: sha, tipo: "da_classificare", nome_file: nome, mime: "application/pdf", dimensione: bytes.length,
         letto_il: new Date().toISOString(), esito_lettura: "conservato", motivo: `parte di un PDF con più dipendenti (pagine ${g.pagine.join(", ")})` }]) }, "return=representation");
       id = ins[0].id;
       await db("documenti_testo?on_conflict=documento_id", { method: "POST", body: JSON.stringify([{ documento_id: id, testo: g.testo.join("") }]) }, "resolution=ignore-duplicates,return=minimal");
-      await db("documenti_posizioni?on_conflict=drive_id", { method: "POST", body: JSON.stringify([{ documento_id: id, drive_id: drive, percorso: cartella }]) }, "resolution=ignore-duplicates,return=minimal");
-      conteggi.nuove++;
+      esito = await db("rpc/carica_cedolino", { method: "POST", body: JSON.stringify({ p_documento: id }) });
+      const stato = (await db(`documenti?id=eq.${id}&select=esito_lettura,motivo`))[0];
+      if (stato?.esito_lettura === "letto") {
+        const drive = await caricaSuDrive(url, tk, cartella, nome, bytes);
+        await db("documenti_posizioni?on_conflict=drive_id", { method: "POST", body: JSON.stringify([{ documento_id: id, drive_id: drive, percorso: cartella }]) }, "resolution=ignore-duplicates,return=minimal");
+        conteggi.nuove++;
+      } else {
+        await db(`documenti?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ motivo: `${stato?.motivo ?? esito}: PDF non creato su Drive (la pagina resta nel PDF originale)` }) }, "return=minimal");
+        conteggi.copie++;
+      }
     }
     await db("documenti_parti?on_conflict=documento_id,parte_id", { method: "POST", body: JSON.stringify([{ documento_id: doc.documento_id, parte_id: id, pagine: g.pagine }]) }, "resolution=ignore-duplicates,return=minimal");
-    const esito = await db("rpc/carica_cedolino", { method: "POST", body: JSON.stringify({ p_documento: id }) });
     conteggi.cedolini.push(`${g.cf} ${g.periodo}: ${esito}`);
   }
-  await db(`documenti?id=eq.${doc.documento_id}`, { method: "PATCH", body: JSON.stringify({ esito_lettura: "letto", motivo: `diviso in ${gr.length} PDF, uno per dipendente e periodo (documenti_parti)` }) }, "return=minimal");
+  await db(`documenti?id=eq.${doc.documento_id}`, { method: "PATCH", body: JSON.stringify({ esito_lettura: "letto", motivo: `diviso in ${gr.length} parti, una per dipendente e periodo (documenti_parti); su Drive solo le parti che mancavano nel gestionale` }) }, "return=minimal");
   return { documento: doc.documento_id, esito: "diviso", parti: gr.length, ...conteggi };
 }
 
