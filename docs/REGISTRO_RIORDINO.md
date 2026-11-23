@@ -1917,3 +1917,8 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - **22/11/2026 — Web app Lotti: percorso produzione completo.** Reso visibile e vincolante il flusso ricetta → dosi → Glossario → fatture ImpresaSemplice → giacenze verificate/FIFO → conferma fisica → scarico → archivio → etichetta 80 × 210 mm. Rimossa dalla web app la scelta di carico manuale, già non accettata dal backend. Test DOM con salvataggi simulati: inventario verificato, proposta FIFO, 308 ricette e integrazioni Excel invariate; nessun movimento di prova nel database. V32 originale non modificata.
 
 - 23/11/2026, con il sì del titolare: tolte 9.102 cartelle vuote della cartella del PC (solo `rmdir`, nessun file cancellato); 781 restano con file da leggere o `desktop.ini`.
+
+## Cartella del PC: cartelle vuote e doppioni dalla posta (23/11/2026)
+- Tolte altre 1.192 cartelle senza dati e 41 file di sistema Windows; nessun file con dati toccato; cartelle ufficiali tenute.
+- In `00 DA LEGGERE` 479 allegati arrivati dalla posta dopo il censimento erano doppioni per impronta: spostati in `99 Copie da eliminare/Copie identiche/00 DA LEGGERE/`.
+- `posta-parole` (v5): non riscarica un allegato se lo stesso contenuto è già in `documenti` con posizione su Drive.

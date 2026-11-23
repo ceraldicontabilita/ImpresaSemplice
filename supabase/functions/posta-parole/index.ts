@@ -332,10 +332,17 @@ Deno.serve(async (req: Request) => {
           }
           const uguale = await db(`posta_allegati?select=drive_id,giudizio,motivo&sha256=eq.${hash}&drive_id=not.is.null&limit=1`);
           let driveId: string | null = uguale?.[0]?.drive_id ?? null;
+          // Stesso contenuto già nel gestionale (documenti.sha256 con posizione su Drive): non si riscarica, si usa quel file (23/11/2026).
+          let giaDoc = false;
+          if (!driveId) {
+            const doc = await db(`documenti?select=documenti_posizioni(drive_id)&sha256=eq.${hash}&limit=1`);
+            driveId = (doc?.[0]?.documenti_posizioni ?? []).find((x: { drive_id: string | null }) => x.drive_id)?.drive_id ?? null;
+            giaDoc = !!driveId;
+          }
           if (driveId) esito.allegati_gia_noti++;
           else { driveId = await caricaSuDrive(url, tk, cartella, `${(dataIso ?? "senza-data").slice(0, 10)}_${pulisci(mittente)}_${pulisci(a.nome)}`, a.tipo, a.bytes); esito.allegati_scaricati++; }
           await db("posta_allegati?on_conflict=message_id,nome,sha256", { method: "POST", body: JSON.stringify({ message_id: messageId, nome: a.nome, tipo: a.tipo, dimensione: a.bytes.length, sha256: hash,
-            drive_id: driveId, giudizio: uguale?.[0]?.giudizio ?? "da_valutare", motivo: uguale?.[0] ? "stesso file già scaricato" : null }) }, "resolution=ignore-duplicates,return=minimal");
+            drive_id: driveId, giudizio: uguale?.[0]?.giudizio ?? "da_valutare", motivo: uguale?.[0] ? "stesso file già scaricato" : giaDoc ? "stesso file già nel gestionale" : null }) }, "resolution=ignore-duplicates,return=minimal");
         }
         await db(`posta_messaggi?message_id=eq.${encodeURIComponent(messageId)}`, { method: "PATCH", body: JSON.stringify({ uid }) }, "return=minimal");
         esito.messaggi_nuovi++;
