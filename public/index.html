@@ -4654,7 +4654,7 @@
   const fpNotaPrima = (box, prima) => { if (prima.length) box.append(el("p", { class: "muted" }, prima.length + (prima.length === 1 ? " cedolino prima del 2018 (" : " cedolini prima del 2018 (") + euro(fpSomma(prima, "dovuto")) + ") non hanno bonifici registrati: non entrano nel residuo. Si vedono in «Cedolini» e in «Cedolini e bonifici».")); };
   const fpCedF = (f) => fpCed.filter((x) => (!f.dip || fpKey(x) === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(fpYm(x), f));
   const fpPagF = (f, quali) => fpPag.filter((x) => (!f.dip || fpKey(x) === f.dip) && (!f.peri || x.nel_perimetro !== false) && fpDentro(String(x.data).slice(0, 7), f) && (quali === "tutti" || (quali === "esclusi") === !!x.escluso));
-  let fpNat = new Map(), fpDaAss = [], fpAnag = [];
+  let fpNat = new Map(), fpDaAss = [], fpAnag = [], fpEventi = [];
   const FP_NATURE = [["stipendio", "Stipendio"], ["acconto", "Acconto"], ["saldo", "Saldo"], ["TFR", "TFR"], ["tredicesima", "Tredicesima"], ["rimborso", "Rimborso"], ["altro", "Altro"]];
   const fpNaturaEt = (x) => { const n = fpNat.get(x.partitario_id); const nat = n ? n.natura : null; const t = nat && nat !== "da confermare" ? (FP_NATURE.find((q) => q[0] === nat) || [0, nat])[1] : "Da confermare";
     if (!nat || nat === "da confermare") return el("span", { class: "hr-vuoto" }, "—");
@@ -4666,19 +4666,20 @@
       avviso("Natura salvata.", true); await caricaFascPaghe(); }, "small sec")); };
   async function caricaFascPaghe() {
     avviso("");
-    const [a, b, c, d, e, f, g] = await Promise.all([
+    const [a, b, c, d, e, f, g, h] = await Promise.all([
       tutteLePagine(() => db.from("paghe_cedolini").select("*").order("anno").order("mese").order("partitario_id")),
       tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data").order("partitario_id")),
       tutteLePagine(() => db.from("cedolini_pagamento_stato").select("*").order("data").order("cedolino_id")),
       tutteLePagine(() => db.from("pagamenti_cedolino_stato").select("*").order("data").order("pagamento_id")),
       tutteLePagine(() => db.from("partitario_pagamenti_natura").select("*").order("partitario_id")),
       db.from("bonifici_dipendenti_da_associare").select("*").order("data", { ascending: false }).limit(300),
-      db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
+      db.from("anagrafica_collaboratori").select("id,nominativo,attivo,codice_fiscale").order("nominativo").limit(500),
+      tutteLePagine(() => db.from("rapporto_eventi").select("*").order("documento_id")),
     ]);
     if (a.error || b.error || c.error || d.error) { avviso("Lettura non riuscita: " + (a.error || b.error || c.error || d.error).message); return; }
     fpCed = a.data; fpPag = b.data; fpAbbC = c.data; fpAbbP = d.data;
     // Natura di ogni bonifico (0578): dichiarata dal titolare, letta dalla causale del documento, o ricavata dall'abbinamento al cedolino; altrimenti «da confermare».
-    fpNat = new Map(((e.data) || []).map((x) => [x.partitario_id, x])); fpDaAss = (f.data || []); fpAnag = (g.data || []).map((x) => ({ id: String(x.id), nominativo: x.nominativo }));
+    fpNat = new Map(((e.data) || []).map((x) => [x.partitario_id, x])); fpDaAss = (f.data || []); fpAnag = (g.data || []).map((x) => ({ id: String(x.id), nominativo: x.nominativo, cf: x.codice_fiscale })); fpEventi = h.error ? [] : (h.data || []);
     const sel = $("fp-dip"), prima = sel.value; sel.replaceChildren(el("option", { value: "" }, "Tutte le persone"));
     fpNomi = new Map(); [...fpCed, ...fpPag].forEach((x) => { if (!fpNomi.has(fpKey(x))) fpNomi.set(fpKey(x), x.dipendente); });
     [...fpNomi.entries()].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).forEach(([k, n]) => sel.append(el("option", { value: k }, n)));
@@ -4734,20 +4735,29 @@
     fpNotaPrima(box, tutti.filter((x) => fpYm(x) < FP_REGISTRO));
     const get = (ym) => { if (!mesi.has(ym)) mesi.set(ym, { ym, c: [], p: [] }); return mesi.get(ym); };
     ced.forEach((x) => get(fpYm(x)).c.push(x)); pag.forEach((x) => get(String(x.data).slice(0, 7)).p.push(x));
+    // Rapporto di lavoro (rapporto_eventi: UNILAV, dimissioni, risoluzioni): i mesi in forza senza cedolino sono «manca», quelli fuori rapporto «non in forza». Non si chiede al titolare: lo dicono i documenti.
+    const persona = fpAnag.find((x) => x.id === f.dip), periodi = persona && persona.cf ? periodiRapporto(persona.cf, fpEventi, fpCed.filter((x) => fpKey(x) === f.dip).map((x) => Number(x.anno) * 12 + Number(x.mese))) : [];
+    const dentroRapporto = (ym) => { const [a, m] = ym.split("-").map(Number), ini = ym + "-01", fin = ym + "-" + String(new Date(a, m, 0).getDate()).padStart(2, "0"); return periodi.some((q) => q.inizio <= fin && (!q.fine || q.fine >= ini)); };
+    if (periodi.length && mesi.size) {
+      const yms = [...mesi.keys()].sort(); let [ya, ma] = yms[0].split("-").map(Number); const [yz, mz] = yms[yms.length - 1].split("-").map(Number);
+      while (ya * 12 + ma <= yz * 12 + mz) { const ym = ya + "-" + String(ma).padStart(2, "0"); if (dentroRapporto(ym) && cedolinoDovuto(ya, ma) && !(mesi.has(ym) && mesi.get(ym).c.length)) get(ym).manca = true; ma++; if (ma > 12) { ma = 1; ya++; } }
+      mesi.forEach((m) => { if (!m.c.length && !m.manca && !dentroRapporto(m.ym)) m.fuori = true; });
+    }
+    if (periodi.length) box.append(el("p", { class: "muted" }, "In forza: " + periodi.map((q) => "dal " + data(q.inizio) + (q.fine ? " al " + data(q.fine) + (q.tipoFine && FINE_TIPO[q.tipoFine] ? " (" + FINE_TIPO[q.tipoFine].toLowerCase() + ")" : "") : " (in corso)")).join(" · ")));
     const ord = [...mesi.values()].sort((a, b) => (a.ym < b.ym ? -1 : 1)); let cum = 0;
     ord.forEach((m) => { m.dov = fpSomma(m.c, "dovuto"); m.pg = fpSomma(m.p, "importo"); cum = fpTondo(cum + m.dov - m.pg); m.cum = cum; });
     $("fp-cifre").append(cifreGC([["Dovuto", euro(fpSomma(ord, "dov"))], ["Pagato", euro(fpSomma(ord, "pg"))], ["Saldo", fpTestoSaldo(cum)]]));
     if (!ord.length) { box.append(el("p", { class: "muted" }, "Niente nel periodo scelto.")); return; }
     box.append(fpTabella([
       { t: "Mese", forte: true, v: (m) => nomeMese(m.ym + "-01") },
-      { t: "Cedolino (dovuto)", n: true, v: (m) => (m.c.length ? euro(m.dov) : "—") },
+      { t: "Cedolino (dovuto)", n: true, v: (m) => (m.c.length ? euro(m.dov) : m.manca ? etichettaGC("manca", "giallo") : m.fuori ? etichettaGC("non in forza", "neutro") : "—") },
       { t: "Pagato", n: true, v: (m) => (m.p.length ? euro(m.pg) : "—") },
       { t: "Residuo da pagare", v: (m) => fpEtichettaResiduo(m.cum) },
     ], ord.slice().reverse(), { dettaglio: (m, td) => {
       td.replaceChildren(); const d = el("div", { class: "fp-dett" });
       m.c.forEach((x) => d.append(el("p", {}, "Cedolino " + fpTipo(x) + ": netto " + euro(x.netto) + (Number(x.recupero_acconto) ? " + acconto trattenuto " + euro(x.recupero_acconto) : "") + " = dovuto " + euro(x.dovuto) + " ", x.drive_id ? fpLink(x.drive_id, "Apri cedolino") : etichettaGC("PDF non trovato", "giallo"))));
       m.p.forEach((x) => d.append(el("p", {}, data(String(x.data).slice(0, 10)) + ": bonifico " + euro(x.importo) + " — " + fpEstremi(x) + " ", fpProva(x))));
-      if (!m.c.length) d.append(el("p", { class: "muted" }, "Nessun cedolino in questo mese."));
+      if (!m.c.length) d.append(el("p", { class: "muted" }, m.manca ? "In forza in questo mese: il cedolino è da richiedere." : m.fuori ? "Non in forza in questo mese: nessun cedolino dovuto." : "Nessun cedolino in questo mese."));
       td.append(d); } }));
   }
 
@@ -9295,8 +9305,8 @@
     disegnaCedolini();
   }
   const FINE_TIPO = { dimissioni: "Dimissioni", risoluzione: "Risoluzione consensuale", cessazione: "Cessazione", assunzione: "Fine contratto a termine", proroga: "Fine contratto (dopo proroga)" };
-  function periodiRapporto(cf) {
-    const ev = cedEventi.filter((e) => e.cf === cf);
+  function periodiRapporto(cf, eventiIn, mesiIn) {
+    const ev = (eventiIn || cedEventi).filter((e) => e.cf === cf);
     const per = new Map();
     const get = (inizio) => { if (!per.has(inizio)) per.set(inizio, { inizio, fine: null, docFine: null, tipoFine: null, docInizio: null }); return per.get(inizio); };
     ev.filter((e) => e.evento === "assunzione" && e.data_inizio).forEach((e) => { const p = get(e.data_inizio); p.docInizio = p.docInizio || e; if (e.data_fine && !p.docFine) { p.fine = e.data_fine; p.docFine = e; p.tipoFine = "assunzione"; } });
@@ -9304,7 +9314,7 @@
     ev.filter((e) => ["dimissioni", "risoluzione", "cessazione"].includes(e.evento) && e.data_inizio && e.data_fine).forEach((e) => { const p = get(e.data_inizio); p.fine = e.data_fine; p.docFine = e; p.tipoFine = e.evento; });
     // Se dopo la fine documentata arrivano almeno tre cedolini di mesi interi, il rapporto è proseguito (per esempio contratto a termine
     // diventato a tempo indeterminato senza il documento di trasformazione): la fine non vale più. Un solo cedolino dopo la fine (saldo, TFR) non basta.
-    const mesiCed = cedTutti.filter((x) => x.codice_fiscale === cf && x.mese <= 12).map((x) => x.anno * 12 + x.mese);
+    const mesiCed = mesiIn || cedTutti.filter((x) => x.codice_fiscale === cf && x.mese <= 12).map((x) => x.anno * 12 + x.mese);
     per.forEach((p) => {
       if (!p.fine) return;
       const f = Number(p.fine.slice(0, 4)) * 12 + Number(p.fine.slice(5, 7));
