@@ -1953,3 +1953,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: Fascicolo paghe (Partitario mensile) con il rapporto di lavoro da `rapporto_eventi`: «In forza dal … al …», mesi «manca» e «non in forza»; regola «prima di chiedere si cercano tutte le fonti» in `CLAUDE.md`; promemoria 118 chiuso.
 - 23/11/2026: `0653`-`0655`: 14ª 2024-2025 dall'elenco «Lista buste paga» (7 righe nel partitario), lettore `elenco_buste_leggi()` con lavoro e riga in `fonti_dati`; promemoria 119 ridotto ai soci.
 - 23/11/2026: `0656` causale dei bonifici dalle ricevute (195 pagamenti), lavoro `causali-da-ricevute`; conciliazione sindacale 159 esclusa; promemoria 119 chiuso.
+- 23/11/2026: `0657`-`0658` pagina «Cose da guardare» (funzione `cose_da_guardare()`, scheda in sezione s9, stile chiaro a schede e pillole).

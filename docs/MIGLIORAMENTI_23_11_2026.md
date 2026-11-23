@@ -49,4 +49,4 @@ Proposte:
 3. ~~Stati dei tributi che dicono se la cifra torna~~ (fatto il 23/11/2026, `0652`: i «112 pagati oltre il dovuto» erano per lo più dovuto provvisorio; i veri «in più» sono 21 righe da 925 €).
 4. Un solo saldo paghe e acconti separati.
 5. Collegamento cedolino ↔ pagamento con importo imputato.
-6. Pagina «Cose da guardare» e pulizia del menu.
+6. ~~Pagina «Cose da guardare»~~ (fatta il 23/11/2026, `0657`-`0658`); resta la pulizia del menu.

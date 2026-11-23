@@ -29,6 +29,34 @@
     --sh-btn:0 4px 12px rgba(63,90,78,.22);
     --font:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
   }
+  /* Cose da guardare (23/11/2026): stile chiaro, schede morbide, pulsanti a pillola, coda «Serve a te» */
+  .cg-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 10px}
+  .cg-top .cg-pill{max-width:100%;overflow-x:auto}
+  .cg-pill{display:inline-flex;background:var(--line-soft);border-radius:999px;padding:3px;gap:2px}
+  .cg-pill button{min-height:34px;padding:5px 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:.86rem;font-weight:600}
+  .cg-pill button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh-list)}
+  .cg-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+  .cg-kpi>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:7px 12px;min-width:0;min-height:52px}
+  .cg-kpi small{display:block;color:var(--muted);font-size:.74rem;line-height:1.2}
+  .cg-kpi b{font-size:1.2rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .cg-kpi span{color:var(--muted);font-size:.76rem;margin-left:6px}
+  .cg-pill button{white-space:nowrap}
+  @media (max-width:720px){.cg-kpi{display:flex;overflow-x:auto;gap:8px;padding-bottom:2px}.cg-kpi>div{flex:0 0 auto;min-width:130px;max-width:210px}.cg-kpi small{white-space:nowrap}.cg-pill button{padding:5px 10px;min-height:32px;font-size:.8rem}.cg-coda li{grid-template-columns:auto minmax(0,1fr)}.cg-coda li button{grid-column:1/-1;justify-self:start}}
+  .cg-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+  @media (max-width:860px){.cg-grid{grid-template-columns:minmax(0,1fr)}}
+  .cg-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-card);padding:14px;min-width:0}
+  .cg-card h3{margin:0 0 10px;font-size:1rem}
+  .cg-coda{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .cg-coda li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+  .cg-coda .p{width:10px;height:10px;border-radius:50%;background:var(--info)}
+  .cg-coda .rosso .p{background:var(--neg)} .cg-coda .giallo .p{background:var(--warn-solid)}
+  .cg-coda b{display:block;overflow-wrap:anywhere}
+  .cg-coda .d{color:var(--muted);font-size:.84rem}
+  .cg-coda button{min-height:36px;padding:6px 16px;border-radius:999px;font-size:.86rem}
+  .cg-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,1.2fr) auto;gap:10px;align-items:center;font-size:.86rem;margin:7px 0}
+  .cg-bar .t{height:12px;border-radius:999px;background:var(--line-soft);overflow:hidden}
+  .cg-bar .t>i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+  .cg-bar .t>i.m{background:var(--field)}
   #prezzi-fab{position:fixed;right:12px;bottom:12px;z-index:50;min-height:48px;padding:0 16px;border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.25)}
   #prezzi-pannello{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:12px}
   #prezzi-pannello .interno{max-width:840px;margin:0 auto}
@@ -1140,6 +1168,7 @@
     <nav class="tabs" id="schede" aria-label="Schede"></nav>
     <div id="testata" class="gc-testata" hidden></div>
     <div id="p-vuota" hidden></div>
+    <div id="p-guardare" hidden></div>
     <div id="p-f24" hidden>
       <select id="f24-anno" aria-label="Anno"></select>
       <div class="tot">
@@ -8783,6 +8812,32 @@
     } catch (e) { avviso("Fotocamera non disponibile: " + e.message + ". Puoi scrivere il codice a mano."); fermaFotocamera(); }
   });
 
+  // ── Cose da guardare ────────────────────────────────────────────────────
+  // Una funzione del database (cose_da_guardare) dice cosa c'è da guardare adesso; la pagina legge e basta.
+  let cgFiltro = "tutte";
+  async function caricaGuardare() {
+    avviso(""); const box = $("p-guardare"); box.replaceChildren(el("p", { class: "muted" }, "Carico…"));
+    const r = await db.rpc("cose_da_guardare"); if (r.error) { box.replaceChildren(); avviso("Lettura non riuscita: " + r.error.message); return; }
+    const d = r.data || {}, voci = d.voci || [], ordine = { rosso: 0, giallo: 1, info: 2 };
+    const NOME = { tutte: "Tutte", rosso: "Da fare", giallo: "Da controllare", info: "Da sapere" };
+    const disegna = () => {
+      box.replaceChildren();
+      const pill = el("div", { class: "cg-pill", role: "group", "aria-label": "Quali mostrare" });
+      Object.entries(NOME).forEach(([k, t]) => { const n = k === "tutte" ? voci.length : voci.filter((x) => x.gravita === k).length; const b = el("button", { type: "button", class: k === cgFiltro ? "on" : "", "aria-pressed": String(k === cgFiltro) }, t + " " + n); b.addEventListener("click", () => { cgFiltro = k; disegna(); }); pill.append(b); });
+      const k = el("div", { class: "cg-kpi" }); (d.cifre || []).forEach((c) => k.append(el("div", {}, el("small", {}, c.etichetta), el("b", {}, c.valore), c.nota ? el("span", {}, c.nota) : ""))); box.append(k);
+      const lista = voci.filter((x) => cgFiltro === "tutte" || x.gravita === cgFiltro).sort((a, b) => ordine[a.gravita] - ordine[b.gravita]);
+      const coda = el("ul", { class: "cg-coda" });
+      lista.forEach((x) => { const b = el("button", { type: "button", class: x.gravita === "rosso" ? "" : "sec" }, x.gravita === "rosso" ? "Apri" : "Vedi"); b.addEventListener("click", () => vaiA(x.pagina));
+        coda.append(el("li", { class: x.gravita }, el("span", { class: "p", "aria-hidden": "true" }), el("div", {}, el("b", {}, x.titolo), el("span", { class: "d" }, x.dettaglio || "")), b)); });
+      const serve = el("div", { class: "cg-card" }, el("div", { class: "cg-top" }, el("h3", { style: "margin:0" }, "Serve a te"), pill), lista.length ? coda : el("p", { class: "muted" }, "Niente da guardare con questa scelta."));
+      const trib = d.tributi || [], mx = Math.max(1, ...trib.map((x) => x.quanti)), ET = { "torna": "La cifra torna" };
+      const tb = el("div", { class: "cg-card" }, el("h3", {}, "Tributi: la cifra torna?"));
+      trib.forEach((x) => tb.append(el("div", { class: "cg-bar" }, el("span", {}, ET[x.etichetta] || x.etichetta.charAt(0).toUpperCase() + x.etichetta.slice(1)), el("div", { class: "t" }, el("i", { class: x.etichetta === "torna" ? "" : "m", style: "width:" + Math.max(3, Math.round(x.quanti / mx * 100)) + "%" })), el("b", {}, String(x.quanti)))));
+      tb.append(el("p", { class: "muted", style: "margin:10px 0 0" }, "Il «dovuto provvisorio» viene dal modello F24 del commercialista: si chiude con il 770 o la dichiarazione dell'anno."));
+      box.append(el("div", { class: "cg-grid" }, serve, tb));
+    };
+    disegna();
+  }
   async function caricaStato() {
     const e = await db.from("caricamento_estratti").select("*").order("file", { ascending: false });
     if (!e.error) tabella($("tab-stato-estratti"), [["Esito"], ["Motivo"], ["File", 1]], (e.data || []).map((x) => [x.esito, x.motivo, num(x.file)]));
@@ -9959,6 +10014,7 @@
       { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", pannello: "verbali" },
       { id: "costi-dei-noleggi", nome: "Costi dei noleggi", pannello: "veicoli" } ] },
     { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
+      { id: "cose-da-guardare", nome: "Cose da guardare", pannello: "guardare" },
       { id: "controlli-e-consulente", nome: "Controlli e consulente", pannello: "controlli" } ] },
     { id: "s10", nome: "Impostazioni e integrazioni", schede: [
       { id: "utenti", nome: "Utenti e accessi", pannello: "utentiacc" },
@@ -10183,12 +10239,12 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
     const chiaveNonValida = pratica && pratica.scheda === s.id && !pratica.chiave; if (chiaveNonValida) pratica = null;
-    const caricatori = { fonti: caricaFonti, pacchetto: caricaPacchetto, estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, cartepers: caricaCartePers, estrattitutti: caricaEstrattiTutti, postaleggere: caricaPostaLeggere, calendario: caricaCalendario, mittenti: caricaMittenti, ritenute: caricaRitenute, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { guardare: caricaGuardare, fonti: caricaFonti, pacchetto: caricaPacchetto, estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, cartepers: caricaCartePers, estrattitutti: caricaEstrattiTutti, postaleggere: caricaPostaLeggere, calendario: caricaCalendario, mittenti: caricaMittenti, ritenute: caricaRitenute, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
