@@ -29,5 +29,5 @@ Fonte registrata in `fonti_dati` (chiave `cartella_locale_riordinata`, migrazion
 
 ## Da fare
 - Leggere come immagine (OCR) i 5.897 file «da leggere» e i 1.666 PDF in `00 DA LEGGERE/Scansioni senza testo`.
-- Con il permesso del titolare: togliere le cartelle vecchie rimaste vuote.
+- [FATTO 23/11/2026, sì del titolare] tolte 9.102 cartelle rimaste completamente vuote (solo `rmdir`, che non toglie mai file); 781 restano perché contengono ancora file da leggere o `desktop.ini`. In radice 120 voci invece di 305.
 - Cartelle nuove da registrare in `cartelle_drive` quando avranno l'id di Drive: `00 DA LEGGERE/Scansioni senza testo`, `90 Da classificare/Fogli e documenti`, `90 Da classificare/Pagine web salvate`, `Lavoro sul gestionale/Programmi`, `Lavoro sul gestionale/Codice vecchio/File sparsi`.
