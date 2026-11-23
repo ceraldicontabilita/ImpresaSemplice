@@ -3,8 +3,7 @@
   const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
   const SEZIONI = [
     { id: "s1", nome: "Pagine iniziali", schede: [
-      { id: "stanze", nome: "Le stanze", pannello: "stanze" },
-      { id: "dafare", nome: "Da fare", pannello: "oggi" },
+      { id: "cose-da-guardare", nome: "Cose da guardare", pannello: "guardare" },
       { id: "dashboard", nome: "Dashboard", pannello: "dashboard" },
       { id: "alert", nome: "Alert", pannello: "alert" },
       { id: "inserisci", nome: "Inserisci", pannello: "inserisci" },
@@ -37,7 +36,7 @@
       { id: "cartepers", nome: "Carte personali", pannello: "cartepers" },
       { id: "estratti-tutti", nome: "Estratti", pannello: "estrattitutti" },
       { id: "pacchetto", nome: "Pacchetto commercialista", pannello: "pacchetto" },
-      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", pannello: "pagopa" }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
+      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", pannello: "pagopa", nascosta: true }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
       { id: "bilancio", nome: "Bilancio", pannello: "bilancio" },
       { id: "piano-dei-conti", nome: "Piano dei conti", pannello: "pianoconti" },
@@ -63,9 +62,8 @@
       { id: "fascicoli-noleggio", nome: "Fascicoli noleggio", pannello: "veicoli" },
       { id: "auto-e-conducenti", nome: "Auto e conducenti", pannello: "conducenti" },
       { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", pannello: "verbali" },
-      { id: "costi-dei-noleggi", nome: "Costi dei noleggi", pannello: "veicoli" } ] },
+      { id: "costi-dei-noleggi", nome: "Costi dei noleggi", pannello: "veicoli", nascosta: true } ] },
     { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
-      { id: "cose-da-guardare", nome: "Cose da guardare", pannello: "guardare" },
       { id: "controlli-e-consulente", nome: "Controlli e consulente", pannello: "controlli" } ] },
     { id: "s10", nome: "Impostazioni e integrazioni", schede: [
       { id: "utenti", nome: "Utenti e accessi", pannello: "utentiacc" },
@@ -92,18 +90,18 @@
       { id: "portale-collaboratori", nome: "Portale collaboratori", pannello: "hrportale" } ] },
     { id: "s22", nome: "Collaboratori e paghe: archivio salari e controlli", tutte: true, schede: [
       { id: "pannello-hr", nome: "Pannello di controllo", pannello: "hrcontrolli" },
-      { id: "diagnostica-hr", nome: "Diagnostica", pannello: "hrcontrolli" },
-      { id: "impostazioni-hr", nome: "Impostazioni", pannello: "hrcontrolli" },
-      { id: "riepilogo-salari", nome: "Riepilogo salari", pannello: "hrcontrolli" },
-      { id: "da-controllare", nome: "Da controllare", pannello: "hrcontrolli" },
-      { id: "documenti-azienda", nome: "Documenti azienda", pannello: "hrcontrolli" },
-      { id: "verifica-estratti", nome: "Verifica estratti", pannello: "hrcontrolli" },
-      { id: "rapporti-finanziari", nome: "Rapporti finanziari", pannello: "hrcontrolli" },
-      { id: "consulente", nome: "Consulente", pannello: "hrcontrolli" },
-      { id: "riconciliazione-pagamenti", nome: "Riconciliazione pagamenti", pannello: "hrcontrolli" },
-      { id: "prove-bancarie", nome: "Prove bancarie", pannello: "hrcontrolli" },
-      { id: "acquisizioni-bancarie", nome: "Acquisizioni bancarie", pannello: "hrcontrolli" },
-      { id: "riconciliazione-estratti", nome: "Riconciliazione estratti", pannello: "hrcontrolli" } ] },
+      { id: "diagnostica-hr", nome: "Diagnostica", pannello: "hrcontrolli", nascosta: true },
+      { id: "impostazioni-hr", nome: "Impostazioni", pannello: "hrcontrolli", nascosta: true },
+      { id: "riepilogo-salari", nome: "Riepilogo salari", pannello: "hrcontrolli", nascosta: true },
+      { id: "da-controllare", nome: "Da controllare", pannello: "hrcontrolli", nascosta: true },
+      { id: "documenti-azienda", nome: "Documenti azienda", pannello: "hrcontrolli", nascosta: true },
+      { id: "verifica-estratti", nome: "Verifica estratti", pannello: "hrcontrolli", nascosta: true },
+      { id: "rapporti-finanziari", nome: "Rapporti finanziari", pannello: "hrcontrolli", nascosta: true },
+      { id: "consulente", nome: "Consulente", pannello: "hrcontrolli", nascosta: true },
+      { id: "riconciliazione-pagamenti", nome: "Riconciliazione pagamenti", pannello: "hrcontrolli", nascosta: true },
+      { id: "prove-bancarie", nome: "Prove bancarie", pannello: "hrcontrolli", nascosta: true },
+      { id: "acquisizioni-bancarie", nome: "Acquisizioni bancarie", pannello: "hrcontrolli", nascosta: true },
+      { id: "riconciliazione-estratti", nome: "Riconciliazione estratti", pannello: "hrcontrolli", nascosta: true } ] },
     { id: "s14", nome: "HACCP e Lotti: produzione, scorte, acquisti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },

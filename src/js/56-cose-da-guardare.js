@@ -1,6 +1,13 @@
   // ── Cose da guardare ────────────────────────────────────────────────────
   // Una funzione del database (cose_da_guardare) dice cosa c'è da guardare adesso; la pagina legge e basta.
   let cgFiltro = "tutte";
+  const CG_PORTE = [
+    ["Contabilità", "Fatture, banca, cassa e pagamenti.", [["Fatture", "s2/fatture"], ["Da pagare", "s3/pagare"], ["Da collegare", "s3/collegare"], ["Conti", "s3/conti"], ["Prima nota", "s3/registrazioni"], ["Assegni", "s3/assegni"]]],
+    ["Tributi", "Tributi, cartelle, F24 e scadenze.", [["Tributi", "s5/tributi"], ["Avvisi e cartelle", "s5/avvisi"], ["F24", "s6/f24"], ["Calendario", "s6/calendario"]]],
+    ["Personale", "Collaboratori e paghe.", [["Paghe", "s12/cedolini"], ["Fascicolo paghe", "s12/fascicolo-paghe"], ["Anagrafica", "s11/anagrafica"]]],
+    ["Laboratorio", "Magazzino, ricette, produzione e HACCP.", [["Magazzino", "s14/magazzino"], ["Ricette", "s14/ricette"], ["Produzione", "s14/produzione"], ["Ordini", "s14/ordini"], ["HACCP", "s15/haccp"]]],
+    ["Menu", "La carta, i prodotti e il QR.", [["Vetrina", "s18/vetrina"], ["Prodotti", "s18/prodotti"], ["Carta e QR", "s18/carta"]]],
+    ["B&B", "Colazioni per le strutture.", [["Ordini del giorno", "s19/ordini-del-giorno"], ["Strutture", "s19/strutture"], ["Camere", "s19/camere"], ["Incassi", "s19/incassi"]]]];
   async function caricaGuardare() {
     avviso(""); const box = $("p-guardare"); box.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const r = await db.rpc("cose_da_guardare"); if (r.error) { box.replaceChildren(); avviso("Lettura non riuscita: " + r.error.message); return; }
@@ -21,6 +28,11 @@
       trib.forEach((x) => tb.append(el("div", { class: "cg-bar" }, el("span", {}, ET[x.etichetta] || x.etichetta.charAt(0).toUpperCase() + x.etichetta.slice(1)), el("div", { class: "t" }, el("i", { class: x.etichetta === "torna" ? "" : "m", style: "width:" + Math.max(3, Math.round(x.quanti / mx * 100)) + "%" })), el("b", {}, String(x.quanti)))));
       tb.append(el("p", { class: "muted", style: "margin:10px 0 0" }, "Il «dovuto provvisorio» viene dal modello F24 del commercialista: si chiude con il 770 o la dichiarazione dell'anno."));
       box.append(el("div", { class: "cg-grid" }, serve, tb));
+      // Porte per andare nelle pagine (prima erano nella pagina «Le stanze»)
+      const porte = el("div", { class: "porte" });
+      CG_PORTE.forEach(([nome, cosa, vai]) => { const p = el("section", { class: "porta" }, el("h2", {}, nome), el("p", { class: "cosa" }, cosa)), riga = el("div", { class: "vai" });
+        vai.forEach(([t, h]) => { const b = el("button", { type: "button", class: "sec" }, t); b.addEventListener("click", () => vaiA(h)); riga.append(b); }); p.append(riga); porte.append(p); });
+      box.append(porte);
     };
     disegna();
   }

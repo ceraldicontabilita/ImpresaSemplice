@@ -825,19 +825,39 @@
   const HC_VISTE = [["pannello", "Pannello"], ["diagnostica", "Diagnostica"], ["impostazioni", "Impostazioni"], ["riepilogo", "Riepilogo salari"], ["controllare", "Da controllare"], ["documenti", "Documenti azienda"], ["estratti", "Estratti"], ["finanziari", "Rapporti finanziari"], ["consulente", "Consulente"], ["pagamenti", "Pagamenti"], ["prove", "Prove bancarie"], ["acquisizioni", "Acquisizioni"]];
   const HC_MAP = { "pannello-hr": "pannello", "diagnostica-hr": "diagnostica", "impostazioni-hr": "impostazioni", "riepilogo-salari": "riepilogo", "da-controllare": "controllare", "documenti-azienda": "documenti", "verifica-estratti": "estratti", "rapporti-finanziari": "finanziari", "consulente": "consulente", "riconciliazione-pagamenti": "pagamenti", "prove-bancarie": "prove", "acquisizioni-bancarie": "acquisizioni", "riconciliazione-estratti": "estratti" };
   let hcVista = "pannello", hcD = null, hcCerca = "", hcAnno = "";
+  // Ogni scheda legge solo le sue fonti (tappa 2, 23/11/2026), una volta sola: prima erano 15 letture all'apertura, con cedolini e pagamenti interi.
+  const HC_SERVE = { pannello: ["pers", "ced", "pag", "rich", "miss", "sedi", "docs"], diagnostica: ["pers", "ced", "pag", "rich", "sedi"], impostazioni: ["pers", "sedi", "turni", "codici"], riepilogo: ["ced", "pag"], controllare: ["ced", "pag"], documenti: ["docs"], estratti: ["conti", "pag"], finanziari: ["pers", "rec", "soci"], consulente: ["cons", "inv"], pagamenti: ["pag"], prove: ["pag"], acquisizioni: ["acq"] };
+  const HC_LEGGI = {
+    pers: () => db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500),
+    ced: () => tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,dipendente_id,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")),
+    pag: () => tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data", { ascending: false }).order("partitario_id")),
+    rich: () => db.from("richieste_assenza").select("id,dipendente_id,stato,creata_il").eq("stato", "in attesa").limit(500),
+    miss: () => db.from("missioni").select("id,stato,dal").eq("stato", "programmata").limit(500),
+    sedi: () => db.from("sedi").select("*").order("nome").limit(100),
+    turni: () => db.from("turni_tipi").select("*").order("nome").limit(100),
+    codici: () => db.from("presenze_codici").select("*").limit(100),
+    docs: () => tutteLePagine(() => db.from("documenti_senza_persona").select("documento_id,categoria,anno_riferimento,drive_id,creato_il").order("categoria").order("documento_id")),
+    soci: () => db.from("movimenti_soci").select("socio,categoria,data,importo,causale").in("categoria", ["prestito_personale", "rimborso_prestito"]).limit(500),
+    rec: () => db.from("recuperi_acconto_cedolino").select("*").order("anno").order("mese").limit(500),
+    inv: () => db.from("presenze_invii").select("*").order("mese", { ascending: false }).limit(100),
+    cons: () => tutteLePagine(() => db.from("presenze_consulente_ultimo").select("dipendente_id,data,documento_id,drive_id").order("data")),
+    conti: () => db.from("conti_riepilogo").select("*").limit(100),
+    acq: () => tutteLePagine(() => db.from("bonifici_elenco").select("sottotipo,gruppo,data_operazione,importo,direzione,drive_id,documento_id").eq("gruppo", "Stipendi: distinte ed esiti").order("data_operazione", { ascending: false, nullsFirst: false })),
+  };
+  let hcCaricati = new Set();
+  async function hcAssicura() {
+    const mancano = (HC_SERVE[hcVista] || []).filter((k) => !hcCaricati.has(k));
+    const r = await Promise.all(mancano.map((k) => HC_LEGGI[k]()));
+    const err = r.find((x) => x.error); if (err) { avviso("Lettura non riuscita: " + err.error.message); return false; }
+    mancano.forEach((k, n) => { hcD[k] = r[n].data || []; hcCaricati.add(k); }); return true;
+  }
+  const hcMostra = async () => { if (await hcAssicura()) disegnaHrControlli(); };
   async function caricaHrControlli() {
     avviso(""); hcVista = HC_MAP[ricorda("scheda_s22")] || "pannello"; hcCerca = ""; hcAnno = "";
-    const [an, ce, pa, ri, mi, se, tt, co, dsp, so, rec, inv, cu, ban, cn] = await Promise.all([
-      db.from("anagrafica_collaboratori").select("*").order("nominativo").limit(500), tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,dipendente_id,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")),
-      tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data", { ascending: false }).order("partitario_id")), db.from("richieste_assenza").select("id,dipendente_id,stato,creata_il").eq("stato", "in attesa").limit(500),
-      db.from("missioni").select("id,stato,dal").eq("stato", "programmata").limit(500), db.from("sedi").select("*").order("nome").limit(100), db.from("turni_tipi").select("*").order("nome").limit(100), db.from("presenze_codici").select("*").limit(100),
-      tutteLePagine(() => db.from("documenti_senza_persona").select("documento_id,categoria,anno_riferimento,drive_id,creato_il").order("categoria").order("documento_id")), db.from("movimenti_soci").select("socio,categoria,data,importo,causale").in("categoria", ["prestito_personale", "rimborso_prestito"]).limit(500),
-      db.from("recuperi_acconto_cedolino").select("*").order("anno").order("mese").limit(500), db.from("presenze_invii").select("*").order("mese", { ascending: false }).limit(100),
-      tutteLePagine(() => db.from("presenze_consulente_ultimo").select("dipendente_id,data,documento_id,drive_id").order("data")), db.from("conti_riepilogo").select("*").limit(100), tutteLePagine(() => db.from("bonifici_elenco").select("sottotipo,gruppo,data_operazione,importo,direzione,drive_id,documento_id").eq("gruppo", "Stipendi: distinte ed esiti").order("data_operazione", { ascending: false, nullsFirst: false }))]);
-    const err = an.error || ce.error || pa.error || ri.error || mi.error || se.error || tt.error || co.error || dsp.error || so.error || rec.error || inv.error || cu.error || ban.error || cn.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    hcD = { pers: an.data || [], ced: ce.data || [], pag: pa.data || [], rich: ri.data || [], miss: mi.data || [], sedi: se.data || [], turni: tt.data || [], codici: co.data || [], docs: dsp.data || [], soci: so.data || [], rec: rec.data || [], inv: inv.data || [], cons: cu.data || [], conti: ban.data || [], acq: cn.data || [] }; disegnaHrControlli();
+    hcD = { pers: [], ced: [], pag: [], rich: [], miss: [], sedi: [], turni: [], codici: [], docs: [], soci: [], rec: [], inv: [], cons: [], conti: [], acq: [] }; hcCaricati = new Set();
+    await hcMostra();
   }
-  function disegnaHrControlli() { skTabs("hc-tabs", HC_VISTE, hcVista, (k) => { hcVista = k; hcCerca = ""; hcAnno = ""; }, disegnaHrControlli); const box = $("hc-corpo"); box.replaceChildren(); ({ pannello: hcPannello, diagnostica: hcDiagnostica, impostazioni: hcImpostazioni, riepilogo: hcRiepilogo, controllare: hcControllare, documenti: hcDocumenti, estratti: hcEstratti, finanziari: hcFinanziari, consulente: hcConsulente, pagamenti: hcPagamenti, prove: hcProve, acquisizioni: hcAcquisizioni })[hcVista](box); }
+  function disegnaHrControlli() { skTabs("hc-tabs", HC_VISTE, hcVista, (k) => { hcVista = k; hcCerca = ""; hcAnno = ""; }, hcMostra); const box = $("hc-corpo"); box.replaceChildren(); ({ pannello: hcPannello, diagnostica: hcDiagnostica, impostazioni: hcImpostazioni, riepilogo: hcRiepilogo, controllare: hcControllare, documenti: hcDocumenti, estratti: hcEstratti, finanziari: hcFinanziari, consulente: hcConsulente, pagamenti: hcPagamenti, prove: hcProve, acquisizioni: hcAcquisizioni })[hcVista](box); }
   const hcAttivi = () => hcD.pers.filter((x) => x.attivo), hcAttivi_ = hcAttivi;
   const hcPagAttivi = () => hcD.pag.filter((x) => !x.escluso), hcDaChiarire = () => hcPagAttivi().filter((x) => !x.movimento_id || x.certezza !== "certo");
   const hcDoppi = () => { const m = new Map(); hcD.ced.filter((x) => x.tipo_cedolino === "mensile").forEach((x) => { const k = (x.dipendente_id || x.dipendente) + "|" + x.anno + "|" + x.mese; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m.values()].filter((v) => v.length > 1); };

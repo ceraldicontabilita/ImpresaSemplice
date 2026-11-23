@@ -149,7 +149,7 @@
     inRecupero = false; $("c-nuova-pw").hidden = true; $("c-accesso").hidden = false; $("f-nuova-pw").reset();
     history.replaceState(null, "", location.pathname);
     avviso("Password cambiata. Siete dentro.", true);
-    mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "stanze"); sezione("s1"); } }, 0);
+    mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "cose-da-guardare"); sezione("s1"); } }, 0);
   });
 
   db.auth.onAuthStateChange((evento, sessione) => {
@@ -157,7 +157,7 @@
       mostra("v-accesso"); $("c-accesso").hidden = true; $("c-nuova-pw").hidden = false; $("esci").hidden = true;
       return;
     }
-    if (sessione) { mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "stanze"); sezione("s1"); } }, 0); }
+    if (sessione) { mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "cose-da-guardare"); sezione("s1"); } }, 0); }
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });
