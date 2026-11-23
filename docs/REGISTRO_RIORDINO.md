@@ -1950,3 +1950,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: Fascicolo paghe: il saldo si scrive «Da pagare / Pagato in più / Pareggio», mai con il meno.
 - 23/11/2026: controllo dello zip paghe (142 cedolini, nessuno mancante); regola «13ª e 14ª dentro il cedolino mensile dal 2023»; promemoria 118 (Russo Carmine).
 - 23/11/2026: paghe, pagamenti sulla posizione: regola in `CLAUDE.md`; Fascicolo paghe senza scheda «Cedolini e bonifici», senza «da confermare» sulla natura.
+- 23/11/2026: Fascicolo paghe (Partitario mensile) con il rapporto di lavoro da `rapporto_eventi`: «In forza dal … al …», mesi «manca» e «non in forza»; regola «prima di chiedere si cercano tutte le fonti» in `CLAUDE.md`; promemoria 118 chiuso.
+- 23/11/2026: `0653`-`0655`: 14ª 2024-2025 dall'elenco «Lista buste paga» (7 righe nel partitario), lettore `elenco_buste_leggi()` con lavoro e riga in `fonti_dati`; promemoria 119 ridotto ai soci.
