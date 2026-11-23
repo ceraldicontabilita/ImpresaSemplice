@@ -1928,3 +1928,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - Pagina Calendario: nuova fonte «Calendario fiscale» nel filtro.
 - Riclassificazione dal contenuto (titolare): titolare provato da conto, codice fiscale o «Intestato a»; 494 spostati, 479 incerti; conto 5459 di Ceraldi Vincenzo nella sua cartella personale. `00 DA LEGGERE` sul PC: 1.043 spostati.
 - `posta-parole` v6: apre le PEC (postacert.eml) e le email allegate e scarica i loro allegati; 790 email con PEC rimesse in coda (`0632`).
+
+## Cedolini di tutti gli anni e PDF con più dipendenti (23/11/2026)
+- `0634`-`0636`: `carica_cedolino` senza il limite «dal 2023»; tredicesime e quattordicesime con il loro tipo (anche dalle sole voci 850/852 dei vecchi Libro Unico); doppioni per tipo. Riletti 3.600 cedolini storici e 4.251 scartati: 1.599 cedolini nel portale. 113 seconde versioni con netto diverso segnate «da verificare» (promemoria).
+- `0637`-`0638`: tabella `documenti_parti` (nell'albero), vista `cedolini_da_dividere` (55 PDF), periodo «13a/14a MENS.». Funzione del server `cedolini-dividi` e lavoro pianificato ogni 15 minuti. Nessun file originale toccato su Drive.
