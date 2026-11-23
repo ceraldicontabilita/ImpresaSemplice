@@ -2,11 +2,26 @@
   let anDati = null, anTab = "vendite", anPeriodo = "90";
   const MESI_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const etMese = (m) => MESI_IT[Number(m.slice(5, 7)) - 1] + " " + m.slice(2, 4);
+  // Ogni scheda legge solo le sue fonti, una volta sola (tappa 2, 23/11/2026): vendite = mesi; prezzi = prezzi; acquisti = articoli; spreco = spreco + banco.
+  const AN_SERVE = { vendite: ["mesi"], prezzi: ["prezzi"], acquisti: ["articoli"], spreco: ["spreco", "banco"] };
+  const AN_LEGGI = {
+    mesi: async () => { const r = await db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48); return { error: r.error, data: (r.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)) }; },
+    prezzi: () => tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")),
+    articoli: () => db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300),
+    spreco: () => tutteLePagine(() => db.from("smaltimenti").select("*").is("annullato_il", null).order("id")),
+    banco: () => tutteLePagine(() => db.from("banco_vendite_elenco").select("*").order("data").order("ricetta_id")),
+  };
+  let anCaricati = new Set();
+  async function anAssicura() {
+    const mancano = (AN_SERVE[anTab] || []).filter((k) => !anCaricati.has(k));
+    const r = await Promise.all(mancano.map((k) => AN_LEGGI[k]()));
+    const er = r.find((x) => x.error); if (er) { avviso("Lettura non riuscita: " + er.error.message); return false; }
+    mancano.forEach((k, n) => { anDati[k] = r[n].data || []; anCaricati.add(k); }); return true;
+  }
+  const anMostra = async () => { if (await anAssicura()) disegnaAnalitiche(); };
   async function caricaAnalitiche() {
-    avviso("");
-    const [m, p, a, sp, bv] = await Promise.all([db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48), tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")), db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300), tutteLePagine(() => db.from("smaltimenti").select("*").is("annullato_il", null).order("id")), tutteLePagine(() => db.from("banco_vendite_elenco").select("*").order("data").order("ricetta_id"))]);
-    const er = m.error || p.error || a.error || sp.error || bv.error; if (er) { avviso("Lettura non riuscita: " + er.message); return; }
-    anDati = { mesi: (m.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)), prezzi: p.data || [], articoli: a.data || [], spreco: sp.data || [], banco: bv.data || [] }; disegnaAnalitiche();
+    avviso(""); anDati = { mesi: [], prezzi: [], articoli: [], spreco: [], banco: [] }; anCaricati = new Set();
+    await anMostra();
   }
   const barra = (v, max, col) => el("div", { style: "background:var(--line);border-radius:4px;height:14px;position:relative" }, el("div", { style: "background:" + col + ";height:100%;border-radius:4px;width:" + Math.max(0, Math.min(100, (Number(v) / (max || 1)) * 100)) + "%" }));
   function disegnaAnalitiche() {
@@ -60,5 +75,5 @@
       if (cat.size) { c.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Ricavo stimato per categoria")); [...cat.entries()].sort((a, b) => b[1].ric - a[1].ric).forEach(([k, o]) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, k), el("span", { class: "a" }, euro(o.ric)), el("span", { class: "m", style: "grid-column:1/-1" }, prNum(o.v) + " pezzi venduti × prezzo banco")); c.append(r); }); c.append(el("p", { class: "muted" }, "Il margine per categoria arriverà quando ogni ricetta avrà il costo: servono le associazioni del dizionario e le schede degli ingredienti. Per ora è il ricavo, non il margine.")); }
     }
   }
-  $("an-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; anTab = b.dataset.t; disegnaAnalitiche(); });
+  $("an-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; anTab = b.dataset.t; anMostra(); });
 
