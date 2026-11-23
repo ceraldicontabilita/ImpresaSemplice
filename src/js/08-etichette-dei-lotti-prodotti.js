@@ -1,0 +1,52 @@
+  // ── Etichette dei lotti prodotti: anteprima, stampa e ristampa registrate ──
+  let etProd = [], etStampe = new Map(), etOrig = new Map(), etIngr = new Map(), etProdotti = new Map(), etSchede = new Map();
+  const memoLocale = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } } };
+  async function caricaEtichette() {
+    avviso("");
+    $("et-w").value = memoLocale.get("et_w") || ""; $("et-h").value = memoLocale.get("et_h") || ""; impostaModoStampa();
+    const [pr, st, og, sc, ing, pd, al] = await Promise.all([
+      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500),
+      tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")),
+      tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")),
+      tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")),
+      tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").order("ordine").order("id")),
+      tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").not("ricetta_id", "is", null).order("id")),
+      db.from("allergeni").select("codice,nome"),
+    ]);
+    const errore = pr.error || st.error || og.error || sc.error || ing.error || pd.error || al.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    etSchede = new Map((sc.data || []).map((x) => [x.produzione_id, x.schede || {}]));
+    etProd = pr.data || []; etStampe = new Map(); (st.data || []).forEach((x) => etStampe.set(x.produzione_id, [...(etStampe.get(x.produzione_id) || []), x]));
+    etOrig = new Map(); (og.data || []).filter((o) => Number(o.quantita) > 0).forEach((o) => etOrig.set(o.produzione_id, [...(etOrig.get(o.produzione_id) || []), o]));
+    etIngr = new Map(); (ing.data || []).forEach((i) => etIngr.set(i.ricetta_id, [...(etIngr.get(i.ricetta_id) || []), i]));
+    etProdotti = new Map((pd.data || []).map((x) => [x.ricetta_id, x]));
+    alAll = al.data && al.data.length ? al.data : alAll;
+    disegnaEtichette();
+  }
+  const TESTO_PRODUTTORE = "Prodotto da: Ceraldi Group SRL · Piazza Carità, 14 · 80134 Napoli · Tel. 081 552 3488";
+  function datiEtichetta(x) {
+    const nome = (c) => (alAll.find((a) => a.codice === c) || { nome: c }).nome;
+    const pd = etProdotti.get(x.ricetta_id);
+    const ing = etIngr.get(x.ricetta_id) || [];
+    let all = "DA CONFERMARE";
+    if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = pd.allergeni.length ? pd.allergeni.map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (pd.tracce && pd.tracce.length) all += " · Possibili tracce: " + pd.tracce.map(nome).join(", "); }
+    const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
+    if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
+    const origini = etOrig.get(x.id) || [];
+    return {
+      titolo: (x.ricetta && x.ricetta.nome) || "Prodotto",
+      righe: [["Ingredienti: ", ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
+        ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
+        ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
+        ["Quantità: ", prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + "   Conservazione: " + x.modalita]],
+      piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " — " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
+      mancanti: sch.mancanti || [],
+    };
+  }
+  function costruisciEtichetta(x) {
+    const d = datiEtichetta(x); const L = el("div", { class: "et-label" });
+    L.append(el("h4", {}, d.titolo));
+    d.righe.forEach(([k, v]) => L.append(el("div", {}, [el("b", {}, k), v])));
+    d.piccole.forEach((t) => L.append(el("div", { style: "font-size:9px" }, t)));
+    return L;
+  }
