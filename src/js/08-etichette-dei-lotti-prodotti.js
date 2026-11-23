@@ -4,13 +4,15 @@
   async function caricaEtichette() {
     avviso("");
     $("et-w").value = memoLocale.get("et_w") || ""; $("et-h").value = memoLocale.get("et_h") || ""; impostaModoStampa();
-    const [pr, st, og, sc, ing, pd, al] = await Promise.all([
-      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500),
-      tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")),
-      tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")),
-      tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")),
-      tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").order("ordine").order("id")),
-      tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").not("ricetta_id", "is", null).order("id")),
+    // Prima le produzioni; poi ingredienti e prodotti SOLO delle ricette che servono (tappa 2, 23/11/2026: prima si leggevano tutti i 1.821 ingredienti anche con zero produzioni).
+    const pr = await db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500);
+    const rid = [...new Set((pr.data || []).map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
+    const [st, og, sc, ing, pd, al] = await Promise.all([
+      (pr.data || []).length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")) : vuoto,
+      (pr.data || []).length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")) : vuoto,
+      (pr.data || []).length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")) : vuoto,
+      rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
+      rid.length ? tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").in("ricetta_id", rid).order("id")) : vuoto,
       db.from("allergeni").select("codice,nome"),
     ]);
     const errore = pr.error || st.error || og.error || sc.error || ing.error || pd.error || al.error;

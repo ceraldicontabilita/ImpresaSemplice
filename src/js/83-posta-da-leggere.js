@@ -5,17 +5,16 @@
     const c = $("pl-corpo"); c.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const [m, al, rg, st, sc] = await Promise.all([
       tutteLePagine(() => db.from("posta_da_leggere").select("*").order("data", { ascending: false }).order("message_id"), 1500),
-      tutteLePagine(() => db.from("posta_allegati").select("id,message_id,nome,dimensione,drive_id,giudizio,motivo").order("id")),
+      db.from("posta_allegati_conteggi").select("giudizio,n"),   // solo i conteggi (0671); gli allegati di un messaggio si leggono quando lo si apre
       db.from("posta_regole").select("*").order("area").order("parola").limit(500),
       db.from("impostazioni_leggibili").select("chiave,valore").like("chiave", "posta_parole%"),
       db.from("posta_mittenti_scartati").select("*").order("id")]);
     if (m.error) { c.replaceChildren(el("p", { class: "muted" }, "Lettura non riuscita: " + m.error.message)); return; }
-    const mess = (m.data || []).filter((x) => !String(x.message_id).startsWith("errore-uid-")), allegati = al.data || [], regole = rg.data || [];
+    const mess = (m.data || []).filter((x) => !String(x.message_id).startsWith("errore-uid-")), contaAll = new Map((al.data || []).map((x) => [x.giudizio, Number(x.n)])), regole = rg.data || [];
     const imp = {}; (st.data || []).forEach((x) => { imp[x.chiave] = x.valore; });
-    const perMess = new Map(); allegati.forEach((x) => { if (!perMess.has(x.message_id)) perMess.set(x.message_id, []); perMess.get(x.message_id).push(x); });
     const dataBr = (iso) => (iso ? new Date(iso).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—");
     const giudizio = { da_elaborare: ["da elaborare", "fatto"], da_cestinare: ["da cestinare", "giallo"], da_valutare: ["da leggere", "info"] };
-    const conta = (g) => allegati.filter((x) => x.giudizio === g).length;
+    const conta = (g) => contaAll.get(g) || 0;
     c.replaceChildren();
     c.append(cifreGC([["Messaggi da leggere", String(mess.filter((x) => x.stato === "da_leggere").length)], ["Messaggi trovati", String(mess.length)],
       ["Allegati da elaborare", String(conta("da_elaborare"))], ["Allegati da cestinare", String(conta("da_cestinare"))], ["Allegati ancora da leggere", String(conta("da_valutare"))]]));
@@ -55,7 +54,7 @@
         const d = (r.data || [])[0] || {};
         box.append(el("p", { class: "muted" }, "Aree: " + ((d.aree || []).join(", ") || "—") + " · parole: " + ((d.regole || []).join(", ") || "—") + (d.nota ? " · " + d.nota : "")));
         box.append(el("pre", { style: "white-space:pre-wrap;max-height:22rem;overflow:auto;margin:.4rem 0" }, d.testo || "(il messaggio non ha testo)"));
-        const ll = perMess.get(x.message_id) || [];
+        const al2 = await db.from("posta_allegati").select("id,nome,dimensione,drive_id,giudizio,motivo").eq("message_id", x.message_id).order("id"), ll = al2.data || [];
         if (ll.length) box.append(tabellaGC([
           { t: "Allegato", forte: true, v: (y) => y.nome }, { t: "Giudizio", v: (y) => etichettaGC(...(giudizio[y.giudizio] || [y.giudizio, "neutro"])) },
           { t: "Motivo", v: (y) => y.motivo || "" },

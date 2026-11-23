@@ -979,13 +979,15 @@
   async function caricaEtichette() {
     avviso("");
     $("et-w").value = memoLocale.get("et_w") || ""; $("et-h").value = memoLocale.get("et_h") || ""; impostaModoStampa();
-    const [pr, st, og, sc, ing, pd, al] = await Promise.all([
-      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500),
-      tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")),
-      tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")),
-      tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")),
-      tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").order("ordine").order("id")),
-      tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").not("ricetta_id", "is", null).order("id")),
+    // Prima le produzioni; poi ingredienti e prodotti SOLO delle ricette che servono (tappa 2, 23/11/2026: prima si leggevano tutti i 1.821 ingredienti anche con zero produzioni).
+    const pr = await db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500);
+    const rid = [...new Set((pr.data || []).map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
+    const [st, og, sc, ing, pd, al] = await Promise.all([
+      (pr.data || []).length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")) : vuoto,
+      (pr.data || []).length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")) : vuoto,
+      (pr.data || []).length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")) : vuoto,
+      rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
+      rid.length ? tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").in("ricetta_id", rid).order("id")) : vuoto,
       db.from("allergeni").select("codice,nome"),
     ]);
     const errore = pr.error || st.error || og.error || sc.error || ing.error || pd.error || al.error;
@@ -2076,11 +2078,26 @@
   let anDati = null, anTab = "vendite", anPeriodo = "90";
   const MESI_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const etMese = (m) => MESI_IT[Number(m.slice(5, 7)) - 1] + " " + m.slice(2, 4);
+  // Ogni scheda legge solo le sue fonti, una volta sola (tappa 2, 23/11/2026): vendite = mesi; prezzi = prezzi; acquisti = articoli; spreco = spreco + banco.
+  const AN_SERVE = { vendite: ["mesi"], prezzi: ["prezzi"], acquisti: ["articoli"], spreco: ["spreco", "banco"] };
+  const AN_LEGGI = {
+    mesi: async () => { const r = await db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48); return { error: r.error, data: (r.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)) }; },
+    prezzi: () => tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")),
+    articoli: () => db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300),
+    spreco: () => tutteLePagine(() => db.from("smaltimenti").select("*").is("annullato_il", null).order("id")),
+    banco: () => tutteLePagine(() => db.from("banco_vendite_elenco").select("*").order("data").order("ricetta_id")),
+  };
+  let anCaricati = new Set();
+  async function anAssicura() {
+    const mancano = (AN_SERVE[anTab] || []).filter((k) => !anCaricati.has(k));
+    const r = await Promise.all(mancano.map((k) => AN_LEGGI[k]()));
+    const er = r.find((x) => x.error); if (er) { avviso("Lettura non riuscita: " + er.error.message); return false; }
+    mancano.forEach((k, n) => { anDati[k] = r[n].data || []; anCaricati.add(k); }); return true;
+  }
+  const anMostra = async () => { if (await anAssicura()) disegnaAnalitiche(); };
   async function caricaAnalitiche() {
-    avviso("");
-    const [m, p, a, sp, bv] = await Promise.all([db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48), tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")), db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300), tutteLePagine(() => db.from("smaltimenti").select("*").is("annullato_il", null).order("id")), tutteLePagine(() => db.from("banco_vendite_elenco").select("*").order("data").order("ricetta_id"))]);
-    const er = m.error || p.error || a.error || sp.error || bv.error; if (er) { avviso("Lettura non riuscita: " + er.message); return; }
-    anDati = { mesi: (m.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)), prezzi: p.data || [], articoli: a.data || [], spreco: sp.data || [], banco: bv.data || [] }; disegnaAnalitiche();
+    avviso(""); anDati = { mesi: [], prezzi: [], articoli: [], spreco: [], banco: [] }; anCaricati = new Set();
+    await anMostra();
   }
   const barra = (v, max, col) => el("div", { style: "background:var(--line);border-radius:4px;height:14px;position:relative" }, el("div", { style: "background:" + col + ";height:100%;border-radius:4px;width:" + Math.max(0, Math.min(100, (Number(v) / (max || 1)) * 100)) + "%" }));
   function disegnaAnalitiche() {
@@ -2134,7 +2151,7 @@
       if (cat.size) { c.append(el("h3", { style: "margin:1rem 0 .3rem" }, "Ricavo stimato per categoria")); [...cat.entries()].sort((a, b) => b[1].ric - a[1].ric).forEach(([k, o]) => { const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, k), el("span", { class: "a" }, euro(o.ric)), el("span", { class: "m", style: "grid-column:1/-1" }, prNum(o.v) + " pezzi venduti × prezzo banco")); c.append(r); }); c.append(el("p", { class: "muted" }, "Il margine per categoria arriverà quando ogni ricetta avrà il costo: servono le associazioni del dizionario e le schede degli ingredienti. Per ora è il ricavo, non il margine.")); }
     }
   }
-  $("an-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; anTab = b.dataset.t; disegnaAnalitiche(); });
+  $("an-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; anTab = b.dataset.t; anMostra(); });
 
   // ── Dipendenti e PIN, Lavagna del magazzino, Scorte minime ──
   const UM = { massa: [["g", 1], ["kg", 1000]], volume: [["ml", 1], ["l", 1000]], pezzi: [["pz", 1]] };
@@ -8536,17 +8553,16 @@
     const c = $("pl-corpo"); c.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const [m, al, rg, st, sc] = await Promise.all([
       tutteLePagine(() => db.from("posta_da_leggere").select("*").order("data", { ascending: false }).order("message_id"), 1500),
-      tutteLePagine(() => db.from("posta_allegati").select("id,message_id,nome,dimensione,drive_id,giudizio,motivo").order("id")),
+      db.from("posta_allegati_conteggi").select("giudizio,n"),   // solo i conteggi (0671); gli allegati di un messaggio si leggono quando lo si apre
       db.from("posta_regole").select("*").order("area").order("parola").limit(500),
       db.from("impostazioni_leggibili").select("chiave,valore").like("chiave", "posta_parole%"),
       db.from("posta_mittenti_scartati").select("*").order("id")]);
     if (m.error) { c.replaceChildren(el("p", { class: "muted" }, "Lettura non riuscita: " + m.error.message)); return; }
-    const mess = (m.data || []).filter((x) => !String(x.message_id).startsWith("errore-uid-")), allegati = al.data || [], regole = rg.data || [];
+    const mess = (m.data || []).filter((x) => !String(x.message_id).startsWith("errore-uid-")), contaAll = new Map((al.data || []).map((x) => [x.giudizio, Number(x.n)])), regole = rg.data || [];
     const imp = {}; (st.data || []).forEach((x) => { imp[x.chiave] = x.valore; });
-    const perMess = new Map(); allegati.forEach((x) => { if (!perMess.has(x.message_id)) perMess.set(x.message_id, []); perMess.get(x.message_id).push(x); });
     const dataBr = (iso) => (iso ? new Date(iso).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—");
     const giudizio = { da_elaborare: ["da elaborare", "fatto"], da_cestinare: ["da cestinare", "giallo"], da_valutare: ["da leggere", "info"] };
-    const conta = (g) => allegati.filter((x) => x.giudizio === g).length;
+    const conta = (g) => contaAll.get(g) || 0;
     c.replaceChildren();
     c.append(cifreGC([["Messaggi da leggere", String(mess.filter((x) => x.stato === "da_leggere").length)], ["Messaggi trovati", String(mess.length)],
       ["Allegati da elaborare", String(conta("da_elaborare"))], ["Allegati da cestinare", String(conta("da_cestinare"))], ["Allegati ancora da leggere", String(conta("da_valutare"))]]));
@@ -8586,7 +8602,7 @@
         const d = (r.data || [])[0] || {};
         box.append(el("p", { class: "muted" }, "Aree: " + ((d.aree || []).join(", ") || "—") + " · parole: " + ((d.regole || []).join(", ") || "—") + (d.nota ? " · " + d.nota : "")));
         box.append(el("pre", { style: "white-space:pre-wrap;max-height:22rem;overflow:auto;margin:.4rem 0" }, d.testo || "(il messaggio non ha testo)"));
-        const ll = perMess.get(x.message_id) || [];
+        const al2 = await db.from("posta_allegati").select("id,nome,dimensione,drive_id,giudizio,motivo").eq("message_id", x.message_id).order("id"), ll = al2.data || [];
         if (ll.length) box.append(tabellaGC([
           { t: "Allegato", forte: true, v: (y) => y.nome }, { t: "Giudizio", v: (y) => etichettaGC(...(giudizio[y.giudizio] || [y.giudizio, "neutro"])) },
           { t: "Motivo", v: (y) => y.motivo || "" },
