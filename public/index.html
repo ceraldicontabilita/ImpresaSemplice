@@ -2118,7 +2118,7 @@
     </div>
     <div id="p-calendario" hidden>
       <h2 style="margin:.2rem 0">Calendario e scadenze</h2>
-      <p class="muted">Un solo elenco delle scadenze che chiedono un'azione: tributi non pagati, rate dei mutui, rate delle dilazioni INPS, avvisi aperti. «Scaduta» = la data è passata e il pagamento non risulta (non vuol dire non pagata: può mancare il documento).</p>
+      <p class="muted">Un solo elenco delle scadenze che chiedono un'azione: tributi non pagati, rate dei mutui, rate delle dilazioni INPS, avvisi aperti, più il «Calendario fiscale» dei prossimi 12 mesi. «Scaduta» = la data è passata e il pagamento non risulta (non vuol dire non pagata: può mancare il documento).</p>
       <div id="ca-corpo"></div>
     </div>
     <div id="p-estrattitutti" hidden>
@@ -4198,7 +4198,7 @@
     const limite = new Date(oggiRoma() + "T12:00:00"); limite.setFullYear(limite.getFullYear() - 1); const limS = limite.toISOString().slice(0, 10);
     const filtrate = tutte.filter((x) => (!caOrigine || x.origine === caOrigine) && (caVecchie || x.scadenza >= limS));
     const nascoste = tutte.filter((x) => (!caOrigine || x.origine === caOrigine) && x.scadenza < limS).length;
-    const sel = el("select", { "aria-label": "Fonte" }); [["", "Tutte le fonti"], ["Tributi", "Tributi"], ["Mutui", "Mutui"], ["INPS", "INPS"], ["Avvisi", "Avvisi"]].forEach(([v, t]) => sel.append(el("option", { value: v }, t))); sel.value = caOrigine;
+    const sel = el("select", { "aria-label": "Fonte" }); [["", "Tutte le fonti"], ["Tributi", "Tributi"], ["Mutui", "Mutui"], ["INPS", "INPS"], ["Avvisi", "Avvisi"], ["Calendario fiscale", "Calendario fiscale"]].forEach(([v, t]) => sel.append(el("option", { value: v }, t))); sel.value = caOrigine;
     sel.addEventListener("change", () => { caOrigine = sel.value; caricaCalendario(); });
     const cb = el("input", { type: "checkbox", id: "ca-vecchie" }); cb.checked = caVecchie; cb.addEventListener("change", () => { caVecchie = cb.checked; caricaCalendario(); });
     c.append(el("div", { class: "row" }, sel, el("label", {}, cb, " Mostra anche le scadute da più di un anno" + (nascoste ? " (" + nascoste + ")" : ""))));

@@ -1922,3 +1922,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - Tolte altre 1.192 cartelle senza dati e 41 file di sistema Windows; nessun file con dati toccato; cartelle ufficiali tenute.
 - In `00 DA LEGGERE` 479 allegati arrivati dalla posta dopo il censimento erano doppioni per impronta: spostati in `99 Copie da eliminare/Copie identiche/00 DA LEGGERE/`.
 - `posta-parole` (v5): non riscarica un allegato se lo stesso contenuto è già in `documenti` con posizione su Drive.
+
+## Scadenze fiscali ordinarie (23/11/2026)
+- Migrazione `0633_scadenze_ordinarie`: regole, funzioni di data, vista `scadenze_generate`, `calendario_scadenze` esteso. `albero_controllo()` errori: 0. Prova sui dati veri: 568 su 575 versamenti mensili coincidono con la regola.
+- Pagina Calendario: nuova fonte «Calendario fiscale» nel filtro.
