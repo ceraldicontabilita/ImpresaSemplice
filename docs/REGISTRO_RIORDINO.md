@@ -1967,3 +1967,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: `0670` la divisione dei PDF con più dipendenti è dentro `leggi_cedolini()` (letture future); lavoro `cedolini-dividi` spento: le 18 parti del primo giro erano tutte già presenti.
 - 23/11/2026: `0671` vista `posta_allegati_conteggi`; tappa 2 su Posta da leggere, Etichette e Analitiche (letture per scheda o per bisogno).
 - 23/11/2026: tappa 2 chiusa; le pagine rimaste hanno tabelle piccole e non si dividono (motivo in HANDOFF).
+- 23/11/2026: `0672` promemoria 41: estratti BNL 3192 da chiedere alla banca; la contabilità parte con i dati presenti.
