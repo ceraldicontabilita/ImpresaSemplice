@@ -4638,7 +4638,7 @@
   $("hr-nuovo").addEventListener("click", () => { hrNuovoAperto = !hrNuovoAperto; disegnaFormNuovo(); if (hrNuovoAperto) $("hr-form-nuovo").scrollIntoView({ block: "nearest" }); });
   // ── HR: Fascicolo paghe ──
   // Un solo calcolo: tutte le viste leggono le stesse due liste (vista paghe_cedolini e vista paghe_pagamenti) con gli stessi filtri.
-  const FP_VISTE = [["saldi", "Saldi dipendenti"], ["partitario", "Partitario mensile"], ["cedolini", "Cedolini"], ["pagamenti", "Pagamenti effettuati"], ["abbinamenti", "Cedolini e bonifici"], ["cercare", "Documenti da cercare"], ["chiarire", "Bonifici da chiarire"]];
+  const FP_VISTE = [["saldi", "Saldi dipendenti"], ["partitario", "Partitario mensile"], ["cedolini", "Cedolini"], ["pagamenti", "Pagamenti effettuati"], ["cercare", "Documenti da cercare"], ["chiarire", "Bonifici da chiarire"]];
   let fpCed = [], fpPag = [], fpAbbC = [], fpAbbP = [], fpAbbStato = "tutti", fpVista = "saldi", fpEsclusi = false, fpLimite = 150;
   const fpYm = (x) => x.anno + "-" + String(x.mese).padStart(2, "0");
   const fpTipo = (x) => (x.tipo_cedolino === "tredicesima" ? "13ª" : x.tipo_cedolino === "quattordicesima" ? "14ª" : "mensile");
@@ -4657,7 +4657,8 @@
   let fpNat = new Map(), fpDaAss = [], fpAnag = [];
   const FP_NATURE = [["stipendio", "Stipendio"], ["acconto", "Acconto"], ["saldo", "Saldo"], ["TFR", "TFR"], ["tredicesima", "Tredicesima"], ["rimborso", "Rimborso"], ["altro", "Altro"]];
   const fpNaturaEt = (x) => { const n = fpNat.get(x.partitario_id); const nat = n ? n.natura : null; const t = nat && nat !== "da confermare" ? (FP_NATURE.find((q) => q[0] === nat) || [0, nat])[1] : "Da confermare";
-    const e = etichettaGC(t, !nat || nat === "da confermare" ? "giallo" : nat === "acconto" ? "info" : "fatto"); if (n && n.fonte) e.title = "Natura: " + n.fonte; return e; };
+    if (!nat || nat === "da confermare") return el("span", { class: "hr-vuoto" }, "—");
+    const e = etichettaGC(t, nat === "acconto" ? "info" : "fatto"); if (n && n.fonte) e.title = "Natura: " + n.fonte; return e; };
   // Il titolare dichiara la natura di un bonifico (acconto, saldo, TFR…): si salva sul partitario, non si inventa.
   const fpNaturaScelta = (x) => { const sel = el("select", { "aria-label": "Natura" }, el("option", { value: "" }, "Che cos'è?"), ...FP_NATURE.map(([k, t]) => el("option", { value: k }, t)));
     return el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, sel, pulsanteGC("Conferma", async (b) => { if (!sel.value) return; b.disabled = true;
@@ -4705,6 +4706,7 @@
   function fpSaldi(f, box) {
     const tutti = fpCedF(f), ced = tutti.filter((x) => fpYm(x) >= FP_REGISTRO), pag = fpPagF(f, "stipendi"), esc = fpPagF(f, "esclusi");
     fpNotaPrima(box, tutti.filter((x) => fpYm(x) < FP_REGISTRO));
+    box.append(el("p", { class: "muted" }, "Il saldo è per persona, su tutta la posizione: cedolini (con le quote di 13ª e 14ª già dentro) meno tutti i bonifici associati dal cognome o dal riferimento bancario. Un bonifico non deve essere uguale a un cedolino: può essere un acconto di qualunque importo."));
     const chiavi = [...new Set([...ced.map(fpKey), ...pag.map(fpKey)])].sort((a, b) => ((fpNomi.get(a) || "") < (fpNomi.get(b) || "") ? -1 : 1));
     const righe = chiavi.map((k) => { const c = ced.filter((x) => fpKey(x) === k), p = pag.filter((x) => fpKey(x) === k); const dov = fpSomma(c, "dovuto"), pg = fpSomma(p, "importo");
       return { k, n: fpNomi.get(k) || "", nc: c.length, dov, pg, res: fpTondo(dov - pg), conf: p.filter((x) => x.certezza === "da confermare").length, esc: esc.filter((x) => fpKey(x) === k).length }; });
@@ -4785,7 +4787,6 @@
     ...(conPersona ? [{ t: "Persona", v: (x) => x.dipendente }] : []),
     { t: "Importo", n: true, v: (x) => euro(x.importo) },
     { t: "Estremi", v: (x) => fpEstremi(x) },
-    { t: "Cedolino collegato", v: () => el("span", { class: "hr-vuoto" }, "—") },
     { t: "Prova del pagamento", v: (x) => fpProva(x) },
     { t: "Natura", v: (x) => (x.escluso ? etichettaGC("Non stipendio: " + String(x.motivo_esclusione || "").slice(0, 70), "rosso") : fpNaturaEt(x)) },
     { t: "Azioni", az: true, v: (x) => fpAzioni(x) },
@@ -4854,24 +4855,22 @@
   function fpChiarire(f, box) {
     const dubbi = fpPagF(f, "stipendi").filter((x) => x.certezza === "da confermare");
     const grandi = fpPagF(f, "esclusi").filter((x) => /da confermare/i.test(x.motivo_esclusione || ""));
-    const natDubbia = fpPagF(f, "stipendi").filter((x) => { const n = fpNat.get(x.partitario_id); return !n || n.natura === "da confermare"; });
-    const lista = [...new Set([...dubbi, ...grandi, ...natDubbia])].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+    const lista = [...new Set([...dubbi, ...grandi])].sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
     $("fp-cifre").append(cifreGC([["Da chiarire", String(lista.length)], ["Importo", euro(fpSomma(lista, "importo"))], ["Bonifici da associare", String(fpDaAss.length)]]));
     // Bonifici in uscita che nominano una persona ma non sono nel partitario: si associano alla persona, con la natura (0578). Niente si scrive da solo.
     if (fpDaAss.length) {
       box.append(el("h3", { style: "margin:.4rem 0" }, "Bonifici a persone non ancora nel partitario"),
-        el("p", { class: "muted" }, "Come si lega una fattura a un bonifico, qui si lega un bonifico a una persona: scegli la persona e che cos'è (acconto, saldo, stipendio, TFR…). Se non lo sai, lascia «Da confermare»."));
+        el("p", { class: "muted" }, "Come si lega una fattura a un bonifico, qui si lega un bonifico a una persona: scegli la persona (il cognome è sempre nella causale). Il bonifico entra come pagamento sulla posizione della persona, senza abbinarlo a un cedolino."));
       box.append(tabellaGC([
         { t: "Data", forte: true, v: (x) => data(String(x.data).slice(0, 10)) }, { t: "Importo", n: true, v: (x) => euro(x.importo) }, { t: "Dalla banca", v: (x) => x.descrizione },
-        { t: "Associa a", az: true, v: (x) => { const pers = el("select", { "aria-label": "Persona" }, ...fpAnag.map((n) => el("option", { value: n.id }, n.nominativo))); const cand = fpAnag.find((n) => String(n.nominativo).toUpperCase() === String(x.candidato || "").toUpperCase()); if (cand) pers.value = cand.id; const nat = el("select", { "aria-label": "Natura" }, el("option", { value: "" }, "Da confermare"), ...FP_NATURE.map(([k, t]) => el("option", { value: k }, t)));
-          return el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, el("span", { class: "muted" }, x.n_candidati > 1 ? x.n_candidati + " persone con questo cognome" : ""), pers, nat,
-            pulsanteGC("Associa", async (b) => { b.disabled = true; const r = await db.rpc("partitario_associa_bonifico", { p_movimento: x.movimento_id, p_dipendente_id: pers.value, p_natura: nat.value || null });
+        { t: "Associa a", az: true, v: (x) => { const pers = el("select", { "aria-label": "Persona" }, ...fpAnag.map((n) => el("option", { value: n.id }, n.nominativo))); const cand = fpAnag.find((n) => String(n.nominativo).toUpperCase() === String(x.candidato || "").toUpperCase()); if (cand) pers.value = cand.id; return el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, el("span", { class: "muted" }, x.n_candidati > 1 ? x.n_candidati + " persone con questo cognome" : ""), pers,
+            pulsanteGC("Associa", async (b) => { b.disabled = true; const r = await db.rpc("partitario_associa_bonifico", { p_movimento: x.movimento_id, p_dipendente_id: pers.value, p_natura: null });
               if (r.error) { avviso("Non associato: " + r.error.message); b.disabled = false; return; } avviso("Bonifico associato a " + (fpNomi.get(pers.value) || pers.selectedOptions[0].textContent) + ".", true); await caricaFascPaghe(); }, "small")); } },
       ], fpDaAss));
-      box.append(el("h3", { style: "margin:.8rem 0 .4rem" }, "Pagamenti da chiarire (importo o natura da confermare)"));
+      box.append(el("h3", { style: "margin:.8rem 0 .4rem" }, "Pagamenti da chiarire (di quale persona sono)"));
     }
     if (!lista.length) { box.append(el("p", { class: "muted" }, "Nessun bonifico da chiarire nel periodo scelto.")); return; }
-    box.append(fpTabella([...fpColonnePag(!f.dip).filter((c) => c.t !== "Cedolino collegato"), { t: "Dichiara", az: true, v: (x) => (x.escluso ? "" : fpNaturaScelta(x)) }], lista, { classe: (x) => (x.escluso ? "giallo" : "") }));
+    box.append(fpTabella([...fpColonnePag(!f.dip).filter((c) => c.t !== "Cedolino collegato")], lista, { classe: (x) => (x.escluso ? "giallo" : "") }));
   }
   $("fp-dip").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
   $("fp-peri").addEventListener("change", () => { fpLimite = 150; disegnaFascPaghe(); });
