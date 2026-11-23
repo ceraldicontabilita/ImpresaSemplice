@@ -8782,7 +8782,7 @@
   // ── F24 ───────────────────────────────────────────────────────────────────
   let f24Anno = [], f24Ids = null, f24Chiave = "";
   async function caricaF24() {
-    const copia = await listaCopia({ nome: "f24", lista: "f24", tabella: "f24_elenco", colData: "data_versamento", colChiave: "id" });
+    const copia = await listaCopia({ nome: "f24_senza_doppi", lista: "f24", tabella: "f24_elenco", colData: "data_versamento", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
     f24Anno = copia.data; f24Ids = null; f24Chiave = "";
     const anni = [...new Set(f24Anno.map((x) => x.data_versamento.slice(0, 4)))];
@@ -8795,7 +8795,7 @@
   async function f24Pratica(k) {
     const r = await db.from("f24_codice_atto").select("f24_id").eq("codice_atto", k).limit(200);
     const ids = new Set((r.data || []).map((x) => String(x.f24_id)));
-    f24Anno.forEach((x) => { if (corrispondePratica(x, { chiave: k })) ids.add(String(x.id)); });
+    f24Anno.forEach((x) => { if (corrispondePratica(x, { chiave: k }) || String(x.protocollo || "").startsWith(k + "/")) ids.add(String(x.id)); });
     if (!f24Anno.some((x) => ids.has(String(x.id)))) { disegnaF24(); nessunaPratica(k); return; }
     f24Ids = ids; f24Chiave = k; conPratica({ chiave: k, ids }, disegnaF24);
   }
@@ -8810,14 +8810,14 @@
     if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessun F24 con questa scelta.")); return; }
     l.append(tabellaGC([
       { t: "Data", forte: true, v: (x) => data(x.data_versamento) },
-      { t: "Canale", v: (x) => { const t = el("span", {}); if (x.canale === "sportello") t.append(etichettaGC("sportello", "info")); if (Number(x.saldo) === 0) t.append(etichettaGC("a saldo zero", "info")); return t; } },
+      { t: "Canale", v: (x) => { const t = el("span", {}); if (x.canale === "sportello") t.append(etichettaGC("sportello", "info")); if (Number(x.saldo) === 0) t.append(etichettaGC("a saldo zero", "info")); if (Number(x.n_copie) > 0) t.append(etichettaGC(x.n_copie + (Number(x.n_copie) === 1 ? " copia" : " copie"), "neutro")); return t; } },
       { t: "Sezioni", v: (x) => x.sezioni || "" },
       { t: "Saldo", n: true, v: (x) => el("b", {}, euro(x.saldo)) },
     ], vis, { dettaglio: async (x, det) => {
       det.textContent = "Carico…";
       const { data: r, error } = await db.from("f24_righe").select("*").eq("f24_id", x.id).order("riga");
       if (error) { det.textContent = ""; avviso("Lettura non riuscita: " + error.message); return; }
-      const t2 = el("table"); det.replaceChildren(el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "")), t2);
+      const t2 = el("table"); det.replaceChildren(el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "") + (Number(x.n_copie) > 0 ? " · stessa operazione letta anche da " + x.n_copie + (Number(x.n_copie) === 1 ? " altro file" : " altri file") + " (non si contano due volte)" : "")), t2);
       tabella(t2, [["Sezione"], ["Codice"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
         (r || []).map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
       if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale su Drive ›"));

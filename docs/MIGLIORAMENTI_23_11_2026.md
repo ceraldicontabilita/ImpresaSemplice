@@ -44,7 +44,7 @@ Proposte:
 - Dividere `public/index.html` in file per sezione (stessa applicazione, stessi indirizzi): è un lavoro lungo ma toglie il rischio maggiore.
 
 ## Ordine consigliato
-1. F24 senza doppi (piccolo, subito: toglie 414.000 € di cifre gonfiate).
+1. ~~F24 senza doppi~~ (fatto il 23/11/2026, `0647`: elenco 973→742, saldi 1.936.700→1.392.027 €).
 2. Collegamento F24 ↔ banca.
 3. Stati dei tributi che dicono se la cifra torna.
 4. Un solo saldo paghe e acconti separati.
