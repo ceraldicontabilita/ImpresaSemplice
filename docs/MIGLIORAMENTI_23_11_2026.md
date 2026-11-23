@@ -45,7 +45,7 @@ Proposte:
 
 ## Ordine consigliato
 1. ~~F24 senza doppi~~ (fatto il 23/11/2026, `0647`: elenco 973→742, saldi 1.936.700→1.392.027 €).
-2. Collegamento F24 ↔ banca.
+2. ~~Collegamento F24 ↔ banca~~ (fatto il 23/11/2026, `0648`-`0651`: 234 F24 collegati; restano da fare il movimento nella pagina Tributi e CBILL).
 3. Stati dei tributi che dicono se la cifra torna.
 4. Un solo saldo paghe e acconti separati.
 5. Collegamento cedolino ↔ pagamento con importo imputato.
