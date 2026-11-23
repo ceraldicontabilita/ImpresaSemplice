@@ -1935,6 +1935,9 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 
 - 23/11/2026: fatture estere e file personali. Letti i 18.512 PDF della cartella del PC (venditore estero) e i 15.118 PDF di 01-08 (intestatario). Col sì del titolare spostati 131 fatture estere in «01 Fatture/Ricevute/Fatture estere/<anno>» (la vecchia «01 Fatture/Estere» è vuota) e 75 file personali in «95 File personali/<persona>». Migrazioni 0641-0642. Fermati `ordina-sposta` e `censimento-approva`.
 
+
+## Ripristino della cartella del PC (23/11/2026)
+Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ieri mattina (190.692 file su 194.420 al loro percorso; 681 documenti da recuperare dal cestino di Drive). Migrazioni `0655` (lavori di spostamento fermi) e `0656` (fatture estere di nuovo in «01 Fatture/Estere»). Resoconto: project-files `censimento_locale/ripristino_23-11-2026/RESOCONTO.md`.
 ## Indirizzi diretti alle pratiche (23/11/2026)
 - `public/index.html`: `#/<sezione>/<scheda>/<chiave>` per Avvisi, Tributi, PagoPA, F24, INPS, Verbali dei noleggi (chiave pulita 5-25 lettere/cifre, solo lettura). Blocco «Rate pagate» nel dettaglio dei rateizzi. Bottone «Dati personali» nella barra, solo per utenti `ammesso()`.
 - `0643_viste_stipendi_con_dipendente_id` (ex `0631`, rinumerata per conflitto con `0631_fonte_cartella_locale_riordinata`): colonna `dipendente_id` nelle viste stipendi; trigger `dipendente_id_compila`.
