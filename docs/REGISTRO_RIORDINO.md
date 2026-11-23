@@ -1943,3 +1943,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - 23/11/2026: `0646` `recuperi_acconto_cedolino.dipendente_id`; `paghe_cedolini` e `saldo_dipendente_al` agganciano per id (risultati identici); pagina Rapporti finanziari per id.
 - 23/11/2026: `0647` F24 senza doppi: `f24_segna_copie()`, `f24_elenco` senza copie con `n_copie`, lavoro `f24-segna-copie`. 40 copie nuove (231), F24 mostrati 742.
 - 23/11/2026: `0648`-`0651` legame F24 ↔ banca: tabella `f24_movimenti`, `f24_collega_banca()` (+ lavoro giornaliero), candidati e collegamento a mano, viste `f24_banca_collegati` e `f24_banca_movimenti_senza_f24`, colonna Banca nella pagina F24. 234 F24 collegati.
+- 23/11/2026: `0652` tributi_fascicolo: estratto presente anche con il legame F24 ↔ banca; colonne `controllo_importo` e `differenza`; pagina Tributi con etichetta e riga «La cifra torna?».
