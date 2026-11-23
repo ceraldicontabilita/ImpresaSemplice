@@ -1963,3 +1963,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: tappa 5: `docs/LAVORI_PIANIFICATI.md` (56 lavori, 29 accesi, 27 spenti con il motivo).
 - 23/11/2026: tappa 4: 1.254 scansioni senza testo lette come immagine (`0665`-`0667`), nessun estratto bancario; `docs/PERCORSO_DOCUMENTI.md`.
 - 23/11/2026: `0668` riaccesi `leggi-cedolini` e `cedolini-dividi` (richiesta del titolare).
+- 23/11/2026: `0669` `cedolini-dividi` con 6 PDF per giro (era 2), su richiesta del titolare.
