@@ -1954,3 +1954,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: `0653`-`0655`: 14ª 2024-2025 dall'elenco «Lista buste paga» (7 righe nel partitario), lettore `elenco_buste_leggi()` con lavoro e riga in `fonti_dati`; promemoria 119 ridotto ai soci.
 - 23/11/2026: `0656` causale dei bonifici dalle ricevute (195 pagamenti), lavoro `causali-da-ricevute`; conciliazione sindacale 159 esclusa; promemoria 119 chiuso.
 - 23/11/2026: `0657`-`0658` pagina «Cose da guardare» (funzione `cose_da_guardare()`, scheda in sezione s9, stile chiaro a schede e pillole).
+- 23/11/2026: pagina Tributi con lo stesso stile di «Cose da guardare» (pillole, cifre in fila, filtri dietro un bottone su telefono).

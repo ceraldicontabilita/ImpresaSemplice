@@ -41,6 +41,13 @@
   .cg-kpi b{font-size:1.2rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
   .cg-kpi span{color:var(--muted);font-size:.76rem;margin-left:6px}
   .cg-pill button{white-space:nowrap}
+  .cg-kpi.c{margin-bottom:10px}.cg-kpi.c>div{min-height:0;padding:5px 12px;display:flex;align-items:baseline;gap:8px}.cg-kpi.c small{display:inline}
+  .tr-barra{justify-content:flex-start}
+  #tr-filtri-b{display:none}
+  @media (max-width:720px){#tr-filtri-b{display:inline-block}.tr-barra:not(.aperto) select,.tr-barra:not(.aperto) input{display:none}.tr-barra select,.tr-barra input{flex:1 1 100%}}
+  .tr-barra select,.tr-barra input{width:auto;min-height:36px;flex:0 1 auto;max-width:100%}
+  .tr-barra input{flex:1 1 170px;min-width:0}
+  .tr-barra>button{min-height:36px;border-radius:999px}
   @media (max-width:720px){.cg-kpi{display:flex;overflow-x:auto;gap:8px;padding-bottom:2px}.cg-kpi>div{flex:0 0 auto;min-width:130px;max-width:210px}.cg-kpi small{white-space:nowrap}.cg-pill button{padding:5px 10px;min-height:32px;font-size:.8rem}.cg-coda li{grid-template-columns:auto minmax(0,1fr)}.cg-coda li button{grid-column:1/-1;justify-self:start}}
   .cg-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
   @media (max-width:860px){.cg-grid{grid-template-columns:minmax(0,1fr)}}
@@ -1195,17 +1202,19 @@
       <div id="fe-lista"></div>
     </div>
     <div id="p-tributi" hidden>
-      <div class="row">
+      <div class="cg-top tr-barra">
+        <div class="cg-pill" id="tr-pill" role="group" aria-label="Quali mostrare"></div>
+        <button type="button" id="tr-filtri-b" class="small sec">Anno, stato, cerca</button>
         <select id="tr-anno" aria-label="Anno"></select>
         <select id="tr-stato" aria-label="Stato"></select>
+        <input id="tr-cerca" type="search" placeholder="Cerca codice o parola" aria-label="Cerca codice tributo o parola della descrizione">
+        <button type="button" id="tr-aiuto-b" class="small sec">Come si legge</button>
       </div>
-      <input id="tr-cerca" type="search" placeholder="Cerca codice o parola" aria-label="Cerca codice tributo o parola della descrizione">
-      <div class="tot">
-        <div><span>Dovuto</span><b id="tr-dovuto">–</b></div>
-        <div><span>Pagato</span><b id="tr-pagato">–</b></div>
-        <div><span>Da guardare</span><b id="tr-guardare">–</b></div>
+      <div class="cg-kpi c">
+        <div><small>Dovuto</small><b id="tr-dovuto">–</b></div>
+        <div><small>Pagato</small><b id="tr-pagato">–</b></div>
+        <div><small>Da guardare</small><b id="tr-guardare">–</b></div>
       </div>
-      <div class="row"><button type="button" id="tr-aiuto-b" class="small sec">Come si legge</button></div>
       <p class="muted" id="tr-aiuto" hidden>Una riga per codice tributo e periodo. Il dovuto viene dal 770; se la dichiarazione non c'è ancora, dal modello F24 del commercialista, segnato «provvisorio». Il pagamento lo prova solo la quietanza. «Non trovato in archivio» non vuol dire non pagato: manca la quietanza, da cercare sul Cassetto fiscale. Toccate una riga per vedere il calcolo e le fonti.</p>
       <div id="tr-lista"></div>
     </div>
@@ -9206,6 +9215,12 @@
   function disegnaTributi() {
     const a = $("tr-anno").value, st = $("tr-stato").value, q = $("tr-cerca").value.trim().toLowerCase();
     const anno = trSolo ? tributi.filter(trSolo.trova) : tributi.filter((x) => String(x.anno === null ? "" : x.anno) === a);
+    const pillBox = $("tr-pill"); pillBox.replaceChildren();
+    [["", "Tutti", anno.length], ["guardare", "Da guardare", anno.filter(daGuardare).length], ["fascicolo", "Fascicolo da completare", anno.filter(fascicoloAperto).length]].forEach(([v, nome, n]) => {
+      const b = el("button", { type: "button", class: !trSolo && st === v ? "on" : "" }, nome + " " + n);
+      b.addEventListener("click", () => { $("tr-stato").value = v; trSolo = null; disegnaTributi(); });
+      pillBox.append(b);
+    });
     const righe = anno.filter((x) => trSolo || (!st || (st === "guardare" ? daGuardare(x) : st === "fascicolo" ? fascicoloAperto(x) : x.stato === st)) && (!q || ((x.codice || "") + " " + descrizioneCodice(x.codice)).toLowerCase().includes(q)))
       .sort((x, y) => (x.mese || 99) - (y.mese || 99) || String(x.codice || "").localeCompare(String(y.codice || "")));
     const somma = (campo) => { const v = righe.filter((x) => x[campo] !== null); return v.length ? euro(v.reduce((s, x) => s + Number(x[campo]), 0)) : "manca"; };
@@ -9233,6 +9248,7 @@
   $("tr-anno").addEventListener("change", () => { trSolo = null; disegnaTributi(); });
   $("tr-stato").addEventListener("change", () => { trSolo = null; disegnaTributi(); });
   $("tr-cerca").addEventListener("input", () => { trSolo = null; disegnaTributi(); });
+  $("tr-filtri-b").addEventListener("click", () => document.querySelector(".tr-barra").classList.toggle("aperto"));
   $("tr-aiuto-b").addEventListener("click", () => { const a = $("tr-aiuto"); a.hidden = !a.hidden; $("tr-aiuto-b").textContent = a.hidden ? "Come si legge" : "Nascondi"; });
 
   // ── 770 ───────────────────────────────────────────────────────────────────
