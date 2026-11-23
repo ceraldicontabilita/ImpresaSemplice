@@ -6750,33 +6750,13 @@
   };
   const descrizioneCodice = (c) => descrCodici.get(String(c || "")) || "";
   async function caricaTributi() {
-    const [rt, rf, rc, rk] = await Promise.all([tutteLePagine(() => db.from("tributi_dovuto_versato").select("*").order("sezione").order("codice").order("anno").order("mese")), tutteLePagine(() => db.from("tributi_fascicolo").select("*").order("sezione").order("codice").order("anno").order("mese")),
-      db.from("codici_tributo").select("tipo,codice,etichetta,descrizione_ade").limit(1000),
-      tutteLePagine(() => db.from("cartelle_righe_tributi").select("*").not("codici_f24", "is", null).order("numero_cartella").order("riga"))]);
-    const d = rt.data, error = rt.error || rf.error;
-    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
-    // Il dizionario è un aiuto: se non si legge, la pagina mostra solo il codice come prima.
+    // Una sola fonte: la vista tributi_pagina (migrazione 0661) dà già il fascicolo (fasc), la cartella esattoriale abbinata (cartella),
+    // lo stato con la cartella (stato; stato_archivio è quello di prima) e la descrizione del codice. Niente unioni nel telefono.
+    const rt = await tutteLePagine(() => db.from("tributi_pagina").select("*").order("sezione").order("codice").order("anno").order("mese"));
+    if (rt.error) { avviso("Lettura non riuscita: " + rt.error.message); return; }
+    tributi = rt.data || [];
     descrCodici = new Map();
-    [...(rc.data || [])].sort((a, b) => (a.tipo === "codice_tributo" ? 0 : 1) - (b.tipo === "codice_tributo" ? 0 : 1)).forEach((r) => {
-      const t = frase(r.etichetta || r.descrizione_ade);
-      if (t && !descrCodici.has(r.codice)) descrCodici.set(r.codice, t);
-    });
-    const chiaveT = (x) => [x.sezione, x.codice, x.natura, x.anno, x.mese].join("|");
-    const fasc = new Map((rf.data || []).map((x) => [chiaveT(x), x]));
-    tributi = (d || []).map((x) => ({ ...x, fasc: fasc.get(chiaveT(x)) || null }));
-    // Cartelle esattoriali (migrazione 0458): un tributo senza quietanza può essere finito in una cartella.
-    // Si abbina per anno, codice e importo uguale al residuo; ogni riga di cartella si usa una volta sola.
-    // Se le cartelle non si leggono, la pagina resta come prima.
-    const righeCartella = rk.error ? [] : (rk.data || []);
-    const usate = new Set();
-    tributi.forEach((x) => {
-      if (x.natura !== "tributo" || x.residuo === null || Number(x.residuo) <= 0) return;
-      const c = righeCartella.find((r) => !usate.has(r.numero_cartella + "|" + r.riga) && r.anno === x.anno
-        && (r.codici_f24 || []).includes(x.codice) && Math.abs(Number(r.importo) - Number(x.residuo)) < 0.005);
-      if (!c) return;
-      usate.add(c.numero_cartella + "|" + c.riga);
-      x.cartella = c; x.stato_archivio = x.stato; x.stato = c.pagata ? "Chiuso con cartella" : "In cartella";
-    });
+    tributi.forEach((x) => { const t = frase(x.descrizione_codice); if (t && !descrCodici.has(x.codice)) descrCodici.set(x.codice, t); });
     const anni = [...new Set(tributi.map((x) => x.anno))].sort((a, b) => (b || 0) - (a || 0));
     const sel = $("tr-anno"); const prima = sel.value; sel.replaceChildren();
     anni.forEach((a) => sel.append(el("option", { value: a === null ? "" : a }, a === null ? "Senza anno" : "Anno " + a)));
