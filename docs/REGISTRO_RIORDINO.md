@@ -1934,3 +1934,7 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0637`-`0638`: tabella `documenti_parti` (nell'albero), vista `cedolini_da_dividere` (55 PDF), periodo «13a/14a MENS.». Funzione del server `cedolini-dividi` e lavoro pianificato ogni 15 minuti. Nessun file originale toccato su Drive.
 
 - 23/11/2026: fatture estere e file personali. Letti i 18.512 PDF della cartella del PC (venditore estero) e i 15.118 PDF di 01-08 (intestatario). Col sì del titolare spostati 131 fatture estere in «01 Fatture/Ricevute/Fatture estere/<anno>» (la vecchia «01 Fatture/Estere» è vuota) e 75 file personali in «95 File personali/<persona>». Migrazioni 0641-0642. Fermati `ordina-sposta` e `censimento-approva`.
+
+
+## Ripristino della cartella del PC (23/11/2026)
+Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ieri mattina (190.692 file su 194.420 al loro percorso; 681 documenti da recuperare dal cestino di Drive). Migrazioni `0643` (lavori di spostamento fermi) e `0644` (fatture estere di nuovo in «01 Fatture/Estere»). Resoconto: project-files `censimento_locale/ripristino_23-11-2026/RESOCONTO.md`.
