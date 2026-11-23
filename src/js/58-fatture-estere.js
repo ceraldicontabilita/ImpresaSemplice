@@ -1,0 +1,60 @@
+  // ── Fatture estere: lette dai PDF (migrazione 0050). La pagina legge e basta. ──
+  let estere = [];
+  const importoValuta = (v, val) => v === null || v === undefined ? "non letto"
+    : (val && val !== "EUR" ? Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + val : euro(v));
+  async function caricaEstere() {
+    const copia = await listaCopia({ nome: "estere", lista: "fatture_estere", tabella: "fatture_estere_elenco", colData: "data", colChiave: "documento_id" });
+    if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
+    estere = copia.data;
+    const anni = [...new Set(estere.map((x) => x.data ? x.data.slice(0, 4) : ""))].sort().reverse();
+    const sel = $("fe-anno"); const prima = sel.value; sel.replaceChildren();
+    anni.forEach((a) => sel.append(el("option", { value: a }, a ? "Anno " + a + (a < "2026" ? " (storico)" : "") : "Senza data")));
+    if (anni.includes(prima)) sel.value = prima;
+    disegnaEstere();
+  }
+  function disegnaEstere() {
+    const a = $("fe-anno").value, fl = $("fe-filtro").value;
+    const righe = estere.filter((x) => (x.data ? x.data.slice(0, 4) : "") === a)
+      .filter((x) => !fl || (fl === "commercialista" ? x.avviso_commercialista : fl === "pagamento" ? x.avviso_pagamento : x.anomalia));
+    const eur = righe.filter((x) => x.valuta === "EUR" && x.totale !== null);
+    $("fe-n").textContent = righe.length;
+    $("fe-eur").textContent = eur.length ? euro(eur.reduce((s, x) => s + Number(x.totale), 0)) : "–";
+    $("fe-com").textContent = righe.filter((x) => x.avviso_commercialista).length;
+    $("fe-pag").textContent = righe.filter((x) => x.avviso_pagamento).length;
+    const l = $("fe-lista"); l.replaceChildren();
+    if (!righe.length) l.append(el("p", { class: "muted" }, "Nessuna fattura estera per questa scelta."));
+    if (!righe.length) return;
+    l.append(tabellaGC([
+      { t: "Fornitore", forte: true, v: (x) => x.fornitore + " · " + x.paese },
+      { t: "Numero", v: (x) => x.numero ? x.numero : "non letto" },
+      { t: "Data", v: (x) => x.data ? data(x.data) : "non letta" },
+      { t: "Stato", v: (x) => {
+        const t = el("span", {});
+        if (x.storica) t.append(etichettaGC("storica", "info"));
+        if (x.avviso_commercialista) t.append(etichettaGC("al commercialista entro il " + data(x.scadenza_integrazione), "giallo"));
+        if (x.paypal_id) t.append(etichettaGC("pagata con PayPal", "info"));
+        else if (x.movimento_id) t.append(etichettaGC("pagata in banca", "info"));
+        else if (x.avviso_pagamento) t.append(etichettaGC("pagamento da agganciare", "giallo"));
+        if (x.anomalia) t.append(etichettaGC(x.anomalia, "rosso"));
+        return t.childNodes.length ? t : ""; } },
+      { t: "Tipo", v: (x) => x.servizi === true ? "servizi" : x.servizi === false ? "beni" : "" },
+      { t: "Totale", n: true, v: (x) => el("b", {}, importoValuta(x.totale, x.valuta)) },
+    ], righe, {
+      classe: (x) => x.anomalia ? "rosso" : x.avviso_commercialista ? "giallo" : "",
+      dettaglio: (x, det) => {
+      const tb = el("table", { style: "width:100%" }); det.replaceChildren(tb);
+      [["Partita IVA estera", x.id_iva], ["Totale", importoValuta(x.totale, x.valuta)],
+       ["Imponibile", x.imponibile === null ? "non letto" : importoValuta(x.imponibile, x.valuta)],
+       ["IVA esposta", x.imposta === null ? (x.inversione_contabile ? "nessuna (inversione contabile o esente)" : "non letta") : importoValuta(x.imposta, x.valuta)],
+       ["Proposta per il commercialista", x.tipo_proposto],
+       ["Ricevuta il", x.data_ricezione ? data(x.data_ricezione) + " (" + x.fonte_ricezione + ")" : "non nota: si conta dalla data della fattura"],
+       ["Da trasmettere entro", data(x.scadenza_integrazione)],
+       ["Pagamento", x.pagamento || "non trovato"]].forEach(([k, v]) => { const r = el("tr"); r.append(el("td", {}, k), el("td", { style: "overflow-wrap:anywhere" }, v || "")); tb.append(r); });
+      if (x.avviso_commercialista) det.append(el("p", { class: "muted" }, "Avviso per il commercialista: " + x.avviso_commercialista));
+      if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri originale su Drive ›"));
+      },
+    }));
+  }
+  $("fe-anno").addEventListener("change", disegnaEstere);
+  $("fe-filtro").addEventListener("change", disegnaEstere);
+
