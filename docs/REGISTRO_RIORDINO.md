@@ -1939,3 +1939,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `public/index.html`: `#/<sezione>/<scheda>/<chiave>` per Avvisi, Tributi, PagoPA, F24, INPS, Verbali dei noleggi (chiave pulita 5-25 lettere/cifre, solo lettura). Blocco «Rate pagate» nel dettaglio dei rateizzi. Bottone «Dati personali» nella barra, solo per utenti `ammesso()`.
 - `0643_viste_stipendi_con_dipendente_id` (ex `0631`, rinumerata per conflitto con `0631_fonte_cartella_locale_riordinata`): colonna `dipendente_id` nelle viste stipendi; trigger `dipendente_id_compila`.
 - 23/11/2026: Fascicolo paghe per `dipendente_id` (`fpKey`): filtro persona, saldi e partitario per id; nessuna migrazione nuova.
+- 23/11/2026: `0644` cedolini con `dipendente_id` (colonna, trigger, viste); `0645` `partitario_associa_bonifico` per id. Pagine 13ª/14ª, TFR, Calcola F24, Controlli HR, Anagrafica per id.

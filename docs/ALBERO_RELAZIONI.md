@@ -230,7 +230,7 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | Tabella | Ruolo | Punta a | È puntata da |
 |---|---|---|---|
 | `dipendenti` | anagrafica |  | documenti_persone, lavagna_magazzino, magazzino_sessioni, missioni, permessi_mensili, permessi_regole, portale_sessioni, presenze, presenze_consulente, richieste_assenza, timbrature, turni, unilav_letti; per testo: bonifici_excel_abbinamenti, cedolini, cedolini_certificati, cedolini_non_certificati, cedolini_storici_drive, conciliazioni_sindacali, lul_vecchi_netti, pagamenti_riferimenti, partitario_stipendi, prima_nota_excel_*, prima_nota_incollata_*, recuperi_acconto_cedolino, riassegnazioni_pagamenti, voci_mese_certificate |
-| `cedolini` | dati | codice_fiscale → dipendenti (per testo); documento_id → documenti | cedolini_non_certificati, cedolini_ratei, cedolini_voci, partitario_stipendi |
+| `cedolini` | dati | dipendente_id → dipendenti (id, `0644`; la pagina legge questo); codice_fiscale (per testo, resta solo come dato letto); documento_id → documenti | cedolini_non_certificati, cedolini_ratei, cedolini_voci, partitario_stipendi |
 | `cedolini_voci`, `cedolini_ratei` | dati | cedolino_id → cedolini |  |
 | `cedolini_non_certificati` | dati | cedolino_id → cedolini; codice_fiscale (per testo) |  |
 | `cedolini_certificati`, `voci_mese_certificate` | dati | codice_fiscale → dipendenti (per testo) |  |
