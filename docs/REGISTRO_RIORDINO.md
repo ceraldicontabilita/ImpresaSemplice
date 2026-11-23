@@ -1941,3 +1941,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - 23/11/2026: Fascicolo paghe per `dipendente_id` (`fpKey`): filtro persona, saldi e partitario per id; nessuna migrazione nuova.
 - 23/11/2026: `0644` cedolini con `dipendente_id` (colonna, trigger, viste); `0645` `partitario_associa_bonifico` per id. Pagine 13ª/14ª, TFR, Calcola F24, Controlli HR, Anagrafica per id.
 - 23/11/2026: `0646` `recuperi_acconto_cedolino.dipendente_id`; `paghe_cedolini` e `saldo_dipendente_al` agganciano per id (risultati identici); pagina Rapporti finanziari per id.
+- 23/11/2026: `0647` F24 senza doppi: `f24_segna_copie()`, `f24_elenco` senza copie con `n_copie`, lavoro `f24-segna-copie`. 40 copie nuove (231), F24 mostrati 742.
