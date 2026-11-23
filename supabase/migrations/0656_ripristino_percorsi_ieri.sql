@@ -1,7 +1,7 @@
--- 0648 (23/11/2026): il titolare ordina «riporta tutto allo stato di ieri mattina».
+-- 0656 (23/11/2026): il titolare ordina «riporta tutto allo stato di ieri mattina».
 -- La cartella del PC è stata riportata ai percorsi di ieri: le fatture estere sono di nuovo in «01 Fatture/Estere/<anno>».
 -- Si annulla la parte di 0641 che cambiava i percorsi (gli id delle cartelle su Drive non cambiano).
--- Restano: la regola dell'intestatario e del paese (fonti_dati) e i lavori di spostamento fermi (0647).
+-- Restano: la regola dell'intestatario e del paese (fonti_dati) e i lavori di spostamento fermi (0655).
 update public.cartelle_drive
    set percorso = '01 Fatture/Estere' || substr(percorso, length('01 Fatture/Ricevute/Fatture estere') + 1)
  where percorso = '01 Fatture/Ricevute/Fatture estere' or percorso like '01 Fatture/Ricevute/Fatture estere/%';
