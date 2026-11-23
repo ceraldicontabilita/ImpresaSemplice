@@ -1958,3 +1958,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: `0659`-`0660` scansioni senza testo segnate «da leggere» (1.254), campione di 50 letto come immagine; controllo estratti: 53 su 53 tornano.
 - 23/11/2026: tappa 1 della riprogettazione: `public/index.html` spezzato in `src/js` (85 file), `src/css/stile.css` e `strumenti/costruisci_sito.js`; ricomposizione identica al byte.
 - 23/11/2026: tappa 2, pagina Tributi: vista `tributi_pagina` (`0661`), fonte registrata (`0662`); la pagina non unisce più i dati nel telefono.
+- 23/11/2026: tappa 2, Fascicolo paghe: da 8 fonti a 2 all'apertura (le altre a richiesta per scheda), tolta la scheda morta «abbinamenti»; file `src/js` rinominati.
