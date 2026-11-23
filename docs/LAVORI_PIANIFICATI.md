@@ -1,6 +1,6 @@
 # Lavori pianificati (tappa 5 della riprogettazione, 23/11/2026)
 
-Fotografia presa dal database il 23/11/2026 (aggiornata dopo la richiesta del titolare di riaccendere i due lavori dei cedolini: ora **31 accesi, 25 spenti**): 56 lavori, **29 accesi** (tutti con l'ultima corsa riuscita, nessuna corsa fallita negli ultimi 3 giorni) e **27 spenti**. Nessun lavoro è stato cancellato: si ferma con `cron.alter_job(id, active := false)`.
+Fotografia presa dal database il 23/11/2026 (aggiornata il 23/11/2026: `leggi-cedolini` riacceso; `cedolini-dividi` spento di nuovo, la divisione dei PDF con più dipendenti è dentro `leggi_cedolini()`, `0670`: ora **30 accesi, 26 spenti**): 56 lavori, **29 accesi** (tutti con l'ultima corsa riuscita, nessuna corsa fallita negli ultimi 3 giorni) e **27 spenti**. Nessun lavoro è stato cancellato: si ferma con `cron.alter_job(id, active := false)`.
 Regola: il 14/11/2026 tutti i lavori erano spenti di proposito; da allora sono stati riaccesi solo quelli che servono ogni giorno (vedi `docs/REGISTRO_RIORDINO.md`, «Cron disattivati»). Un lavoro spento non è un errore: sotto c'è il motivo di ognuno.
 
 ## Accesi (29)

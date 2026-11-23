@@ -1964,3 +1964,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: tappa 4: 1.254 scansioni senza testo lette come immagine (`0665`-`0667`), nessun estratto bancario; `docs/PERCORSO_DOCUMENTI.md`.
 - 23/11/2026: `0668` riaccesi `leggi-cedolini` e `cedolini-dividi` (richiesta del titolare).
 - 23/11/2026: `0669` `cedolini-dividi` con 6 PDF per giro (era 2), su richiesta del titolare.
+- 23/11/2026: `0670` la divisione dei PDF con più dipendenti è dentro `leggi_cedolini()` (letture future); lavoro `cedolini-dividi` spento: le 18 parti del primo giro erano tutte già presenti.
