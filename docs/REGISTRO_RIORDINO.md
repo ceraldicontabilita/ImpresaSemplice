@@ -1940,3 +1940,4 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0643_viste_stipendi_con_dipendente_id` (ex `0631`, rinumerata per conflitto con `0631_fonte_cartella_locale_riordinata`): colonna `dipendente_id` nelle viste stipendi; trigger `dipendente_id_compila`.
 - 23/11/2026: Fascicolo paghe per `dipendente_id` (`fpKey`): filtro persona, saldi e partitario per id; nessuna migrazione nuova.
 - 23/11/2026: `0644` cedolini con `dipendente_id` (colonna, trigger, viste); `0645` `partitario_associa_bonifico` per id. Pagine 13ª/14ª, TFR, Calcola F24, Controlli HR, Anagrafica per id.
+- 23/11/2026: `0646` `recuperi_acconto_cedolino.dipendente_id`; `paghe_cedolini` e `saldo_dipendente_al` agganciano per id (risultati identici); pagina Rapporti finanziari per id.
