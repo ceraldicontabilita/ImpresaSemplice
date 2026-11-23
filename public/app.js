@@ -1600,82 +1600,8 @@
     if (!orInviati.length) l.append(el("p", { class: "muted" }, "Nessun ordine inviato."));
   }
 
-  // ── Oggi: una sola lista di ciò che chiede una risposta, ogni voce porta alla sua scheda ──
+  // ── Aiuti per andare a una pagina (la vecchia pagina «Oggi» è stata unita a «Cose da guardare», tappa 3, 23/11/2026) ──
   const vaiA = (h) => { location.hash = "#/" + h; };
-  async function caricaOggi() {
-    avviso(""); $("og-data").textContent = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
-    const ieri = new Date(oggiRoma() + "T12:00:00"); ieri.setDate(ieri.getDate() - 1); const ieriS = ieri.toISOString().slice(0, 10);
-    const [ar, ca, lv, bv, sc, fp, di, cm, cp] = await Promise.all([
-      tutteLePagine(() => db.from("magazzino_articoli").select("prima_data,nome_nostro_id").order("soggetto_id").order("chiave").order("unita").order("nome_nostro_id")), db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
-      db.from("lavagna_magazzino").select("id").eq("stato", "da_prendere"), db.from("banco_giornata_elenco").select("chiuso,data").in("data", [oggiRoma(), ieriS]),
-      db.from("schede_tecniche_mancanti").select("nome_nostro_id"), tutteLePagine(() => db.from("fatture_da_pagare").select("importo,stato").order("id")), db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500),
-      tutteLePagine(() => db.from("controllo_mattina").select("tipo,residuo").order("tipo").order("fattura_id")), db.from("carte_personali_riepilogo").select("da_rimborsare")]);
-    const n = (r) => (r.data || []).length, l = $("og-lista"); l.replaceChildren(); const pl = (k, u, m) => k + " " + (k === 1 ? u : m);
-    // Controllo di ogni mattina (20/11/2026): ancora da pagare e addebiti diretti (vista controllo_mattina, scritta ogni giorno in controllo_mattina_giorni)
-    const cmRighe = (t) => (cm.data || []).filter((x) => x.tipo === t), cmTot = (t) => cmRighe(t).reduce((a, x) => a + Number(x.residuo || 0), 0);
-    const voci = [
-      [pl(n(fp), "fattura", "fatture") + " del 2026 senza pagamento registrato (" + euro((fp.data || []).reduce((a, x) => a + Number(x.importo || 0), 0)) + ")", n(fp), "s3/pagare", "rosso"],
-      [pl(cmRighe("ancora_da_pagare").length, "fattura", "fatture") + " ancora da pagare o da chiarire, residuo " + euro(cmTot("ancora_da_pagare")), cmRighe("ancora_da_pagare").length, "s3/collegare", "rosso"],
-      ["Addebiti diretti non arrivati dopo oltre 45 giorni dalla fattura: " + cmRighe("addebito_diretto_in_ritardo").length + ", residuo " + euro(cmTot("addebito_diretto_in_ritardo")) + " (da controllare in banca)", cmRighe("addebito_diretto_in_ritardo").length, "s3/collegare", "rosso"],
-      ["Da rimborsare con carte personali: " + euro((cp.data || []).reduce((t, x) => t + Number(x.da_rimborsare || 0), 0)) + " (registra il rimborso dalla cassa)", (cp.data || []).filter((x) => Number(x.da_rimborsare) > 0.004).length, "s3/cartepers", "giallo"],
-      ["Addebiti diretti non ancora scaduti (fattura di 45 giorni o meno): " + cmRighe("addebito_diretto_atteso").length + ", " + euro(cmTot("addebito_diretto_atteso")) + " (si aspetta l'addebito in banca)", cmRighe("addebito_diretto_atteso").length, "s3/collegare", "info"],
-      [pl((ca.data || []).filter((x) => x.automatica).length, "prodotto sotto scorta", "prodotti sotto scorta") + " nel carrello da confermare, " + pl(n(ca), "riga", "righe") + " in tutto", (ca.data || []).length, "s14/ordini", "giallo"],
-      [pl(n(lv), "prodotto", "prodotti") + " sulla lavagna da prendere dal magazzino", n(lv), "s14/lavagna", "giallo"],
-      [pl((bv.data || []).filter((x) => !x.chiuso).length, "prodotto mandato", "prodotti mandati") + " al banco senza i venduti registrati (oggi e ieri)", (bv.data || []).filter((x) => !x.chiuso).length, "s3/cassa", "giallo"],
-      [pl((ar.data || []).filter((x) => giorniDa(x.prima_data) > 30).length, "articolo", "articoli") + " in magazzino con il lotto più vecchio oltre 30 giorni", (ar.data || []).filter((x) => giorniDa(x.prima_data) > 30).length, "s14/magazzino", "giallo"],
-      [pl(n(sc), "prodotto usato", "prodotti usati") + " nelle ricette senza scheda tecnica confermata", n(sc), "s14/associa", "giallo"],
-      [pl((ar.data || []).filter((x) => !x.nome_nostro_id).length, "articolo", "articoli") + " in magazzino senza nome nostro (dizionario)", (ar.data || []).filter((x) => !x.nome_nostro_id).length, "s14/associa", "info"],
-      [pl((di.data || []).filter((x) => x.attivo && !x.pin_impostato).length, "dipendente attivo", "dipendenti attivi") + " senza PIN per il tablet", (di.data || []).filter((x) => x.attivo && !x.pin_impostato).length, "s11/anagrafica", "info"],
-    ];
-    const aperte = voci.filter((v) => v[1] > 0);
-    if (!aperte.length) l.append(el("p", { class: "msg ok" }, "Niente da fare: tutto in ordine."));
-    if (aperte.length) l.append(tabellaGC([
-      { t: "Priorità", v: ([, , , c]) => etichettaGC(c === "rosso" ? "Urgente" : c === "giallo" ? "Da guardare" : "Quando puoi", c === "rosso" ? "rosso" : c === "giallo" ? "giallo" : "info") },
-      { t: "Da fare", forte: true, v: ([t]) => t },
-      { t: "Azione", az: true, v: ([, , h]) => pulsanteGC("Apri ›", () => vaiA(h), "btn small") },
-    ], aperte, { classe: ([, , , c]) => c === "rosso" || c === "giallo" ? c : "", clic: ([, , h]) => vaiA(h) }));
-  }
-  // ── Le stanze: pagina di partenza. Solo letture da viste già usate nelle altre pagine. ──
-  async function caricaStanze() {
-    avviso("");
-    const [fp, pr, fc, di, ca, lv] = await Promise.all([
-      tutteLePagine(() => db.from("fatture_da_pagare").select("importo").order("id")),
-      tutteLePagine(() => db.from("banca_proposte_collegamento").select("fattura_id").order("fattura_id").order("movimento_id")),
-      tutteLePagine(() => db.from("fatture_pagamento_controllo").select("id").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]).order("id")),
-      db.from("dipendenti_elenco").select("attivo,pin_impostato").limit(500),
-      db.from("ordini_carrello").select("automatica").is("ordine_id", null).is("rimossa_il", null),
-      db.from("lavagna_magazzino").select("id").eq("stato", "da_prendere")]);
-    // dato non letto = vuoto, mai zero
-    const n = (r, f) => r.error ? null : (f ? (r.data || []).filter(f) : (r.data || [])).length;
-    const tot = fp.error ? null : (fp.data || []).reduce((a, x) => a + Number(x.importo || 0), 0);
-    const stanze = [
-      { nome: "Contabilità", cosa: "Fatture, banca, cassa e pagamenti.",
-        aspetta: [[n(fp), "fatture del 2026 senza pagamento" + (tot === null ? "" : " (" + euro(tot) + ")"), "s3/pagare"], [n(pr), "proposte di collegamento tra banca e fatture", "s3/collegare"], [n(fc), "fatture con il pagamento da decidere", "s3/collegare"]],
-        vai: [["Fatture", "s2/fatture"], ["Da pagare", "s3/pagare"], ["Da collegare", "s3/collegare"], ["Conti", "s3/conti"], ["Prima nota", "s3/registrazioni"], ["Assegni", "s3/assegni"]] },
-      { nome: "Personale", cosa: "Collaboratori e paghe.",
-        aspetta: [[n(di, (x) => x.attivo), "collaboratori attivi", "s11/anagrafica"], [n(di, (x) => x.attivo && !x.pin_impostato), "collaboratori attivi senza PIN per il tablet", "s11/anagrafica"]],
-        vai: [["Paghe", "s12/cedolini"], ["Anagrafica", "s11/anagrafica"]] },
-      { nome: "Laboratorio", cosa: "Magazzino, ricette, produzione e HACCP.",
-        aspetta: [[n(ca), "righe nel carrello da confermare", "s14/ordini"], [n(lv), "prodotti sulla lavagna da prendere", "s14/lavagna"]],
-        vai: [["Magazzino", "s14/magazzino"], ["Ricette", "s14/ricette"], ["Produzione", "s14/produzione"], ["Ordini", "s14/ordini"], ["HACCP", "s15/haccp"]] },
-      { nome: "Menu", cosa: "La carta, i prodotti e il QR.", aspetta: [],
-        vai: [["Vetrina", "s18/vetrina"], ["Prodotti", "s18/prodotti"], ["Carta e QR", "s18/carta"]] },
-      { nome: "B&B", cosa: "Colazioni per le strutture.", aspetta: [],
-        vai: [["Ordini del giorno", "s19/ordini-del-giorno"], ["Strutture", "s19/strutture"], ["Camere", "s19/camere"], ["Incassi", "s19/incassi"]] },
-    ];
-    const l = $("st-porte"); l.replaceChildren();
-    stanze.forEach((z) => {
-      const p = el("section", { class: "porta" }, el("h2", {}, z.nome), el("p", { class: "cosa" }, z.cosa));
-      if (z.aspetta.length) {
-        const ul = el("ul", { class: "aspetta" });
-        z.aspetta.forEach(([k, t]) => ul.append(el("li", { class: k ? "" : "calmo" }, el("b", {}, k === null ? "" : String(k)), el("span", {}, k === null ? t + ": non letto" : t))));
-        p.append(ul);
-      }
-      const riga = el("div", { class: "vai" });
-      z.vai.forEach(([t, h]) => { const b = el("button", { type: "button", class: "sec" }, t); b.addEventListener("click", () => vaiA(h)); riga.append(b); });
-      p.append(riga); l.append(p);
-    });
-  }
   // ── Da pagare ──
   let daPagare = [];
   async function caricaDaPagare() {
@@ -6546,6 +6472,13 @@
   // ── Cose da guardare ────────────────────────────────────────────────────
   // Una funzione del database (cose_da_guardare) dice cosa c'è da guardare adesso; la pagina legge e basta.
   let cgFiltro = "tutte";
+  const CG_PORTE = [
+    ["Contabilità", "Fatture, banca, cassa e pagamenti.", [["Fatture", "s2/fatture"], ["Da pagare", "s3/pagare"], ["Da collegare", "s3/collegare"], ["Conti", "s3/conti"], ["Prima nota", "s3/registrazioni"], ["Assegni", "s3/assegni"]]],
+    ["Tributi", "Tributi, cartelle, F24 e scadenze.", [["Tributi", "s5/tributi"], ["Avvisi e cartelle", "s5/avvisi"], ["F24", "s6/f24"], ["Calendario", "s6/calendario"]]],
+    ["Personale", "Collaboratori e paghe.", [["Paghe", "s12/cedolini"], ["Fascicolo paghe", "s12/fascicolo-paghe"], ["Anagrafica", "s11/anagrafica"]]],
+    ["Laboratorio", "Magazzino, ricette, produzione e HACCP.", [["Magazzino", "s14/magazzino"], ["Ricette", "s14/ricette"], ["Produzione", "s14/produzione"], ["Ordini", "s14/ordini"], ["HACCP", "s15/haccp"]]],
+    ["Menu", "La carta, i prodotti e il QR.", [["Vetrina", "s18/vetrina"], ["Prodotti", "s18/prodotti"], ["Carta e QR", "s18/carta"]]],
+    ["B&B", "Colazioni per le strutture.", [["Ordini del giorno", "s19/ordini-del-giorno"], ["Strutture", "s19/strutture"], ["Camere", "s19/camere"], ["Incassi", "s19/incassi"]]]];
   async function caricaGuardare() {
     avviso(""); const box = $("p-guardare"); box.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const r = await db.rpc("cose_da_guardare"); if (r.error) { box.replaceChildren(); avviso("Lettura non riuscita: " + r.error.message); return; }
@@ -6566,6 +6499,11 @@
       trib.forEach((x) => tb.append(el("div", { class: "cg-bar" }, el("span", {}, ET[x.etichetta] || x.etichetta.charAt(0).toUpperCase() + x.etichetta.slice(1)), el("div", { class: "t" }, el("i", { class: x.etichetta === "torna" ? "" : "m", style: "width:" + Math.max(3, Math.round(x.quanti / mx * 100)) + "%" })), el("b", {}, String(x.quanti)))));
       tb.append(el("p", { class: "muted", style: "margin:10px 0 0" }, "Il «dovuto provvisorio» viene dal modello F24 del commercialista: si chiude con il 770 o la dichiarazione dell'anno."));
       box.append(el("div", { class: "cg-grid" }, serve, tb));
+      // Porte per andare nelle pagine (prima erano nella pagina «Le stanze»)
+      const porte = el("div", { class: "porte" });
+      CG_PORTE.forEach(([nome, cosa, vai]) => { const p = el("section", { class: "porta" }, el("h2", {}, nome), el("p", { class: "cosa" }, cosa)), riga = el("div", { class: "vai" });
+        vai.forEach(([t, h]) => { const b = el("button", { type: "button", class: "sec" }, t); b.addEventListener("click", () => vaiA(h)); riga.append(b); }); p.append(riga); porte.append(p); });
+      box.append(porte);
     };
     disegna();
   }
@@ -7670,8 +7608,7 @@
   const VUOTA = (titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato });
   const SEZIONI = [
     { id: "s1", nome: "Pagine iniziali", schede: [
-      { id: "stanze", nome: "Le stanze", pannello: "stanze" },
-      { id: "dafare", nome: "Da fare", pannello: "oggi" },
+      { id: "cose-da-guardare", nome: "Cose da guardare", pannello: "guardare" },
       { id: "dashboard", nome: "Dashboard", pannello: "dashboard" },
       { id: "alert", nome: "Alert", pannello: "alert" },
       { id: "inserisci", nome: "Inserisci", pannello: "inserisci" },
@@ -7704,7 +7641,7 @@
       { id: "cartepers", nome: "Carte personali", pannello: "cartepers" },
       { id: "estratti-tutti", nome: "Estratti", pannello: "estrattitutti" },
       { id: "pacchetto", nome: "Pacchetto commercialista", pannello: "pacchetto" },
-      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", pannello: "pagopa" }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
+      { id: "riconc-stipendi", nome: "Riconciliazione: stipendi", pannello: "riconcstip" }, { id: "riconc-documenti", nome: "Riconciliazione: documenti", pannello: "riconcdoc" }, { id: "bonifici", nome: "Bonifici", pannello: "bonifici" }, { id: "distinta-bonifici", nome: "Distinta bonifici", pannello: "bonifici" }, { id: "pagopa", nome: "PagoPA", pannello: "pagopa", nascosta: true }, { id: "paypal", nome: "PayPal", pannello: "paypal" }, { id: "regole-banca", nome: "Regole banca", pannello: "regolebanca" } ] },
     { id: "s4", nome: "Contabilità e prospetti", schede: [
       { id: "bilancio", nome: "Bilancio", pannello: "bilancio" },
       { id: "piano-dei-conti", nome: "Piano dei conti", pannello: "pianoconti" },
@@ -7730,9 +7667,8 @@
       { id: "fascicoli-noleggio", nome: "Fascicoli noleggio", pannello: "veicoli" },
       { id: "auto-e-conducenti", nome: "Auto e conducenti", pannello: "conducenti" },
       { id: "verbali-dei-noleggi", nome: "Verbali dei noleggi", pannello: "verbali" },
-      { id: "costi-dei-noleggi", nome: "Costi dei noleggi", pannello: "veicoli" } ] },
+      { id: "costi-dei-noleggi", nome: "Costi dei noleggi", pannello: "veicoli", nascosta: true } ] },
     { id: "s9", nome: "Controlli, consulente e assistenza", schede: [
-      { id: "cose-da-guardare", nome: "Cose da guardare", pannello: "guardare" },
       { id: "controlli-e-consulente", nome: "Controlli e consulente", pannello: "controlli" } ] },
     { id: "s10", nome: "Impostazioni e integrazioni", schede: [
       { id: "utenti", nome: "Utenti e accessi", pannello: "utentiacc" },
@@ -7759,18 +7695,18 @@
       { id: "portale-collaboratori", nome: "Portale collaboratori", pannello: "hrportale" } ] },
     { id: "s22", nome: "Collaboratori e paghe: archivio salari e controlli", tutte: true, schede: [
       { id: "pannello-hr", nome: "Pannello di controllo", pannello: "hrcontrolli" },
-      { id: "diagnostica-hr", nome: "Diagnostica", pannello: "hrcontrolli" },
-      { id: "impostazioni-hr", nome: "Impostazioni", pannello: "hrcontrolli" },
-      { id: "riepilogo-salari", nome: "Riepilogo salari", pannello: "hrcontrolli" },
-      { id: "da-controllare", nome: "Da controllare", pannello: "hrcontrolli" },
-      { id: "documenti-azienda", nome: "Documenti azienda", pannello: "hrcontrolli" },
-      { id: "verifica-estratti", nome: "Verifica estratti", pannello: "hrcontrolli" },
-      { id: "rapporti-finanziari", nome: "Rapporti finanziari", pannello: "hrcontrolli" },
-      { id: "consulente", nome: "Consulente", pannello: "hrcontrolli" },
-      { id: "riconciliazione-pagamenti", nome: "Riconciliazione pagamenti", pannello: "hrcontrolli" },
-      { id: "prove-bancarie", nome: "Prove bancarie", pannello: "hrcontrolli" },
-      { id: "acquisizioni-bancarie", nome: "Acquisizioni bancarie", pannello: "hrcontrolli" },
-      { id: "riconciliazione-estratti", nome: "Riconciliazione estratti", pannello: "hrcontrolli" } ] },
+      { id: "diagnostica-hr", nome: "Diagnostica", pannello: "hrcontrolli", nascosta: true },
+      { id: "impostazioni-hr", nome: "Impostazioni", pannello: "hrcontrolli", nascosta: true },
+      { id: "riepilogo-salari", nome: "Riepilogo salari", pannello: "hrcontrolli", nascosta: true },
+      { id: "da-controllare", nome: "Da controllare", pannello: "hrcontrolli", nascosta: true },
+      { id: "documenti-azienda", nome: "Documenti azienda", pannello: "hrcontrolli", nascosta: true },
+      { id: "verifica-estratti", nome: "Verifica estratti", pannello: "hrcontrolli", nascosta: true },
+      { id: "rapporti-finanziari", nome: "Rapporti finanziari", pannello: "hrcontrolli", nascosta: true },
+      { id: "consulente", nome: "Consulente", pannello: "hrcontrolli", nascosta: true },
+      { id: "riconciliazione-pagamenti", nome: "Riconciliazione pagamenti", pannello: "hrcontrolli", nascosta: true },
+      { id: "prove-bancarie", nome: "Prove bancarie", pannello: "hrcontrolli", nascosta: true },
+      { id: "acquisizioni-bancarie", nome: "Acquisizioni bancarie", pannello: "hrcontrolli", nascosta: true },
+      { id: "riconciliazione-estratti", nome: "Riconciliazione estratti", pannello: "hrcontrolli", nascosta: true } ] },
     { id: "s14", nome: "HACCP e Lotti: produzione, scorte, acquisti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
@@ -7843,8 +7779,19 @@
     { id: "lotti", nome: "Lotti", sezioni: ["s14", "s15", "s16", "s17"] },
     { id: "menu", nome: "Menu", sezioni: ["s18"] },
     { id: "bb", nome: "B&B", sezioni: ["s19", "s20", "s21"] } ];
+  // Menu dell'area ERP per lavoro da fare (tappa 3, 23/11/2026). Ogni voce è «sezione/scheda»: cambia solo dove si vede nel menu, non l'indirizzo.
+  const MENU_ERP = [
+    { nome: "Oggi", voci: ["s1/cose-da-guardare", "s1/dashboard", "s1/alert", "s1/inserisci", "s1/importa"] },
+    { nome: "Fatture e fornitori", voci: ["s2/fatture", "s2/estere", "s2/emesse", "s2/righeacquisti", "s2/corrispettivi", "s2/fornitori", "s2/listini"] },
+    { nome: "Soldi: cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
+    { nome: "Tributi e fisco", voci: ["s5/tributi", "s5/avvisi", "s5/pagopa", "s6/f24", "s6/770", "s6/iva", "s6/inps", "s6/ritenute", "s6/calendario", "s3/pacchetto"] },
+    { nome: "Contabilità", voci: ["s4/bilancio", "s4/piano-dei-conti", "s4/finanziaria", "s4/controllomese", "s4/dividendi", "s4/analitiche", "s4/beni"] },
+    { nome: "Documenti e posta", voci: ["s2/archivio", "s2/atti", "s2/protocollo", "s2/posta", "s2/posta-parole", "s3/estratti-tutti"] },
+    { nome: "Noleggi e veicoli", voci: ["s8/fascicoli-noleggio", "s8/auto-e-conducenti", "s8/verbali-dei-noleggi"] },
+    { nome: "Controlli e assistenza", voci: ["s9/controlli-e-consulente"] },
+    { nome: "Impostazioni", voci: ["s10/utenti", "s10/collegamenti", "s10/sistema", "s10/fonti-dati", "s10/mittenti"] } ];
   const areaDi = (zid) => AREE.find((x) => x.sezioni.includes(zid)) || AREE[0];
-  const inizioArea = (x) => (x.id === "erp" ? "s1/stanze" : x.sezioni[0]);
+  const inizioArea = (x) => (x.id === "erp" ? "s1/cose-da-guardare" : x.sezioni[0]);
   // le schede costruite; se una sezione non ne ha ancora, quelle segnaposto
   const schedeVisibili = (z) => { if (z.tutte) return z.schede; const c = z.schede.filter((x) => x.pannello); return c.length ? c : z.schede; };
   function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").classList.remove("aperto"); }
@@ -7863,19 +7810,30 @@
     const chiudi = el("button", { type: "button", class: "sec small" }, "Chiudi");
     chiudi.addEventListener("click", chiudiMenu);
     m.append(el("div", { class: "menu-tit" }, el("b", {}, area.nome), chiudi));
-    area.sezioni.forEach((zid) => {
-      const zz = SEZIONI.find((x) => x.id === zid); if (!zz) return;
-      m.append(el("div", { class: "navgroup" }, zz.nome));
-      const viste = schedeVisibili(zz), capoGruppo = new Set();
-      viste.forEach((ss) => {
-        if (ss.gruppo) { if (capoGruppo.has(ss.gruppo)) return; capoGruppo.add(ss.gruppo); }   // una sola voce per gruppo (Assegni, Carnet, Registro)
-        const attiva = zz.id === z.id && (ss.id === s.id || (ss.gruppo && ss.gruppo === s.gruppo));
-        const a = el("a", { href: "#/" + zz.id + "/" + ss.id }, el("i", { class: "tiny-dot" }), ss.nome);
-        if (attiva) { a.className = "active"; a.setAttribute("aria-current", "page"); }
-        a.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(zz.id + "/" + ss.id); });
-        m.append(a);
+    const capoGruppo = new Set();
+    const voce = (zz, ss) => {
+      if (ss.gruppo) { if (capoGruppo.has(ss.gruppo)) return; capoGruppo.add(ss.gruppo); }   // una sola voce per gruppo (Assegni, Carnet, Registro)
+      // una scheda nascosta (è una scheda interna di un'altra pagina) accende la voce che ha lo stesso pannello
+      const attiva = zz.id === z.id && (ss.id === s.id || (ss.gruppo && ss.gruppo === s.gruppo) || (s.nascosta && ss.pannello === s.pannello));
+      const a = el("a", { href: "#/" + zz.id + "/" + ss.id }, el("i", { class: "tiny-dot" }), ss.nome);
+      if (attiva) { a.className = "active"; a.setAttribute("aria-current", "page"); }
+      a.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(zz.id + "/" + ss.id); });
+      m.append(a);
+    };
+    if (area.id === "erp") {
+      // Area ERP per lavoro da fare; gli indirizzi (#/sN/scheda) restano quelli di prima.
+      const usate = new Set(), cerca = (k) => { const [zid, sid] = k.split("/"), zz = SEZIONI.find((x) => x.id === zid), ss = zz && zz.schede.find((x) => x.id === sid && x.pannello); return zz && ss ? [zz, ss] : null; };
+      MENU_ERP.forEach((g) => { const voci = g.voci.map(cerca).filter(Boolean); if (!voci.length) return; m.append(el("div", { class: "navgroup" }, g.nome)); voci.forEach(([zz, ss]) => { usate.add(zz.id + "/" + ss.id); voce(zz, ss); }); });
+      // rete di sicurezza: una pagina nuova non elencata sopra non sparisce dal menu
+      const altre = []; area.sezioni.forEach((zid) => { const zz = SEZIONI.find((x) => x.id === zid); if (zz) zz.schede.forEach((ss) => { if (ss.pannello && !ss.nascosta && !usate.has(zz.id + "/" + ss.id) && !(ss.gruppo && capoGruppo.has(ss.gruppo))) altre.push([zz, ss]); }); });
+      if (altre.length) { m.append(el("div", { class: "navgroup" }, "Altre pagine")); altre.forEach(([zz, ss]) => voce(zz, ss)); }
+    } else {
+      area.sezioni.forEach((zid) => {
+        const zz = SEZIONI.find((x) => x.id === zid); if (!zz) return;
+        m.append(el("div", { class: "navgroup" }, zz.nome));
+        schedeVisibili(zz).filter((ss) => !ss.nascosta).forEach((ss) => voce(zz, ss));
       });
-    });
+    }
     m.append(el("div", { class: "sidefoot" }, "ImpresaSemplice", el("br"), "Ceraldi Group srl"));
     const att = m.querySelector("a.active");
     if (att) m.scrollTop = Math.max(0, att.offsetTop - 140);
@@ -7884,8 +7842,8 @@
   $("b-menu").addEventListener("click", apriMenu);
   $("menu-velo").addEventListener("click", chiudiMenu);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("menu-lat").classList.contains("aperto")) chiudiMenu(); });
-  $("brand-casa").addEventListener("click", (ev) => { ev.preventDefault(); vaiNav("s1/stanze"); });
-  $("bb-casa").addEventListener("click", (ev) => { ev.preventDefault(); vaiNav("s1/stanze"); });
+  $("brand-casa").addEventListener("click", (ev) => { ev.preventDefault(); vaiNav("s1/cose-da-guardare"); });
+  $("bb-casa").addEventListener("click", (ev) => { ev.preventDefault(); vaiNav("s1/cose-da-guardare"); });
   $("bb-area").addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(inizioArea(areaDi(sezioneAperta || "s1"))); });
   $("bb-menu").addEventListener("click", (ev) => { ev.preventDefault(); apriMenu(); });
   $("bb-prezzi").addEventListener("click", (ev) => { ev.preventDefault(); $("prezzi-fab").click(); });
@@ -7910,8 +7868,11 @@
   }
 
   // Indirizzo di ogni scheda: https://…/#/<sezione>/<scheda> (per esempio #/s14/magazzino). Si può copiare e incollare.
+  // Pagine unite o spostate (tappa 3, 23/11/2026): i vecchi indirizzi continuano a funzionare.
+  const INDIRIZZI_VECCHI = { "s1/stanze": "s1/cose-da-guardare", "s1/dafare": "s1/cose-da-guardare", "s9/cose-da-guardare": "s1/cose-da-guardare", "s3/pagopa": "s5/pagopa", "s8/costi-dei-noleggi": "s8/fascicoli-noleggio" };
   function apriDaIndirizzo() {
     const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9._-]+))?$/i); if (!m) return false;
+    const alias = m[2] && INDIRIZZI_VECCHI[m[1] + "/" + m[2]]; if (alias) { m[1] = alias.split("/")[0]; m[2] = alias.split("/")[1]; }
     const z = SEZIONI.find((x) => x.id === m[1]); if (!z) return false;
     if (m[2] && z.schede.some((x) => x.id === m[2] && (x.pannello || z.tutte))) ricorda("scheda_" + z.id, m[2]);
     // terzo pezzo dell'indirizzo: pratica da aprire (#/s5/avvisi/396164: solo lettura, letto a freddo e a ogni hashchange); per le altre schede resta l'elemento da aprire (#/s14/archivio-dolce/r-156)
@@ -7930,12 +7891,12 @@
     // Se una sezione non ha ancora schede costruite, mostra le sue come prima.
     const mostrate = schedeVisibili(z);
     const s0 = mostrate.find((x) => x.id === ricorda("scheda_" + z.id)) || mostrate[0];
-    mostrate.forEach((s) => {
+    mostrate.filter((x) => !x.nascosta).forEach((s) => {
       const b = el("button", { type: "button", "data-scheda": s.id }, s.nome);
       b.addEventListener("click", () => scheda(z, s));
       n.append(b);
     });
-    n.hidden = mostrate.length < 2;
+    n.hidden = mostrate.filter((x) => !x.nascosta).length < 2;
     scheda(z, s0);
   }
 
@@ -7949,7 +7910,7 @@
     const pc = $("percorso");
     if (pc) {
       pc.replaceChildren();
-      const parti = [["Gestionale", () => vaiA("s1/stanze")], [z.nome, () => sezione(z.id)], [s.nome, null]];
+      const parti = [["Gestionale", () => vaiA("s1/cose-da-guardare")], [z.nome, () => sezione(z.id)], [s.nome, null]];
       parti.forEach(([t, f], i) => {
         if (i) pc.append(el("span", { class: "sep", "aria-hidden": "true" }, "›"));
         if (f) { const b = el("button", { type: "button", class: "crumb" }, t); b.addEventListener("click", f); pc.append(b); }
@@ -7957,7 +7918,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "oggi", "stanze", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
@@ -8007,8 +7968,6 @@
     else if (s.pannello === "fornitori") caricaFornitori();
     else if (s.pannello === "haccp") caricaHaccp();
     else if (s.pannello === "ordini") caricaOrdini(s.tab);
-    else if (s.pannello === "oggi") caricaOggi();
-    else if (s.pannello === "stanze") caricaStanze();
     else if (s.pannello === "dapagare") caricaDaPagare();
     else if (s.pannello === "bancov") caricaBancoV();
     else if (s.pannello === "smaltimenti") caricaSmaltimenti();
@@ -8833,7 +8792,7 @@
     inRecupero = false; $("c-nuova-pw").hidden = true; $("c-accesso").hidden = false; $("f-nuova-pw").reset();
     history.replaceState(null, "", location.pathname);
     avviso("Password cambiata. Siete dentro.", true);
-    mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "stanze"); sezione("s1"); } }, 0);
+    mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "cose-da-guardare"); sezione("s1"); } }, 0);
   });
 
   db.auth.onAuthStateChange((evento, sessione) => {
@@ -8841,7 +8800,7 @@
       mostra("v-accesso"); $("c-accesso").hidden = true; $("c-nuova-pw").hidden = false; $("esci").hidden = true;
       return;
     }
-    if (sessione) { mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "stanze"); sezione("s1"); } }, 0); }
+    if (sessione) { mostra("v-elenco"); setTimeout(() => { if (!apriDaIndirizzo()) { ricorda("scheda_s1", "cose-da-guardare"); sezione("s1"); } }, 0); }
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });

@@ -11,7 +11,7 @@
 <header id="barra" class="topbar">
   <button id="b-menu" class="mobile-menu soft" type="button" aria-label="Apri il menu" aria-haspopup="dialog" aria-controls="menu-lat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Menu</button>
   <button id="b-indietro" class="ghost small" type="button" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Indietro</button>
-  <a class="brand" href="#/s1/stanze" id="brand-casa"><span class="brandmark" aria-hidden="true">IS</span><span><b>ImpresaSemplice</b><small>Ceraldi Group</small></span></a>
+  <a class="brand" href="#/s1/cose-da-guardare" id="brand-casa"><span class="brandmark" aria-hidden="true">IS</span><span><b>ImpresaSemplice</b><small>Ceraldi Group</small></span></a>
   <nav class="toplinks" id="toplinks" aria-label="Aree del gestionale"></nav>
   <div class="topactions"><a id="b-dati-personali" class="btn soft small" href="https://ceraldicontabilita.github.io/registro-protocollo/" target="_blank" rel="noopener" hidden>Dati personali</a><button id="esci" class="soft small" hidden>Esci</button><span class="avatar" aria-hidden="true">CG</span></div>
 </header>
@@ -1031,15 +1031,6 @@
         <div class="row" style="margin-top:8px"><button type="button" id="bv-manda">Manda al banco</button></div>
       </details>
     </div>
-    <div id="p-stanze" hidden>
-      <p class="muted">Cinque stanze. In ognuna vedi cosa aspetta oggi e i bottoni per andarci.</p>
-      <div id="st-porte" class="porte"></div>
-    </div>
-    <div id="p-oggi" hidden>
-      <h2 style="margin:.2rem 0">Cosa devo fare oggi</h2>
-      <p class="muted" id="og-data"></p>
-      <div id="og-lista"></div>
-    </div>
     <div id="p-dapagare" hidden>
       <div class="tot"><div><span>Fatture da pagare</span><b id="dp-n">–</b></div><div><span>Importo</span><b id="dp-tot">–</b></div><div><span>Il rapporto le dà non pagate</span><b id="dp-np">–</b></div><div><span>Nuove, non ancora nel rapporto</span><b id="dp-nu">–</b></div></div>
       <p class="muted">Fatture ricevute del 2026 senza nessun pagamento registrato (né in Prima nota né da un movimento di banca). Per ora vale l'età della fattura: la scadenza di pagamento non è ancora letta dall'XML.</p>
@@ -1158,7 +1149,7 @@
 </main>
 </div>
 <nav class="mobile-bottom" id="basso" aria-label="Navigazione rapida">
-  <a href="#/s1/stanze" id="bb-casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Casa</a>
+  <a href="#/s1/cose-da-guardare" id="bb-casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Casa</a>
   <a href="#" id="bb-area"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6v20h12V6z M14 2v5h5 M9 12h6 M9 16h6"/></svg><span id="bb-area-nome">ERP</span></a>
   <a href="#" id="bb-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg>Menu</a>
   <a href="#" id="bb-prezzi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10"/></svg>Prezzi</a>
@@ -1167,6 +1158,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=b38d6050"></script>
+<script src="app.js?v=445476b0"></script>
 </body>
 </html>
