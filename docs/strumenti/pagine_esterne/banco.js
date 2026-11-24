@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const _l = console.log; console.log = (...a) => { if (/rotti: true|lat: [1-9]|errori JS: (?!nessuno)|JS: (?!ok|nessuno)/.test(a.join(' '))) process.exitCode = 1; _l(...a); }; // esce con errore se una prova fallisce
 const ULT=[{struttura:"Hotel Napoli lungo nome di struttura",camera:"12",servizio:"tavolo",scelta:"Colazione dolce",usato_il:new Date().toISOString()},{struttura:"B&B Mare",camera:"3",servizio:"banco",scelta:null,usato_il:new Date().toISOString()}];
 const ASP={esito:"ordinato",struttura:"Hotel Napoli",codice:"BBA:X1",giorno:"2026-11-25",ora:"08:00:00",impegnato:12,righe:[{id:1,nome:"Cornetto",prezzo:1.5,quantita:2},{id:2,nome:"Cappuccino con un nome molto lungo da provare",prezzo:2,quantita:3}]};
 (async()=>{ const b=await chromium.launch(); for (const W of [390,768,1280]) { const p=await (await b.newContext({viewport:{width:W,height:800}})).newPage(); const err=[];

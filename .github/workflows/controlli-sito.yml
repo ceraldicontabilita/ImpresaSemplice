@@ -1,0 +1,24 @@
+name: Controlli del sito
+# Parte da sola a ogni modifica verso main: se una pagina si rompe, la modifica non si può unire.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['src/**', 'public/**', 'strumenti/costruisci_sito.js', 'strumenti/controlla.sh', 'docs/strumenti/**', '.github/workflows/controlli-sito.yml']
+  push:
+    branches: [main]
+    paths: ['src/**', 'public/**']
+jobs:
+  controlli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installa Playwright e Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Controlli
+        run: bash strumenti/controlla.sh

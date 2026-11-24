@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const _l = console.log; console.log = (...a) => { if (/rotti: true|lat: [1-9]|errori JS: (?!nessuno)|JS: (?!ok|nessuno)/.test(a.join(' '))) process.exitCode = 1; _l(...a); }; // esce con errore se una prova fallisce
 const now=new Date().toISOString(), dom=new Date(Date.now()+86400000).toISOString().slice(0,10);
 const S={nome:"Hotel Napoli con un nome davvero molto lungo da provare",saldo:120.5,disponibile:98.5,impegnato:22,tagli:"50,100,200",offerte:"5,6.5,8",ricarica_min:20,ricarica_max:500,ritiro_entro:"12:00:00",
  menu:[{importo:5,principali:[{id:1,nome:"Cornetto",prezzo:1.5}],bevande:[{id:2,nome:"Cappuccino",prezzo:2}]}],
@@ -14,5 +15,5 @@ const S={nome:"Hotel Napoli con un nome davvero molto lungo da provare",saldo:12
  await p.route(/functions\/v1\/bb-albergatore/,(r)=>{ const c=JSON.parse(r.request().postData()||'{}'); const j=c.azione==='accedi'?{esito:'ok',token:'t'}:(c.azione==='borsellino'||c.azione==='aggiorna')?S:{esito:'ok'}; r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(j)}); });
  await p.goto('http://localhost:8790/albergatore.html?s=00000000-0000-0000-0000-000000000001',{waitUntil:'domcontentloaded'}); await p.fill('#pin','123456'); await p.click('#entra'); await p.waitForTimeout(1200);
  const o=await p.evaluate(()=>({lat:document.documentElement.scrollWidth-document.documentElement.clientWidth, rotti:/undefined|NaN|\[object|Invalid/.test(document.body.innerText), t:document.body.innerText.replace(/\s+/g,' ').slice(0,120), righeQR:document.querySelectorAll('#qr-lista .qr, #qr .qr').length}));
- console.log(W,'| lat:',o.lat,'| rotti:',o.rotti,'| JS:',err.join('|')||'ok','|',W===390?o.t:''); if(W===390) await p.screenshot({path:'alb390.png',fullPage:true}); await p.close(); }
+ console.log(W,'| lat:',o.lat,'| rotti:',o.rotti,'| JS:',err.join('|')||'ok','|',W===390?o.t:''); if(W===390) await p.screenshot({path:require('os').tmpdir()+'/alb390.png',fullPage:true}); await p.close(); }
  await b.close(); })();
