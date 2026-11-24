@@ -2,7 +2,7 @@
   let f24Anno = [], f24Ids = null, f24Chiave = "", f24Banca = new Map(), f24Soli = [], f24ErroreBanca = "";
   // Legame F24 ↔ banca (0648-0650): si legge da f24_banca_collegati; il legame si scrive da solo dove la coppia è sicura, il resto si collega a mano dal dettaglio.
   async function f24CaricaBanca() {
-    const [a, b] = await Promise.all([tutteLePagine(() => db.from("f24_banca_collegati").select("*").order("movimento_id")), tutteLePagine(() => db.from("f24_banca_movimenti_senza_f24").select("*").order("data_contabile", { ascending: false }).order("movimento_id"))]);
+    const [a, b] = await Promise.all([tutteLePagine(() => db.from("f24_banca_collegati").select("*").order("movimento_id").order("f24_id")), tutteLePagine(() => db.from("f24_banca_movimenti_senza_f24").select("*").order("data_contabile", { ascending: false }).order("movimento_id"))]);
     f24ErroreBanca = (a.error || b.error)?.message || "";
     f24Banca = new Map((a.error ? [] : a.data || []).map((x) => [String(x.f24_id), x])); f24Soli = b.error ? [] : (b.data || []);
   }
@@ -11,8 +11,12 @@
     const box = el("div", { class: "fp-dett" }); det.append(box);
     const disegna = () => { box.replaceChildren(); if (f24ErroreBanca) { box.textContent = "Collegamenti bancari non disponibili."; return; } const b = f24Banca.get(String(x.id));
       if (b) {
-        box.append(el("p", {}, "Pagato in banca il " + data(b.data_contabile) + ": " + euro(b.importo) + " · " + b.descrizione + " (" + b.certezza + ")"));
-        box.append(pulsanteGC("Scollega", async (bt) => { if (!confirm("Scollegare questo F24 dal movimento di banca?")) return; bt.disabled = true; const r = await db.rpc("f24_scollega_banca", { p_f24: x.id }); if (r.error) { avviso("Non scollegato: " + r.error.message); bt.disabled = false; return; } await f24CaricaBanca(); disegnaF24(); }, "small sec"));
+        if (b.documentale) {
+          box.append(el("p", {}, b.fonte + " · Quota del modulo " + euro(b.quota) + " su un addebito di " + euro(b.importo) + " del " + data(b.data_contabile)));
+        } else {
+          box.append(el("p", {}, "Pagato in banca il " + data(b.data_contabile) + ": " + euro(b.importo) + " · " + b.descrizione + " (" + b.certezza + ")"));
+        }
+        box.append(pulsanteGC("Scollega", async (bt) => { if (!confirm(b.documentale ? "Scollegare dal movimento tutti i moduli di questa quietanza?" : "Scollegare questo F24 dal movimento di banca?")) return; bt.disabled = true; const r = await db.rpc("f24_scollega_banca", { p_f24: x.id }); if (r.error) { avviso("Non scollegato: " + r.error.message); bt.disabled = false; return; } await f24CaricaBanca(); disegnaF24(); }, "small sec"));
         return; }
       if (Number(x.saldo) === 0) { box.append(el("p", { class: "muted" }, "Saldo zero: compensato, nessun pagamento in banca.")); return; }
       if (x.data_versamento < "2017-10-02") { box.append(el("p", { class: "muted" }, "Prima dell'inizio degli estratti di banca (02/10/2017).")); return; }
