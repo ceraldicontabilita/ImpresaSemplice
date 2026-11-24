@@ -223,7 +223,7 @@ Frase da scrivere all'inizio della nuova chat:
 
 - **Repository**: `ceraldicontabilita/ImpresaSemplice`, ramo `main` (protetto: niente cancellazioni né force push; i push normali funzionano). Se la sessione ha un ramo assegnato, si lavora lì e si apre una pull request verso `main`. **Da un ramo non si cancella**: il titolare cancella i rami a mano su GitHub.
 - **Database**: Supabase, progetto `qswbzkfyphpzivjogthe`. Il vecchio progetto GestionaleCloud (`lohczjdiawjryuopncwc`) è sola lettura.
-- **Sito**: `public/index.html` (pagina unica) su Render (impresasemplice.online).
+- **Sito**: `public/index.html` (pagina unica) su Render: https://impresasemplice.onrender.com/. Il 24/11/2026 il dominio `impresasemplice.online` apre una pagina pubblicitaria.
 - **Drive**: cartella «ImpresaSemplice» dell'account ceraldicontabilita. Cartelle 01 Fatture … 08 Laboratorio, 90 Da classificare, 95 File personali, 99 Copie da eliminare. La mappa categoria → cartella è in `mappa_documenti` e nella vista `drive_da_spostare`; le cartelle sono elencate in `cartelle_drive` (per esempio «04 Tributi e contributi/F24/Modelli/<anno>», «…/F24/Quietanze/<anno>», «04 Tributi e contributi/Avvisi bonari e AdE»). In `dipendenti` ci sono «Cedolini paga storici», «CERTIFICAZIONE UNICHE» (id `1qmDj6-jQPzbs8y5AlD-M-VZ0wVoq8c7h`) e «DA LEGGERE A MANO (PDF senza testo)» (vuota, id `1AO0zFLsUq_tL2EW0I2OmAR6JdVho50v4`).
 - **Ambiente cloud «ImpresaSemplice»**: lo script di avvio installa `qpdf` e `pdftotext` (poppler-utils) e le dipendenze se esistono `package.json` o `requirements.txt`. Rete limitata a un elenco di siti (Supabase, Render, Google, PayPal, SumUp, Anthropic).
 - **Ambiente sul PC «ImpresaSemplice_ZIP»**: cartella `Documenti\ImpresaSemplice_ZIP`, per gli zip pesanti.
