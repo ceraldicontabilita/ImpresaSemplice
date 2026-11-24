@@ -48,7 +48,7 @@
       { t: "Stato", v: (x) => {
         const t = el("span", {});
         if (x.origine === "fattura") t.append(etichettaGC("Nuovo", "giallo"));
-        if ((x.mancanti || []).length) t.append(el("span", { class: "tag giallo", title: x.mancanti.join(", ") }, "Mancano " + x.mancanti.length));
+        if (lista(x.mancanti).length) t.append(el("span", { class: "tag giallo", title: lista(x.mancanti).join(", ") }, "Mancano " + lista(x.mancanti).length));
         t.append(etichettaGC(({ merce: "Merce", non_merce: "Fuori da Lotti", da_decidere: "Lotti: da decidere" })[x.lotti_stato] || "Lotti: –", x.lotti_stato === "merce" ? "info" : "neutro"));
         if (x.escluso_magazzino) t.append(etichettaGC("Fuori dal magazzino", "neutro"));
         if (x.cessato) t.append(etichettaGC("Cessato", "rosso"));
@@ -63,7 +63,7 @@
   }
   function rigaFornitore(x) {
     const d = el("div", {});
-    if ((x.mancanti || []).length) d.append(el("div", { class: "msg" }, "Mancano: " + x.mancanti.join(", ") + "."));
+    if (lista(x.mancanti).length) d.append(el("div", { class: "msg" }, "Mancano: " + lista(x.mancanti).join(", ") + "."));
     const na = new Set(x.non_applicabile || []);
     const campi = {}, nac = {};
     const blocco = (chiave, etichetta, valore, tipo, naChiave) => {

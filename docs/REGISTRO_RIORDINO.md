@@ -1969,3 +1969,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 23/11/2026: tappa 2 chiusa; le pagine rimaste hanno tabelle piccole e non si dividono (motivo in HANDOFF).
 - 23/11/2026: `0672` promemoria 41: estratti BNL 3192 da chiedere alla banca; la contabilità parte con i dati presenti.
 - 24/11/2026: tappa 2 completata: letture per scheda su INPS, Soci, Avvisi, Bonifici, Riconciliazioni, Mutui, IVA, Controlli, Utenti, Sistema.
+- 24/11/2026: corretti gli errori delle pagine con campi vuoti o in altra forma (`lista`), nuova `scansione_errori_pagine.js`: 124 pagine a 0 errori.

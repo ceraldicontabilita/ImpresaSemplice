@@ -101,7 +101,7 @@
   }
 
   async function caricaMese() {
-    const m = $("mese").value; if (!m) return;
+    const m = $("mese").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
     const copia = await listaCopia({ nome: "fatture_" + verso, lista: "fatture", tabella: "fatture_elenco", colData: "data", colChiave: "id", filtro: (q) => q.eq("verso", verso) });

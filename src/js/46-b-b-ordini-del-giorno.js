@@ -15,7 +15,7 @@
     const usatiOggi = (us.data || []).filter((x) => new Date(x.usato_il).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }) === giorno).length;
     const preparati = ordini.filter((o) => o.stato !== "annullato");
     const prod = new Map(); let pezzi = 0;
-    preparati.forEach((o) => (o.righe || []).forEach((r) => { prod.set(r.nome, (prod.get(r.nome) || 0) + r.quantita); pezzi += r.quantita; }));
+    preparati.forEach((o) => lista(o.righe).forEach((r) => { prod.set(r.nome, (prod.get(r.nome) || 0) + r.quantita); pezzi += r.quantita; }));
     $("bo-n").textContent = preparati.length; $("bo-pezzi").textContent = pezzi; $("bo-usati").textContent = usatiOggi; $("bo-validi").textContent = validi.length;
     const lp = $("lista-bo-prod"); lp.replaceChildren();
     [...prod].sort((x, y) => bbNaturale(x[0], y[0])).forEach(([nome, q]) => {
@@ -29,7 +29,7 @@
       const c = el("div", { class: "inv" });
       const t = el("span", { class: "f" }, String(o.ora).slice(0, 5) + " · " + ((o.struttura && o.struttura.nome) || "–")); t.append(el("span", { class: "tag " + colore }, testo));
       c.append(t, el("span", { class: "a" }, euro(o.stato === "ordinato" ? o.impegnato : (o.addebitato ?? o.impegnato))));
-      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, (o.righe || []).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome).join(", ") + (o.nota ? " · " + o.nota : "")));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, lista(o.righe).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome).join(", ") + (o.nota ? " · " + o.nota : "")));
       if (o.stato === "ordinato") {
         const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Annulla l'ordine");
         b.addEventListener("click", async () => {

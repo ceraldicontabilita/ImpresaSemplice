@@ -14,11 +14,11 @@
   function disegnaProdotti() {
     const q = $("pr-cerca").value.trim().toLowerCase(), f = $("pr-filtro").value;
     const inMenu = prodotti.filter((x) => x.visibilita !== "nascosto");
-    $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => (x.da_completare || []).length).length;
+    $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => lista(x.da_completare).length).length;
     const l = $("pr-lista"); l.replaceChildren();
     const vis = prodotti.filter((x) => (!q || x.nome.toLowerCase().includes(q) || x.codice.toLowerCase().includes(q))
       && (f === "nascosti" ? x.visibilita === "nascosto" : x.visibilita !== "nascosto")
-      && (f === "tutti" || f === "nascosti" || (f === "dc" ? (x.da_completare || []).length : x.origine === f)));
+      && (f === "tutti" || f === "nascosti" || (f === "dc" ? lista(x.da_completare).length : x.origine === f)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
     l.append(tabellaGC([
@@ -26,10 +26,10 @@
       { t: "Categoria", v: (x) => x.categoria || "Senza categoria" },
       { t: "Codice", v: (x) => x.codice },
       { t: "Origine", v: (x) => (x.origine === "ricetta" ? "da ricetta" : "non lo produciamo") + (x.visibilita !== "sempre" ? " · " + x.visibilita : "") },
-      { t: "Da completare", v: (x) => { const t = el("span", {}); (x.da_completare || []).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
+      { t: "Da completare", v: (x) => { const t = el("span", {}); lista(x.da_completare).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
       { t: "Tavolo", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "" },
       { t: "Banco", n: true, v: (x) => el("b", {}, x.prezzo_banco ? euro(x.prezzo_banco) : "—") },
-    ], vis, { classe: (x) => (x.da_completare || []).length ? "giallo" : "", clic: apriProdotto }));
+    ], vis, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto }));
   }
   async function sceltaRicetta() {
     const box = $("pr-scelta"); box.hidden = !box.hidden; if (box.hidden) return;
@@ -67,7 +67,7 @@
       const a = el("button", { type: "button", class: "sec small" }, "Apri la ricetta «" + (x.ricetta_nome || "") + "»");
       a.addEventListener("click", () => apriRicettaDaId(x.ricetta_id)); t.append(a);
     }
-    if ((x.da_completare || []).length) t.append(el("p", { class: "msg" }, "Da completare: " + x.da_completare.join(", ") + "."));
+    if (lista(x.da_completare).length) t.append(el("p", { class: "msg" }, "Da completare: " + lista(x.da_completare).join(", ") + "."));
     $("pp-nome").value = x.nome;
     const c = $("pp-cat"); c.replaceChildren(el("option", { value: "" }, "Senza categoria"));
     categorie.forEach((k) => c.append(el("option", { value: k.id }, k.nome))); c.value = x.categoria_id ?? "";

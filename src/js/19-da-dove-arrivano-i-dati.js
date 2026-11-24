@@ -13,7 +13,7 @@
       righe.filter((x) => x.gruppo === g).forEach((x) => {
         const det = el("details", { class: "card", style: "margin:4px 0" });
         det.append(el("summary", {}, el("b", {}, x.dato), x.cartella_drive && x.cartella_drive !== "—" ? " · " + x.cartella_drive : ""));
-        const lav = (x.lavori || []).map((l) => { const nome = String(l).replace(/\s*\(spento\)\s*$/, ""), on = stato.get(x.chiave) ? stato.get(x.chiave).get(nome) : undefined; return etichettaGC(nome + (on === true ? " · attivo" : on === false ? " · spento" : ""), on === true ? "fatto" : on === false ? "giallo" : "info"); });
+        const lav = lista(x.lavori).map((l) => { const nome = String(l).replace(/\s*\(spento\)\s*$/, ""), on = stato.get(x.chiave) ? stato.get(x.chiave).get(nome) : undefined; return etichettaGC(nome + (on === true ? " · attivo" : on === false ? " · spento" : ""), on === true ? "fatto" : on === false ? "giallo" : "info"); });
         [campo("Arriva da", x.arriva_da), campo("Cartella su Drive", x.cartella_drive), campo("Come si legge", x.si_legge_da)].forEach((n) => n && det.append(n));
         if (lav.length) det.append(el("p", { style: "margin:.25rem 0;display:flex;gap:4px;flex-wrap:wrap;align-items:center" }, el("b", {}, "Lavori: "), ...lav));
         [campo("Tabelle", x.tabelle), campo("Viste", x.viste), campo("Pagine", x.pagine), campo("Come si associa", x.associazione)].forEach((n) => n && det.append(n));
