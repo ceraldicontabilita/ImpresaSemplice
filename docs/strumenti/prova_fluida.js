@@ -20,4 +20,4 @@ const pagina = process.argv[2] || 'index.html'; const larghezze = (process.argv[
     return out; });
    if (r.lettere || r.scorre || r.zero || r.alte || r.pag > 2) probl.push(nome + ' ' + JSON.stringify(r)); }
   tot[W] = probl; console.log(W + 'px:', probl.length, 'pagine con problemi', probl.slice(0, 6).join(' | ')); await ctx.close(); }
- await b.close(); })();
+ await b.close(); if (Object.values(tot).some((v) => v.length)) process.exitCode = 1; })();

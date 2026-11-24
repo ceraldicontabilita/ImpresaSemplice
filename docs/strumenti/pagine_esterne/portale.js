@@ -1,4 +1,5 @@
-const { chromium } = require('playwright'); const fs=require('fs');
+const { chromium } = require('playwright');
+const _l = console.log; console.log = (...a) => { if (/rotti: true|lat: [1-9]|errori JS: (?!nessuno)|JS: (?!ok|nessuno)/.test(a.join(' '))) process.exitCode = 1; _l(...a); }; // esce con errore se una prova fallisce const fs=require('fs');
 const oggi=new Date().toISOString().slice(0,10);
 const DATI={ turni:[{data:oggi,turno:"Mattina",inizio:"06:00:00",fine:"13:00:00",per:null},{data:oggi,turno:"Chiusura con un nome di turno molto lungo per provare",inizio:"15:00:00",fine:"22:00:00",per:"Mario Rossi Bianchi Verdi"}],
  timbrature:[{tipo:"entrata",momento:new Date().toISOString(),fuori_raggio:true},{tipo:"uscita",momento:new Date(Date.now()-86400000).toISOString(),fuori_raggio:false}],
@@ -16,5 +17,5 @@ const DATI={ turni:[{data:oggi,turno:"Mattina",inizio:"06:00:00",fine:"13:00:00"
   for (const s of schede) { await p.evaluate((s)=>{[...document.querySelectorAll('#menu button')].find(x=>x.textContent.trim()===s).click();},s); await p.waitForTimeout(300);
    const o=await p.evaluate(()=>({lat:document.documentElement.scrollWidth-document.documentElement.clientWidth, rotti:/undefined|NaN|\[object|Invalid/.test(document.body.innerText), t:document.querySelector('#vista').innerText.replace(/\s+/g,' ').slice(0,70)}));
    console.log(W,s.padEnd(10),'| lat:',o.lat,'| rotti:',o.rotti,'|',o.t); }
-  console.log(W,'errori JS:',err.join('|')||'nessuno'); if(W===390) await p.screenshot({path:'portale390.png'}); await p.close(); }
+  console.log(W,'errori JS:',err.join('|')||'nessuno'); if(W===390) await p.screenshot({path:require('os').tmpdir()+'/portale390.png'}); await p.close(); }
  await b.close(); })();

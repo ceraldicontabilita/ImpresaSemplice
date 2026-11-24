@@ -1977,3 +1977,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 24/11/2026: tappa 2 completata: letture per scheda su INPS, Soci, Avvisi, Bonifici, Riconciliazioni, Mutui, IVA, Controlli, Utenti, Sistema.
 - 24/11/2026: corretti gli errori delle pagine con campi vuoti o in altra forma (`lista`), nuova `scansione_errori_pagine.js`: 124 pagine a 0 errori.
 - 24/11/2026: altre aree del sito (portale, banco, albergatore, magazzino, ospite, carta): corretto elenco QR dell'albergatore su telefono; prove in `docs/strumenti/pagine_esterne/`.
+- 24/11/2026: tappa 6: `strumenti/controlla.sh` e `.github/workflows/controlli-sito.yml` (controlli automatici a ogni modifica).

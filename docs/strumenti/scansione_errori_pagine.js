@@ -18,4 +18,4 @@ const base = fs.readFileSync(R+'docs/strumenti/stub_righe.txt','utf8').replace('
    await p.evaluate(()=>{ [...document.querySelectorAll('table.gc tbody tr')].filter(r=>r.offsetParent).slice(0,4).forEach(r=>{ const c=r.querySelector('td'); if(c) c.click(); }); }); await p.waitForTimeout(400); }
  console.log('pagine',new Set(routes).size);
  for(const k in out) console.log(k,'→',[...out[k]].join(' | '));
- await b.close(); })();
+ await b.close(); if (Object.keys(out).length) process.exitCode = 1; })();
