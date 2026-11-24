@@ -3332,14 +3332,15 @@
   // IVA
   const IV_VISTE = [["mesi", "Mesi (LIPE)"], ["credito", "Credito per anno"]];
   let ivVista = "mesi", ivAnno = "", ivLipe = [], ivVers = [], ivCatena = [];
-  async function caricaIva() {
-    avviso("");
-    const [l, v, c] = await Promise.all([db.from("lipe_periodi").select("*").order("anno", { ascending: false }).order("mese", { ascending: false }).limit(500), db.from("iva_liquidazioni_versamenti").select("*").limit(500), db.from("iva_credito_catena").select("*").order("periodo_imposta").limit(100)]);
-    const err = l.error || v.error || c.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    ivLipe = l.data || []; ivVers = v.data || []; ivCatena = c.data || []; disegnaIva();
-  }
+  const IV_L = lettureLazy({ mesi: ["lipe", "vers"], credito: ["catena"] }, {
+    lipe: () => db.from("lipe_periodi").select("*").order("anno", { ascending: false }).order("mese", { ascending: false }).limit(500),
+    vers: () => db.from("iva_liquidazioni_versamenti").select("*").limit(500),
+    catena: () => db.from("iva_credito_catena").select("*").order("periodo_imposta").limit(100),
+  }, { lipe: (d) => { ivLipe = d; }, vers: (d) => { ivVers = d; }, catena: (d) => { ivCatena = d; } });
+  const ivMostra = async () => { if (await IV_L.assicura(ivVista)) disegnaIva(); };
+  async function caricaIva() { avviso(""); IV_L.azzera(); ivLipe = []; ivVers = []; ivCatena = []; await ivMostra(); }
   function disegnaIva() {
-    skTabs("iv-tabs", IV_VISTE, ivVista, (k) => { ivVista = k; }, disegnaIva);
+    skTabs("iv-tabs", IV_VISTE, ivVista, (k) => { ivVista = k; }, ivMostra);
     const box = $("iv-corpo"); box.replaceChildren(); (ivVista === "mesi" ? ivMesi : ivCredito)(box);
   }
   const ivMeseNome = (x) => MESI[x.mese - 1] + " " + x.anno;
@@ -3381,17 +3382,36 @@
   }
 
   // INPS
+  // Letture per scheda (tappa 2, 24/11/2026): ogni scheda legge solo le sue fonti, una volta sola.
+  // serve = scheda → chiavi; leggi = chiave → lettura; metti = chiave → funzione che salva i dati nella pagina.
+  function lettureLazy(serve, leggi, metti) {
+    const fatti = new Set();
+    return {
+      azzera() { fatti.clear(); },
+      async assicura(vista, extra) {
+        const chiavi = [...new Set([...(serve[vista] || []), ...(extra || [])])].filter((k) => !fatti.has(k));
+        const r = await Promise.all(chiavi.map((k) => leggi[k]()));
+        const err = r.find((x) => x.error); if (err) { avviso("Lettura non riuscita: " + err.error.message); return false; }
+        chiavi.forEach((k, n) => { metti[k](r[n].data || []); fatti.add(k); }); return true;
+      },
+    };
+  }
   const IP_VISTE = [["versato", "Versato per anno"], ["dilazioni", "Dilazioni"], ["diffide", "Diffide e inviti"], ["tutte", "Tutte le comunicazioni"]];
   let ipVista = "versato", ipRiep = [], ipDocF24 = [], ipCom = [], ipTipo = "", ipCerca = "", ipDil = [], ipRate = [];
   const IP_DILIGENTI = ["diffida INPS", "invito a regolarizzare (regolarità contributiva)", "comunicazione di pagamento su avviso di addebito", "nota di rettifica denuncia mensile (DM10)", "assegno ordinario FIS: reiezione"];
+  const IP_L = lettureLazy({ versato: ["riep", "f24"], dilazioni: ["dil", "rate"], diffide: ["com"], tutte: ["com"] }, {
+    riep: () => db.from("inps_f24_riepilogo_annuo").select("*").order("anno", { ascending: false }).limit(200),
+    f24: () => db.from("inps_f24_documenti_elenco").select("*").limit(200),
+    com: () => tutteLePagine(() => db.from("inps_comunicazioni_elenco").select("*").order("data_documento", { ascending: false, nullsFirst: false })),
+    dil: () => db.from("inps_dilazioni_elenco").select("*").order("data_domanda", { ascending: false }).limit(100),
+    rate: () => db.from("inps_dilazioni_rate_stato").select("*").order("scadenza").limit(500),
+  }, { riep: (d) => { ipRiep = d; }, f24: (d) => { ipDocF24 = d; }, com: (d) => { ipCom = d; }, dil: (d) => { ipDil = d; }, rate: (d) => { ipRate = d; } });
+  const ipMostra = async () => { if (await IP_L.assicura(ipVista)) disegnaInps(); };
   async function caricaInps() {
-    avviso("");
-    const [r, f, c, dz, rt] = await Promise.all([db.from("inps_f24_riepilogo_annuo").select("*").order("anno", { ascending: false }).limit(200), db.from("inps_f24_documenti_elenco").select("*").limit(200), tutteLePagine(() => db.from("inps_comunicazioni_elenco").select("*").order("data_documento", { ascending: false, nullsFirst: false })), db.from("inps_dilazioni_elenco").select("*").order("data_domanda", { ascending: false }).limit(100), db.from("inps_dilazioni_rate_stato").select("*").order("scadenza").limit(500)]);
-    const err = r.error || f.error || c.error || dz.error || rt.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    ipRiep = r.data || []; ipDocF24 = f.data || []; ipCom = c.data || []; ipDil = dz.data || []; ipRate = rt.data || [];
-    const kp = chiavePratica("inps"); if (kp) ipPratica(kp); else disegnaInps();
+    avviso(""); IP_L.azzera(); ipRiep = []; ipDocF24 = []; ipCom = []; ipDil = []; ipRate = [];
+    const kp = chiavePratica("inps");
+    if (kp) { if (await IP_L.assicura(ipVista, ["dil", "rate", "com"])) ipPratica(kp); } else await ipMostra();
   }
-  // #/s6/inps/<codice>: protocollo della dilazione o numero/protocollo di una comunicazione. Solo lettura.
   function ipPratica(k) {
     const att = { chiave: k };
     if (ipDil.some((x) => corrispondePratica(x, att))) ipVista = "dilazioni";
@@ -3399,7 +3419,7 @@
     else { disegnaInps(); nessunaPratica(k); return; }
     if (!conPratica(att, disegnaInps)) { ipCerca = ""; disegnaInps(); nessunaPratica(k); }
   }
-  function disegnaInps() { skTabs("ip-tabs", IP_VISTE, ipVista, (k) => { ipVista = k; }, disegnaInps); const box = $("ip-corpo"); box.replaceChildren(); ({ versato: ipVersato, dilazioni: ipDilazioni, diffide: ipDiffide, tutte: ipTutte })[ipVista](box); }
+  function disegnaInps() { skTabs("ip-tabs", IP_VISTE, ipVista, (k) => { ipVista = k; }, ipMostra); const box = $("ip-corpo"); box.replaceChildren(); ({ versato: ipVersato, dilazioni: ipDilazioni, diffide: ipDiffide, tutte: ipTutte })[ipVista](box); }
   function ipDilazioni(box) {
     const acc = ipDil.filter((x) => x.esito !== "domanda"), oggi = hrOggi(), mancano = ipRate.filter((x) => !x.pagata_il && x.scadenza < oggi).length;
     box.append(cifreGC([["Dilazioni lette", String(ipDil.length)], ["Rate nei piani", String(ipRate.length)], ["Rate scadute senza F24 trovato", String(mancano)]]));
@@ -3542,11 +3562,13 @@
   const SO_VISTE = [["movimenti", "Movimenti dei soci"], ["finanziamenti", "Finanziamenti e rimborsi"]];
   let soVista = "movimenti", soMov = [], soFin = [];
   const SO_NOMI = { distribuzione_utili: "Distribuzione di utili", finanziamento_socio: "Finanziamento dal socio", prestito_personale: "Prestito personale al socio", rimborso_finanziamento: "Rimborso del finanziamento", rimborso_prestito: "Rimborso del prestito" };
-  async function caricaSoci() {
-    avviso(""); const [m, f] = await Promise.all([db.from("movimenti_soci").select("*").order("data", { ascending: false, nullsFirst: false }).limit(1000), db.from("finanziamenti_soci").select("*").order("data", { ascending: false }).limit(1000)]);
-    const err = m.error || f.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } soMov = m.data || []; soFin = f.data || []; disegnaSoci();
-  }
-  function disegnaSoci() { skTabs("so-tabs", SO_VISTE, soVista, (k) => { soVista = k; }, disegnaSoci); const box = $("so-corpo"); box.replaceChildren(); (soVista === "movimenti" ? soMovimenti : soFinanziamenti)(box); }
+  const SO_L = lettureLazy({ movimenti: ["mov"], finanziamenti: ["fin"] }, {
+    mov: () => db.from("movimenti_soci").select("*").order("data", { ascending: false, nullsFirst: false }).limit(1000),
+    fin: () => db.from("finanziamenti_soci").select("*").order("data", { ascending: false }).limit(1000),
+  }, { mov: (d) => { soMov = d; }, fin: (d) => { soFin = d; } });
+  const soMostra = async () => { if (await SO_L.assicura(soVista)) disegnaSoci(); };
+  async function caricaSoci() { avviso(""); SO_L.azzera(); soMov = []; soFin = []; await soMostra(); }
+  function disegnaSoci() { skTabs("so-tabs", SO_VISTE, soVista, (k) => { soVista = k; }, soMostra); const box = $("so-corpo"); box.replaceChildren(); (soVista === "movimenti" ? soMovimenti : soFinanziamenti)(box); }
   function soMovimenti(box) {
     const per = new Map(); soMov.forEach((x) => { const k = x.socio + "|" + x.categoria; per.set(k, (per.get(k) || 0) + Number(x.importo || 0)); });
     box.append(cifreGC([["Utili distribuiti", euro(soMov.filter((x) => x.categoria === "distribuzione_utili").reduce((t, x) => t + Number(x.importo), 0))], ["Finanziamenti dai soci", euro(soMov.filter((x) => x.categoria === "finanziamento_socio").reduce((t, x) => t + Number(x.importo), 0))], ["Prestiti personali ai soci", euro(soMov.filter((x) => x.categoria === "prestito_personale").reduce((t, x) => t + Number(x.importo), 0))]]));
@@ -3581,12 +3603,18 @@
   const AV_VISTE = [["riscossione", "Cartelle e avvisi"], ["rateizzi", "Rateizzi"], ["atti", "Atti pagati con F24"], ["locali", "Tributi locali"]];
   let avVista = "riscossione", avRis = [], avAtti = [], avLoc = [], avRz = [], avRate = [], avFam = "", avTipo = "", avCerca = "", avAnno = "";
   const avNome = (s) => (s || "senza tipo").replace(/_/g, " ");
+  const AV_L = lettureLazy({ riscossione: ["ris"], rateizzi: ["rz", "rate"], atti: ["atti"], locali: ["loc"] }, {
+    ris: () => tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
+    atti: () => db.from("atti_riscossione").select("*").order("primo_versamento").limit(500),
+    loc: () => tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
+    rz: () => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).limit(200),
+    rate: () => tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n")),
+  }, { ris: (d) => { avRis = d; }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; }, rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; } });
+  const avMostra = async () => { if (await AV_L.assicura(avVista)) disegnaCartelle(); };
   async function caricaCartelle() {
-    avviso("");
-    const [r, a, l, rz, rt] = await Promise.all([tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")), db.from("atti_riscossione").select("*").order("primo_versamento").limit(500), tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")), db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).limit(200), tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n"))]);
-    const err = r.error || a.error || l.error || rz.error || rt.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    avRis = r.data || []; avAtti = a.data || []; avLoc = l.data || []; avRz = rz.data || []; avRate = rt.data || [];
-    const kp = chiavePratica("avvisi"); if (kp) avPratica(kp); else disegnaCartelle();
+    avviso(""); AV_L.azzera(); avRis = []; avAtti = []; avLoc = []; avRz = []; avRate = [];
+    const kp = chiavePratica("avvisi");
+    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti"])) avPratica(kp); } else await avMostra();
   }
   // #/s5/avvisi/<codice>: rateizzazione (protocollo o cartella), cartella o avviso (numero atto, codice rateizzazione), atto pagato con F24 (codice atto)
   function avPratica(k) {
@@ -3597,7 +3625,7 @@
     else { disegnaCartelle(); nessunaPratica(k); return; }
     if (!conPratica(att, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
   }
-  function disegnaCartelle() { skTabs("av-tabs", AV_VISTE, avVista, (k) => { avVista = k; avFam = ""; avTipo = ""; avCerca = ""; avAnno = ""; }, disegnaCartelle); const box = $("av-corpo"); box.replaceChildren(); ({ riscossione: avRiscossione, rateizzi: avRateizzi, atti: avAttiF24, locali: avLocali })[avVista](box); }
+  function disegnaCartelle() { skTabs("av-tabs", AV_VISTE, avVista, (k) => { avVista = k; avFam = ""; avTipo = ""; avCerca = ""; avAnno = ""; }, avMostra); const box = $("av-corpo"); box.replaceChildren(); ({ riscossione: avRiscossione, rateizzi: avRateizzi, atti: avAttiF24, locali: avLocali })[avVista](box); }
   function avRiscossione(box) {
     const fam = [...new Set(avRis.map((x) => x.famiglia))].sort(), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), st = el("select", { "aria-label": "Tipo di documento" }), ce = el("input", { type: "search", placeholder: "Numero atto o intestatario", autocomplete: "off", "aria-label": "Cerca" });
     const riempiTipi = () => { const tipi = [...new Set(avRis.filter((x) => !sf.value || x.famiglia === sf.value).map((x) => x.sottotipo))].sort(); st.replaceChildren(el("option", { value: "" }, "Tutti i tipi"), ...tipi.map((t) => el("option", { value: t || "" }, avNome(t)))); if (tipi.includes(avTipo)) st.value = avTipo; else avTipo = ""; };
@@ -3714,12 +3742,15 @@
   /* BONIFICI E REGOLE BANCA (19/11/2026) */
   const BF_VISTE = [["Bonifici", "Bonifici"], ["Stipendi: distinte ed esiti", "Stipendi: distinte ed esiti"], ["Altre operazioni", "Altre operazioni"], ["titolare", "Elenco del titolare"]];
   let bfVista = "Bonifici", bfRighe = [], bfTit = [], bfDir = "", bfAnno = "", bfTrov = "", bfCerca = "";
+  const BF_L = lettureLazy({ Bonifici: ["righe"], "Stipendi: distinte ed esiti": ["righe"], "Altre operazioni": ["righe"], titolare: ["tit"] }, {
+    righe: () => tutteLePagine(() => db.from("bonifici_elenco").select("*").order("data_operazione", { ascending: false, nullsFirst: false }).order("documento_id")),
+    tit: () => db.from("elenco_bonifici_titolare").select("*").order("data", { ascending: false }).limit(1000),
+  }, { righe: (d) => { bfRighe = d; }, tit: (d) => { bfTit = d; } });
+  const bfMostra = async () => { if (await BF_L.assicura(bfVista)) disegnaBonifici(); };
   async function caricaBonifici() {
-    avviso(""); bfVista = ricorda("scheda_s3") === "distinta-bonifici" ? "Stipendi: distinte ed esiti" : "Bonifici";
-    const [r, t] = await Promise.all([tutteLePagine(() => db.from("bonifici_elenco").select("*").order("data_operazione", { ascending: false, nullsFirst: false }).order("documento_id")), db.from("elenco_bonifici_titolare").select("*").order("data", { ascending: false }).limit(1000)]);
-    const err = r.error || t.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } bfRighe = r.data || []; bfTit = t.data || []; disegnaBonifici();
+    avviso(""); bfVista = ricorda("scheda_s3") === "distinta-bonifici" ? "Stipendi: distinte ed esiti" : "Bonifici"; BF_L.azzera(); bfRighe = []; bfTit = []; await bfMostra();
   }
-  function disegnaBonifici() { skTabs("bf-tabs", BF_VISTE, bfVista, (k) => { bfVista = k; bfDir = ""; bfAnno = ""; bfTrov = ""; bfCerca = ""; }, disegnaBonifici); const box = $("bf-corpo"); box.replaceChildren(); (bfVista === "titolare" ? bfTitolare : bfGruppo)(box); }
+  function disegnaBonifici() { skTabs("bf-tabs", BF_VISTE, bfVista, (k) => { bfVista = k; bfDir = ""; bfAnno = ""; bfTrov = ""; bfCerca = ""; }, bfMostra); const box = $("bf-corpo"); box.replaceChildren(); (bfVista === "titolare" ? bfTitolare : bfGruppo)(box); }
   function bfGruppo(box) {
     const base = bfRighe.filter((x) => x.gruppo === bfVista), anni = [...new Set(base.map((x) => (x.data_operazione || "").slice(0, 4)).filter(Boolean))].sort().reverse();
     const sd = el("select", { "aria-label": "Direzione" }, el("option", { value: "" }, "Entrate e uscite"), el("option", { value: "uscita" }, "Uscite"), el("option", { value: "entrata" }, "Entrate")), sa = el("select", { "aria-label": "Anno" }, ...skOpzioni(anni, "Tutti gli anni")),
@@ -3804,11 +3835,13 @@
   /* RICONCILIAZIONE: STIPENDI E DOCUMENTI (19/11/2026) */
   const RS_VISTE = [["anni", "Quadro per anno"], ["chiarire", "Pagamenti da chiarire"], ["escluse", "Escluse"]];
   let rsVista = "anni", rsCed = [], rsPag = [], rsAnno = "";
-  async function caricaRiconcStip() {
-    avviso(""); const [c, p] = await Promise.all([tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")), tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data", { ascending: false }).order("partitario_id"))]);
-    const err = c.error || p.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } rsCed = c.data || []; rsPag = p.data || []; disegnaRiconcStip();
-  }
-  function disegnaRiconcStip() { skTabs("rs-tabs", RS_VISTE, rsVista, (k) => { rsVista = k; rsAnno = ""; }, disegnaRiconcStip); const box = $("rs-corpo"); box.replaceChildren(); ({ anni: rsAnni, chiarire: rsChiarire, escluse: rsEscluse })[rsVista](box); }
+  const RS_L = lettureLazy({ anni: ["ced", "pag"], chiarire: ["pag"], escluse: ["pag"] }, {
+    ced: () => tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")),
+    pag: () => tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data", { ascending: false }).order("partitario_id")),
+  }, { ced: (d) => { rsCed = d; }, pag: (d) => { rsPag = d; } });
+  const rsMostra = async () => { if (await RS_L.assicura(rsVista)) disegnaRiconcStip(); };
+  async function caricaRiconcStip() { avviso(""); RS_L.azzera(); rsCed = []; rsPag = []; await rsMostra(); }
+  function disegnaRiconcStip() { skTabs("rs-tabs", RS_VISTE, rsVista, (k) => { rsVista = k; rsAnno = ""; }, rsMostra); const box = $("rs-corpo"); box.replaceChildren(); ({ anni: rsAnni, chiarire: rsChiarire, escluse: rsEscluse })[rsVista](box); }
   const rsAttivi = () => rsPag.filter((x) => !x.escluso);
   function rsAnni(box) {
     const anni = [...new Set([...rsCed.map((x) => x.anno), ...rsAttivi().map((x) => Number(x.data.slice(0, 4)))])].sort((a, b) => b - a);
@@ -3848,11 +3881,14 @@
 
   const RD_VISTE = [["collegamenti", "Collegamenti"], ["attesi", "Documenti attesi"], ["ricevute", "Ricevute senza movimento"]];
   let rdVista = "collegamenti", rdColl = [], rdAttese = [], rdRic = [], rdEsito = "", rdFam = "", rdAnno = "";
-  async function caricaRiconcDoc() {
-    avviso(""); const [c, a, r] = await Promise.all([db.from("collegamenti_riepilogo").select("*").order("n", { ascending: false }).limit(200), db.from("attese_documentali_elenco").select("*").order("famiglia").order("periodo").limit(500), tutteLePagine(() => db.from("bonifici_elenco").select("*").eq("sottotipo", "ricevuta_bonifico_banco_bpm").eq("trovato_in_banca", false).order("data_operazione", { ascending: false, nullsFirst: false }).order("documento_id"))]);
-    const err = c.error || a.error || r.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } rdColl = c.data || []; rdAttese = a.data || []; rdRic = r.data || []; disegnaRiconcDoc();
-  }
-  function disegnaRiconcDoc() { skTabs("rd-tabs", RD_VISTE, rdVista, (k) => { rdVista = k; rdEsito = ""; rdFam = ""; rdAnno = ""; }, disegnaRiconcDoc); const box = $("rd-corpo"); box.replaceChildren(); ({ collegamenti: rdCollegamenti, attesi: rdAttesi, ricevute: rdRicevute })[rdVista](box); }
+  const RD_L = lettureLazy({ collegamenti: ["coll"], attesi: ["att"], ricevute: ["ric"] }, {
+    coll: () => db.from("collegamenti_riepilogo").select("*").order("n", { ascending: false }).limit(200),
+    att: () => db.from("attese_documentali_elenco").select("*").order("famiglia").order("periodo").limit(500),
+    ric: () => tutteLePagine(() => db.from("bonifici_elenco").select("*").eq("sottotipo", "ricevuta_bonifico_banco_bpm").eq("trovato_in_banca", false).order("data_operazione", { ascending: false, nullsFirst: false }).order("documento_id")),
+  }, { coll: (d) => { rdColl = d; }, att: (d) => { rdAttese = d; }, ric: (d) => { rdRic = d; } });
+  const rdMostra = async () => { if (await RD_L.assicura(rdVista)) disegnaRiconcDoc(); };
+  async function caricaRiconcDoc() { avviso(""); RD_L.azzera(); rdColl = []; rdAttese = []; rdRic = []; await rdMostra(); }
+  function disegnaRiconcDoc() { skTabs("rd-tabs", RD_VISTE, rdVista, (k) => { rdVista = k; rdEsito = ""; rdFam = ""; rdAnno = ""; }, rdMostra); const box = $("rd-corpo"); box.replaceChildren(); ({ collegamenti: rdCollegamenti, attesi: rdAttesi, ricevute: rdRicevute })[rdVista](box); }
   const RD_TIPI = { movimento: "movimento bancario", documento: "documento", fattura: "fattura", prima_nota: "prima nota", f24: "F24", avviso: "avviso", ravvedimento: "ravvedimento", fascicolo_credito: "fascicolo del credito" };
   function rdCollegamenti(box) {
     const tot = rdColl.reduce((t, x) => t + Number(x.n), 0);
@@ -4373,13 +4409,15 @@
   const CO_VISTE = [["controlli", "Controlli"], ["richieste", "Documenti da chiedere"], ["domande", "Domande per il titolare"]];
   let coVista = "controlli", coControlli = [], coRichieste = [], coDomande = [], coFam = "", coEsito = "";
   const schedaDi = (pannello) => { for (const z of SEZIONI) for (const sc of z.schede || []) if (sc.pannello === pannello) return "#/" + z.id + "/" + sc.id; return ""; };
-  async function caricaControlli() {
-    avviso(""); const [a, b, c] = await Promise.all([db.from("controlli_coerenza").select("*").order("ordine").limit(100), tutteLePagine(() => db.from("richieste_documenti").select("*").order("famiglia").order("periodo")),
-      db.from("promemoria_titolare").select("*").eq("stato", "aperto").order("id", { ascending: false }).limit(200)]);
-    const err = a.error || b.error || c.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } coControlli = a.data || []; coRichieste = b.data || []; coDomande = c.data || []; disegnaControlli();
-  }
+  const CO_L = lettureLazy({ controlli: ["con"], richieste: ["ric"], domande: ["dom"] }, {
+    con: () => db.from("controlli_coerenza").select("*").order("ordine").limit(100),
+    ric: () => tutteLePagine(() => db.from("richieste_documenti").select("*").order("famiglia").order("periodo")),
+    dom: () => db.from("promemoria_titolare").select("*").eq("stato", "aperto").order("id", { ascending: false }).limit(200),
+  }, { con: (d) => { coControlli = d; }, ric: (d) => { coRichieste = d; }, dom: (d) => { coDomande = d; } });
+  const coMostra = async () => { if (await CO_L.assicura(coVista)) disegnaControlli(); };
+  async function caricaControlli() { avviso(""); CO_L.azzera(); coControlli = []; coRichieste = []; coDomande = []; await coMostra(); }
   function disegnaControlli() {
-    skTabs("co-tabs", CO_VISTE, coVista, (k) => { coVista = k; }, disegnaControlli); const box = $("co-corpo"); box.replaceChildren();
+    skTabs("co-tabs", CO_VISTE, coVista, (k) => { coVista = k; }, coMostra); const box = $("co-corpo"); box.replaceChildren();
     if (coVista === "controlli") {
       const da = coControlli.filter((x) => Number(x.da_guardare) > 0).length;
       box.append(cifreGC([["Controlli", String(coControlli.length)], ["A posto", String(coControlli.length - da)], ["Da guardare", String(da)]]));
@@ -4868,13 +4906,15 @@
   /* UTENTI E ACCESSI (19/11/2026): chi può entrare, PIN dei collaboratori (mai il valore), tentativi sbagliati */
   const UA_VISTE = [["ammessi", "Chi può entrare"], ["pin", "PIN dei collaboratori"], ["errori", "PIN sbagliati"]];
   let uaVista = "ammessi", uaAmmessi = [], uaPin = [], uaErr = [], uaSolo = "attivi";
-  async function caricaUtentiAcc() {
-    avviso(""); const [a, b, c] = await Promise.all([db.from("utenti_ammessi_elenco").select("email,aggiunto_il").order("aggiunto_il").limit(100), tutteLePagine(() => db.from("accessi_pin_collaboratori").select("*").order("nominativo")),
-      db.from("accessi_pin_errori_giorno").select("*").order("giorno", { ascending: false }).limit(200)]);
-    const err = a.error || b.error || c.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } uaAmmessi = a.data || []; uaPin = b.data || []; uaErr = c.data || []; disegnaUtentiAcc();
-  }
+  const UA_L = lettureLazy({ ammessi: ["amm"], pin: ["pin"], errori: ["err"] }, {
+    amm: () => db.from("utenti_ammessi_elenco").select("email,aggiunto_il").order("aggiunto_il").limit(100),
+    pin: () => tutteLePagine(() => db.from("accessi_pin_collaboratori").select("*").order("nominativo")),
+    err: () => db.from("accessi_pin_errori_giorno").select("*").order("giorno", { ascending: false }).limit(200),
+  }, { amm: (d) => { uaAmmessi = d; }, pin: (d) => { uaPin = d; }, err: (d) => { uaErr = d; } });
+  const uaMostra = async () => { if (await UA_L.assicura(uaVista)) disegnaUtentiAcc(); };
+  async function caricaUtentiAcc() { avviso(""); UA_L.azzera(); uaAmmessi = []; uaPin = []; uaErr = []; await uaMostra(); }
   function disegnaUtentiAcc() {
-    skTabs("ua-tabs", UA_VISTE, uaVista, (k) => { uaVista = k; }, disegnaUtentiAcc); const box = $("ua-corpo"); box.replaceChildren();
+    skTabs("ua-tabs", UA_VISTE, uaVista, (k) => { uaVista = k; }, uaMostra); const box = $("ua-corpo"); box.replaceChildren();
     if (uaVista === "ammessi") {
       box.append(cifreGC([["Persone ammesse", String(uaAmmessi.length)]]));
       box.append(el("p", { class: "muted" }, "Nel database c'è solo l'elenco di chi può entrare: non ci sono ruoli diversi. Chi è in elenco accede con la sua email."));
@@ -4902,14 +4942,17 @@
   const SI_VISTE = [["stato", "Stato dei dati"], ["letture", "Letture dei documenti"], ["operazioni", "Operazioni automatiche"], ["db", "Database"]];
   let siVista = "stato", siStato = [], siLetture = [], siOper = [], siTab = [], siDb = null, siSoloAttive = true;
   const siMB = (b) => (b == null ? "" : b >= 1073741824 ? (b / 1073741824).toFixed(2).replace(".", ",") + " GB" : (b / 1048576).toFixed(1).replace(".", ",") + " MB");
-  async function caricaSistema() {
-    avviso(""); const [a, b, c, d, e] = await Promise.all([db.from("sistema_stato_dati").select("*").limit(100), db.from("sistema_letture").select("*").order("n", { ascending: false }).limit(200), db.from("sistema_operazioni").select("*").order("jobname").limit(200),
-      db.from("sistema_tabelle").select("*").order("byte", { ascending: false }).limit(30), db.from("sistema_database").select("*").limit(1)]);
-    const err = a.error || b.error || c.error || d.error || e.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    siStato = a.data || []; siLetture = b.data || []; siOper = c.data || []; siTab = d.data || []; siDb = (e.data || [])[0] || null; disegnaSistema();
-  }
+  const SI_L = lettureLazy({ stato: ["stato"], letture: ["let"], operazioni: ["oper"], db: ["tab", "db"] }, {
+    stato: () => db.from("sistema_stato_dati").select("*").limit(100),
+    let: () => db.from("sistema_letture").select("*").order("n", { ascending: false }).limit(200),
+    oper: () => db.from("sistema_operazioni").select("*").order("jobname").limit(200),
+    tab: () => db.from("sistema_tabelle").select("*").order("byte", { ascending: false }).limit(30),
+    db: () => db.from("sistema_database").select("*").limit(1),
+  }, { stato: (d) => { siStato = d; }, let: (d) => { siLetture = d; }, oper: (d) => { siOper = d; }, tab: (d) => { siTab = d; }, db: (d) => { siDb = d[0] || null; } });
+  const siMostra = async () => { if (await SI_L.assicura(siVista)) disegnaSistema(); };
+  async function caricaSistema() { avviso(""); SI_L.azzera(); siStato = []; siLetture = []; siOper = []; siTab = []; siDb = null; await siMostra(); }
   function disegnaSistema() {
-    skTabs("si-tabs", SI_VISTE, siVista, (k) => { siVista = k; }, disegnaSistema); const box = $("si-corpo"); box.replaceChildren();
+    skTabs("si-tabs", SI_VISTE, siVista, (k) => { siVista = k; }, siMostra); const box = $("si-corpo"); box.replaceChildren();
     if (siVista === "stato") {
       const diversi = siStato.filter((x) => Number(x.trovato) !== Number(x.atteso)).length;
       box.append(cifreGC([["Controlli", String(siStato.length)], ["Come atteso", String(siStato.length - diversi)], ["Diversi dall'atteso", String(diversi)]]));
@@ -4945,16 +4988,17 @@
   /* MUTUI (19/11/2026): finanziamenti, rata per rata, rendiconti e documenti, letti dai PDF della banca */
   const MU_VISTE = [["fin", "Finanziamenti"], ["rate", "Rata per rata"], ["rend", "Rendiconti annuali"], ["doc", "Documenti"]];
   let muVista = "fin", muFin = [], muRate = [], muRend = [], muDoc = [], muAdd = [], muSel = "";
-  async function caricaMutui() {
-    avviso("");
-    const [a, b, c, d, e] = await Promise.all([db.from("mutui_elenco").select("*").order("data_stipula", { ascending: false, nullsFirst: false }).limit(50),
-      tutteLePagine(() => db.from("mutui_rate_elenco").select("*").order("chiave").order("fase").order("rata_n")), db.from("mutui_rendiconti").select("*").order("data_rendiconto").limit(200),
-      tutteLePagine(() => db.from("mutui_documenti_elenco").select("*").order("nome_file")), tutteLePagine(() => db.from("mutui_addebiti_banca").select("*").order("scadenza"))]);
-    const err = a.error || b.error || c.error || d.error || e.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    muFin = a.data || []; muRate = b.data || []; muRend = c.data || []; muDoc = d.data || []; muAdd = e.data || []; disegnaMutui();
-  }
+  const MU_L = lettureLazy({ fin: ["fin", "doc"], rate: ["fin", "rate", "add", "doc"], rend: ["fin", "rend", "doc"], doc: ["fin", "doc"] }, {
+    fin: () => db.from("mutui_elenco").select("*").order("data_stipula", { ascending: false, nullsFirst: false }).limit(50),
+    rate: () => tutteLePagine(() => db.from("mutui_rate_elenco").select("*").order("chiave").order("fase").order("rata_n")),
+    rend: () => db.from("mutui_rendiconti").select("*").order("data_rendiconto").limit(200),
+    doc: () => tutteLePagine(() => db.from("mutui_documenti_elenco").select("*").order("nome_file")),
+    add: () => tutteLePagine(() => db.from("mutui_addebiti_banca").select("*").order("scadenza")),
+  }, { fin: (d) => { muFin = d; }, rate: (d) => { muRate = d; }, rend: (d) => { muRend = d; }, doc: (d) => { muDoc = d; }, add: (d) => { muAdd = d; } });
+  const muMostra = async () => { if (await MU_L.assicura(muVista)) disegnaMutui(); };
+  async function caricaMutui() { avviso(""); MU_L.azzera(); muFin = []; muRate = []; muRend = []; muDoc = []; muAdd = []; await muMostra(); }
   function disegnaMutui() {
-    skTabs("mu-tabs", MU_VISTE, muVista, (k) => { muVista = k; }, disegnaMutui); const box = $("mu-corpo"); box.replaceChildren();
+    skTabs("mu-tabs", MU_VISTE, muVista, (k) => { muVista = k; }, muMostra); const box = $("mu-corpo"); box.replaceChildren();
     if (!muFin.length) { box.append(el("p", { class: "muted" }, "Nessun mutuo letto nei documenti.")); return; }
     const nome = (c) => { const f = muFin.find((y) => y.chiave === c); return f ? (f.numero || c) + (f.tipo ? " · " + f.tipo : "") : c; };
     const oggi = new Date().toISOString().slice(0, 10), dr = (id) => muDoc.find((y) => y.documento_id === id) || {};
