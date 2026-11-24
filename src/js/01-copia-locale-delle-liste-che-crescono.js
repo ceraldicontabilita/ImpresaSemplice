@@ -43,8 +43,8 @@
   // la chiave della riga cambiata; qui si rileggono quelle righe, anche se vecchie, e si tolgono quelle che non ci sono più.
   async function listaCopia({ nome, lista, tabella, colData, colChiave, select = "*", filtro = (q) => q, giorniRelettura = 30 }) {
     const copia = await COPIA.leggi(nome);
-    // Copie scritte prima di 0609 (senza «segno») si riscaricano una volta per intero.
-    const recente = copia && copia.ultimo != null && copia.segno && (Date.now() - copia.scritto) < giorniRelettura * 864e5;
+    // Una copia priva della data dell’ultima lettura completa si ricostruisce una volta.
+    const recente = copia && copia.ultimo != null && copia.segno && (Date.now() - copia.lettaPerInteroIl) < giorniRelettura * 864e5;
     const mappa = new Map();
     // Segno = ultima modifica vista sul server, letto prima delle righe: ciò che cambia durante la lettura si rilegge la volta dopo.
     const ult = await db.from("liste_modifiche").select("cambiato_il").eq("lista", lista).order("cambiato_il", { ascending: false }).limit(1);
@@ -78,7 +78,7 @@
     for (const r of res.data) mappa.set(String(r[colChiave]), r);
     const righe = [...mappa.values()].sort((a, b) => (a[colData] < b[colData] ? 1 : a[colData] > b[colData] ? -1 : 0));
     const ultimo = righe.reduce((m, r) => (r[colData] != null && (m == null || r[colData] > m) ? r[colData] : m), null);
-    await COPIA.scrivi(nome, { righe, ultimo, segno, scritto: Date.now() });
+    await COPIA.scrivi(nome, { righe, ultimo, segno, lettaPerInteroIl: recente ? copia.lettaPerInteroIl : Date.now() });
     return { data: righe };
   }
 

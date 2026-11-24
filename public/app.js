@@ -72,8 +72,8 @@
   // la chiave della riga cambiata; qui si rileggono quelle righe, anche se vecchie, e si tolgono quelle che non ci sono più.
   async function listaCopia({ nome, lista, tabella, colData, colChiave, select = "*", filtro = (q) => q, giorniRelettura = 30 }) {
     const copia = await COPIA.leggi(nome);
-    // Copie scritte prima di 0609 (senza «segno») si riscaricano una volta per intero.
-    const recente = copia && copia.ultimo != null && copia.segno && (Date.now() - copia.scritto) < giorniRelettura * 864e5;
+    // Una copia priva della data dell’ultima lettura completa si ricostruisce una volta.
+    const recente = copia && copia.ultimo != null && copia.segno && (Date.now() - copia.lettaPerInteroIl) < giorniRelettura * 864e5;
     const mappa = new Map();
     // Segno = ultima modifica vista sul server, letto prima delle righe: ciò che cambia durante la lettura si rilegge la volta dopo.
     const ult = await db.from("liste_modifiche").select("cambiato_il").eq("lista", lista).order("cambiato_il", { ascending: false }).limit(1);
@@ -107,7 +107,7 @@
     for (const r of res.data) mappa.set(String(r[colChiave]), r);
     const righe = [...mappa.values()].sort((a, b) => (a[colData] < b[colData] ? 1 : a[colData] > b[colData] ? -1 : 0));
     const ultimo = righe.reduce((m, r) => (r[colData] != null && (m == null || r[colData] > m) ? r[colData] : m), null);
-    await COPIA.scrivi(nome, { righe, ultimo, segno, scritto: Date.now() });
+    await COPIA.scrivi(nome, { righe, ultimo, segno, lettaPerInteroIl: recente ? copia.lettaPerInteroIl : Date.now() });
     return { data: righe };
   }
 
@@ -2082,7 +2082,7 @@
   const AN_LEGGI = {
     mesi: async () => { const r = await db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48); return { error: r.error, data: (r.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)) }; },
     prezzi: () => tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")),
-    articoli: () => db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300),
+    articoli: () => tutteLePagine(() => db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).order("fornitore").order("descrizione")),
     spreco: () => tutteLePagine(() => db.from("smaltimenti").select("*").is("annullato_il", null).order("id")),
     banco: () => tutteLePagine(() => db.from("banco_vendite_elenco").select("*").order("data").order("ricetta_id")),
   };
@@ -6572,19 +6572,20 @@
   }
 
   // ── F24 ───────────────────────────────────────────────────────────────────
-  let f24Anno = [], f24Ids = null, f24Chiave = "", f24Banca = new Map(), f24Soli = [];
+  let f24Anno = [], f24Ids = null, f24Chiave = "", f24Banca = new Map(), f24Soli = [], f24ErroreBanca = "";
   // Legame F24 ↔ banca (0648-0650): si legge da f24_banca_collegati; il legame si scrive da solo dove la coppia è sicura, il resto si collega a mano dal dettaglio.
   async function f24CaricaBanca() {
     const [a, b] = await Promise.all([tutteLePagine(() => db.from("f24_banca_collegati").select("*").order("movimento_id")), tutteLePagine(() => db.from("f24_banca_movimenti_senza_f24").select("*").order("data_contabile", { ascending: false }).order("movimento_id"))]);
+    f24ErroreBanca = (a.error || b.error)?.message || "";
     f24Banca = new Map((a.error ? [] : a.data || []).map((x) => [String(x.f24_id), x])); f24Soli = b.error ? [] : (b.data || []);
   }
-  const f24BancaTag = (x) => { const b = f24Banca.get(String(x.id)); if (b) return etichettaGC("in banca il " + data(b.data_contabile) + (b.certezza === "media" ? " (da confermare)" : ""), b.certezza === "media" ? "giallo" : "fatto"); if (Number(x.saldo) === 0) return etichettaGC("saldo zero", "neutro"); if (x.data_versamento < "2017-10-02") return etichettaGC("prima della banca", "neutro"); return etichettaGC("da collegare", "giallo"); };
+  const f24BancaTag = (x) => { if (f24ErroreBanca) return etichettaGC("verifica non disponibile", "neutro"); const b = f24Banca.get(String(x.id)); if (b) return etichettaGC("in banca il " + data(b.data_contabile) + (b.certezza === "media" ? " (da confermare)" : ""), b.certezza === "media" ? "giallo" : "fatto"); if (Number(x.saldo) === 0) return etichettaGC("saldo zero", "neutro"); if (x.data_versamento < "2017-10-02") return etichettaGC("prima della banca", "neutro"); return etichettaGC("da collegare", "giallo"); };
   function f24BancaDettaglio(x, det) {
     const box = el("div", { class: "fp-dett" }); det.append(box);
-    const disegna = () => { box.replaceChildren(); const b = f24Banca.get(String(x.id));
+    const disegna = () => { box.replaceChildren(); if (f24ErroreBanca) { box.textContent = "Collegamenti bancari non disponibili."; return; } const b = f24Banca.get(String(x.id));
       if (b) {
         box.append(el("p", {}, "Pagato in banca il " + data(b.data_contabile) + ": " + euro(b.importo) + " · " + b.descrizione + " (" + b.certezza + ")"));
-        box.append(pulsanteGC("Scollega", async (bt) => { if (!confirm("Scollegare questo F24 dal movimento di banca?")) return; bt.disabled = true; const r = await db.rpc("f24_scollega_banca", { p_f24: x.id }); if (r.error) { avviso("Non scollegato: " + r.error.message); bt.disabled = false; return; } await f24CaricaBanca(); disegna(); f24DisegnaSoli(); }, "small sec"));
+        box.append(pulsanteGC("Scollega", async (bt) => { if (!confirm("Scollegare questo F24 dal movimento di banca?")) return; bt.disabled = true; const r = await db.rpc("f24_scollega_banca", { p_f24: x.id }); if (r.error) { avviso("Non scollegato: " + r.error.message); bt.disabled = false; return; } await f24CaricaBanca(); disegnaF24(); }, "small sec"));
         return; }
       if (Number(x.saldo) === 0) { box.append(el("p", { class: "muted" }, "Saldo zero: compensato, nessun pagamento in banca.")); return; }
       if (x.data_versamento < "2017-10-02") { box.append(el("p", { class: "muted" }, "Prima dell'inizio degli estratti di banca (02/10/2017).")); return; }
@@ -6596,7 +6597,9 @@
     disegna();
   }
   function f24DisegnaSoli() {
-    const w = $("f24-soli"); w.replaceChildren(); if (!f24Soli.length) return;
+    const w = $("f24-soli"); w.replaceChildren();
+    if (f24ErroreBanca) { w.append(el("p", { class: "msg" }, "Lettura dei collegamenti bancari non riuscita: " + f24ErroreBanca), pulsanteGC("Riprova", caricaF24, "small sec")); return; }
+    if (!f24Soli.length) return;
     w.append(el("details", {}, el("summary", {}, "Pagamenti in banca senza F24 (" + f24Soli.length + ")"),
       el("p", { class: "muted" }, "Movimenti «I24 Agenzia Entrate», «F24 telematico» e «19 Imposte e Tasse» che nessun F24 letto spiega: l'F24 manca in archivio o va collegato a mano dalla sua riga."),
       tabellaGC([{ t: "Data", v: (z) => data(z.data_contabile) }, { t: "Importo", n: true, v: (z) => euro(z.importo) }, { t: "Dalla banca", v: (z) => z.descrizione }], f24Soli)));
@@ -6614,6 +6617,7 @@
   // #/s6/f24/<codice>: codice atto (f24_codice_atto) o protocollo dell'F24. Solo lettura.
   async function f24Pratica(k) {
     const r = await db.from("f24_codice_atto").select("f24_id").eq("codice_atto", k).limit(200);
+    if (r.error) { avviso("Ricerca per codice atto non riuscita: " + r.error.message); return; }
     const ids = new Set((r.data || []).map((x) => String(x.f24_id)));
     f24Anno.forEach((x) => { if (corrispondePratica(x, { chiave: k }) || String(x.protocollo || "").startsWith(k + "/")) ids.add(String(x.id)); });
     if (!f24Anno.some((x) => ids.has(String(x.id)))) { disegnaF24(); nessunaPratica(k); return; }
@@ -8184,19 +8188,37 @@
       { t: "Elettronico", n: true, v: (x) => soldi(x.pagato_elettronico) },
     ], righe));
   }
-  let raTutte = [];
-  async function caricaRigheAcquisti() {
-    const box = $("ra-box"); box.textContent = "Carico…";
-    const r = await db.from("fatture_righe").select("fattura_id,numero_linea,descrizione,quantita,unita_misura,prezzo_unitario,prezzo_totale,aliquota_iva").order("id", { ascending: false }).limit(500);
-    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
-    raTutte = r.data || [];
-    if (!$("ra-cerca").dataset.legato) { $("ra-cerca").dataset.legato = "1"; $("ra-cerca").oninput = disegnaRigheAcquisti; }
-    disegnaRigheAcquisti();
+  let raRichiesta = 0, raTimer;
+  const RA_PAGINA = 100;
+  function caricaRigheAcquisti() {
+    const cerca = $("ra-cerca");
+    cerca.oninput = () => {
+      raRichiesta++;
+      clearTimeout(raTimer);
+      $("ra-box").textContent = "Cerco…";
+      raTimer = setTimeout(() => caricaPaginaAcquisti(0), 250);
+    };
+    clearTimeout(raTimer);
+    return caricaPaginaAcquisti(0);
   }
-  function disegnaRigheAcquisti() {
-    const box = $("ra-box"); box.textContent = "";
-    const q = $("ra-cerca").value.trim().toLowerCase();
-    const sel = raTutte.filter((x) => !q || String(x.descrizione || "").toLowerCase().includes(q));
+  async function caricaPaginaAcquisti(inizio) {
+    const richiesta = ++raRichiesta;
+    const box = $("ra-box"); box.textContent = "Carico…";
+    const testo = $("ra-cerca").value.trim();
+    let query = db.from("fatture_righe").select("id,descrizione,quantita,unita_misura,prezzo_unitario,prezzo_totale,aliquota_iva,fatture!inner(verso)").eq("fatture.verso", "ricevuta");
+    if (testo) query = query.ilike("descrizione", "%" + testo.replace(/[\\%_]/g, "\\$&") + "%");
+    const r = await query.order("id", { ascending: false }).range(inizio, inizio + RA_PAGINA);
+    if (richiesta !== raRichiesta) return;
+    if (r.error) { box.textContent = "Lettura non riuscita: " + r.error.message; return; }
+    const righe = r.data || [], sel = righe.slice(0, RA_PAGINA);
+    box.replaceChildren();
+    if (inizio || righe.length > RA_PAGINA) {
+      const nav = el("div", { class: "row" });
+      if (inizio) nav.append(pulsanteGC("Precedenti", () => caricaPaginaAcquisti(inizio - RA_PAGINA), "small sec"));
+      if (sel.length) nav.append(el("span", {}, "Righe " + (inizio + 1) + "–" + (inizio + sel.length)));
+      if (righe.length > RA_PAGINA) nav.append(pulsanteGC("Successive", () => caricaPaginaAcquisti(inizio + RA_PAGINA), "small sec"));
+      box.append(nav);
+    }
     if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga.")); return; }
     box.append(tabellaGC([
       { t: "Descrizione", v: (x) => x.descrizione, forte: true },
