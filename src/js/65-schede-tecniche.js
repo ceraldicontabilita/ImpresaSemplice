@@ -13,9 +13,9 @@
       const ex = schedeEsistenti.get(x.nome_nostro_id) || {}; const box = el("details", { class: "card", style: "margin:.4rem 0" });
       box.append(el("summary", {}, el("b", {}, x.nome), el("span", { class: "tag " + (x.stato === "manca" ? "rosso" : "giallo") }, x.stato === "manca" ? "scheda mancante" : "da confermare"), " · in " + x.ricette + (x.ricette === 1 ? " ricetta" : " ricette") + (x.ultima_fattura ? " · " + x.ultimo_fornitore + ", fattura " + x.ultima_fattura + " del " + data(x.data_fattura) : "")));
       const ing = el("textarea", { rows: 4, style: "width:100%", placeholder: "Ingredienti come scritti sulla scheda (es. acqua, zucchero, aroma di limone, colorante E102)", "aria-label": "Ingredienti della scheda" }); ing.value = ex.ingredienti || "";
-      const addit = el("input", { type: "text", placeholder: "Additivi e coloranti, separati da virgola (es. E102 tartrazina)", "aria-label": "Additivi", autocomplete: "off", value: (ex.additivi || []).join(", ") });
+      const addit = el("input", { type: "text", placeholder: "Additivi e coloranti, separati da virgola (es. E102 tartrazina)", "aria-label": "Additivi", autocomplete: "off", value: lista(ex.additivi).join(", ") });
       const doc = el("input", { type: "text", placeholder: "Nome del documento (es. scheda aroma limone.pdf)", "aria-label": "Documento", autocomplete: "off", value: ex.documento || "" });
-      const chips = el("div", { class: "chips" }); const scelti = new Set(ex.allergeni || []), tracce = new Set(ex.tracce || []);
+      const chips = el("div", { class: "chips" }); const scelti = new Set(lista(ex.allergeni)), tracce = new Set(lista(ex.tracce));
       schedeAll.forEach((al) => { const b = el("button", { type: "button", class: "chip" }, al.nome); b.classList.toggle("on", scelti.has(al.codice)); b.addEventListener("click", () => { scelti.has(al.codice) ? scelti.delete(al.codice) : scelti.add(al.codice); b.classList.toggle("on", scelti.has(al.codice)); }); chips.append(b); });
       const ct = el("div", { class: "chips" }); schedeAll.forEach((al) => { const b = el("button", { type: "button", class: "chip" }, al.nome); b.classList.toggle("on", tracce.has(al.codice)); b.addEventListener("click", () => { tracce.has(al.codice) ? tracce.delete(al.codice) : tracce.add(al.codice); b.classList.toggle("on", tracce.has(al.codice)); }); ct.append(b); });
       const salva = async (conf) => { const { error } = await db.rpc("scheda_tecnica_salva", { p_nome_nostro: x.nome_nostro_id, p_prodotto: x.nome, p_fornitore: x.ultimo_fornitore || null, p_ingredienti: ing.value, p_allergeni: [...scelti], p_additivi: addit.value.split(",").map((t) => t.trim()).filter(Boolean), p_tracce: [...tracce], p_documento: doc.value, p_confermata: conf }); if (error) { avviso(error.message); return; } avviso(conf ? "Scheda confermata." : "Scheda salvata, da confermare.", true); await caricaSchede(); };
@@ -43,7 +43,7 @@
       { t: "Ultima fattura", v: (x) => x.ultima_fattura ? data(x.ultima_fattura) : "" },
       // I fornitori «Non è merce» non si mostrano con i loro prodotti: niente conteggi, niente esempi, niente «da associare».
       { t: "Prodotti", v: (x) => x.stato === "non_merce" ? "Non è merce: i suoi prodotti non entrano nella coda da associare."
-        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + (x.esempi || []).join(" · ") },
+        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + lista(x.esempi).join(" · ") },
       { t: "Azioni", az: true, v: (x) => { const w = el("span", {});
         [["merce", "Merce"], ["non_merce", "Non è merce"], ["da_decidere", "Da decidere"]].filter(([st]) => st !== x.stato).forEach(([st, n]) => {
           const b = pulsanteGC(n, async () => {
@@ -81,7 +81,7 @@
       const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome nostro: scrivi o scegli", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
       r.append(campo);
       const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
-      (x.proposte || []).slice(0, 3).forEach((p) => { const b = el("button", { type: "button", class: "small sec" }, p); b.addEventListener("click", () => { campo.value = p; }); bb.append(b); });
+      lista(x.proposte).slice(0, 3).forEach((p) => { const b = el("button", { type: "button", class: "small sec" }, p); b.addEventListener("click", () => { campo.value = p; }); bb.append(b); });
       const ok = el("button", { type: "button", class: "small" }, "Associa");
       ok.addEventListener("click", async () => {
         const nome = campo.value.trim(); if (!nome) { campo.focus(); return; }
@@ -111,12 +111,12 @@
   function disegnaDizionario() {
     const q = $("diz-cerca").value.trim().toLowerCase();
     const l = $("diz-lista"); l.replaceChildren();
-    const vis = dizionario.filter((x) => !q || x.nome.toLowerCase().includes(q) || (x.articoli || []).some((a) => (a.descrizione || "").toLowerCase().includes(q)));
+    const vis = dizionario.filter((x) => !q || x.nome.toLowerCase().includes(q) || lista(x.articoli).some((a) => (a.descrizione || "").toLowerCase().includes(q)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, dizionario.length ? "Nessun nome con questa ricerca." : "Il dizionario è vuoto: si riempie associando i prodotti.")); return; }
     vis.forEach((x) => {
       const r = el("div", { class: "inv" });
       r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "text-align:right" }, x.fornitori + (x.fornitori === 1 ? " fornitore" : " fornitori")));
-      (x.articoli || []).forEach((a) => {
+      lista(x.articoli).forEach((a) => {
         const riga = el("span", { class: "m", style: "grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center" });
         riga.append(el("span", {}, a.descrizione + " — " + a.fornitore + (a.ultima ? ", ultima " + data(a.ultima) : "")));
         const b = el("button", { type: "button", class: "small sec" }, "Togli");

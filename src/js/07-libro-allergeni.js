@@ -24,7 +24,7 @@
     const vis = alProd.filter((x) => {
       const s = statoAllergeni(x);
       if (st !== "tutti" && st !== s) return false;
-      if (con && !((x.allergeni || []).includes(con) || (s === "proposti" && (x.allergeni_proposti || []).includes(con)))) return false;
+      if (con && !((x.allergeni || []).includes(con) || (s === "proposti" && lista(x.allergeni_proposti).includes(con)))) return false;
       if (!q) return true;
       return norm2(x.nome).includes(q) || (alIngr.get(x.ricetta_id) || []).some((i) => norm2(i.testo).includes(q));
     });
@@ -36,7 +36,7 @@
       vis.forEach((x) => {
         const s = statoAllergeni(x); const r = el("tr"); r.append(el("td", {}, x.nome));
         alAll.forEach((a) => {
-          const pres = (x.allergeni || []).includes(a.codice), prop = s === "proposti" && (x.allergeni_proposti || []).includes(a.codice), tr = (x.tracce || []).includes(a.codice);
+          const pres = lista(x.allergeni).includes(a.codice), prop = s === "proposti" && lista(x.allergeni_proposti).includes(a.codice), tr = lista(x.tracce).includes(a.codice);
           r.append(el("td", { title: a.nome }, s === "confermati" ? (pres ? "●" : tr ? "○" : "–") : prop ? "◐" : "?"));
         });
         r.append(el("td", {}, { confermati: "Confermato", proposti: "Da confermare", mancanti: "Mancante" }[s])); t.append(r);
@@ -50,12 +50,12 @@
       t.append(el("span", { class: "tag " + (s === "confermati" ? "info" : "giallo") }, { confermati: "Confermato", proposti: "Da confermare", mancanti: "Dato mancante" }[s])); d.append(t);
       const box = el("div", { style: "padding:6px 0" });
       if (s === "confermati") {
-        if ((x.allergeni || []).length) x.allergeni.forEach((c) => box.append(el("span", { class: "al-chip" }, nome(c)))); else box.append(el("span", { class: "m" }, "Nessun allergene (confermato)."));
+        if (lista(x.allergeni).length) lista(x.allergeni).forEach((c) => box.append(el("span", { class: "al-chip" }, nome(c)))); else box.append(el("span", { class: "m" }, "Nessun allergene (confermato)."));
       } else if (s === "proposti") { (x.allergeni_proposti || []).forEach((c) => box.append(el("span", { class: "al-chip prop" }, nome(c)))); box.append(el("div", { class: "m" }, "Proposti dagli ingredienti: non ancora confermati dal titolare.")); }
       else box.append(el("div", { class: "m" }, "Allergeni non compilati: un dato mancante non vuol dire «nessun allergene»."));
       if (x.tracce === null || x.tracce === undefined) box.append(el("div", { class: "m" }, "Tracce: non dichiarate."));
-      else if (!x.tracce.length) box.append(el("div", { class: "m" }, "Tracce: nessuna dichiarata."));
-      else { box.append(el("span", { class: "m" }, "Possibili tracce: ")); x.tracce.forEach((c) => box.append(el("span", { class: "al-chip trac" }, nome(c)))); }
+      else if (!lista(x.tracce).length) box.append(el("div", { class: "m" }, "Tracce: nessuna dichiarata."));
+      else { box.append(el("span", { class: "m" }, "Possibili tracce: ")); lista(x.tracce).forEach((c) => box.append(el("span", { class: "al-chip trac" }, nome(c)))); }
       d.append(box);
       const ing = alIngr.get(x.ricetta_id) || [];
       d.append(el("div", { class: "m", style: "padding:2px 0" }, ing.length ? "Ingredienti: " + ing.map((i) => i.testo).join(", ") + "." : (x.origine === "ricetta" ? "Ricetta senza ingredienti scritti." : "Prodotto non prodotto da noi: ingredienti dalla scheda del fornitore (non ancora collegata).")));

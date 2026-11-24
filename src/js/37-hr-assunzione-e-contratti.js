@@ -345,11 +345,11 @@
     box.append(tabellaGC([
       { t: "Protocollo", forte: true, v: (x) => x.protocollo },
       { t: "Istanza del", v: (x) => (x.data_istanza ? data(x.data_istanza) : "") },
-      { t: "Cartella", v: (x) => (x.cartelle || []).join(", ") + (x.ente_creditore ? " (" + x.ente_creditore + ")" : "") },
+      { t: "Cartella", v: (x) => lista(x.cartelle).join(", ") + (x.ente_creditore ? " (" + x.ente_creditore + ")" : "") },
       { t: "Importo rateizzato", n: true, v: (x) => euro(x.importo_rateizzato) },
       { t: "Rate", n: true, v: (x) => x.n_rate + " (" + data(x.prima_scadenza) + " – " + data(x.ultima_scadenza) + ")" },
       { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
-      { t: "Originali", az: true, v: (x) => el("span", {}, ...(x.drive_piano || []).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
+      { t: "Originali", az: true, v: (x) => el("span", {}, ...lista(x.drive_piano).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
     ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const rr = avRate.filter((y) => y.protocollo === x.protocollo), out = el("div", {});
       const pannello = el("div", {}), pagBox = el("div", {}), f24Prot = {};
       // rate pagate: data, importo e F24 collegato (solo lettura); se non c'è nulla lo dice
@@ -592,8 +592,8 @@
       out.append(tabellaGC([
         { t: "Famiglia", forte: true, v: (x) => avNome(x.famiglia) }, { t: "Periodo", v: (x) => x.periodo || "" }, { t: "Che cosa manca", v: (x) => x.attesa || "" },
         { t: "Esito", v: (x) => { const e = RD_ESITI[x.esito] || [x.esito || "", "neutro"]; return etichettaGC(e[0], e[1]); } },
-        { t: "Candidati", az: true, v: (x) => { const b = el("span", { class: "row" }); (x.drive_ids || []).slice(0, 3).forEach((d, i) => b.append(fpLink(d, "Apri " + (i + 1)))); return b; } },
-      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || "Nessuna nota."), (x.drive_ids || []).length > 3 ? el("p", { class: "muted" }, "Candidati in tutto: " + x.drive_ids.length + ".") : "")); } })); };
+        { t: "Candidati", az: true, v: (x) => { const b = el("span", { class: "row" }); lista(x.drive_ids).slice(0, 3).forEach((d, i) => b.append(fpLink(d, "Apri " + (i + 1)))); return b; } },
+      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || "Nessuna nota."), lista(x.drive_ids).length > 3 ? el("p", { class: "muted" }, "Candidati in tutto: " + lista(x.drive_ids).length + ".") : "")); } })); };
     se.addEventListener("change", vai); sf.addEventListener("change", vai); vai();
   }
   function rdRicevute(box) {
@@ -1429,7 +1429,7 @@
       box.append(tabellaGC([
         { t: "Voce", forte: true, v: (x) => x.voce },
         { t: "Quanti", n: true, v: (x) => el("b", {}, String(x.valore)) },
-        { t: "Stato", v: (x) => etichettaGC(LH_STATO[x.stato][0], LH_STATO[x.stato][1]) },
+        { t: "Stato", v: (x) => etichettaGC((LH_STATO[x.stato] || [x.stato || "", ""])[0], (LH_STATO[x.stato] || [])[1] || "") },
         { t: "Pagina", az: true, v: (x) => hcLink("Apri ›", x.vai) },
       ], righe.filter((x) => x.area === a), { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, x.nota || "Nessuna nota."))); } }));
     });
@@ -1900,7 +1900,7 @@
       disegnaHrContr(); });
     const mod = el("select", { "aria-label": "Modello" }, ...ctModelli.map((m) => el("option", { value: m.id }, m.nome))); mod.value = f.modello || ctModelli[0].id; f.modello = mod.value; mod.addEventListener("change", () => { f.modello = mod.value; disegnaHrContr(); });
     const gen = el("select", { "aria-label": "Maschile o femminile" }, el("option", { value: "m" }, "Lavoratore (maschile)"), el("option", { value: "f" }, "Lavoratrice (femminile)")); gen.value = f.genere || "m"; gen.addEventListener("change", () => { f.genere = gen.value; });
-    const m = ctModelli.find((x) => x.id === f.modello), det = m.tipo === "determinato";
+    const m = ctModelli.find((x) => x.id === f.modello) || ctModelli[0], det = m.tipo === "determinato";
     if (!f.rapp) f.rapp = "Sig. Vincenzo Ceraldi nato a Napoli il 15/07/1974"; if (!f.ccnl) f.ccnl = "PUBBLICI ESERCIZI"; if (!f.firma) f.firma = hrOggi();
     const form = el("div", { class: "hp-forma card" }, el("b", {}, "Dati del contratto"), el("label", {}, "Persona"), pers, el("label", {}, "Modello"), mod, el("label", {}, "Lavoratore o lavoratrice"), gen,
       campo("nome", "Cognome e nome (come nel contratto)"), el("div", { class: "hp-barra" }, campo("natoA", "Nato/a a"), campo("natoIl", "Nato/a il", "date")), campo("residenza", "Residente in (via e città)"), campo("cf", "Codice fiscale", "text", { maxlength: "16" }),

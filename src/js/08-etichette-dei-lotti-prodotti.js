@@ -31,7 +31,7 @@
     const pd = etProdotti.get(x.ricetta_id);
     const ing = etIngr.get(x.ricetta_id) || [];
     let all = "DA CONFERMARE";
-    if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = pd.allergeni.length ? pd.allergeni.map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (pd.tracce && pd.tracce.length) all += " · Possibili tracce: " + pd.tracce.map(nome).join(", "); }
+    if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = lista(pd.allergeni).length ? lista(pd.allergeni).map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (lista(pd.tracce).length) all += " · Possibili tracce: " + lista(pd.tracce).map(nome).join(", "); }
     const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
     if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
     const origini = etOrig.get(x.id) || [];

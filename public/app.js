@@ -130,7 +130,7 @@
   }
 
   async function caricaMese() {
-    const m = $("mese").value; if (!m) return;
+    const m = $("mese").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
     const copia = await listaCopia({ nome: "fatture_" + verso, lista: "fatture", tabella: "fatture_elenco", colData: "data", colChiave: "id", filtro: (q) => q.eq("verso", verso) });
@@ -180,6 +180,8 @@
   // Solo lettura. La chiave è testo: si accetta solo 5-25 lettere o cifre e non entra mai nell'HTML se non come testo (el() e textContent).
   // praticaAttiva = { chiave, ids?, trova? } vale solo per UN giro di disegno: le tabelle aprono e evidenziano la riga che corrisponde (se è una sola).
   const PRATICHE_SCHEDE = ["avvisi", "tributi", "pagopa", "f24", "inps", "verbali-dei-noleggi"];
+  // Un campo che deve essere un elenco ma arriva vuoto o in altra forma non deve rompere la pagina (24/11/2026).
+  const lista = (v) => (Array.isArray(v) ? v : []);
   let pratica = null, praticaAttiva = null, praticaTrovate = 0;
   const chiavePulita = (v) => { const t = String(v == null ? "" : v).trim(); return /^[A-Za-z0-9]{5,25}$/.test(t) ? t : null; };
   const chiavePratica = (scheda) => (pratica && pratica.scheda === scheda && pratica.chiave ? pratica.chiave : null);
@@ -429,7 +431,7 @@
     await caricaMeseCassa();
   }
   async function caricaMeseCassa() {
-    const m = $("mese-cassa").value; if (!m) return;
+    const m = $("mese-cassa").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
     const r = mesiCassa.find((x) => x.mese === m) || {};
@@ -746,7 +748,7 @@
       { t: "Data", v: (x) => data(x.data_produzione) },
       { t: "Dove e come", v: (x) => x.destinazione + " · " + x.modalita },
       { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "da definire" },
-      { t: "Ingredienti", v: (x) => { const ing = x.ingredienti || [], seg = ing.filter((i) => !["scaricato", "saltato"].includes(i.esito));
+      { t: "Ingredienti", v: (x) => { const ing = lista(x.ingredienti), seg = ing.filter((i) => !["scaricato", "saltato"].includes(i.esito));
         if (x.stato === "annullata") return "Motivo: " + x.annullata_motivo;
         return ing.length ? (ing.length - seg.length) + " a posto" + (seg.length ? " · da vedere a mano: " + seg.map((i) => i.testo).join(", ") : "") : "Nessun ingrediente in ricetta"; } },
       { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")) },
@@ -924,7 +926,7 @@
     const vis = alProd.filter((x) => {
       const s = statoAllergeni(x);
       if (st !== "tutti" && st !== s) return false;
-      if (con && !((x.allergeni || []).includes(con) || (s === "proposti" && (x.allergeni_proposti || []).includes(con)))) return false;
+      if (con && !((x.allergeni || []).includes(con) || (s === "proposti" && lista(x.allergeni_proposti).includes(con)))) return false;
       if (!q) return true;
       return norm2(x.nome).includes(q) || (alIngr.get(x.ricetta_id) || []).some((i) => norm2(i.testo).includes(q));
     });
@@ -936,7 +938,7 @@
       vis.forEach((x) => {
         const s = statoAllergeni(x); const r = el("tr"); r.append(el("td", {}, x.nome));
         alAll.forEach((a) => {
-          const pres = (x.allergeni || []).includes(a.codice), prop = s === "proposti" && (x.allergeni_proposti || []).includes(a.codice), tr = (x.tracce || []).includes(a.codice);
+          const pres = lista(x.allergeni).includes(a.codice), prop = s === "proposti" && lista(x.allergeni_proposti).includes(a.codice), tr = lista(x.tracce).includes(a.codice);
           r.append(el("td", { title: a.nome }, s === "confermati" ? (pres ? "●" : tr ? "○" : "–") : prop ? "◐" : "?"));
         });
         r.append(el("td", {}, { confermati: "Confermato", proposti: "Da confermare", mancanti: "Mancante" }[s])); t.append(r);
@@ -950,12 +952,12 @@
       t.append(el("span", { class: "tag " + (s === "confermati" ? "info" : "giallo") }, { confermati: "Confermato", proposti: "Da confermare", mancanti: "Dato mancante" }[s])); d.append(t);
       const box = el("div", { style: "padding:6px 0" });
       if (s === "confermati") {
-        if ((x.allergeni || []).length) x.allergeni.forEach((c) => box.append(el("span", { class: "al-chip" }, nome(c)))); else box.append(el("span", { class: "m" }, "Nessun allergene (confermato)."));
+        if (lista(x.allergeni).length) lista(x.allergeni).forEach((c) => box.append(el("span", { class: "al-chip" }, nome(c)))); else box.append(el("span", { class: "m" }, "Nessun allergene (confermato)."));
       } else if (s === "proposti") { (x.allergeni_proposti || []).forEach((c) => box.append(el("span", { class: "al-chip prop" }, nome(c)))); box.append(el("div", { class: "m" }, "Proposti dagli ingredienti: non ancora confermati dal titolare.")); }
       else box.append(el("div", { class: "m" }, "Allergeni non compilati: un dato mancante non vuol dire «nessun allergene»."));
       if (x.tracce === null || x.tracce === undefined) box.append(el("div", { class: "m" }, "Tracce: non dichiarate."));
-      else if (!x.tracce.length) box.append(el("div", { class: "m" }, "Tracce: nessuna dichiarata."));
-      else { box.append(el("span", { class: "m" }, "Possibili tracce: ")); x.tracce.forEach((c) => box.append(el("span", { class: "al-chip trac" }, nome(c)))); }
+      else if (!lista(x.tracce).length) box.append(el("div", { class: "m" }, "Tracce: nessuna dichiarata."));
+      else { box.append(el("span", { class: "m" }, "Possibili tracce: ")); lista(x.tracce).forEach((c) => box.append(el("span", { class: "al-chip trac" }, nome(c)))); }
       d.append(box);
       const ing = alIngr.get(x.ricetta_id) || [];
       d.append(el("div", { class: "m", style: "padding:2px 0" }, ing.length ? "Ingredienti: " + ing.map((i) => i.testo).join(", ") + "." : (x.origine === "ricetta" ? "Ricetta senza ingredienti scritti." : "Prodotto non prodotto da noi: ingredienti dalla scheda del fornitore (non ancora collegata).")));
@@ -1006,7 +1008,7 @@
     const pd = etProdotti.get(x.ricetta_id);
     const ing = etIngr.get(x.ricetta_id) || [];
     let all = "DA CONFERMARE";
-    if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = pd.allergeni.length ? pd.allergeni.map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (pd.tracce && pd.tracce.length) all += " · Possibili tracce: " + pd.tracce.map(nome).join(", "); }
+    if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = lista(pd.allergeni).length ? lista(pd.allergeni).map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (lista(pd.tracce).length) all += " · Possibili tracce: " + lista(pd.tracce).map(nome).join(", "); }
     const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
     if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
     const origini = etOrig.get(x.id) || [];
@@ -1168,7 +1170,7 @@
       { t: "Stato", v: (x) => {
         const t = el("span", {});
         if (x.origine === "fattura") t.append(etichettaGC("Nuovo", "giallo"));
-        if ((x.mancanti || []).length) t.append(el("span", { class: "tag giallo", title: x.mancanti.join(", ") }, "Mancano " + x.mancanti.length));
+        if (lista(x.mancanti).length) t.append(el("span", { class: "tag giallo", title: lista(x.mancanti).join(", ") }, "Mancano " + lista(x.mancanti).length));
         t.append(etichettaGC(({ merce: "Merce", non_merce: "Fuori da Lotti", da_decidere: "Lotti: da decidere" })[x.lotti_stato] || "Lotti: –", x.lotti_stato === "merce" ? "info" : "neutro"));
         if (x.escluso_magazzino) t.append(etichettaGC("Fuori dal magazzino", "neutro"));
         if (x.cessato) t.append(etichettaGC("Cessato", "rosso"));
@@ -1183,7 +1185,7 @@
   }
   function rigaFornitore(x) {
     const d = el("div", {});
-    if ((x.mancanti || []).length) d.append(el("div", { class: "msg" }, "Mancano: " + x.mancanti.join(", ") + "."));
+    if (lista(x.mancanti).length) d.append(el("div", { class: "msg" }, "Mancano: " + lista(x.mancanti).join(", ") + "."));
     const na = new Set(x.non_applicabile || []);
     const campi = {}, nac = {};
     const blocco = (chiave, etichetta, valore, tipo, naChiave) => {
@@ -1595,7 +1597,7 @@
       { t: "Fornitore", forte: true, v: (o) => (orFornTutti.get(o.soggetto_id) || {}).denominazione || "Fornitore" },
       { t: "Quando", v: (o) => new Date(o.creato_il).toLocaleString("it-IT") },
       { t: "Come", v: (o) => o.canale },
-      { t: "Righe", v: (o) => (o.righe || []).map((x) => x.descrizione + " × " + x.quantita).join(", ") + (o.stato === "annullato" ? " · ANNULLATO: " + o.annullato_motivo : "") },
+      { t: "Righe", v: (o) => lista(o.righe).map((x) => x.descrizione + " × " + x.quantita).join(", ") + (o.stato === "annullato" ? " · ANNULLATO: " + o.annullato_motivo : "") },
       { t: "Totale stimato", n: true, v: (o) => o.totale_stimato ? orEuro(o.totale_stimato) : "–" },
       { t: "Azione", az: true, v: (o) => o.stato === "inviato" ? pulsanteGC("Annulla l'ordine", async () => { const m = window.prompt("Perché annulli l'ordine?"); if (!m || !m.trim()) return; const { error } = await db.rpc("ordine_annulla", { p_id: o.id, p_motivo: m }); if (error) { avviso(error.message); return; } await caricaOrdini("inviati"); }, "small sec") : "" },
     ], orInviati, { classe: (o) => o.stato === "annullato" ? "rosso" : "" }));
@@ -1694,7 +1696,7 @@
       righe.filter((x) => x.gruppo === g).forEach((x) => {
         const det = el("details", { class: "card", style: "margin:4px 0" });
         det.append(el("summary", {}, el("b", {}, x.dato), x.cartella_drive && x.cartella_drive !== "—" ? " · " + x.cartella_drive : ""));
-        const lav = (x.lavori || []).map((l) => { const nome = String(l).replace(/\s*\(spento\)\s*$/, ""), on = stato.get(x.chiave) ? stato.get(x.chiave).get(nome) : undefined; return etichettaGC(nome + (on === true ? " · attivo" : on === false ? " · spento" : ""), on === true ? "fatto" : on === false ? "giallo" : "info"); });
+        const lav = lista(x.lavori).map((l) => { const nome = String(l).replace(/\s*\(spento\)\s*$/, ""), on = stato.get(x.chiave) ? stato.get(x.chiave).get(nome) : undefined; return etichettaGC(nome + (on === true ? " · attivo" : on === false ? " · spento" : ""), on === true ? "fatto" : on === false ? "giallo" : "info"); });
         [campo("Arriva da", x.arriva_da), campo("Cartella su Drive", x.cartella_drive), campo("Come si legge", x.si_legge_da)].forEach((n) => n && det.append(n));
         if (lav.length) det.append(el("p", { style: "margin:.25rem 0;display:flex;gap:4px;flex-wrap:wrap;align-items:center" }, el("b", {}, "Lavori: "), ...lav));
         [campo("Tabelle", x.tabelle), campo("Viste", x.viste), campo("Pagine", x.pagine), campo("Come si associa", x.associazione)].forEach((n) => n && det.append(n));
@@ -3661,11 +3663,11 @@
     box.append(tabellaGC([
       { t: "Protocollo", forte: true, v: (x) => x.protocollo },
       { t: "Istanza del", v: (x) => (x.data_istanza ? data(x.data_istanza) : "") },
-      { t: "Cartella", v: (x) => (x.cartelle || []).join(", ") + (x.ente_creditore ? " (" + x.ente_creditore + ")" : "") },
+      { t: "Cartella", v: (x) => lista(x.cartelle).join(", ") + (x.ente_creditore ? " (" + x.ente_creditore + ")" : "") },
       { t: "Importo rateizzato", n: true, v: (x) => euro(x.importo_rateizzato) },
       { t: "Rate", n: true, v: (x) => x.n_rate + " (" + data(x.prima_scadenza) + " – " + data(x.ultima_scadenza) + ")" },
       { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
-      { t: "Originali", az: true, v: (x) => el("span", {}, ...(x.drive_piano || []).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
+      { t: "Originali", az: true, v: (x) => el("span", {}, ...lista(x.drive_piano).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
     ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const rr = avRate.filter((y) => y.protocollo === x.protocollo), out = el("div", {});
       const pannello = el("div", {}), pagBox = el("div", {}), f24Prot = {};
       // rate pagate: data, importo e F24 collegato (solo lettura); se non c'è nulla lo dice
@@ -3908,8 +3910,8 @@
       out.append(tabellaGC([
         { t: "Famiglia", forte: true, v: (x) => avNome(x.famiglia) }, { t: "Periodo", v: (x) => x.periodo || "" }, { t: "Che cosa manca", v: (x) => x.attesa || "" },
         { t: "Esito", v: (x) => { const e = RD_ESITI[x.esito] || [x.esito || "", "neutro"]; return etichettaGC(e[0], e[1]); } },
-        { t: "Candidati", az: true, v: (x) => { const b = el("span", { class: "row" }); (x.drive_ids || []).slice(0, 3).forEach((d, i) => b.append(fpLink(d, "Apri " + (i + 1)))); return b; } },
-      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || "Nessuna nota."), (x.drive_ids || []).length > 3 ? el("p", { class: "muted" }, "Candidati in tutto: " + x.drive_ids.length + ".") : "")); } })); };
+        { t: "Candidati", az: true, v: (x) => { const b = el("span", { class: "row" }); lista(x.drive_ids).slice(0, 3).forEach((d, i) => b.append(fpLink(d, "Apri " + (i + 1)))); return b; } },
+      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.note || "Nessuna nota."), lista(x.drive_ids).length > 3 ? el("p", { class: "muted" }, "Candidati in tutto: " + lista(x.drive_ids).length + ".") : "")); } })); };
     se.addEventListener("change", vai); sf.addEventListener("change", vai); vai();
   }
   function rdRicevute(box) {
@@ -4745,7 +4747,7 @@
       box.append(tabellaGC([
         { t: "Voce", forte: true, v: (x) => x.voce },
         { t: "Quanti", n: true, v: (x) => el("b", {}, String(x.valore)) },
-        { t: "Stato", v: (x) => etichettaGC(LH_STATO[x.stato][0], LH_STATO[x.stato][1]) },
+        { t: "Stato", v: (x) => etichettaGC((LH_STATO[x.stato] || [x.stato || "", ""])[0], (LH_STATO[x.stato] || [])[1] || "") },
         { t: "Pagina", az: true, v: (x) => hcLink("Apri ›", x.vai) },
       ], righe.filter((x) => x.area === a), { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, x.nota || "Nessuna nota."))); } }));
     });
@@ -5216,7 +5218,7 @@
       disegnaHrContr(); });
     const mod = el("select", { "aria-label": "Modello" }, ...ctModelli.map((m) => el("option", { value: m.id }, m.nome))); mod.value = f.modello || ctModelli[0].id; f.modello = mod.value; mod.addEventListener("change", () => { f.modello = mod.value; disegnaHrContr(); });
     const gen = el("select", { "aria-label": "Maschile o femminile" }, el("option", { value: "m" }, "Lavoratore (maschile)"), el("option", { value: "f" }, "Lavoratrice (femminile)")); gen.value = f.genere || "m"; gen.addEventListener("change", () => { f.genere = gen.value; });
-    const m = ctModelli.find((x) => x.id === f.modello), det = m.tipo === "determinato";
+    const m = ctModelli.find((x) => x.id === f.modello) || ctModelli[0], det = m.tipo === "determinato";
     if (!f.rapp) f.rapp = "Sig. Vincenzo Ceraldi nato a Napoli il 15/07/1974"; if (!f.ccnl) f.ccnl = "PUBBLICI ESERCIZI"; if (!f.firma) f.firma = hrOggi();
     const form = el("div", { class: "hp-forma card" }, el("b", {}, "Dati del contratto"), el("label", {}, "Persona"), pers, el("label", {}, "Modello"), mod, el("label", {}, "Lavoratore o lavoratrice"), gen,
       campo("nome", "Cognome e nome (come nel contratto)"), el("div", { class: "hp-barra" }, campo("natoA", "Nato/a a"), campo("natoIl", "Nato/a il", "date")), campo("residenza", "Residente in (via e città)"), campo("cf", "Codice fiscale", "text", { maxlength: "16" }),
@@ -6033,7 +6035,7 @@
     const usatiOggi = (us.data || []).filter((x) => new Date(x.usato_il).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }) === giorno).length;
     const preparati = ordini.filter((o) => o.stato !== "annullato");
     const prod = new Map(); let pezzi = 0;
-    preparati.forEach((o) => (o.righe || []).forEach((r) => { prod.set(r.nome, (prod.get(r.nome) || 0) + r.quantita); pezzi += r.quantita; }));
+    preparati.forEach((o) => lista(o.righe).forEach((r) => { prod.set(r.nome, (prod.get(r.nome) || 0) + r.quantita); pezzi += r.quantita; }));
     $("bo-n").textContent = preparati.length; $("bo-pezzi").textContent = pezzi; $("bo-usati").textContent = usatiOggi; $("bo-validi").textContent = validi.length;
     const lp = $("lista-bo-prod"); lp.replaceChildren();
     [...prod].sort((x, y) => bbNaturale(x[0], y[0])).forEach(([nome, q]) => {
@@ -6047,7 +6049,7 @@
       const c = el("div", { class: "inv" });
       const t = el("span", { class: "f" }, String(o.ora).slice(0, 5) + " · " + ((o.struttura && o.struttura.nome) || "–")); t.append(el("span", { class: "tag " + colore }, testo));
       c.append(t, el("span", { class: "a" }, euro(o.stato === "ordinato" ? o.impegnato : (o.addebitato ?? o.impegnato))));
-      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, (o.righe || []).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome).join(", ") + (o.nota ? " · " + o.nota : "")));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, lista(o.righe).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome).join(", ") + (o.nota ? " · " + o.nota : "")));
       if (o.stato === "ordinato") {
         const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Annulla l'ordine");
         b.addEventListener("click", async () => {
@@ -7215,9 +7217,9 @@
       const ex = schedeEsistenti.get(x.nome_nostro_id) || {}; const box = el("details", { class: "card", style: "margin:.4rem 0" });
       box.append(el("summary", {}, el("b", {}, x.nome), el("span", { class: "tag " + (x.stato === "manca" ? "rosso" : "giallo") }, x.stato === "manca" ? "scheda mancante" : "da confermare"), " · in " + x.ricette + (x.ricette === 1 ? " ricetta" : " ricette") + (x.ultima_fattura ? " · " + x.ultimo_fornitore + ", fattura " + x.ultima_fattura + " del " + data(x.data_fattura) : "")));
       const ing = el("textarea", { rows: 4, style: "width:100%", placeholder: "Ingredienti come scritti sulla scheda (es. acqua, zucchero, aroma di limone, colorante E102)", "aria-label": "Ingredienti della scheda" }); ing.value = ex.ingredienti || "";
-      const addit = el("input", { type: "text", placeholder: "Additivi e coloranti, separati da virgola (es. E102 tartrazina)", "aria-label": "Additivi", autocomplete: "off", value: (ex.additivi || []).join(", ") });
+      const addit = el("input", { type: "text", placeholder: "Additivi e coloranti, separati da virgola (es. E102 tartrazina)", "aria-label": "Additivi", autocomplete: "off", value: lista(ex.additivi).join(", ") });
       const doc = el("input", { type: "text", placeholder: "Nome del documento (es. scheda aroma limone.pdf)", "aria-label": "Documento", autocomplete: "off", value: ex.documento || "" });
-      const chips = el("div", { class: "chips" }); const scelti = new Set(ex.allergeni || []), tracce = new Set(ex.tracce || []);
+      const chips = el("div", { class: "chips" }); const scelti = new Set(lista(ex.allergeni)), tracce = new Set(lista(ex.tracce));
       schedeAll.forEach((al) => { const b = el("button", { type: "button", class: "chip" }, al.nome); b.classList.toggle("on", scelti.has(al.codice)); b.addEventListener("click", () => { scelti.has(al.codice) ? scelti.delete(al.codice) : scelti.add(al.codice); b.classList.toggle("on", scelti.has(al.codice)); }); chips.append(b); });
       const ct = el("div", { class: "chips" }); schedeAll.forEach((al) => { const b = el("button", { type: "button", class: "chip" }, al.nome); b.classList.toggle("on", tracce.has(al.codice)); b.addEventListener("click", () => { tracce.has(al.codice) ? tracce.delete(al.codice) : tracce.add(al.codice); b.classList.toggle("on", tracce.has(al.codice)); }); ct.append(b); });
       const salva = async (conf) => { const { error } = await db.rpc("scheda_tecnica_salva", { p_nome_nostro: x.nome_nostro_id, p_prodotto: x.nome, p_fornitore: x.ultimo_fornitore || null, p_ingredienti: ing.value, p_allergeni: [...scelti], p_additivi: addit.value.split(",").map((t) => t.trim()).filter(Boolean), p_tracce: [...tracce], p_documento: doc.value, p_confermata: conf }); if (error) { avviso(error.message); return; } avviso(conf ? "Scheda confermata." : "Scheda salvata, da confermare.", true); await caricaSchede(); };
@@ -7245,7 +7247,7 @@
       { t: "Ultima fattura", v: (x) => x.ultima_fattura ? data(x.ultima_fattura) : "" },
       // I fornitori «Non è merce» non si mostrano con i loro prodotti: niente conteggi, niente esempi, niente «da associare».
       { t: "Prodotti", v: (x) => x.stato === "non_merce" ? "Non è merce: i suoi prodotti non entrano nella coda da associare."
-        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + (x.esempi || []).join(" · ") },
+        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + lista(x.esempi).join(" · ") },
       { t: "Azioni", az: true, v: (x) => { const w = el("span", {});
         [["merce", "Merce"], ["non_merce", "Non è merce"], ["da_decidere", "Da decidere"]].filter(([st]) => st !== x.stato).forEach(([st, n]) => {
           const b = pulsanteGC(n, async () => {
@@ -7283,7 +7285,7 @@
       const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome nostro: scrivi o scegli", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
       r.append(campo);
       const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
-      (x.proposte || []).slice(0, 3).forEach((p) => { const b = el("button", { type: "button", class: "small sec" }, p); b.addEventListener("click", () => { campo.value = p; }); bb.append(b); });
+      lista(x.proposte).slice(0, 3).forEach((p) => { const b = el("button", { type: "button", class: "small sec" }, p); b.addEventListener("click", () => { campo.value = p; }); bb.append(b); });
       const ok = el("button", { type: "button", class: "small" }, "Associa");
       ok.addEventListener("click", async () => {
         const nome = campo.value.trim(); if (!nome) { campo.focus(); return; }
@@ -7313,12 +7315,12 @@
   function disegnaDizionario() {
     const q = $("diz-cerca").value.trim().toLowerCase();
     const l = $("diz-lista"); l.replaceChildren();
-    const vis = dizionario.filter((x) => !q || x.nome.toLowerCase().includes(q) || (x.articoli || []).some((a) => (a.descrizione || "").toLowerCase().includes(q)));
+    const vis = dizionario.filter((x) => !q || x.nome.toLowerCase().includes(q) || lista(x.articoli).some((a) => (a.descrizione || "").toLowerCase().includes(q)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, dizionario.length ? "Nessun nome con questa ricerca." : "Il dizionario è vuoto: si riempie associando i prodotti.")); return; }
     vis.forEach((x) => {
       const r = el("div", { class: "inv" });
       r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "text-align:right" }, x.fornitori + (x.fornitori === 1 ? " fornitore" : " fornitori")));
-      (x.articoli || []).forEach((a) => {
+      lista(x.articoli).forEach((a) => {
         const riga = el("span", { class: "m", style: "grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center" });
         riga.append(el("span", {}, a.descrizione + " — " + a.fornitore + (a.ultima ? ", ultima " + data(a.ultima) : "")));
         const b = el("button", { type: "button", class: "small sec" }, "Togli");
@@ -7417,11 +7419,11 @@
   function disegnaProdotti() {
     const q = $("pr-cerca").value.trim().toLowerCase(), f = $("pr-filtro").value;
     const inMenu = prodotti.filter((x) => x.visibilita !== "nascosto");
-    $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => (x.da_completare || []).length).length;
+    $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => lista(x.da_completare).length).length;
     const l = $("pr-lista"); l.replaceChildren();
     const vis = prodotti.filter((x) => (!q || x.nome.toLowerCase().includes(q) || x.codice.toLowerCase().includes(q))
       && (f === "nascosti" ? x.visibilita === "nascosto" : x.visibilita !== "nascosto")
-      && (f === "tutti" || f === "nascosti" || (f === "dc" ? (x.da_completare || []).length : x.origine === f)));
+      && (f === "tutti" || f === "nascosti" || (f === "dc" ? lista(x.da_completare).length : x.origine === f)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
     l.append(tabellaGC([
@@ -7429,10 +7431,10 @@
       { t: "Categoria", v: (x) => x.categoria || "Senza categoria" },
       { t: "Codice", v: (x) => x.codice },
       { t: "Origine", v: (x) => (x.origine === "ricetta" ? "da ricetta" : "non lo produciamo") + (x.visibilita !== "sempre" ? " · " + x.visibilita : "") },
-      { t: "Da completare", v: (x) => { const t = el("span", {}); (x.da_completare || []).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
+      { t: "Da completare", v: (x) => { const t = el("span", {}); lista(x.da_completare).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
       { t: "Tavolo", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "" },
       { t: "Banco", n: true, v: (x) => el("b", {}, x.prezzo_banco ? euro(x.prezzo_banco) : "—") },
-    ], vis, { classe: (x) => (x.da_completare || []).length ? "giallo" : "", clic: apriProdotto }));
+    ], vis, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto }));
   }
   async function sceltaRicetta() {
     const box = $("pr-scelta"); box.hidden = !box.hidden; if (box.hidden) return;
@@ -7470,7 +7472,7 @@
       const a = el("button", { type: "button", class: "sec small" }, "Apri la ricetta «" + (x.ricetta_nome || "") + "»");
       a.addEventListener("click", () => apriRicettaDaId(x.ricetta_id)); t.append(a);
     }
-    if ((x.da_completare || []).length) t.append(el("p", { class: "msg" }, "Da completare: " + x.da_completare.join(", ") + "."));
+    if (lista(x.da_completare).length) t.append(el("p", { class: "msg" }, "Da completare: " + lista(x.da_completare).join(", ") + "."));
     $("pp-nome").value = x.nome;
     const c = $("pp-cat"); c.replaceChildren(el("option", { value: "" }, "Senza categoria"));
     categorie.forEach((k) => c.append(el("option", { value: k.id }, k.nome))); c.value = x.categoria_id ?? "";

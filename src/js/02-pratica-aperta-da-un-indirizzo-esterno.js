@@ -2,6 +2,8 @@
   // Solo lettura. La chiave è testo: si accetta solo 5-25 lettere o cifre e non entra mai nell'HTML se non come testo (el() e textContent).
   // praticaAttiva = { chiave, ids?, trova? } vale solo per UN giro di disegno: le tabelle aprono e evidenziano la riga che corrisponde (se è una sola).
   const PRATICHE_SCHEDE = ["avvisi", "tributi", "pagopa", "f24", "inps", "verbali-dei-noleggi"];
+  // Un campo che deve essere un elenco ma arriva vuoto o in altra forma non deve rompere la pagina (24/11/2026).
+  const lista = (v) => (Array.isArray(v) ? v : []);
   let pratica = null, praticaAttiva = null, praticaTrovate = 0;
   const chiavePulita = (v) => { const t = String(v == null ? "" : v).trim(); return /^[A-Za-z0-9]{5,25}$/.test(t) ? t : null; };
   const chiavePratica = (scheda) => (pratica && pratica.scheda === scheda && pratica.chiave ? pratica.chiave : null);
@@ -251,7 +253,7 @@
     await caricaMeseCassa();
   }
   async function caricaMeseCassa() {
-    const m = $("mese-cassa").value; if (!m) return;
+    const m = $("mese-cassa").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
     const r = mesiCassa.find((x) => x.mese === m) || {};

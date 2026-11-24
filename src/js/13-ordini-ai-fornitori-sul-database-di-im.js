@@ -212,7 +212,7 @@
       { t: "Fornitore", forte: true, v: (o) => (orFornTutti.get(o.soggetto_id) || {}).denominazione || "Fornitore" },
       { t: "Quando", v: (o) => new Date(o.creato_il).toLocaleString("it-IT") },
       { t: "Come", v: (o) => o.canale },
-      { t: "Righe", v: (o) => (o.righe || []).map((x) => x.descrizione + " × " + x.quantita).join(", ") + (o.stato === "annullato" ? " · ANNULLATO: " + o.annullato_motivo : "") },
+      { t: "Righe", v: (o) => lista(o.righe).map((x) => x.descrizione + " × " + x.quantita).join(", ") + (o.stato === "annullato" ? " · ANNULLATO: " + o.annullato_motivo : "") },
       { t: "Totale stimato", n: true, v: (o) => o.totale_stimato ? orEuro(o.totale_stimato) : "–" },
       { t: "Azione", az: true, v: (o) => o.stato === "inviato" ? pulsanteGC("Annulla l'ordine", async () => { const m = window.prompt("Perché annulli l'ordine?"); if (!m || !m.trim()) return; const { error } = await db.rpc("ordine_annulla", { p_id: o.id, p_motivo: m }); if (error) { avviso(error.message); return; } await caricaOrdini("inviati"); }, "small sec") : "" },
     ], orInviati, { classe: (o) => o.stato === "annullato" ? "rosso" : "" }));

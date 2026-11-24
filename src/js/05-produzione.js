@@ -26,7 +26,7 @@
       { t: "Data", v: (x) => data(x.data_produzione) },
       { t: "Dove e come", v: (x) => x.destinazione + " · " + x.modalita },
       { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "da definire" },
-      { t: "Ingredienti", v: (x) => { const ing = x.ingredienti || [], seg = ing.filter((i) => !["scaricato", "saltato"].includes(i.esito));
+      { t: "Ingredienti", v: (x) => { const ing = lista(x.ingredienti), seg = ing.filter((i) => !["scaricato", "saltato"].includes(i.esito));
         if (x.stato === "annullata") return "Motivo: " + x.annullata_motivo;
         return ing.length ? (ing.length - seg.length) + " a posto" + (seg.length ? " · da vedere a mano: " + seg.map((i) => i.testo).join(", ") : "") : "Nessun ingrediente in ricetta"; } },
       { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")) },
