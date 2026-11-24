@@ -1,17 +1,18 @@
   // ── F24 ───────────────────────────────────────────────────────────────────
-  let f24Anno = [], f24Ids = null, f24Chiave = "", f24Banca = new Map(), f24Soli = [];
+  let f24Anno = [], f24Ids = null, f24Chiave = "", f24Banca = new Map(), f24Soli = [], f24ErroreBanca = "";
   // Legame F24 ↔ banca (0648-0650): si legge da f24_banca_collegati; il legame si scrive da solo dove la coppia è sicura, il resto si collega a mano dal dettaglio.
   async function f24CaricaBanca() {
     const [a, b] = await Promise.all([tutteLePagine(() => db.from("f24_banca_collegati").select("*").order("movimento_id")), tutteLePagine(() => db.from("f24_banca_movimenti_senza_f24").select("*").order("data_contabile", { ascending: false }).order("movimento_id"))]);
+    f24ErroreBanca = (a.error || b.error)?.message || "";
     f24Banca = new Map((a.error ? [] : a.data || []).map((x) => [String(x.f24_id), x])); f24Soli = b.error ? [] : (b.data || []);
   }
-  const f24BancaTag = (x) => { const b = f24Banca.get(String(x.id)); if (b) return etichettaGC("in banca il " + data(b.data_contabile) + (b.certezza === "media" ? " (da confermare)" : ""), b.certezza === "media" ? "giallo" : "fatto"); if (Number(x.saldo) === 0) return etichettaGC("saldo zero", "neutro"); if (x.data_versamento < "2017-10-02") return etichettaGC("prima della banca", "neutro"); return etichettaGC("da collegare", "giallo"); };
+  const f24BancaTag = (x) => { if (f24ErroreBanca) return etichettaGC("verifica non disponibile", "neutro"); const b = f24Banca.get(String(x.id)); if (b) return etichettaGC("in banca il " + data(b.data_contabile) + (b.certezza === "media" ? " (da confermare)" : ""), b.certezza === "media" ? "giallo" : "fatto"); if (Number(x.saldo) === 0) return etichettaGC("saldo zero", "neutro"); if (x.data_versamento < "2017-10-02") return etichettaGC("prima della banca", "neutro"); return etichettaGC("da collegare", "giallo"); };
   function f24BancaDettaglio(x, det) {
     const box = el("div", { class: "fp-dett" }); det.append(box);
-    const disegna = () => { box.replaceChildren(); const b = f24Banca.get(String(x.id));
+    const disegna = () => { box.replaceChildren(); if (f24ErroreBanca) { box.textContent = "Collegamenti bancari non disponibili."; return; } const b = f24Banca.get(String(x.id));
       if (b) {
         box.append(el("p", {}, "Pagato in banca il " + data(b.data_contabile) + ": " + euro(b.importo) + " · " + b.descrizione + " (" + b.certezza + ")"));
-        box.append(pulsanteGC("Scollega", async (bt) => { if (!confirm("Scollegare questo F24 dal movimento di banca?")) return; bt.disabled = true; const r = await db.rpc("f24_scollega_banca", { p_f24: x.id }); if (r.error) { avviso("Non scollegato: " + r.error.message); bt.disabled = false; return; } await f24CaricaBanca(); disegna(); f24DisegnaSoli(); }, "small sec"));
+        box.append(pulsanteGC("Scollega", async (bt) => { if (!confirm("Scollegare questo F24 dal movimento di banca?")) return; bt.disabled = true; const r = await db.rpc("f24_scollega_banca", { p_f24: x.id }); if (r.error) { avviso("Non scollegato: " + r.error.message); bt.disabled = false; return; } await f24CaricaBanca(); disegnaF24(); }, "small sec"));
         return; }
       if (Number(x.saldo) === 0) { box.append(el("p", { class: "muted" }, "Saldo zero: compensato, nessun pagamento in banca.")); return; }
       if (x.data_versamento < "2017-10-02") { box.append(el("p", { class: "muted" }, "Prima dell'inizio degli estratti di banca (02/10/2017).")); return; }
@@ -23,7 +24,9 @@
     disegna();
   }
   function f24DisegnaSoli() {
-    const w = $("f24-soli"); w.replaceChildren(); if (!f24Soli.length) return;
+    const w = $("f24-soli"); w.replaceChildren();
+    if (f24ErroreBanca) { w.append(el("p", { class: "msg" }, "Lettura dei collegamenti bancari non riuscita: " + f24ErroreBanca), pulsanteGC("Riprova", caricaF24, "small sec")); return; }
+    if (!f24Soli.length) return;
     w.append(el("details", {}, el("summary", {}, "Pagamenti in banca senza F24 (" + f24Soli.length + ")"),
       el("p", { class: "muted" }, "Movimenti «I24 Agenzia Entrate», «F24 telematico» e «19 Imposte e Tasse» che nessun F24 letto spiega: l'F24 manca in archivio o va collegato a mano dalla sua riga."),
       tabellaGC([{ t: "Data", v: (z) => data(z.data_contabile) }, { t: "Importo", n: true, v: (z) => euro(z.importo) }, { t: "Dalla banca", v: (z) => z.descrizione }], f24Soli)));
@@ -41,6 +44,7 @@
   // #/s6/f24/<codice>: codice atto (f24_codice_atto) o protocollo dell'F24. Solo lettura.
   async function f24Pratica(k) {
     const r = await db.from("f24_codice_atto").select("f24_id").eq("codice_atto", k).limit(200);
+    if (r.error) { avviso("Ricerca per codice atto non riuscita: " + r.error.message); return; }
     const ids = new Set((r.data || []).map((x) => String(x.f24_id)));
     f24Anno.forEach((x) => { if (corrispondePratica(x, { chiave: k }) || String(x.protocollo || "").startsWith(k + "/")) ids.add(String(x.id)); });
     if (!f24Anno.some((x) => ids.has(String(x.id)))) { disegnaF24(); nessunaPratica(k); return; }

@@ -7,7 +7,7 @@
   const AN_LEGGI = {
     mesi: async () => { const r = await db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48); return { error: r.error, data: (r.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)) }; },
     prezzi: () => tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")),
-    articoli: () => db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).limit(300),
+    articoli: () => tutteLePagine(() => db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).order("fornitore").order("descrizione")),
     spreco: () => tutteLePagine(() => db.from("smaltimenti").select("*").is("annullato_il", null).order("id")),
     banco: () => tutteLePagine(() => db.from("banco_vendite_elenco").select("*").order("data").order("ricetta_id")),
   };

@@ -101,21 +101,40 @@
     a.righe.forEach((r) => {
       const riga = document.createElement("div"); riga.className = "riga"; riga.style.alignItems = "center"; riga.style.margin = "6px 0";
       const n = document.createElement("div"); n.style.flex = "1"; n.textContent = r.nome + " · " + euro(r.prezzo) + " (ordinati " + r.quantita + ")";
-      const i = document.createElement("input"); i.type = "number"; i.inputMode = "numeric"; i.min = "0"; i.max = String(r.quantita); i.value = String(r.quantita); i.style.width = "90px"; i.setAttribute("aria-label", "Quantità consegnata di " + r.nome);
+      const i = document.createElement("input"); i.type = "number"; i.inputMode = "numeric"; i.min = "0"; i.step = "1"; i.required = true; i.max = String(r.quantita); i.value = String(r.quantita); i.style.width = "90px"; i.setAttribute("aria-label", "Quantità consegnata di " + r.nome);
       riga.append(n, i); d.append(riga); campi.push([r, i]);
     });
     const tot = document.createElement("div"); tot.className = "tenue"; d.append(tot);
-    const calcola = () => { const t = campi.reduce((s, [r, i]) => s + Math.min(r.quantita, Math.max(0, Number(i.value) || 0)) * Number(r.prezzo), 0); tot.textContent = "Si addebita " + euro(t) + " su " + euro(a.impegnato) + " impegnati" + (t < Number(a.impegnato) ? " · la differenza torna nel credito dell'albergo" : ""); };
-    campi.forEach(([, i]) => i.addEventListener("input", calcola)); calcola();
     const bt = document.createElement("button"); bt.type = "button"; bt.style.width = "100%"; bt.style.marginTop = "8px"; bt.textContent = "Conferma la consegna";
+    const calcola = () => {
+      const valide = campi.every(([, i]) => i.validity.valid);
+      bt.disabled = !valide;
+      if (!valide) {
+        tot.textContent = "Per ogni prodotto inserisci un numero intero da zero alla quantità ordinata.";
+        return;
+      }
+      const t = campi.reduce((somma, [r, i]) => somma + i.valueAsNumber * Number(r.prezzo), 0);
+      tot.textContent = "Si addebita " + euro(t) + " su " + euro(a.impegnato) + " impegnati" + (t < Number(a.impegnato) ? " · la differenza torna nel credito dell'albergo" : "");
+    };
+    campi.forEach(([, i]) => i.addEventListener("input", calcola)); calcola();
     bt.addEventListener("click", async () => {
+      if (bt.disabled) return;
       bt.disabled = true;
+      const consegnate = campi.map(([r, i]) => ({ riga_id: r.id, quantita: i.valueAsNumber }));
+      campi.forEach(([, i]) => { i.disabled = true; });
       try {
-        const consegnate = campi.map(([r, i]) => ({ riga_id: r.id, quantita: Math.min(r.quantita, Math.max(0, Number(i.value) || 0)) }));
         const x = await chiama("asporto_consegna", { codice: a.codice, consegnate });
-        const e = document.createElement("div"); e.className = "esito ok"; const t = document.createElement("b"); t.textContent = x.esito === "consegnato" ? "✔ Consegnato" : "Già gestito"; const pp = document.createElement("div");
-        pp.textContent = x.esito === "consegnato" ? "Addebitati " + euro(x.addebitato) + (x.tornano > 0 ? " · tornano " + euro(x.tornano) + " nel credito (l'albergatore è avvisato)" : "") : "Questo ordine era già stato consegnato: nessun addebito in più.";
-        e.append(t, pp); box.replaceChildren(e);
+        if (x.esito === "consegnato" && x.addebitato != null) {
+          const e = document.createElement("div"); e.className = "esito ok";
+          const titolo = document.createElement("b"); titolo.textContent = "✔ Consegnato";
+          const dettaglio = document.createElement("div");
+          dettaglio.textContent = "Addebitati " + euro(x.addebitato) + (x.tornano > 0 ? " · tornano " + euro(x.tornano) + " nel credito (l'albergatore è avvisato)" : "");
+          e.append(titolo, dettaglio); box.replaceChildren(e);
+        } else if (["consegnato", "annullato", "non_ritirato", "sconosciuto"].includes(x.esito)) {
+          asporto({ ...a, esito: x.esito });
+        } else {
+          msg("esito", "Consegna non confermata. Rileggi il QR per verificare lo stato dell’ordine.", "avv");
+        }
       } catch (err) { if (err.message !== "sessione scaduta") msg("esito", "Consegna non riuscita: " + err.message, "err"); }
       ultime();
     });

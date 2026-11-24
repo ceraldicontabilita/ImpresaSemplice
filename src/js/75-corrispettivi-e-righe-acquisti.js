@@ -17,19 +17,37 @@
       { t: "Elettronico", n: true, v: (x) => soldi(x.pagato_elettronico) },
     ], righe));
   }
-  let raTutte = [];
-  async function caricaRigheAcquisti() {
-    const box = $("ra-box"); box.textContent = "Carico…";
-    const r = await db.from("fatture_righe").select("fattura_id,numero_linea,descrizione,quantita,unita_misura,prezzo_unitario,prezzo_totale,aliquota_iva").order("id", { ascending: false }).limit(500);
-    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
-    raTutte = r.data || [];
-    if (!$("ra-cerca").dataset.legato) { $("ra-cerca").dataset.legato = "1"; $("ra-cerca").oninput = disegnaRigheAcquisti; }
-    disegnaRigheAcquisti();
+  let raRichiesta = 0, raTimer;
+  const RA_PAGINA = 100;
+  function caricaRigheAcquisti() {
+    const cerca = $("ra-cerca");
+    cerca.oninput = () => {
+      raRichiesta++;
+      clearTimeout(raTimer);
+      $("ra-box").textContent = "Cerco…";
+      raTimer = setTimeout(() => caricaPaginaAcquisti(0), 250);
+    };
+    clearTimeout(raTimer);
+    return caricaPaginaAcquisti(0);
   }
-  function disegnaRigheAcquisti() {
-    const box = $("ra-box"); box.textContent = "";
-    const q = $("ra-cerca").value.trim().toLowerCase();
-    const sel = raTutte.filter((x) => !q || String(x.descrizione || "").toLowerCase().includes(q));
+  async function caricaPaginaAcquisti(inizio) {
+    const richiesta = ++raRichiesta;
+    const box = $("ra-box"); box.textContent = "Carico…";
+    const testo = $("ra-cerca").value.trim();
+    let query = db.from("fatture_righe").select("id,descrizione,quantita,unita_misura,prezzo_unitario,prezzo_totale,aliquota_iva,fatture!inner(verso)").eq("fatture.verso", "ricevuta");
+    if (testo) query = query.ilike("descrizione", "%" + testo.replace(/[\\%_]/g, "\\$&") + "%");
+    const r = await query.order("id", { ascending: false }).range(inizio, inizio + RA_PAGINA);
+    if (richiesta !== raRichiesta) return;
+    if (r.error) { box.textContent = "Lettura non riuscita: " + r.error.message; return; }
+    const righe = r.data || [], sel = righe.slice(0, RA_PAGINA);
+    box.replaceChildren();
+    if (inizio || righe.length > RA_PAGINA) {
+      const nav = el("div", { class: "row" });
+      if (inizio) nav.append(pulsanteGC("Precedenti", () => caricaPaginaAcquisti(inizio - RA_PAGINA), "small sec"));
+      if (sel.length) nav.append(el("span", {}, "Righe " + (inizio + 1) + "–" + (inizio + sel.length)));
+      if (righe.length > RA_PAGINA) nav.append(pulsanteGC("Successive", () => caricaPaginaAcquisti(inizio + RA_PAGINA), "small sec"));
+      box.append(nav);
+    }
     if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga.")); return; }
     box.append(tabellaGC([
       { t: "Descrizione", v: (x) => x.descrizione, forte: true },
