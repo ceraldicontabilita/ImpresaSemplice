@@ -7,6 +7,7 @@ KO=0
 passo() { echo; echo "== $1"; }
 passo "1. public/ allineato con src/"
 node strumenti/costruisci_sito.js --controlla || KO=1
+node docs/strumenti/prova_scadenza_copia.js || KO=1
 (cd public && python3 -m http.server 8790 >/dev/null 2>&1 &) ; sleep 1
 passo "2. errori JavaScript in tutte le pagine (dati pieni, vuoti, in errore)"
 for m in pieno vuoto errore; do echo "- dati: $m"; MODO=$m node docs/strumenti/scansione_errori_pagine.js || KO=1; done
