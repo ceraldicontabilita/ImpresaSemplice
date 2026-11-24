@@ -2,7 +2,6 @@
   // Regola del vecchio gestionale: l'importo da solo genera una proposta, la conferma è del titolare. Il collegamento
   // si fa con banca_collega e si ritira con banca_scollega: niente si cancella.
   const MOTIVO_TITOLARE = "Confermato dal titolare: importo uguale al centesimo, nessun altro candidato";
-  const chiaveNome = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   async function collegaMovimento(movimento, fattura, motivo) {
     const { error } = await db.rpc("banca_collega", { p_movimento: movimento, p_fattura: fattura, p_motivo: motivo });
     return error;
@@ -73,7 +72,7 @@
     const lm = $("lista-cl-metodi"); lm.replaceChildren();
     const fornitori = new Map();
     senza.forEach((x) => {
-      const v = fornitori.get(x.soggetto_id) || { nome: x.denominazione, piva: x.partita_iva, n: 0, somma: 0 };
+      const v = fornitori.get(x.soggetto_id) || { soggetto_id: x.soggetto_id, nome: x.denominazione, piva: x.partita_iva, n: 0, somma: 0 };
       v.n++; v.somma += Number(x.dovuto || 0); fornitori.set(x.soggetto_id, v);
     });
     if (fornitori.size) lm.append(tabellaGC([
@@ -84,8 +83,8 @@
       { t: "Come si paga", az: true, v: (v) => { const w = el("span", {});
         ["cassa", "banca", "misto"].forEach((metodo) => { const b = pulsanteGC(metodo[0].toUpperCase() + metodo.slice(1), async () => {
           b.disabled = true;
-          const riga = { chiave: v.piva || chiaveNome(v.nome), nome: v.nome, partita_iva: v.piva || null, metodo, fonte: "deciso dal titolare dalla pagina", deciso_il: new Date().toISOString() };
-          const { error } = await db.from("fornitori_metodi_pagamento").upsert(riga, { onConflict: "chiave" });
+          // una sola fonte: l'anagrafica del fornitore (la stessa che salva e mostra la scheda fornitore, 0610)
+          const { error } = await db.rpc("fornitore_salva", { p_soggetto: v.soggetto_id, p_campi: { metodo } });
           if (error) { b.disabled = false; avviso("Non salvato: " + error.message); return; }
           await caricaCollegare();
         }, "btn small"); w.append(b, " "); });
