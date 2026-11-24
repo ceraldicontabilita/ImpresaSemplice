@@ -1847,6 +1847,12 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0598`: pagamento diviso cassa + banca in Provvisori.
 - `0599`: «Associa assegno» in Provvisori (vista `fatture_assegni_proposti`, `fatture_provvisori.assegni_associati`). `0600`: promemoria 112. [superato (vedi riga 1848), 22/11/2026: `0600`: promemoria 112 (poi chiuso con `0604`). Il testo iniziale era sbagliato: 37 delle 41 fatture erano già nel gestionale e i 41 PDF cestinati il 14/11 non sono recuperabili.]
 - `0601`-`0603`: descrizioni in base64 decodificate, codifica sbagliata riparata, `scansione_testi_rotti()`; regola «le pagine si controllano anche sui dati veri».
+- `0604`: «°» nelle 5 righe con carattere rotto; promemoria 112 chiuso (PDF cestinati non recuperabili).
+
+## 22/11/2026 · aggiornamento dipendenze (sicurezza)
+- `drive-leggi-altri` (versione 6 pubblicata): `fflate` 0.8.2 → 0.8.3 (DoS su ZIP64 malformati). Nessuna modifica al database.
+- `xlsx` resta 0.18.5 (2 CVE: prototype pollution e ReDoS): la versione 0.20.x esiste solo su cdn.sheetjs.com e il server di Supabase non può importarla («Cannot import from cdn.sheetjs.com»). Scelta aperta: pacchetto npm `@e965/xlsx` 0.20.3 (copia non ufficiale di SheetJS) oppure file xlsx.mjs ufficiale scaricato a mano e messo nella cartella della funzione.
+
 - `0604`: «°» nelle 5 righe con carattere rotto [non verificato 22/11/2026: `0604`: «°» al posto del carattere rotto dopo una cifra (nessuna riga rotta rimasta). [numero «5 righe»: non verificato]]; promemoria 112 chiuso (PDF cestinati non recuperabili).
 - `0605`: fornitore dalla fattura collegata nel Registro assegni; menu Assegni a voce unica; tabelle senza scorrimento laterale (misura dentro le tabelle).
 
