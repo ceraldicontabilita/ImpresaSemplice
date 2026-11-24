@@ -387,9 +387,6 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .entra{animation:entra .2s ease-out}
   @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .barra-basso{position:fixed;left:0;right:0;bottom:0;z-index:55;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:2px solid var(--line-strong)}
-  .barra-basso button{flex-direction:column;gap:4px;min-height:64px;padding:4px 2px;border-radius:14px;border:2px solid var(--line-strong);background:var(--bg);color:#1f2a23;box-shadow:none;font-size:.8rem;font-weight:800;line-height:1.1}
-  .barra-basso button[aria-current="page"]{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
 
   /* ===== Impaginazione del vecchio sito (17/11/2026): barra fissa, menu, schede a pillola, scheda del titolo, tabelle =====
      Regole del titolare: bottoni sempre in vista, caratteri non piccoli, 44 px minimi, uso a una mano da telefono (390 px) e tablet (840 px). */
@@ -403,8 +400,6 @@
   header#barra b{font-size:1.02rem;white-space:nowrap}
   header#barra .spazio{flex:1}
   @media (max-width:480px){header#barra b{display:none}header#barra button{padding:6px 10px}}
-  header#barra .nome-pc{display:none}
-  @media (min-width:700px){header#barra .nome-pc{display:inline}}
   body:not(.dentro) #b-menu,body:not(.dentro) #b-indietro{display:none}
   .i{width:18px;height:18px}
 
@@ -531,7 +526,6 @@
   .porta .aspetta{list-style:none;margin:0 0 12px;padding:0;border-top:1px solid var(--line-soft)}
   .porta .aspetta li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:.95rem}
   .porta .aspetta b{min-width:2.2em;font-size:1.15rem;font-variant-numeric:tabular-nums;color:var(--accent)}
-  .porta .aspetta li.calmo b{color:var(--muted)}
   .porta .vai{display:flex;flex-wrap:wrap;gap:8px}
   .porta .vai button{min-height:44px;flex:1 1 auto}
 
