@@ -1979,3 +1979,4 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 24/11/2026: altre aree del sito (portale, banco, albergatore, magazzino, ospite, carta): corretto elenco QR dell'albergatore su telefono; prove in `docs/strumenti/pagine_esterne/`.
 - 24/11/2026: tappa 6: `strumenti/controlla.sh` e `.github/workflows/controlli-sito.yml` (controlli automatici a ogni modifica).
 - 24/11/2026: tappa 7: tolto codice non usato (`fpNaturaScelta`, `APP_ORDINI`, `APP_RICHIESTE`, `FORN_CAMPI`, `plLegato`, regole `.barra-basso`, `.nome-pc`, `.calmo`); unita la pull request 247.
+- 24/11/2026: `0612` metodo del fornitore da una sola fonte (dal ramo project-thread-a3mga6, portato in `src/js/04-da-collegare.js`).
