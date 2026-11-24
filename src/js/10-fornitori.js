@@ -1,6 +1,5 @@
   // ── Fornitori: anagrafica unica (Fatture, Banca, Lotti) con richiesta dei dati mancanti ──
   let fornTutti = [], fornApri = null;
-  const FORN_CAMPI = [["email", "Email", "email", "email"], ["pec", "PEC", "pec", "email"], ["telefono", "Telefono", "telefono", "tel"]];
   async function caricaBannerFornitori() {
     const { data: d } = await db.from("fornitori_scheda").select("soggetto_id,denominazione,mancanti").eq("origine", "fattura").eq("cessato", false).limit(200);
     const nuovi = (d || []).filter((x) => (x.mancanti || []).length);

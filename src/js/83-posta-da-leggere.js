@@ -1,5 +1,4 @@
   // ── Posta da leggere (21/11/2026, migrazione 0560): messaggi scattati dalle parole chiave, con allegati e giudizio ──
-  let plLegato = false;
   async function caricaPostaLeggere() {
     avviso("");
     const c = $("pl-corpo"); c.replaceChildren(el("p", { class: "muted" }, "Carico…"));

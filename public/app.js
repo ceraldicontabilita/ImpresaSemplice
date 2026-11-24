@@ -1122,7 +1122,6 @@
 
   // ── Fornitori: anagrafica unica (Fatture, Banca, Lotti) con richiesta dei dati mancanti ──
   let fornTutti = [], fornApri = null;
-  const FORN_CAMPI = [["email", "Email", "email", "email"], ["pec", "PEC", "pec", "email"], ["telefono", "Telefono", "telefono", "tel"]];
   async function caricaBannerFornitori() {
     const { data: d } = await db.from("fornitori_scheda").select("soggetto_id,denominazione,mancanti").eq("origine", "fattura").eq("cessato", false).limit(200);
     const nuovi = (d || []).filter((x) => (x.mancanti || []).length);
@@ -1247,7 +1246,6 @@
   $("fo-cerca").addEventListener("input", disegnaFornitori); $("fo-filtro").addEventListener("change", disegnaFornitori);
 
   // ── Ordini, Lavagna richieste, Comparatore prezzi: si usa l'applicazione Ordini del titolare (non le pagine del vecchio gestionale) ──
-  const APP_ORDINI = "https://valerioceraldi-hub.github.io/Ceraldi/ceraldi_ordini.html", APP_RICHIESTE = "https://valerioceraldi-hub.github.io/Ceraldi/ceraldi_richieste.html";
   function mostraEsterno(x) {
     $("es-titolo").textContent = x.titolo; $("es-nota").textContent = x.nota; $("es-apri").href = x.url;
     $("es-apri").textContent = "Apri " + x.titolo;
@@ -2368,10 +2366,6 @@
     if (!nat || nat === "da confermare") return el("span", { class: "hr-vuoto" }, "—");
     const e = etichettaGC(t, nat === "acconto" ? "info" : "fatto"); if (n && n.fonte) e.title = "Natura: " + n.fonte; return e; };
   // Il titolare dichiara la natura di un bonifico (acconto, saldo, TFR…): si salva sul partitario, non si inventa.
-  const fpNaturaScelta = (x) => { const sel = el("select", { "aria-label": "Natura" }, el("option", { value: "" }, "Che cos'è?"), ...FP_NATURE.map(([k, t]) => el("option", { value: k }, t)));
-    return el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, sel, pulsanteGC("Conferma", async (b) => { if (!sel.value) return; b.disabled = true;
-      const r = await db.rpc("partitario_natura_imposta", { p_id: x.partitario_id, p_natura: sel.value }); if (r.error) { avviso("Non salvata: " + r.error.message); b.disabled = false; return; }
-      avviso("Natura salvata.", true); await caricaFascPaghe(); }, "small sec")); };
   // Ogni scheda legge solo ciò che le serve (tappa 2, 23/11/2026). Sempre: cedolini e pagamenti (due viste). A richiesta, una volta sola:
   // natura dei bonifici (schede Pagamenti e Bonifici da chiarire), bonifici da associare e persone (Bonifici da chiarire), persone e rapporto di lavoro (Partitario di una persona).
   let fpExtra = {};
@@ -8593,7 +8587,6 @@
   }
 
   // ── Posta da leggere (21/11/2026, migrazione 0560): messaggi scattati dalle parole chiave, con allegati e giudizio ──
-  let plLegato = false;
   async function caricaPostaLeggere() {
     avviso("");
     const c = $("pl-corpo"); c.replaceChildren(el("p", { class: "muted" }, "Carico…"));
