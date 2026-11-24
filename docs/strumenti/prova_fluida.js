@@ -1,7 +1,7 @@
 // Prova a tappeto della fluidità (22/11/2026): tutte le pagine a più larghezze, con righe finte lunghe (stub_righe.txt). Cerca bottoni spezzati lettera per lettera, tabelle che scorrono di lato, tabelle collassate e pagine più larghe dello schermo.
 // Uso (server su public/ sulla porta 8790): node prova_fluida.js index.html 390,768,840,1024,1280,1600  (una larghezza per volta se serve tempo)
 const { chromium } = require('playwright'); const fs = require('fs');
-const src = fs.readFileSync(__dirname + '/../../public/index.html', 'utf8');
+const src = fs.readFileSync(__dirname + '/../../public/index.html', 'utf8') + fs.readFileSync(__dirname + '/../../public/app.js', 'utf8'); // dal 23/11/2026 il codice sta in public/app.js (costruito da src/js)
 // routes da SEZIONI
 const routes = []; let sez = null;
 src.split('\n').forEach((l) => { const m = l.match(/^\s*\{ id: "(s\d+)", nome:/); if (m) sez = m[1]; const re = /\{ id: "([a-z0-9-]+)", nome: "([^"]+)", pannello: "([a-z0-9]+)"/g; let k; while (sez && (k = re.exec(l))) routes.push([sez, k[1], k[2]]); });
@@ -20,4 +20,4 @@ const pagina = process.argv[2] || 'index.html'; const larghezze = (process.argv[
     return out; });
    if (r.lettere || r.scorre || r.zero || r.alte || r.pag > 2) probl.push(nome + ' ' + JSON.stringify(r)); }
   tot[W] = probl; console.log(W + 'px:', probl.length, 'pagine con problemi', probl.slice(0, 6).join(' | ')); await ctx.close(); }
- await b.close(); })();
+ await b.close(); if (Object.values(tot).some((v) => v.length)) process.exitCode = 1; })();

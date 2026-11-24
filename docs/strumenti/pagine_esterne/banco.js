@@ -1,0 +1,14 @@
+const { chromium } = require('playwright');
+const _l = console.log; console.log = (...a) => { if (/rotti: true|lat: [1-9]|errori JS: (?!nessuno)|JS: (?!ok|nessuno)/.test(a.join(' '))) process.exitCode = 1; _l(...a); }; // esce con errore se una prova fallisce
+const ULT=[{struttura:"Hotel Napoli lungo nome di struttura",camera:"12",servizio:"tavolo",scelta:"Colazione dolce",usato_il:new Date().toISOString()},{struttura:"B&B Mare",camera:"3",servizio:"banco",scelta:null,usato_il:new Date().toISOString()}];
+const ASP={esito:"ordinato",struttura:"Hotel Napoli",codice:"BBA:X1",giorno:"2026-11-25",ora:"08:00:00",impegnato:12,righe:[{id:1,nome:"Cornetto",prezzo:1.5,quantita:2},{id:2,nome:"Cappuccino con un nome molto lungo da provare",prezzo:2,quantita:3}]};
+(async()=>{ const b=await chromium.launch(); for (const W of [390,768,1280]) { const p=await (await b.newContext({viewport:{width:W,height:800}})).newPage(); const err=[];
+ p.on('pageerror',e=>err.push(e.message));
+ await p.route(/functions\/v1\/bb-banco-tablet/,(r)=>{ const c=JSON.parse(r.request().postData()||'{}'); let j; switch(c.azione){case 'accedi': j={esito:'ok',token:'t'};break; case 'ultime': j=ULT;break; case 'leggi': j=c.codice.startsWith('OK')?{esito:'consumato',scelta:'Colazione dolce',struttura:'Hotel',camera:'4',importo:5,supplemento:1,servizio:'tavolo'}:{esito:'sconosciuto'};break; case 'asporto_apri': j=c.codice.startsWith('BBA')?ASP:{esito:'sconosciuto'};break; case 'asporto_consegna': j={esito:'consegnato',addebitato:8,tornano:4};break; default: j={esito:'ok'}; } r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(j)}); });
+ await p.goto('http://localhost:8790/banco.html',{waitUntil:'domcontentloaded'}); await p.fill('#pin','123456'); await p.click('#entra'); await p.waitForTimeout(800);
+ const passi=[];
+ for (const cod of ['OK123','ZZZ','BBA:X1']) { await p.fill('#codice',cod); await p.click('#leggi'); await p.waitForTimeout(600); passi.push(cod+': '+(await p.evaluate(()=>document.querySelector('#esito').innerText.replace(/\s+/g,' ').slice(0,80)))); }
+ const bt=await p.$('#esito button'); if(bt){ await bt.click(); await p.waitForTimeout(500); passi.push('consegna: '+(await p.evaluate(()=>document.querySelector('#esito').innerText.replace(/\s+/g,' ').slice(0,100)))); }
+ const o=await p.evaluate(()=>({lat:document.documentElement.scrollWidth-document.documentElement.clientWidth, rotti:/undefined|NaN|\[object|Invalid/.test(document.body.innerText), ult:document.querySelector('#ultime')?document.querySelector('#ultime').innerText.replace(/\s+/g,' ').slice(0,80):''}));
+ console.log(W,'| lat:',o.lat,'| rotti:',o.rotti,'| JS:',err.join('|')||'ok'); if(W===390){ passi.forEach(x=>console.log('   ',x)); console.log('    ultime:',o.ult); } await p.close(); }
+ await b.close(); })();

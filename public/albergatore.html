@@ -37,10 +37,10 @@
   .scelta.on { background:var(--acc); color:var(--acc-testo); border-color:var(--acc); }
   .msg { padding:12px; border-radius:10px; margin:10px 0; border:1px solid var(--linea); background:var(--carta); }
   .msg.err { border-color:var(--err); color:var(--err); } .msg.ok { border-color:var(--ok); color:var(--ok); } .msg.avv { border-color:var(--avv); color:var(--avv); }
-  .qr { display:flex; gap:12px; align-items:center; border-top:1px solid var(--linea); padding:10px 0; }
+  .qr { display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-top:1px solid var(--linea); padding:10px 0; }
   .qr:first-child { border-top:0; }
   .qr svg { width:72px; height:72px; flex:none; background:#fff; border-radius:6px; }
-  .qr .info { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .qr .info { flex:1 1 150px; min-width:150px; overflow-wrap:break-word; }
   .etichetta { display:inline-block; padding:1px 8px; border-radius:999px; border:1px solid var(--linea); font-size:.8rem; margin-left:6px; }
   .grande-qr { text-align:center; } .grande-qr svg { width:min(80vw,320px); height:auto; background:#fff; padding:8px; border-radius:10px; }
   [hidden] { display:none !important; }

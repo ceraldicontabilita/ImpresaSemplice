@@ -3,6 +3,7 @@
    Cosa fa, su richiesta del gestionale (chiamata con la chiave TOKEN):
      · salva    (predefinita) crea un file nella cartella indicata; se esiste già un file con lo stesso nome restituisce quello;
      · cestina  sposta un file nel CESTINO di Drive (recuperabile 30 giorni; non cancella mai per sempre);
+     · ripristina riporta fuori dal cestino un file cestinato (23/11/2026);
      · sposta   mette un file in un'altra cartella;
      · rinomina cambia il nome di un file.
    Non legge la posta e non legge il contenuto dei file. Non lavora su cartelle: solo su file. La chiave vera si incolla solo nello script su Google (nel deposito c'è il segnaposto). */
@@ -18,6 +19,7 @@ function doPost(e) {
     if (!d.id) return risposta({ ok: false, errore: 'serve id' });
     const f = DriveApp.getFileById(d.id);
     if (azione === 'cestina') { f.setTrashed(true); return risposta({ ok: true, id: d.id, nome: f.getName(), cestinato: true }); }
+    if (azione === 'ripristina') { f.setTrashed(false); return risposta({ ok: true, id: d.id, nome: f.getName(), ripristinato: true }); }
     if (azione === 'sposta') {
       if (!d.cartella) return risposta({ ok: false, errore: 'serve cartella' });
       f.moveTo(DriveApp.getFolderById(d.cartella)); return risposta({ ok: true, id: d.id, spostato: true });

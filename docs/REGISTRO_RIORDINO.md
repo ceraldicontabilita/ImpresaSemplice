@@ -1847,6 +1847,12 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0598`: pagamento diviso cassa + banca in Provvisori.
 - `0599`: «Associa assegno» in Provvisori (vista `fatture_assegni_proposti`, `fatture_provvisori.assegni_associati`). `0600`: promemoria 112. [superato (vedi riga 1848), 22/11/2026: `0600`: promemoria 112 (poi chiuso con `0604`). Il testo iniziale era sbagliato: 37 delle 41 fatture erano già nel gestionale e i 41 PDF cestinati il 14/11 non sono recuperabili.]
 - `0601`-`0603`: descrizioni in base64 decodificate, codifica sbagliata riparata, `scansione_testi_rotti()`; regola «le pagine si controllano anche sui dati veri».
+- `0604`: «°» nelle 5 righe con carattere rotto; promemoria 112 chiuso (PDF cestinati non recuperabili).
+
+## 22/11/2026 · aggiornamento dipendenze (sicurezza)
+- `drive-leggi-altri` (versione 6 pubblicata): `fflate` 0.8.2 → 0.8.3 (DoS su ZIP64 malformati). Nessuna modifica al database.
+- `xlsx` resta 0.18.5 (2 CVE: prototype pollution e ReDoS): la versione 0.20.x esiste solo su cdn.sheetjs.com e il server di Supabase non può importarla («Cannot import from cdn.sheetjs.com»). Scelta aperta: pacchetto npm `@e965/xlsx` 0.20.3 (copia non ufficiale di SheetJS) oppure file xlsx.mjs ufficiale scaricato a mano e messo nella cartella della funzione.
+
 - `0604`: «°» nelle 5 righe con carattere rotto [non verificato 22/11/2026: `0604`: «°» al posto del carattere rotto dopo una cifra (nessuna riga rotta rimasta). [numero «5 righe»: non verificato]]; promemoria 112 chiuso (PDF cestinati non recuperabili).
 - `0605`: fornitore dalla fattura collegata nel Registro assegni; menu Assegni a voce unica; tabelle senza scorrimento laterale (misura dentro le tabelle).
 
@@ -1915,3 +1921,61 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - **Integrazione Excel ricette** (22/11/2026, `20261122112113_lotti_web_v32_supplemento_excel`, applicata): file del titolare `Ricette_allergeni_valori_Ceral.xlsx`, SHA256 `3c241870b05bd340c77bb5f5d461ddb1d90dcb20190950cb9ff18dc1a9e1132b`. Riconciliate 244 ricette esistenti (24 senza codice PRD) e 1.821 ingredienti, senza nuovi record ricetta/ingrediente. In `ricette.web_dati.supplemento_excel`: fonte foglio/riga, 739 indicazioni allergeni DEDOTTI e valori nutrizionali CALCOLATI (177 disponibili nel file; 67 non calcolabili), con copia preventiva in `ricettario_backup`. Le 237 immagini Excel sono identiche a quelle della V32; nessuna copia caricata e le 239 foto del database restano inalterate. Conservate le correzioni del DB in cinque righe di due ricette: Torta di pasta Margherita (4 unità g anziché kg nel file) e Via Col Vento (acqua 1 l anziché 1000 l). Questi due valori nutrizionali sono da ricalcolare; il file originale resta consultabile nella scheda. Le 9 quantità assenti mancano anche nel file, nessuno zero inventato. Nessuna scheda tecnica marcata confermata, nessuna conservazione/scadenza dedotta. Test: import ripetuto senza nuove copie; modifica locale ricetta conserva supplemento; hash di ricette core e ingredienti invariati; DOM web 308 schede, 244 ID unici, 739 allergeni dettaglio, foto locali preservate e avvisi corretti. La web app usa lo stesso indirizzo riservato già pubblicato.
 
 - **22/11/2026 — Web app Lotti: percorso produzione completo.** Reso visibile e vincolante il flusso ricetta → dosi → Glossario → fatture ImpresaSemplice → giacenze verificate/FIFO → conferma fisica → scarico → archivio → etichetta 80 × 210 mm. Rimossa dalla web app la scelta di carico manuale, già non accettata dal backend. Test DOM con salvataggi simulati: inventario verificato, proposta FIFO, 308 ricette e integrazioni Excel invariate; nessun movimento di prova nel database. V32 originale non modificata.
+
+- 23/11/2026, con il sì del titolare: tolte 9.102 cartelle vuote della cartella del PC (solo `rmdir`, nessun file cancellato); 781 restano con file da leggere o `desktop.ini`.
+
+## Cartella del PC: cartelle vuote e doppioni dalla posta (23/11/2026)
+- Tolte altre 1.192 cartelle senza dati e 41 file di sistema Windows; nessun file con dati toccato; cartelle ufficiali tenute.
+- In `00 DA LEGGERE` 479 allegati arrivati dalla posta dopo il censimento erano doppioni per impronta: spostati in `99 Copie da eliminare/Copie identiche/00 DA LEGGERE/`.
+- `posta-parole` (v5): non riscarica un allegato se lo stesso contenuto è già in `documenti` con posizione su Drive.
+
+## Scadenze fiscali ordinarie (23/11/2026)
+- Migrazione `0633_scadenze_ordinarie`: regole, funzioni di data, vista `scadenze_generate`, `calendario_scadenze` esteso. `albero_controllo()` errori: 0. Prova sui dati veri: 568 su 575 versamenti mensili coincidono con la regola.
+- Pagina Calendario: nuova fonte «Calendario fiscale» nel filtro.
+- Riclassificazione dal contenuto (titolare): titolare provato da conto, codice fiscale o «Intestato a»; 494 spostati, 479 incerti; conto 5459 di Ceraldi Vincenzo nella sua cartella personale. `00 DA LEGGERE` sul PC: 1.043 spostati.
+- `posta-parole` v6: apre le PEC (postacert.eml) e le email allegate e scarica i loro allegati; 790 email con PEC rimesse in coda (`0632`).
+
+## Cedolini di tutti gli anni e PDF con più dipendenti (23/11/2026)
+- `0634`-`0636`: `carica_cedolino` senza il limite «dal 2023»; tredicesime e quattordicesime con il loro tipo (anche dalle sole voci 850/852 dei vecchi Libro Unico); doppioni per tipo. Riletti 3.600 cedolini storici e 4.251 scartati: 1.599 cedolini nel portale. 113 seconde versioni con netto diverso segnate «da verificare» (promemoria).
+- `0637`-`0638`: tabella `documenti_parti` (nell'albero), vista `cedolini_da_dividere` (55 PDF), periodo «13a/14a MENS.». Funzione del server `cedolini-dividi` e lavoro pianificato ogni 15 minuti. Nessun file originale toccato su Drive.
+
+- 23/11/2026: fatture estere e file personali. Letti i 18.512 PDF della cartella del PC (venditore estero) e i 15.118 PDF di 01-08 (intestatario). Col sì del titolare spostati 131 fatture estere in «01 Fatture/Ricevute/Fatture estere/<anno>» (la vecchia «01 Fatture/Estere» è vuota) e 75 file personali in «95 File personali/<persona>». Migrazioni 0641-0642. Fermati `ordina-sposta` e `censimento-approva`.
+
+
+## Ripristino della cartella del PC (23/11/2026)
+Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ieri mattina (190.692 file su 194.420 al loro percorso; 681 documenti da recuperare dal cestino di Drive). Migrazioni `0655` (lavori di spostamento fermi) e `0656` (fatture estere di nuovo in «01 Fatture/Estere»). Resoconto: project-files `censimento_locale/ripristino_23-11-2026/RESOCONTO.md`.
+## Indirizzi diretti alle pratiche (23/11/2026)
+- `public/index.html`: `#/<sezione>/<scheda>/<chiave>` per Avvisi, Tributi, PagoPA, F24, INPS, Verbali dei noleggi (chiave pulita 5-25 lettere/cifre, solo lettura). Blocco «Rate pagate» nel dettaglio dei rateizzi. Bottone «Dati personali» nella barra, solo per utenti `ammesso()`.
+- `0643_viste_stipendi_con_dipendente_id` (ex `0631`, rinumerata per conflitto con `0631_fonte_cartella_locale_riordinata`): colonna `dipendente_id` nelle viste stipendi; trigger `dipendente_id_compila`.
+- 23/11/2026: Fascicolo paghe per `dipendente_id` (`fpKey`): filtro persona, saldi e partitario per id; nessuna migrazione nuova.
+- 23/11/2026: `0644` cedolini con `dipendente_id` (colonna, trigger, viste); `0645` `partitario_associa_bonifico` per id. Pagine 13ª/14ª, TFR, Calcola F24, Controlli HR, Anagrafica per id.
+- 23/11/2026: `0646` `recuperi_acconto_cedolino.dipendente_id`; `paghe_cedolini` e `saldo_dipendente_al` agganciano per id (risultati identici); pagina Rapporti finanziari per id.
+- 23/11/2026: `0647` F24 senza doppi: `f24_segna_copie()`, `f24_elenco` senza copie con `n_copie`, lavoro `f24-segna-copie`. 40 copie nuove (231), F24 mostrati 742.
+- 23/11/2026: `0648`-`0651` legame F24 ↔ banca: tabella `f24_movimenti`, `f24_collega_banca()` (+ lavoro giornaliero), candidati e collegamento a mano, viste `f24_banca_collegati` e `f24_banca_movimenti_senza_f24`, colonna Banca nella pagina F24. 234 F24 collegati.
+- 23/11/2026: `0652` tributi_fascicolo: estratto presente anche con il legame F24 ↔ banca; colonne `controllo_importo` e `differenza`; pagina Tributi con etichetta e riga «La cifra torna?».
+- 23/11/2026: Fascicolo paghe: il saldo si scrive «Da pagare / Pagato in più / Pareggio», mai con il meno.
+- 23/11/2026: controllo dello zip paghe (142 cedolini, nessuno mancante); regola «13ª e 14ª dentro il cedolino mensile dal 2023»; promemoria 118 (Russo Carmine).
+- 23/11/2026: paghe, pagamenti sulla posizione: regola in `CLAUDE.md`; Fascicolo paghe senza scheda «Cedolini e bonifici», senza «da confermare» sulla natura.
+- 23/11/2026: Fascicolo paghe (Partitario mensile) con il rapporto di lavoro da `rapporto_eventi`: «In forza dal … al …», mesi «manca» e «non in forza»; regola «prima di chiedere si cercano tutte le fonti» in `CLAUDE.md`; promemoria 118 chiuso.
+- 23/11/2026: `0653`-`0655`: 14ª 2024-2025 dall'elenco «Lista buste paga» (7 righe nel partitario), lettore `elenco_buste_leggi()` con lavoro e riga in `fonti_dati`; promemoria 119 ridotto ai soci.
+- 23/11/2026: `0656` causale dei bonifici dalle ricevute (195 pagamenti), lavoro `causali-da-ricevute`; conciliazione sindacale 159 esclusa; promemoria 119 chiuso.
+- 23/11/2026: `0657`-`0658` pagina «Cose da guardare» (funzione `cose_da_guardare()`, scheda in sezione s9, stile chiaro a schede e pillole).
+- 23/11/2026: pagina Tributi con lo stesso stile di «Cose da guardare» (pillole, cifre in fila, filtri dietro un bottone su telefono).
+- 23/11/2026: `0659`-`0660` scansioni senza testo segnate «da leggere» (1.254), campione di 50 letto come immagine; controllo estratti: 53 su 53 tornano.
+- 23/11/2026: tappa 1 della riprogettazione: `public/index.html` spezzato in `src/js` (85 file), `src/css/stile.css` e `strumenti/costruisci_sito.js`; ricomposizione identica al byte.
+- 23/11/2026: tappa 2, pagina Tributi: vista `tributi_pagina` (`0661`), fonte registrata (`0662`); la pagina non unisce più i dati nel telefono.
+- 23/11/2026: tappa 2, Fascicolo paghe: da 8 fonti a 2 all'apertura (le altre a richiesta per scheda), tolta la scheda morta «abbinamenti»; file `src/js` rinominati.
+- 23/11/2026: tappa 3: pagina di partenza unica («Cose da guardare» con le voci di Oggi e Le stanze, `0663`-`0664`), menu ERP per lavoro da fare, schede interne nascoste, vecchi indirizzi che rimandano ai nuovi.
+- 23/11/2026: tappa 5: `docs/LAVORI_PIANIFICATI.md` (56 lavori, 29 accesi, 27 spenti con il motivo).
+- 23/11/2026: tappa 4: 1.254 scansioni senza testo lette come immagine (`0665`-`0667`), nessun estratto bancario; `docs/PERCORSO_DOCUMENTI.md`.
+- 23/11/2026: `0668` riaccesi `leggi-cedolini` e `cedolini-dividi` (richiesta del titolare).
+- 23/11/2026: `0669` `cedolini-dividi` con 6 PDF per giro (era 2), su richiesta del titolare.
+- 23/11/2026: `0670` la divisione dei PDF con più dipendenti è dentro `leggi_cedolini()` (letture future); lavoro `cedolini-dividi` spento: le 18 parti del primo giro erano tutte già presenti.
+- 23/11/2026: `0671` vista `posta_allegati_conteggi`; tappa 2 su Posta da leggere, Etichette e Analitiche (letture per scheda o per bisogno).
+- 23/11/2026: tappa 2 chiusa; le pagine rimaste hanno tabelle piccole e non si dividono (motivo in HANDOFF).
+- 23/11/2026: `0672` promemoria 41: estratti BNL 3192 da chiedere alla banca; la contabilità parte con i dati presenti.
+- 24/11/2026: tappa 2 completata: letture per scheda su INPS, Soci, Avvisi, Bonifici, Riconciliazioni, Mutui, IVA, Controlli, Utenti, Sistema.
+- 24/11/2026: corretti gli errori delle pagine con campi vuoti o in altra forma (`lista`), nuova `scansione_errori_pagine.js`: 124 pagine a 0 errori.
+- 24/11/2026: altre aree del sito (portale, banco, albergatore, magazzino, ospite, carta): corretto elenco QR dell'albergatore su telefono; prove in `docs/strumenti/pagine_esterne/`.
+- 24/11/2026: tappa 6: `strumenti/controlla.sh` e `.github/workflows/controlli-sito.yml` (controlli automatici a ogni modifica).
+- 24/11/2026: tappa 7: tolto codice non usato (`fpNaturaScelta`, `APP_ORDINI`, `APP_RICHIESTE`, `FORN_CAMPI`, `plLegato`, regole `.barra-basso`, `.nome-pc`, `.calmo`); unita la pull request 247.
