@@ -1987,3 +1987,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 
 24/11/2026 — Fatture. Il residuo e lo stato della fattura detraggono anche note di credito e pagamenti con carta documentati per una parte dell’importo (0677 applicata). Gli originali individuali risultano collegati a tutte le 21 righe paghe esaminate. Sulla pagina F24 la lettura unica degli addebiti e l’accesso al solo dato societario necessario sono nelle migrazioni 0675–0676. Il lettore dei netti storici è in 0674.
 - 25/11/2026: preparato il passaggio a ChatGPT: `AGENTS.md` e `docs/PASSAGGIO_A_CHATGPT.md`.
+
+- 25/11/2026 — Controllo operativo della mattina, letture Drive, relazione preventivo–fattura–fornitore, archivio completo delle fatture emesse. Sorgenti Banca e Sistema separati dal file condiviso con HR. Migrazioni 0678–0680. Nuove prove per registro emesse e pagine esterne.

@@ -1,19 +1,39 @@
   // ── Fatture emesse (sola lettura) ──
   async function caricaEmesse() {
     const box = $("em-box"); box.textContent = "Carico…";
-    const r = await db.from("fatture_emesse").select("numero,data,tipo_documento,cessionario_nome,cessionario_piva,importo_totale,soggetto_id").order("data", { ascending: false }).order("numero", { ascending: false }).limit(500);
+    const r = await tutteLePagine(() => db.from("fatture_emesse")
+      .select("id,numero,data,tipo_documento,cessionario_nome,cessionario_piva,importo_totale,soggetto_id")
+      .order("data", { ascending: false }).order("numero", { ascending: false }).order("id"));
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     const tot = righe.reduce((t, x) => t + Number(x.importo_totale || 0), 0);
     box.append(cifreGC([["Totale emesso", soldi(tot)], ["Fatture", String(righe.length)]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna fattura emessa.")); return; }
-    box.append(tabellaGC([
+    const colonne = [
       { t: "Numero", v: (x) => x.numero, forte: true },
       { t: "Data", v: (x) => data(x.data) },
       { t: "Cliente", v: (x) => x.cessionario_nome || "" },
       { t: "Tipo", v: (x) => { const s = el("span", {}); if (x.tipo_documento) s.append(el("span", { class: "tag neutro" }, x.tipo_documento)); if (x.data < "2026-01-01") s.append(el("span", { class: "tag giallo" }, "storico")); return s; } },
       { t: "Totale", n: true, v: (x) => soldi(x.importo_totale) },
-    ], righe));
+    ];
+    const elenco = el("div", {});
+    let pagina = 0;
+    function mostraPagina() {
+      const dimensione = 100;
+      const pagine = Math.ceil(righe.length / dimensione);
+      const inizio = pagina * dimensione;
+      elenco.replaceChildren(tabellaGC(colonne, righe.slice(inizio, inizio + dimensione)));
+      if (pagine > 1) {
+        const precedente = pulsanteGC("Precedente", () => { pagina--; mostraPagina(); });
+        const successiva = pulsanteGC("Successiva", () => { pagina++; mostraPagina(); });
+        precedente.disabled = pagina === 0;
+        successiva.disabled = pagina + 1 === pagine;
+        elenco.append(el("div", { class: "azioni" }, precedente,
+          el("span", { "aria-live": "polite" }, "Pagina " + (pagina + 1) + " di " + pagine), successiva));
+      }
+    }
+    mostraPagina();
+    box.append(elenco);
     // Clienti (22/11/2026): stanno nell'anagrafica unica (soggetti); qui il quadro per cliente, letto dalle stesse fatture
     const gruppi = new Map();
     righe.forEach((x) => { const k = x.soggetto_id || "n:" + (x.cessionario_nome || ""); const g = gruppi.get(k) || { nome: x.cessionario_nome || "", piva: x.cessionario_piva || "", n: 0, tot: 0, ultima: "", collegato: !!x.soggetto_id }; g.n++; g.tot += Number(x.importo_totale || 0); if (!g.ultima || x.data > g.ultima) g.ultima = x.data; gruppi.set(k, g); });

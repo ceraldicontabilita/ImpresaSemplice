@@ -14,11 +14,20 @@
     const [pr, fa, pe] = await Promise.all([
       tutteLePagine(() => db.from("banca_proposte_collegamento").select("*").order("data_fattura", { ascending: false }).order("fattura_id").order("movimento_id")),
       tutteLePagine(() => db.from("fatture_pagamento_controllo").select("id,soggetto_id,denominazione,partita_iva,dovuto,stato").in("stato", ["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]).order("id")),
-      db.from("fatture_da_collegare_dettaglio").select("*").order("data", { ascending: false }).limit(500),
+      tutteLePagine(() => db.from("fatture_da_collegare_dettaglio").select("*").order("data", { ascending: false }).order("fattura_id")),
     ]);
-    const errore = pr.error || fa.error;
-    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
-    propCollegare = pr.data || []; fattureCollegare = fa.data || []; perCollegare = pe.error ? [] : (pe.data || []);
+    const errore = pr.error || fa.error || pe.error;
+    if (errore) {
+      propCollegare = []; fattureCollegare = []; perCollegare = [];
+      $("cl-conferma-tutte").hidden = true;
+      for (const id of ["lista-cl-uniche", "lista-cl-ambigue", "lista-cl-metodi", "lista-cl-perche",
+        "cl-fatture", "cl-uniche", "cl-ambigue", "cl-senza", "cl-nota"]) $(id).replaceChildren();
+      avviso("Lettura non riuscita: " + errore.message); return;
+    }
+    perCollegare = pe.data || [];
+    const documentate = new Set(perCollegare.filter((x) => x.classe === "quote_da_ripartire").map((x) => x.fattura_id));
+    propCollegare = (pr.data || []).filter((x) => !documentate.has(x.fattura_id));
+    fattureCollegare = (fa.data || []).filter((x) => !documentate.has(x.id));
     disegnaCollegare();
   }
   function tabellaProposte(lista, testo) {
@@ -92,19 +101,21 @@
     ], [...fornitori.values()]));
     if (!fornitori.size) lm.append(el("p", { class: "muted" }, "Tutti i fornitori hanno un metodo."));
     const lp = $("lista-cl-perche"); lp.replaceChildren();
-    const NOME_CL = { recente: "Fattura recente", contanti_da_verificare: "Cassa da confermare (non nell'app di Valerio)", banca_non_trovato: "Pagamento non trovato (metodo del fornitore: banca)", metodo_misto: "Fornitore misto: da decidere", senza_metodo: "Metodo del fornitore non scritto", parziale: "Pagata in parte" };
+    const NOME_CL = { quote_da_ripartire: "Saldo documentato, quote da ripartire", recente: "Fattura recente", contanti_da_verificare: "Cassa da confermare (non nell'app di Valerio)", banca_non_trovato: "Pagamento non trovato (metodo del fornitore: banca)", metodo_misto: "Fornitore misto: da decidere", senza_metodo: "Metodo del fornitore non scritto", parziale: "Pagata in parte" };
     if (!perCollegare.length) { lp.append(el("p", { class: "muted" }, "Nessuna fattura aperta.")); return; }
     const classi = [...new Set(perCollegare.map((x) => x.classe))], sc = el("select", { "aria-label": "Motivo" }, el("option", { value: "" }, "Tutti i motivi"), ...classi.map((c) => el("option", { value: c }, (NOME_CL[c] || c) + " (" + perCollegare.filter((x) => x.classe === c).length + ")")));
     sc.value = clClasse; const fuori = el("div", {});
     const mostra = () => { clClasse = sc.value; fuori.replaceChildren(); const r = perCollegare.filter((x) => !clClasse || x.classe === clClasse);
-      fuori.append(cifreGC([["Fatture", String(r.length)], ["Importo che manca", euro(r.reduce((t, x) => t + Number(x.resta || 0), 0))]]));
+      fuori.append(cifreGC([["Fatture", String(r.length)], ["Residuo da verificare", euro(r.reduce((t, x) => x.classe === "quote_da_ripartire" ? t : t + Number(x.resta || 0), 0))],
+        ["Quote documentate da ripartire", euro(r.reduce((t, x) => x.classe === "quote_da_ripartire" ? t + Number(x.resta || 0) : t, 0))]]));
       fuori.append(tabellaGC([
         { t: "Fornitore e fattura", forte: true, v: (x) => x.denominazione + " · " + x.numero },
         { t: "Data", v: (x) => data(x.data) },
         { t: "Metodo del fornitore", v: (x) => x.metodo || "non scritto" },
-        { t: "Manca", n: true, v: (x) => el("b", {}, euro(x.resta)) },
+        { t: "Residuo", n: true, v: (x) => el("b", {}, euro(x.resta)) },
         { t: "Motivo", v: (x) => etichettaGC(NOME_CL[x.classe] || x.classe, x.classe === "recente" ? "neutro" : x.classe === "parziale" ? "rosso" : "giallo") },
-      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.perche))); } })); };
+      ], r, { dettaglio: (x, td) => { const d = el("div", { class: "fp-dett" }, el("p", {}, x.perche));
+        if (x.distinta_drive_id) d.append(el("a", { href: "https://drive.google.com/open?id=" + encodeURIComponent(x.distinta_drive_id), target: "_blank", rel: "noopener noreferrer" }, "Apri distinta"));
+        td.replaceChildren(d); } })); };
     sc.addEventListener("change", mostra); lp.append(skFiltro(["Motivo", sc]), fuori); mostra();
   }
-
