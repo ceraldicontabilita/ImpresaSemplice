@@ -1993,3 +1993,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 25/11/2026 — Produzione avviabile dalla scheda ricetta. Ingredienti base ed extra, FIFO documentato, scelta del primo lotto e quantità effettiva, dosi misurate, rilevazione di anteprime superate e collegamento al lotto registrato. Etichette con quantità, fattura e lotto fornitore, formato iniziale 80 × 210 mm. Collaudo a 390 e 1280 px e prova SQL isolata con due fatture, doppia conferma e storno.
 
 - 25/11/2026 — Produzione: corretta la falsa indisponibilità di riso venduto a pezzo con peso esplicito e margarina acquistata a peso ma dosata a volume. Le righe senza peso scritto restano irrisolte; le conversioni anagrafiche entrano nel prelievo solo se confermate.
+
+- 25/11/2026 — Stampa da browser: il contenitore della pagina occupava spazio prima dell’etichetta. Verificata una sola pagina per copia nel PDF 80 × 210 mm di prova, con lotto e provenienza leggibili.

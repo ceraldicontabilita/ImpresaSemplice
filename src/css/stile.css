@@ -144,7 +144,8 @@
   #et-stampa{display:none}
   @media print{
     @page{margin:6mm}
-    body.stampa-etichetta main,body.stampa-etichetta header,body.stampa-etichetta #prezzi-fab,body.stampa-etichetta #prezzi-pannello{display:none!important}
+    body.stampa-etichetta > :not(#et-stampa){display:none!important}
+    body.stampa-etichetta{margin:0!important;padding:0!important;min-height:0}
     body.stampa-etichetta #et-stampa{display:block}
     #et-stampa .et-label{box-sizing:border-box;page-break-after:always;break-after:page;overflow:hidden;font:11px/1.25 Arial,Helvetica,sans-serif;color:#000;padding:2mm}
     #et-stampa .et-label:last-child{page-break-after:auto;break-after:auto}
