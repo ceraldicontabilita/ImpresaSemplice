@@ -5,7 +5,7 @@
     avviso("");
     $("et-w").value = memoLocale.get("et_w") ?? "80"; $("et-h").value = memoLocale.get("et_h") ?? "210"; impostaModoStampa();
     // Prima le produzioni; poi ingredienti e prodotti SOLO delle ricette che servono (tappa 2, 23/11/2026: prima si leggevano tutti i 1.821 ingredienti anche con zero produzioni).
-    const pr = await db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500);
+    const pr = await db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo,esito,nome_nostro_id)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500);
     const rid = [...new Set((pr.data || []).map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
     const [st, og, sc, ing, pd, al] = await Promise.all([
       (pr.data || []).length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")) : vuoto,
@@ -34,10 +34,16 @@
     if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = lista(pd.allergeni).length ? lista(pd.allergeni).map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (lista(pd.tracce).length) all += " · Possibili tracce: " + lista(pd.tracce).map(nome).join(", "); }
     const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
     if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
+    const daVerificare = (x.ingredienti_registrati || []).filter((i) => !["scaricato", "saltato"].includes(i.esito));
+    const incomplete = daVerificare.length > 0 || (sch.mancanti || []).length > 0;
+    if (incomplete) {
+      all = all.replace("nessun allergene dichiarato", "allergeni da verificare");
+      all += " · Verificare le schede degli ingredienti senza tracciabilità completa";
+    }
     const origini = etOrig.get(x.id) || [];
     return {
       titolo: (x.ricetta && x.ricetta.nome) || "Prodotto",
-      righe: [["Ingredienti: ", ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
+      righe: [[(incomplete ? "Ingredienti da verificare: " : "Ingredienti: "), ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
         ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
         ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
         ["Quantità: ", prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + "   Conservazione: " + x.modalita]],

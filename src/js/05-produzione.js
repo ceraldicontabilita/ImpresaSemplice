@@ -2,7 +2,7 @@
   const ESITO_PR = { scaricato: ["Si scarica dal magazzino", ""], insufficiente: ["Giacenza insufficiente: segnalato, scarico a mano", "giallo"], senza_nome: ["Senza nome nostro: scarico a mano", "giallo"],
     senza_quantita: ["Senza quantità nella ricetta", "giallo"], nessuna_unita: ["Senza unità nella ricetta", "giallo"], non_convertibile: ["Unità non convertibile: scarico a mano", "giallo"], saltato: ["Non conta (acqua, ghiaccio)", ""] };
   let prRicette = [], prRichiesta = null, prAnte = null, prDaScheda = null, prVersione = 0, prScelte = {}, prSalvataggio = false;
-  const prNum = (n) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 }).format(Number(n));
+  const prNum = (n) => n == null || !Number.isFinite(Number(n)) ? "–" : num(n);
   async function caricaProduzione() {
     avviso("");
     const [ri, st] = await Promise.all([
@@ -106,7 +106,14 @@
     const { data: ris, error } = await db.rpc("produzione_piano", arg);
     if (versione !== prVersione) return;
     $("pr-anteprima").replaceChildren();
-    if (error || !ris) { avviso(error?.message || "Anteprima non disponibile."); return; }
+    if (error || !ris) {
+      avviso(error?.message || "Anteprima non disponibile.");
+      if (Object.keys(prScelte).length) $("pr-anteprima").append(pulsanteGC("Riparti dai lotti FIFO", () => {
+        prScelte = {};
+        anteprimaProduzione();
+      }, "small sec"));
+      return;
+    }
     prRichiesta ||= window.crypto?.randomUUID();
     prAnte = { arg, ris };
     disegnaAnteprimaProduzione();
@@ -119,8 +126,11 @@
     let modifichePendenti = false;
     const righe = ris.ingredienti || [];
     const manuali = righe.filter((i) => !["scaricato", "saltato"].includes(i.esito));
-    c.append(el("h3", {}, "Anteprima · " + prNum(arg.p_quantita) + " " + arg.p_unita),
-      el("p", {}, righe.filter((i) => i.esito === "scaricato").length + " ingredienti da scaricare · " + manuali.length + " da verificare"));
+    const scaricabili = righe.filter((i) => i.esito === "scaricato").length;
+    const ricetta = prRicette.find((x) => String(x.id) === String(arg.p_ricetta));
+    const dosi = Number(ris.dosi) * (Number(ricetta?.dosi_base) || 1);
+    c.append(el("h3", {}, "Anteprima · " + prNum(arg.p_quantita) + " " + arg.p_unita + " · " + prNum(dosi) + (dosi === 1 ? " dose" : " dosi")),
+      el("p", {}, scaricabili + (scaricabili === 1 ? " ingrediente da scaricare" : " ingredienti da scaricare") + " · " + manuali.length + " da verificare"));
     if (manuali.length) c.append(el("p", { class: "msg" }, "Restano da verificare: " + manuali.map((i) => i.testo).join(", ") + "."));
     (ris.ingredienti || []).forEach((i) => {
       const [testo, colore] = ESITO_PR[i.esito] || [i.esito, ""];
@@ -128,7 +138,7 @@
       const t = el("span", { class: "f" }, i.testo);
       t.append(el("span", { class: "tag " + (colore || "info") }, testo));
       const um = i.famiglia === "massa" ? "g" : i.famiglia === "volume" ? "ml" : "pz";
-      r.append(t, el("span", { class: "a" }, i.richiesto_base === null ? "–" : prNum(i.richiesto_base) + " " + um));
+      r.append(t, el("span", { class: "a" }, i.richiesto_base == null ? "–" : prNum(i.richiesto_base) + " " + um));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (i.nome_nostro ? "Nome nostro: " + i.nome_nostro : "Nessun nome nostro") + (i.disponibile_base !== null && i.disponibile_base !== undefined ? " · in magazzino " + prNum(i.disponibile_base) + " " + um : "") + (i.esito !== "saltato" ? " · conservazione " + (i.giorni ? i.giorni + " giorni" : "non scritta") : "")));
       if (i.modificabile) {
         const dettaglio = el("details", { "data-ingrediente": i.chiave, "data-previsto": i.previsto_base, style: "grid-column:1/-1;min-width:0" });

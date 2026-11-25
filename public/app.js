@@ -734,7 +734,7 @@
   const ESITO_PR = { scaricato: ["Si scarica dal magazzino", ""], insufficiente: ["Giacenza insufficiente: segnalato, scarico a mano", "giallo"], senza_nome: ["Senza nome nostro: scarico a mano", "giallo"],
     senza_quantita: ["Senza quantità nella ricetta", "giallo"], nessuna_unita: ["Senza unità nella ricetta", "giallo"], non_convertibile: ["Unità non convertibile: scarico a mano", "giallo"], saltato: ["Non conta (acqua, ghiaccio)", ""] };
   let prRicette = [], prRichiesta = null, prAnte = null, prDaScheda = null, prVersione = 0, prScelte = {}, prSalvataggio = false;
-  const prNum = (n) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 }).format(Number(n));
+  const prNum = (n) => n == null || !Number.isFinite(Number(n)) ? "–" : num(n);
   async function caricaProduzione() {
     avviso("");
     const [ri, st] = await Promise.all([
@@ -838,7 +838,14 @@
     const { data: ris, error } = await db.rpc("produzione_piano", arg);
     if (versione !== prVersione) return;
     $("pr-anteprima").replaceChildren();
-    if (error || !ris) { avviso(error?.message || "Anteprima non disponibile."); return; }
+    if (error || !ris) {
+      avviso(error?.message || "Anteprima non disponibile.");
+      if (Object.keys(prScelte).length) $("pr-anteprima").append(pulsanteGC("Riparti dai lotti FIFO", () => {
+        prScelte = {};
+        anteprimaProduzione();
+      }, "small sec"));
+      return;
+    }
     prRichiesta ||= window.crypto?.randomUUID();
     prAnte = { arg, ris };
     disegnaAnteprimaProduzione();
@@ -851,8 +858,11 @@
     let modifichePendenti = false;
     const righe = ris.ingredienti || [];
     const manuali = righe.filter((i) => !["scaricato", "saltato"].includes(i.esito));
-    c.append(el("h3", {}, "Anteprima · " + prNum(arg.p_quantita) + " " + arg.p_unita),
-      el("p", {}, righe.filter((i) => i.esito === "scaricato").length + " ingredienti da scaricare · " + manuali.length + " da verificare"));
+    const scaricabili = righe.filter((i) => i.esito === "scaricato").length;
+    const ricetta = prRicette.find((x) => String(x.id) === String(arg.p_ricetta));
+    const dosi = Number(ris.dosi) * (Number(ricetta?.dosi_base) || 1);
+    c.append(el("h3", {}, "Anteprima · " + prNum(arg.p_quantita) + " " + arg.p_unita + " · " + prNum(dosi) + (dosi === 1 ? " dose" : " dosi")),
+      el("p", {}, scaricabili + (scaricabili === 1 ? " ingrediente da scaricare" : " ingredienti da scaricare") + " · " + manuali.length + " da verificare"));
     if (manuali.length) c.append(el("p", { class: "msg" }, "Restano da verificare: " + manuali.map((i) => i.testo).join(", ") + "."));
     (ris.ingredienti || []).forEach((i) => {
       const [testo, colore] = ESITO_PR[i.esito] || [i.esito, ""];
@@ -860,7 +870,7 @@
       const t = el("span", { class: "f" }, i.testo);
       t.append(el("span", { class: "tag " + (colore || "info") }, testo));
       const um = i.famiglia === "massa" ? "g" : i.famiglia === "volume" ? "ml" : "pz";
-      r.append(t, el("span", { class: "a" }, i.richiesto_base === null ? "–" : prNum(i.richiesto_base) + " " + um));
+      r.append(t, el("span", { class: "a" }, i.richiesto_base == null ? "–" : prNum(i.richiesto_base) + " " + um));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (i.nome_nostro ? "Nome nostro: " + i.nome_nostro : "Nessun nome nostro") + (i.disponibile_base !== null && i.disponibile_base !== undefined ? " · in magazzino " + prNum(i.disponibile_base) + " " + um : "") + (i.esito !== "saltato" ? " · conservazione " + (i.giorni ? i.giorni + " giorni" : "non scritta") : "")));
       if (i.modificabile) {
         const dettaglio = el("details", { "data-ingrediente": i.chiave, "data-previsto": i.previsto_base, style: "grid-column:1/-1;min-width:0" });
@@ -1096,7 +1106,7 @@
     avviso("");
     $("et-w").value = memoLocale.get("et_w") ?? "80"; $("et-h").value = memoLocale.get("et_h") ?? "210"; impostaModoStampa();
     // Prima le produzioni; poi ingredienti e prodotti SOLO delle ricette che servono (tappa 2, 23/11/2026: prima si leggevano tutti i 1.821 ingredienti anche con zero produzioni).
-    const pr = await db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500);
+    const pr = await db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo,esito,nome_nostro_id)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500);
     const rid = [...new Set((pr.data || []).map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
     const [st, og, sc, ing, pd, al] = await Promise.all([
       (pr.data || []).length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")) : vuoto,
@@ -1125,10 +1135,16 @@
     if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = lista(pd.allergeni).length ? lista(pd.allergeni).map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (lista(pd.tracce).length) all += " · Possibili tracce: " + lista(pd.tracce).map(nome).join(", "); }
     const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
     if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
+    const daVerificare = (x.ingredienti_registrati || []).filter((i) => !["scaricato", "saltato"].includes(i.esito));
+    const incomplete = daVerificare.length > 0 || (sch.mancanti || []).length > 0;
+    if (incomplete) {
+      all = all.replace("nessun allergene dichiarato", "allergeni da verificare");
+      all += " · Verificare le schede degli ingredienti senza tracciabilità completa";
+    }
     const origini = etOrig.get(x.id) || [];
     return {
       titolo: (x.ricetta && x.ricetta.nome) || "Prodotto",
-      righe: [["Ingredienti: ", ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
+      righe: [[(incomplete ? "Ingredienti da verificare: " : "Ingredienti: "), ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
         ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
         ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
         ["Quantità: ", prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + "   Conservazione: " + x.modalita]],
