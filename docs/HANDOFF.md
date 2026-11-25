@@ -1,6 +1,6 @@
 # Passaggio di consegne (unico)
 
-- 25/11/2026 — Controlli operativi. Migrazioni 0678–0680. Originali Drive verificati tramite SHA-256 e struttura Office (26 Word e 17 Excel). Distinte cumulative in una categoria dedicata. La pagina Sistema distingue letture in archivio e code Drive. Il controllo preventivi considera il soggetto della fattura. Prove per fatture emesse oltre 500 e tre ingressi esterni. Il collaudo grafico usa dati simulati.
+- 25/11/2026 — Controlli operativi. Migrazioni 0678–0680. Originali Drive verificati tramite SHA-256 e struttura Office (26 Word e 17 Excel). Distinte cumulative in una categoria dedicata. La pagina Sistema distingue letture in archivio e code Drive. Il controllo preventivi considera il soggetto della fattura. Prove per fatture emesse oltre 500 e tre ingressi esterni. La prova SQL su giacenze temporanee verifica due lotti e due fatture, un fornitore escluso, la doppia conferma e le origini della produzione. Il collaudo grafico usa dati simulati.
 
 - **Passaggio a ChatGPT preparato** (25/11/2026, solo documenti, su richiesta del titolare): `AGENTS.md` (radice, rimanda a `CLAUDE.md`) e `docs/PASSAGGIO_A_CHATGPT.md` (accessi da dare e primo messaggio da incollare). Il titolare continua il lavoro con ChatGPT; da qui in poi le voci le scrive chi lavora.
 
