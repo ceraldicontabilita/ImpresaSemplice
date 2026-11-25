@@ -590,7 +590,7 @@
       <div id="mg-movimenti" hidden><div id="lista-mg-mov"></div></div>
     </div>
     <div id="p-produzione" hidden>
-      <p class="muted">Scegli la ricetta e quanto produci: vedi subito cosa si scarica dal magazzino (FIFO), cosa manca e la scadenza. Le confezioni (CT, KAR, CF…) si convertono leggendo dalla descrizione della fattura quanti pezzi o quanti kg/litri contiene il collo (es. «X 24», «CL33X24», «CF 5 KG»); se la descrizione non lo dice la riga non si converte. Ingredienti senza giacenza, senza nome nostro o con unità non convertibile non bloccano: la riga resta segnalata e li scarichi a mano. La scadenza è la durata più breve tra gli ingredienti (massimo 90 giorni); finché ne manca una, resta «da definire».</p>
+      <p class="muted">Calcola i consumi, verifica le fatture e scegli i lotti usati. Il magazzino si aggiorna quando registri la produzione.</p>
       <div class="card">
         <label for="pr-ricetta">Ricetta</label><select id="pr-ricetta"></select>
         <div class="row">
@@ -598,13 +598,16 @@
           <div><label for="pr-u">Unità</label><select id="pr-u"><option value="kg">kg</option><option value="pz">pezzi</option></select></div>
         </div>
         <div class="row">
-          <div><label for="pr-dest">Destinazione</label><select id="pr-dest"><option value="banco">Banco</option><option value="riserve">Riserve</option><option value="standard">Standard</option></select></div>
+          <div><label for="pr-dest">Destinazione</label><select id="pr-dest"><option value="">Scegli la destinazione</option><option value="banco">Banco</option><option value="riserve">Riserve</option><option value="standard">Standard</option></select></div>
           <div><label for="pr-mod">Conservazione</label><select id="pr-mod"><option value="frigo">Frigo</option><option value="congelatore">Congelatore</option><option value="abbattitore">Abbattitore</option><option value="ambiente">Ambiente</option></select></div>
         </div>
+        <div id="pr-resa" class="muted"></div>
+        <label id="pr-misurate-label" hidden>Dosi effettivamente lavorate<input id="pr-misurate" type="number" min="0.001" step="any" inputmode="decimal"></label>
         <label for="pr-data">Data di produzione</label><input id="pr-data" type="date">
         <div class="row" style="margin-top:12px"><button type="button" id="pr-calcola">Calcola anteprima</button></div>
       </div>
-      <div id="pr-anteprima"></div>
+      <div id="pr-anteprima" aria-live="polite"></div>
+      <div id="pr-ricevuta" aria-live="polite"></div>
       <h3 style="margin:1rem 0 .4rem">Produzioni registrate</h3>
       <div id="pr-storico"></div>
     </div>
@@ -660,7 +663,7 @@
           <div><label for="et-w">Larghezza etichetta (mm)</label><input id="et-w" type="number" inputmode="numeric" min="20" max="200" placeholder="mm"></div>
           <div><label for="et-h">Altezza (mm)</label><input id="et-h" type="number" inputmode="numeric" min="20" max="300" placeholder="mm"></div>
         </div>
-        <p class="muted" style="margin:6px 0 0">Le misure restano su questo dispositivo. Vuote = la dimensione scelta nella finestra di stampa.</p>
+        <p class="muted" style="margin:6px 0 0">Formato iniziale 80 × 210 mm. Puoi cambiare le misure su questo dispositivo o svuotarle per usare il formato della stampante.</p>
       </div>
       <input id="et-cerca" type="search" placeholder="Cerca lotto o ricetta" aria-label="Cerca lotto o ricetta" style="margin:.5rem 0">
       <div id="et-lista"></div>
@@ -1158,6 +1161,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=db2fe2ae"></script>
+<script src="app.js?v=a6a24ac9"></script>
 </body>
 </html>

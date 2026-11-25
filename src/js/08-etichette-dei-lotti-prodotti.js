@@ -3,13 +3,13 @@
   const memoLocale = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } } };
   async function caricaEtichette() {
     avviso("");
-    $("et-w").value = memoLocale.get("et_w") || ""; $("et-h").value = memoLocale.get("et_h") || ""; impostaModoStampa();
+    $("et-w").value = memoLocale.get("et_w") ?? "80"; $("et-h").value = memoLocale.get("et_h") ?? "210"; impostaModoStampa();
     // Prima le produzioni; poi ingredienti e prodotti SOLO delle ricette che servono (tappa 2, 23/11/2026: prima si leggevano tutti i 1.821 ingredienti anche con zero produzioni).
-    const pr = await db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500);
+    const pr = await db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo)").eq("stato", "registrata").in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500);
     const rid = [...new Set((pr.data || []).map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
     const [st, og, sc, ing, pd, al] = await Promise.all([
       (pr.data || []).length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")) : vuoto,
-      (pr.data || []).length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")) : vuoto,
+      (pr.data || []).length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")) : vuoto,
       (pr.data || []).length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")) : vuoto,
       rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
       rid.length ? tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").in("ricetta_id", rid).order("id")) : vuoto,
@@ -29,7 +29,7 @@
   function datiEtichetta(x) {
     const nome = (c) => (alAll.find((a) => a.codice === c) || { nome: c }).nome;
     const pd = etProdotti.get(x.ricetta_id);
-    const ing = etIngr.get(x.ricetta_id) || [];
+    const ing = x.ingredienti_registrati?.length ? x.ingredienti_registrati : etIngr.get(x.ricetta_id) || [];
     let all = "DA CONFERMARE";
     if (pd && pd.allergeni_confermati && pd.allergeni !== null) { all = lista(pd.allergeni).length ? lista(pd.allergeni).map(nome).join(", ").toUpperCase() : "nessun allergene dichiarato"; if (lista(pd.tracce).length) all += " · Possibili tracce: " + lista(pd.tracce).map(nome).join(", "); }
     const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
@@ -41,7 +41,7 @@
         ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
         ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
         ["Quantità: ", prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + "   Conservazione: " + x.modalita]],
-      piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " — " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
+      piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " · " + prNum(o.quantita) + " " + (o.unita || "") + " · " + (o.lotto_fornitore || "lotto fornitore non indicato") + " · " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
       mancanti: sch.mancanti || [],
     };
   }
