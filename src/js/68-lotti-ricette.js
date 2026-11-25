@@ -1,26 +1,41 @@
   // ── Lotti: ricette ────────────────────────────────────────────────────────
   let ricetteTutte = [];
   async function caricaRicette() {
-    const { data: d, error } = await db.from("ricette_elenco").select("*").eq("nascosta", false).order("nome");
+    const { data: d, error } = await tutteLePagine(() => db.from("ricette_elenco").select("*").eq("nascosta", false).order("nome").order("id"));
     if (error) { avviso("Questa pagina si attiva quando le tabelle delle ricette sono nel database. (" + error.message + ")"); ricetteTutte = []; disegnaRicette(); return; }
-    const fo = await db.from("ricette").select("id,foto_url").not("foto_url", "is", null).limit(1000); const mappa = new Map((fo.data || []).map((x) => [x.id, x.foto_url]));
+    const fo = await tutteLePagine(() => db.from("ricette").select("id,foto_url").not("foto_url", "is", null).order("id")); const mappa = new Map((fo.data || []).map((x) => [x.id, x.foto_url]));
     ricetteTutte = (d || []).map((r) => ({ ...r, foto_url: mappa.get(r.id) || null })); disegnaRicette();
+  }
+  function varianteSenzaBase(r) {
+    return !r.base_id && /\(variante di:/i.test(r.nome || "");
   }
   function disegnaRicette() {
     const q = $("ri-cerca").value.trim().toLowerCase(), f = $("ri-filtro").value, l = $("ri-lista"); l.replaceChildren();
     const vis = ricetteTutte.filter((r) => (!q || r.nome.toLowerCase().includes(q) || (r.righe || []).some((i) => (i.testo + " " + (i.nome || "")).toLowerCase().includes(q)))
-      && (f === "tutte" || (f === "menu" && r.prodotto_id) || (f === "nonmenu" && !r.prodotto_id && !r.semilavorato) || (f === "semi" && r.semilavorato)));
+      && (f === "tutte" || (f === "menu" && r.prodotto_id) || (f === "nonmenu" && !r.prodotto_id && !r.semilavorato) || (f === "semi" && r.semilavorato)
+        || (f === "senzaporzioni" && !(Number(r.porzioni) > 0)) || (f === "senzapeso" && !(Number(r.peso_pezzo_g) > 0))
+        || (f === "senzabase" && varianteSenzaBase(r))));
     if (!vis.length) { l.append(el("p", { class: "muted" }, ricetteTutte.length ? "Nessuna ricetta con questa ricerca." : "Nessuna ricetta nel database.")); return; }
     const griglia = el("div", { class: "gr-ric" }); l.append(griglia);
-    vis.slice(0, 120).forEach((r) => {
-      const b = el("button", { type: "button", class: "sc-ric" });
-      b.append(r.foto_url ? el("img", { src: r.foto_url, alt: r.nome, loading: "lazy" }) : el("div", { class: "no-foto" }, (r.nome || "?")[0].toUpperCase()));
-      const t = el("div", { class: "sc-txt" }, el("b", {}, r.nome), el("span", { class: "m" }, [r.base_nome ? "variante di " + r.base_nome : "", r.porzioni ? r.porzioni + " pezzi" : "", r.ingredienti + " ingr."].filter(Boolean).join(" · ")));
-      if (r.prodotto_codice) t.append(el("span", { class: "tag info" }, "nel Menu"));
-      if (r.semilavorato) t.append(el("span", { class: "tag" }, "preparazione interna"));
-      b.append(t); b.addEventListener("click", () => apriRicetta(r)); griglia.append(b);
-    });
-    if (vis.length > 120) l.append(el("p", { class: "muted" }, "Mostrate 120 ricette su " + vis.length + ": restringi la ricerca."));
+    let mostrate = 0;
+    function altre() {
+      const fine = Math.min(mostrate + 120, vis.length);
+      vis.slice(mostrate, fine).forEach((r) => {
+        const b = el("button", { type: "button", class: "sc-ric" });
+        b.append(r.foto_url ? el("img", { src: r.foto_url, alt: r.nome, loading: "lazy" }) : el("div", { class: "no-foto" }, (r.nome || "?")[0].toUpperCase()));
+        const t = el("div", { class: "sc-txt" }, el("b", {}, r.nome), el("span", { class: "m" }, [r.base_nome ? "variante di " + r.base_nome : "", r.porzioni ? r.porzioni + " pezzi" : "", r.ingredienti + " ingr."].filter(Boolean).join(" · ")));
+        if (r.prodotto_codice) t.append(el("span", { class: "tag info" }, "nel Menu"));
+        if (r.semilavorato) t.append(el("span", { class: "tag" }, "preparazione interna"));
+        b.append(t); b.addEventListener("click", () => apriRicetta(r)); griglia.append(b);
+      });
+      mostrate = fine;
+      continua.hidden = mostrate === vis.length;
+      continua.textContent = "Mostra altre ricette (" + mostrate + " di " + vis.length + ")";
+    }
+    const continua = el("button", { type: "button", class: "sec" });
+    continua.addEventListener("click", altre);
+    l.append(continua);
+    altre();
   }
   async function apriRicettaDaId(id) {
     const { data: d, error } = await db.from("ricette_elenco").select("*").eq("id", id).maybeSingle();
@@ -29,8 +44,22 @@
   }
   function apriRicetta(r) {
     mostra("v-ricetta"); avviso("");
-    const t = $("rr-testa"); t.replaceChildren(el("h1", {}, r.nome)); if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
+    const t = $("rr-testa"); t.dataset.ricetta = r.id; t.replaceChildren(el("h1", {}, r.nome)); if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
     t.append(el("p", { class: "muted" }, [r.base_nome ? "Variante di " + r.base_nome + (r.extra_per === "pezzo" ? ": qui solo gli extra per pezzo" : "") : "", r.porzioni ? r.porzioni + " pezzi per dose" : "", r.peso_pezzo_g ? num(r.peso_pezzo_g) + " g a pezzo" : ""].filter(Boolean).join(" · ")));
+    const produci = el("button", { type: "button" }, "Produci questa ricetta");
+    produci.addEventListener("click", () => {
+      prDaScheda = r.id;
+      mostra("v-elenco");
+      vaiAPannello("produzione");
+    });
+    t.append(produci);
+    if (r.base_id) t.append(pulsanteGC("Apri la base · " + (r.base_nome || "ricetta"), () => apriRicettaDaId(r.base_id), "small sec"));
+    if (varianteSenzaBase(r)) t.append(el("p", { class: "msg" }, "Questa variante riporta il nome della base, ma manca il collegamento. Verifica gli ingredienti della scheda prima di registrare."));
+    if (!(Number(r.porzioni) > 0) || !(Number(r.peso_pezzo_g) > 0)) {
+      t.append(el("p", { class: "muted" }, !(Number(r.porzioni) > 0)
+        ? "Mancano i pezzi per dose. Per produrla, indica in Produzione quante dosi hai lavorato e quanto hai ottenuto."
+        : "Peso del pezzo da completare. Puoi produrre in pezzi oppure indicare kg ottenuti e dosi lavorate."));
+    }
     if (r.prodotto_id) {
       const b = el("button", { type: "button", class: "sec small" }, "Apri nel Menu (" + r.prodotto_codice + ")");
       b.addEventListener("click", async () => { await caricaProdotti(); const p = prodotti.find((x) => x.id === r.prodotto_id); if (p) apriProdotto(p); });
@@ -46,6 +75,7 @@
       t.append(b);
     }
     db.from("ricette_archivio_collegamenti").select("*").eq("ricetta_id", r.id).eq("attivo", true).limit(5).then(({ data: lg }) => {
+      if (t.dataset.ricetta !== String(r.id)) return;
       (lg || []).forEach((c) => { const bt = el("button", { type: "button", class: "sec small" }, "Scheda sorgente: " + (c.nome_archivio || "Archivio Dolce")); bt.addEventListener("click", () => { const h = schedaDi("archiviodolce").match(/^#\/([a-z0-9-]+)\/([a-z0-9-]+)$/i); if (!h) return; ricorda("scheda_" + h[1], h[2]); ricorda("apri_" + h[2], c.archivio_id); mostra("v-elenco"); sezione(h[1]); }); t.append(bt); });
     });
     const tb = $("rr-righe"); tb.replaceChildren();
@@ -56,6 +86,7 @@
     });
     if (!(r.righe || []).length) tb.append(el("caption", { class: "muted" }, r.base_nome ? "Nessun extra: è la ricetta base." : "Nessun ingrediente scritto."));
     db.from("ricette_ingredienti_scheda").select("*").eq("ricetta_id", r.id).then(({ data: sc }) => {
+      if (t.dataset.ricetta !== String(r.id)) return;
       const per = new Map((sc || []).map((x) => [x.testo, x])); const righe = [...tb.querySelectorAll("tr")];
       righe[0].append(el("th", {}, "Scheda tecnica"));
       (r.righe || []).forEach((i, k) => {

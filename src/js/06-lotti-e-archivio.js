@@ -4,7 +4,7 @@
   async function caricaArchivio() {
     avviso("");
     const [pr, og] = await Promise.all([
-      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito)").order("id", { ascending: false }).limit(1000),
+      tutteLePagine(() => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito)").order("id", { ascending: false })),
       tutteLePagine(() => db.from("produzioni_origini").select("*").order("produzione_id").order("riga_id")),
     ]);
     const errore = pr.error || og.error;
