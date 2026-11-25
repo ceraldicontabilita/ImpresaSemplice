@@ -19,7 +19,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          python -m pip install 'pglast==7.10'
+          set -eo pipefail
+          python -m pip install 'pglast==7.25'
           git diff --name-only --diff-filter=ACMR -z "$BASE" HEAD -- supabase/migrations | python -c 'import os,sys,pathlib,pglast; files=[pathlib.Path(os.fsdecode(f)) for f in sys.stdin.buffer.read().split(b"\0") if f.endswith(b".sql")]; [pglast.parse_sql(f.read_text(encoding="utf-8-sig")) for f in files]; print(len(files),"migrazioni analizzate")'
           git diff --name-only --diff-filter=ACMR -z "$BASE" HEAD -- supabase/functions | while IFS= read -r -d '' file; do
             case "$file" in *.ts) npx --yes --package=esbuild@0.25.12 esbuild "$file" --outfile=/tmp/impresa-funzione.js ;; esac
