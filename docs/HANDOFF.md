@@ -1,5 +1,7 @@
 # Passaggio di consegne (unico)
 
+- **Passaggio a ChatGPT preparato** (25/11/2026, solo documenti, su richiesta del titolare): `AGENTS.md` (radice, rimanda a `CLAUDE.md`) e `docs/PASSAGGIO_A_CHATGPT.md` (accessi da dare e primo messaggio da incollare). Il titolare continua il lavoro con ChatGPT; da qui in poi le voci le scrive chi lavora.
+
 - 24/11/2026 — Fatture. Il residuo e lo stato della fattura detraggono anche note di credito e pagamenti con carta documentati per una parte dell’importo (0677 applicata). Gli originali individuali risultano collegati a tutte le 21 righe paghe esaminate. Sulla pagina F24 la lettura unica degli addebiti e l’accesso al solo dato societario necessario sono nelle migrazioni 0675–0676. Il lettore dei netti storici è in 0674.
 
 - 24/11/2026 — F24 e paghe. La riconciliazione considera il totale dei moduli distinti di una quietanza ufficiale con protocollo, azienda, banca e data di incasso concordanti. Il dettaglio espone la quota del modulo e l’importo del movimento. Il lettore paghe distingue la quattordicesima Zucchetti quando il periodo aggiuntivo riporta la voce Z50022. Migrazione 0673.
