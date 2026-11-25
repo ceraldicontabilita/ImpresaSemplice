@@ -6,6 +6,7 @@ create temp table ricette_ingredienti as select * from public.ricette_ingredient
 create temp table ricette_basi as select * from public.ricette_basi with no data;
 create temp table nomi_nostri as select * from public.nomi_nostri with no data;
 create temp table conservazione_durate as select * from public.conservazione_durate with no data;
+create temp table nomi_nostri_conversioni as select * from public.nomi_nostri_conversioni with no data;
 create temp table lotti_iniziali as select * from public.magazzino_lotti with no data;
 create temp table magazzino_movimenti as select * from public.magazzino_movimenti with no data;
 create temp table produzioni as select * from public.produzioni with no data;
@@ -19,10 +20,10 @@ create function pg_temp.ammesso() returns boolean language sql as 'select true';
 do $copia$
 declare sorgente text; codice text; nome text;
 begin
-  foreach sorgente in array array['public.produzione_dosi','lotti_interno.distinta','public.produzione_piano','lotti_interno.conferma','public.produzione_conferma_piano','public.produzione_annulla'] loop
+  foreach sorgente in array array['public.produzione_dosi','lotti_interno.distinta','lotti_interno.fattore_lotto','public.produzione_piano','lotti_interno.conferma','public.produzione_conferma_piano','public.produzione_annulla'] loop
     select pg_get_functiondef(p.oid) into strict codice from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname||'.'||p.proname=sorgente;
     codice:=replace(codice,'lotti_interno.','pg_temp.');
-    foreach nome in array array['ammesso','produzione_dosi','produzione_piano','produzione_conferma_piano','produzione_annulla','ricette','ricette_ingredienti','ricette_basi','nomi_nostri','conservazione_durate','magazzino_lotti','magazzino_movimenti','produzioni','produzioni_ingredienti'] loop
+    foreach nome in array array['ammesso','produzione_dosi','produzione_piano','produzione_conferma_piano','produzione_annulla','ricette','ricette_ingredienti','ricette_basi','nomi_nostri','conservazione_durate','nomi_nostri_conversioni','magazzino_lotti','magazzino_movimenti','produzioni','produzioni_ingredienti'] loop
       codice:=regexp_replace(codice,'public\.'||nome||'\M','pg_temp.'||nome,'g');
     end loop;
     if regexp_replace(codice,'public\.(unita_famiglia|unita_fattore|lotto_base|produzione_scadenza)\M','','g') ~ 'public\.' then raise exception 'Rivedere i riferimenti prima del collaudo'; end if;
