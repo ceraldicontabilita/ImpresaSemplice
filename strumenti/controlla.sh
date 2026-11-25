@@ -7,6 +7,7 @@ KO=0
 passo() { echo; echo "== $1"; }
 passo "1. public/ allineato con src/"
 node strumenti/costruisci_sito.js --controlla || KO=1
+node docs/strumenti/prova_fatture_emesse.js || KO=1
 node docs/strumenti/prova_scadenza_copia.js || KO=1
 (cd public && python3 -m http.server 8790 >/dev/null 2>&1 &) ; sleep 1
 passo "2. errori JavaScript in tutte le pagine (dati pieni, vuoti, in errore)"
@@ -14,7 +15,7 @@ for m in pieno vuoto errore; do echo "- dati: $m"; MODO=$m node docs/strumenti/s
 passo "3. impaginazione a 390 e 1280 px"
 node docs/strumenti/prova_fluida.js index.html 390,1280 || KO=1
 passo "4. pagine fuori dal gestionale (portale, banco, albergatore)"
-for p in portale banco albergatore; do echo "- $p"; node docs/strumenti/pagine_esterne/$p.js || KO=1; done
+for p in portale banco albergatore ingressi; do echo "- $p"; node docs/strumenti/pagine_esterne/$p.js || KO=1; done
 pkill -f "http.server 8790" 2>/dev/null
 echo; if [ "$KO" = 0 ]; then echo "TUTTI I CONTROLLI SUPERATI"; else echo "ATTENZIONE: ci sono controlli falliti"; fi
 exit $KO

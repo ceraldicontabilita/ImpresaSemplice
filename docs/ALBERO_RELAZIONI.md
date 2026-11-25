@@ -362,3 +362,7 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | fascicolo_credito | f24 | utilizzo del credito in F24 |
 | fascicolo_credito | documento | documento fonte del credito |
 | avviso | ravvedimento | ravvedimento proposto |
+
+### Preventivi e fornitori (0680)
+
+Quando è presente la fattura, il percorso è `preventivi_pagamenti.fattura_id → fatture.id → fatture.soggetto_id → soggetti.id`. Il controllo accetta questa prova documentale anche se il nome abbreviato del preventivo differisce. Senza la fattura, continua a segnalare i nomi privi di riscontro.

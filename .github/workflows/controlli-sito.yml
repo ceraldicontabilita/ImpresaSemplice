@@ -3,16 +3,27 @@ name: Controlli del sito
 on:
   pull_request:
     branches: [main]
-    paths: ['src/**', 'public/**', 'strumenti/costruisci_sito.js', 'strumenti/controlla.sh', 'docs/strumenti/**', '.github/workflows/controlli-sito.yml']
+    paths: ['src/**', 'public/**', 'supabase/migrations/**', 'supabase/functions/**', 'strumenti/costruisci_sito.js', 'strumenti/controlla.sh', 'docs/strumenti/**', '.github/workflows/controlli-sito.yml']
   push:
     branches: [main]
-    paths: ['src/**', 'public/**']
+    paths: ['src/**', 'public/**', 'supabase/migrations/**', 'supabase/functions/**']
 jobs:
   controlli:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Controlla la sintassi SQL e TypeScript delle modifiche al server
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python -m pip install 'pglast==7.10'
+          git diff --name-only --diff-filter=ACMR -z "$BASE" HEAD -- supabase/migrations | python -c 'import os,sys,pathlib,pglast; files=[pathlib.Path(os.fsdecode(f)) for f in sys.stdin.buffer.read().split(b"\0") if f.endswith(b".sql")]; [pglast.parse_sql(f.read_text(encoding="utf-8-sig")) for f in files]; print(len(files),"migrazioni analizzate")'
+          git diff --name-only --diff-filter=ACMR -z "$BASE" HEAD -- supabase/functions | while IFS= read -r -d '' file; do
+            case "$file" in *.ts) npx --yes --package=esbuild@0.25.12 esbuild "$file" --outfile=/tmp/impresa-funzione.js ;; esac
+          done
       - uses: actions/setup-node@v4
         with:
           node-version: 22
