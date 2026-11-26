@@ -612,3 +612,12 @@ Applicata al progetto `qswbzkfyphpzivjogthe` la migrazione `20261126180000_confe
 - Conversione pezzo della ciambella aggiornata a 22 g sulla scheda canonica, separata dai 2.640 g della confezione.
 
 **Da completare nel seguito:** propagare i fattori documentati alle funzioni di giacenza, scarico FIFO, produzione e soglie scorta; aggiornare l’importatore XML affinché estragga automaticamente i codici articolo per tutte le nuove fatture. Questa migrazione corregge i confronti di acquisto e registra i codici storici, ma non dichiara concluse queste due integrazioni.
+
+
+## Confronto prezzi per tutti i fornitori (26/11/2026)
+
+Applicate le migrazioni `20261126193000_confronto_prezzi_multi_fornitore` e `20261126200000_riconcilia_ciambella_mini_vandemoortele` al progetto Supabase `qswbzkfyphpzivjogthe`. La vista `confronto_prezzi_fornitori` espone le ultime righe di acquisto per prodotto canonico e fornitore, con prezzo in fattura e prezzi confrontabili per kg, litro, pezzo, collo, cartone e confezione. Le conversioni mancanti sono NULL (mostrate come «—»), mai zero; collo/cartone vengono mostrati quando l'unità della fattura li identifica o c'è una conversione documentata.
+
+La scheda «Confronta» in Ordini ora interroga questa vista e mostra i prezzi insieme, raggruppati per lo stesso `nome_nostro_id`. Quindi l'associazione dei diversi articoli fornitore allo stesso nome canonico è il requisito per confrontarli; articoli non associati o con associazioni canoniche diverse non vengono fusi automaticamente. È stata riallineata solo la ciambella mini 22 g Vandemoortele, perché descrizione e confezione 2,64 kg coincidono con il prodotto Acquaviva documentato. Verifica live: Acquaviva €0,3328/pezzo e €15,1288/kg; Vandemoortele €0,3462/pezzo e €15,7348/kg.
+
+Resta da portare i fattori documentati nelle funzioni di giacenza, scarico FIFO e produzione e automatizzare l'estrazione dei codici articolo per gli XML futuri. Nessuna associazione di altri prodotti è stata accorpata per somiglianza.
