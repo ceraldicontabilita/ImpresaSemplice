@@ -639,3 +639,8 @@ Creato `docs/PIANO_RISTRUTTURAZIONE_MIGRAZIONI_PAGINE_TABELLE_2026-11-26.md` con
 ## Verifica delle versioni del 26/11/2026
 
 La cronologia del progetto contiene 737 migrazioni. Il repository contiene 799 file SQL sotto `supabase/migrations`, inclusi gli archivi e i file con numerazione locale. La differenza fra i due totali non misura le migrazioni mancanti. La cartella `recuperate_dal_database` conserva già 25 file SQL storici, inclusi LIPE, mappa documenti, catalogo tributi, atti riscossione e copie F24. Per `ottimizza_costi_acquistati` il contenuto SQL corrisponde alla versione applicata `20261126165141`. Corretto il prefisso locale `20261126170000` conservando il file identico. Le tre migrazioni Lotti V32 risultano già applicate a ImpresaSemplice. Le versioni 20261122104851, 20261122110005 e 20261122112113 coincidono con i file. I nomi registrati terminano rispettivamente con `collegamento_tabelle_esistenti`, `conversioni_native` e `supplemento_excel_ricette`.
+
+
+## 26/11/2026 — Confezioni e codici articolo
+
+Applicate le versioni 20261126184436 e 20261126184516. La vista magazzino espone le conversioni documentate della referenza per unità di acquisto. I due scarichi FIFO, il calcolo della disponibilità di produzione e il controllo scorte leggono gli stessi fattori. Sette righe della ciambella documentata restituiscono 120 pezzi e 2640 g per collo. L’importatore XML conserva tutti i codici articolo della riga con tipo, valore e ordine originali. Verificata l’estrazione su XML con namespace, due codici con zeri iniziali e una riga senza codice.
