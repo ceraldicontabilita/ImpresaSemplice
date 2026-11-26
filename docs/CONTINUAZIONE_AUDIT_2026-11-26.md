@@ -111,3 +111,15 @@ Confrontati i record di `prodotti_acquistati_costi`, le righe fattura XML origin
 `fatture_righe` non conserva il codice articolo XML. `nomi_nostri_conversioni` conosce massa per pezzo, ma non il numero di pezzi per confezione specifico del fornitore. Scrivere il solo peso per pezzo non basta a correggere il prezzo del collo. Non è stato scritto alcun dato Supabase né cambiato il parser/codice: il listino esaminato non consente di abbinare automaticamente tutte le fatture storiche in modo univoco.
 
 **Correzione necessaria:** conservare la referenza sorgente (fornitore + codice prodotto XML) e la quantità documentata per collo; calcolare €/kg, €/pezzo e costo ricetta solo quando la confezione ha una fonte. Dove manca la prova mostrare prezzo/conversione da verificare. Prima di una migrazione, quantificare le righe interessate: la regola attuale è usata anche da Ordini e dai costi ingredienti.
+
+
+## Migrazione Supabase: confezioni Acquaviva (26/11/2026)
+
+Applicata al progetto `qswbzkfyphpzivjogthe` la migrazione `20261126180000_confezioni_acquaviva_conversioni_documentate`. Il file SQL versionato è `supabase/migrations/20261126180000_confezioni_acquaviva_conversioni_documentate.sql` nel branch `fix/confezioni-acquaviva-conversioni`.
+
+- Aggiunti ai prodotti fornitore i metadati di confezione (massa, pezzi, unità, stato e fonte) e i codici articolo; le righe fattura conservano i codici XML storici verificati.
+- Inserite le conversioni Acquaviva: ciambella mini 2.640 g / 120 pezzi; coda d’aragosta 7.000 g; tappi grandi 6.000 g; tappi mignon 4.000 g. Per gli ultimi tre non è stato inventato il numero pezzi/cartone.
+- La vista `ordini_prezzi_ultimi` ora calcola €/kg usando il peso documentato della confezione. Verifica live: ciambella €15,1288/kg; coda €6,1424/kg; tappi grandi €4,3000/kg; tappi mignon €4,9825/kg.
+- Conversione pezzo della ciambella aggiornata a 22 g sulla scheda canonica, separata dai 2.640 g della confezione.
+
+**Da completare nel seguito:** propagare i fattori documentati alle funzioni di giacenza, scarico FIFO, produzione e soglie scorta; aggiornare l’importatore XML affinché estragga automaticamente i codici articolo per tutte le nuove fatture. Questa migrazione corregge i confronti di acquisto e registra i codici storici, ma non dichiara concluse queste due integrazioni.
