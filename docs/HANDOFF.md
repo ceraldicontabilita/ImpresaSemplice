@@ -600,3 +600,15 @@ Le regole ancora valide dei vecchi `PASSAGGIO_DI_CONSEGNE.md` e `HANDOFF_2026-11
 - **26/11/2026 — Verifica live del segnaposto dopo deploy.** Render `impresasemplice` pubblica il commit `634c6b25c262b41ed22ebf4855508ede0fee3123` (deploy `dep-dc45us5bedkc73d6mml0`, stato live), che include PR #338. Un primo controllo nella scheda SPA preesistente usava ancora il bundle vecchio; dopo ricaricamento completo il bundle servito è `96aa809a`. La rotta diretta `#/s4/previsioni` mostra titolo, descrizione, fonte e stato «Senza dati»: fix verificato anche live. Nessuna scrittura Supabase. Restano l’audit live del resto delle pagine e la diagnosi `#/s14/costiacq`; continuazione dettagliata in `docs/CONTINUAZIONE_AUDIT_2026-11-26.md`.
 - **26/11/2026 — Costi acquistati corretto.** PR #339 unita con commit `362151a5fabfeb7dc554155e5020b52d626c134a`; migrazione applicata e registrata come `20261126165141 ottimizza_costi_acquistati` su Supabase operativo. Query post-migrazione 28 righe/28 prezzi coerenti; 1,754 s. Vista resta `security_invoker=true`, grant/policy/dati invariati. CI 45861910852 verde. Dettagli nella continuazione audit; controllo live autenticato della schermata ancora da eseguire.
 - **26/11/2026 — Costi acquistati live.** Dopo reload, la rotta autenticata `#/s14/costiacq` ha caricato in circa 8 s: 28 prodotti, 15 con costo, 7 collegati al banco. Niente messaggio «Carico…» persistente né errori/avvisi console. La causa timeout è corretta. Restano da verificare alcuni prezzi €/kg apparentemente alti e margini negativi contro le unità e gli XML originali; non correggere conversioni senza prova. Continuazione audit aggiornata.
+
+
+## Migrazione Supabase: confezioni Acquaviva (26/11/2026)
+
+Applicata al progetto `qswbzkfyphpzivjogthe` la migrazione `20261126180000_confezioni_acquaviva_conversioni_documentate`. Il file SQL versionato è `supabase/migrations/20261126180000_confezioni_acquaviva_conversioni_documentate.sql` nel branch `fix/confezioni-acquaviva-conversioni`.
+
+- Aggiunti ai prodotti fornitore i metadati di confezione (massa, pezzi, unità, stato e fonte) e i codici articolo; le righe fattura conservano i codici XML storici verificati.
+- Inserite le conversioni Acquaviva: ciambella mini 2.640 g / 120 pezzi; coda d’aragosta 7.000 g; tappi grandi 6.000 g; tappi mignon 4.000 g. Per gli ultimi tre non è stato inventato il numero pezzi/cartone.
+- La vista `ordini_prezzi_ultimi` ora calcola €/kg usando il peso documentato della confezione. Verifica live: ciambella €15,1288/kg; coda €6,1424/kg; tappi grandi €4,3000/kg; tappi mignon €4,9825/kg.
+- Conversione pezzo della ciambella aggiornata a 22 g sulla scheda canonica, separata dai 2.640 g della confezione.
+
+**Da completare nel seguito:** propagare i fattori documentati alle funzioni di giacenza, scarico FIFO, produzione e soglie scorta; aggiornare l’importatore XML affinché estragga automaticamente i codici articolo per tutte le nuove fatture. Questa migrazione corregge i confronti di acquisto e registra i codici storici, ma non dichiara concluse queste due integrazioni.
