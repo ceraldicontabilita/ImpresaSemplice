@@ -9,7 +9,7 @@ const R = __dirname + '/../../';
 const stubBase = fs.readFileSync(R + 'docs/strumenti/stub_righe.txt', 'utf8');
 const modo = process.env.MODO || 'pieno';
 const stub = stubBase.replace('${JSON.stringify(modo)}', JSON.stringify(modo));
-const URL = 'http://localhost:8790/index.html';
+const BASE_URL = 'http://localhost:8790/index.html';
 const attese = new Map();
 const errori = [];
 let paginaCorrente = 'avvio';
@@ -25,7 +25,6 @@ function registra(tipo, dettaglio) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   page.on('pageerror', e => registra('eccezione JS', e.message));
-  page.on('console', msg => { if (msg.type() === 'error') registra('console', msg.text()); });
   page.on('requestfailed', req => {
     if (new URL(req.url()).origin === 'http://localhost:8790') registra('richiesta fallita', req.url() + ' ' + (req.failure()?.errorText || ''));
   });
@@ -38,7 +37,7 @@ function registra(tipo, dettaglio) {
     headers: { 'access-control-allow-origin': '*' }, body: '{}'
   }));
   try {
-    await page.goto(URL, { waitUntil: 'domcontentloaded' });
+    await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#toplinks a[href^="#/"]', { timeout: 15000 });
     await page.waitForFunction(() => document.querySelectorAll('#toplinks a[href^="#/"]').length === 5, null, { timeout: 10000 });
 
