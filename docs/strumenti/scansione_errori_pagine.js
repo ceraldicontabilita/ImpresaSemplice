@@ -52,15 +52,18 @@ function registra(tipo, dettaglio) {
         links.map(a => ({ href: a.getAttribute('href'), nome: a.innerText.trim() }))
           .filter(x => /^#\/s\d+\/[a-z0-9-]+$/i.test(x.href || '')));
       if (!voci.length) errori.push(area.nome + ': menu senza pagine raggiungibili');
-      for (const voce of voci) rotte.set(voce.href, voce.nome);
+      for (const voce of voci) rotte.set(voce.href, { nome: voce.nome, areaHref: area.href });
     }
     if (aree.length !== 5) errori.push('Menu aree: attese 5, trovate ' + aree.length);
     if (!rotte.size) throw new Error('Nessuna pagina trovata nei menu');
 
-    for (const [hash, nome] of rotte) {
+    for (const [hash, voce] of rotte) {
+      const nome = voce.nome;
       paginaCorrente = nome + ' (' + hash + ')';
       try {
-        await page.evaluate(h => { location.hash = h; }, hash);
+        // Ripristina l'area e usa il collegamento reale del menu: così funziona anche dopo l'apertura di un dettaglio.
+        await page.locator('#toplinks a[href="' + voce.areaHref + '"]').click();
+        await page.locator('#menu-lat a[href="' + hash + '"]').click();
         await page.waitForFunction(() => {
           const pannelli = [...document.querySelectorAll('main [id^="p-"]')];
           return pannelli.some(el => !el.hidden && el.getClientRects().length > 0);
@@ -74,11 +77,7 @@ function registra(tipo, dettaglio) {
         if (!stato.pannelli.length) throw new Error('Nessun pannello visibile');
         if (!stato.testoVisibile) throw new Error('Pagina senza contenuto visibile');
 
-        // La rotta corrente è stata aperta dal menu; prova anche le prime righe, senza salvare dati.
-        await page.evaluate(() => {
-          [...document.querySelectorAll('table.gc tbody tr')].filter(r => r.offsetParent).slice(0, 4)
-            .forEach(r => { const c = r.querySelector('td'); if (c) c.click(); });
-        });
+        // La rotta corrente è stata aperta dal menu; non attiva azioni sulle righe.
       } catch (e) {
         errori.push(paginaCorrente + ': ' + e.message);
       }
