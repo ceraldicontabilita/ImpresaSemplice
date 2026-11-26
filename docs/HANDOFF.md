@@ -1,5 +1,7 @@
 # Passaggio di consegne (unico)
 
+- 26/11/2026 — Allergeni nelle ricette (0688–0690). Importato il file del titolare, 1.081 indicazioni su 188 nomi. Il riscontro segue gli ingredienti e le basi per ID canonico. Le categorie documentate provengono da referenze approvate e distinte per fonte, con tracce e verifiche separate. Nelle Schede tecniche sono distinti dieci prodotti esclusi, quattro del solo elenco precedente, sei nomi privi di equivalenza e le dichiarazioni discordanti.
+
 - 26/11/2026 — Fornitori e dizionario. Migrazioni 0684–0687. Due caratteri accentati illeggibili nel file sono stati ricondotti alle grafie delle fatture Fiorentino. Al caricamento manuale si mostrano solo le referenze in attesa delle fatture appena lette. I due elenchi del titolare decidono le referenze per fornitore e descrizione XML. Il canonico viene dal foglio Associazioni XML quando già approvato. Il saldo di magazzino raggruppa le righe fattura per canonico e misura convertibile; i dettagli e i prelievi di produzione conservano i lotti originari. L’ultimo file AMMETTI contiene 459 righe per 24 fornitori. Sono ammesse le 16 referenze METRO e le 73 BIG FOOD. Le 21 referenze del solo elenco di ammissione superato tornano in coda.
 
 - 26/11/2026 — Archivio lotti. La scheda distingue scarichi con fattura e ingredienti senza lotto. Stampa e ristampa su richiesta anche per il banco, con anteprima e storico. Migrazioni 0682–0683. I dieci frigoriferi con soglia ambigua hanno la fascia +3/+5 °C confermata dal titolare, con versione precedente conservata.

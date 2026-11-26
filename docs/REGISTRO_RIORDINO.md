@@ -2001,3 +2001,9 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 26/11/2026 — 0686. Il richiamo al termine di un import XML o ZIP apre solo i prodotti da decidere nelle fatture appena lette, identificandole dalla loro impronta originale.
 
 26/11/2026 — 0687. Verificate le grafie originali di crema da cucina e strutto da 25 kg di Fiorentino nelle righe fattura, stesso fornitore e stesso formato del file AMMETTI.
+
+26/11/2026 — 0688. Associazioni tra nomi canonici e segnalazioni allergeni del titolare, con riscontro per referenza nella matrice Excel. Scheda ricetta comprensiva delle basi, elenco delle righe da verificare, dichiarazioni del Menu confermate conservate.
+
+26/11/2026 — 0689. Dalla ricetta si aprono descrizione, fornitore e fonte delle indicazioni di presenza, traccia o verifica.
+
+26/11/2026 — 0690. I prodotti documentati come esclusi o assenti dall’ultima lista di ammissione sono identificati nel riscontro degli allergeni.
