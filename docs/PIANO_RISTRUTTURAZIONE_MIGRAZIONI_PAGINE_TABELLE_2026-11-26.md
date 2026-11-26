@@ -41,7 +41,7 @@ Regole non negoziabili:
 ### 1. Censimento delle tabelle e dell’albero relazionale
 
 1. Per ogni tabella, vista e funzione registrare area, scopo, chiave primaria, colonne, indici, FK, RLS, grant e dipendenze.
-2. Confrontare lo schema reale con `docs/ALBERO_RELazioni.md` e con le tabelle di controllo `albero_tabelle`, `albero_relazioni`, `collegamenti_ammessi`.
+2. Confrontare lo schema reale con `docs/ALBERO_RELAZIONI.md` e con le tabelle di controllo `albero_tabelle`, `albero_relazioni`, `collegamenti_ammessi`.
 3. Elencare riferimenti testuali usati come chiavi, join per nome, duplicati semantici e campi che mescolano identità e descrizione.
 4. Non fondere tabelle solo perché hanno nomi simili: prima verificare uso, dati, dipendenze, RLS e ruolo nel flusso.
 
@@ -109,7 +109,7 @@ Per ogni PR:
 - query di controllo con conteggi prima/dopo, nulli, duplicati e differenze;
 - `bash strumenti/controlla.sh` per modifiche a sito (obbligatorio secondo regole repo) e CI verde;
 - verifica live delle rotte toccate, con ruolo utente reale quando disponibile;
-- aggiornamento di `docs/REGISTRO_RIORDINO.md`, `docs/HANDOFF.md`, `docs/ALBERO_RELazioni.md` e inventario pagine;
+- aggiornamento di `docs/REGISTRO_RIORDINO.md`, `docs/HANDOFF.md`, `docs/ALBERO_RELAZIONI.md` e inventario pagine;
 - rilascio a blocchi, con esito e rollback annotati.
 
 ## Prossimo blocco da eseguire
