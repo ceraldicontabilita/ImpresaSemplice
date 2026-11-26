@@ -192,7 +192,7 @@
       card.append(el("h3", { style: "margin:0 0 .25rem" }, nome));
       card.append(el("p", { class: "muted", style: "margin:.2rem 0 .6rem" }, "Confronto tra fornitori associati allo stesso prodotto. «—» indica che la fattura o la confezione non consente una conversione documentata."));
       const mins = {};
-      metrics.forEach(([k]) => { const values = g.map(x => Number(x[k])).filter(Number.isFinite); if (values.length) mins[k] = Math.min(...values); });
+      metrics.forEach(([k]) => { const values = g.filter(x => x[k] != null).map(x => Number(x[k])).filter(Number.isFinite); if (values.length) mins[k] = Math.min(...values); });
       const t = el("table", { class: "tab", style: "width:100%;font-size:.88rem" });
       const th = el("thead", {}, el("tr", {}, el("th", {}, "Fornitore e articolo"), ...metrics.map(([,label]) => el("th", {}, label)), el("th", {}, "Prezzo fattura"), el("th", {}, "")));
       t.append(th); const tb = el("tbody");
@@ -208,7 +208,7 @@
         });
         const age = orGiorni(x.data_fattura) > 180 ? " · prezzo vecchio" : "";
         const supplier = el("td", {}, el("b", {}, x.fornitore), el("br"), x.articolo_fornitore, el("br"), el("small", { class: "muted" }, "fattura " + (x.fattura || "") + " · " + data(x.data_fattura) + age));
-        const cells = metrics.map(([k]) => el("td", { style: "white-space:nowrap" }, Number.isFinite(Number(x[k])) ? (Number(x[k]) === mins[k] && g.filter(z => Number.isFinite(Number(z[k]))).length > 1 ? "★ " : "") + euroVal(x[k]) : "—"));
+        const cells = metrics.map(([k]) => el("td", { style: "white-space:nowrap" }, x[k] != null && Number.isFinite(Number(x[k])) ? (Number(x[k]) === mins[k] && g.filter(z => z[k] != null && Number.isFinite(Number(z[k]))).length > 1 ? "★ " : "") + euroVal(x[k]) : "—"));
         const paid = el("td", { style: "white-space:nowrap" }, euroVal(x.prezzo_acquisto) + (x.unita_acquisto ? " / " + x.unita_acquisto : ""));
         tb.append(el("tr", {}, supplier, ...cells, paid, el("td", {}, bt)));
       });
