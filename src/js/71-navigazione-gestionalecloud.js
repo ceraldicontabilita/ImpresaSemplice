@@ -116,7 +116,8 @@
     // Mostra solo le schede costruite (con pannello); i segnaposto restano nel codice finche' non si costruiscono.
     // Se una sezione non ha ancora schede costruite, mostra le sue come prima.
     const mostrate = schedeVisibili(z);
-    const s0 = mostrate.find((x) => x.id === ricorda("scheda_" + z.id)) || mostrate[0];
+    const ricordata = ricorda("scheda_" + z.id);
+    const s0 = mostrate.find((x) => x.id === ricordata) || z.schede.find((x) => x.id === ricordata && x.vuota) || mostrate[0];
     mostrate.filter((x) => !x.nascosta).forEach((s) => {
       const b = el("button", { type: "button", "data-scheda": s.id }, s.nome);
       b.addEventListener("click", () => scheda(z, s));
