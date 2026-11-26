@@ -1999,3 +1999,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 26/11/2026 — 0685. Ricontrollo dell’ultimo elenco AMMETTI per 24 fornitori: 459 descrizioni, 445 referenze al netto dei numeri lotto, più due grafie verificate di F.lli Fiorentino. Riattivate le referenze di BIG FOOD.
 
 26/11/2026 — 0686. Il richiamo al termine di un import XML o ZIP apre solo i prodotti da decidere nelle fatture appena lette, identificandole dalla loro impronta originale.
+
+26/11/2026 — 0687. Verificate le grafie originali di crema da cucina e strutto da 25 kg di Fiorentino nelle righe fattura, stesso fornitore e stesso formato del file AMMETTI.
