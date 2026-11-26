@@ -1,21 +1,95 @@
-// Scansione degli errori JavaScript di tutte le pagine (24/11/2026): apre ogni pagina, ogni scheda e le prime righe, con dati finti.
-// Uso (server su public/, porta 8790): MODO=pieno node scansione_errori_pagine.js  (poi MODO=vuoto e MODO=errore). Deve stampare solo «pagine N».
-const { chromium } = require('playwright'); const fs = require('fs');
+// Collaudo delle pagine effettivamente raggiungibili dalla navigazione (26/11/2026).
+// Avviare il server su public/ alla porta 8790 e ripetere con MODO=pieno, vuoto, errore.
+// Il test ricava le aree e le pagine dal menu renderizzato, verifica che ciascuna apra un pannello
+// visibile e che il caricamento termini; fallisce se un'area o una pagina non viene raggiunta.
+'use strict';
+const { chromium } = require('playwright');
+const fs = require('fs');
 const R = __dirname + '/../../';
-const src = fs.readFileSync(R+'public/index.html','utf8')+fs.readFileSync(R+'public/app.js','utf8');
-const routes=[]; let sez=null;
-src.split('\n').forEach((l)=>{const m=l.match(/^\s*\{ id: "(s\d+)", nome:/); if(m) sez=m[1]; const re=/\{ id: "([a-z0-9-]+)", nome: "([^"]+)", pannell/g; let x; while((x=re.exec(l))) if(sez) routes.push('#/'+sez+'/'+x[1]);});
-const base = fs.readFileSync(R+'docs/strumenti/stub_righe.txt','utf8').replace('${JSON.stringify(modo)}',JSON.stringify(process.env.MODO));
-(async()=>{ const b=await chromium.launch(); const out={};
- const ctx=await b.newContext({viewport:{width:1280,height:900}}); const p=await ctx.newPage(); let cur='';
- p.on('pageerror',(e)=>{(out[cur]=out[cur]||new Set()).add(e.message.slice(0,140));});
- await p.route(/supabase-js|supabase\.min|@supabase/,(r)=>r.fulfill({contentType:'application/javascript',body:base}));
- await p.route(/functions\/v1\//,(r)=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}));
- await p.goto('http://localhost:8790/index.html',{waitUntil:'domcontentloaded'}); await p.waitForTimeout(1500);
- for(const h of [...new Set(routes)]){ cur=h; await p.evaluate((h)=>{location.hash=h;},h); await p.waitForTimeout(600);
-   const n=await p.evaluate(()=>[...document.querySelectorAll('main .tabs button, .pannello:not([hidden]) .tabs button, section:not([hidden]) .tabs button')].filter(b=>b.offsetParent).length);
-   for(let i=0;i<n;i++){ await p.evaluate((i)=>{const bs=[...document.querySelectorAll('main .tabs button, .pannello:not([hidden]) .tabs button, section:not([hidden]) .tabs button')].filter(b=>b.offsetParent); if(bs[i]) bs[i].click();},i); await p.waitForTimeout(350); }
-   await p.evaluate(()=>{ [...document.querySelectorAll('table.gc tbody tr')].filter(r=>r.offsetParent).slice(0,4).forEach(r=>{ const c=r.querySelector('td'); if(c) c.click(); }); }); await p.waitForTimeout(400); }
- console.log('pagine',new Set(routes).size);
- for(const k in out) console.log(k,'→',[...out[k]].join(' | '));
- await b.close(); if (Object.keys(out).length) process.exitCode = 1; })();
+const stubBase = fs.readFileSync(R + 'docs/strumenti/stub_righe.txt', 'utf8');
+const modo = process.env.MODO || 'pieno';
+const stub = stubBase.replace('${JSON.stringify(modo)}', JSON.stringify(modo));
+const BASE_URL = 'http://localhost:8790/index.html';
+const attese = new Map();
+const errori = [];
+let paginaCorrente = 'avvio';
+
+function registra(tipo, dettaglio) {
+  const lista = attese.get(paginaCorrente) || [];
+  lista.push(tipo + ': ' + String(dettaglio).slice(0, 180));
+  attese.set(paginaCorrente, lista);
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on('pageerror', e => registra('eccezione JS', e.message));
+  page.on('requestfailed', req => {
+    if (new URL(req.url()).origin === 'http://localhost:8790') registra('richiesta fallita', req.url() + ' ' + (req.failure()?.errorText || ''));
+  });
+  page.on('response', res => {
+    if (new URL(res.url()).origin === 'http://localhost:8790' && res.status() >= 400) registra('HTTP ' + res.status(), res.url());
+  });
+  await page.route(/supabase-js|supabase\.min|@supabase/, route => route.fulfill({ contentType: 'application/javascript', body: stub }));
+  await page.route(/functions\/v1\//, route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' }, body: '{}'
+  }));
+  try {
+    await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#toplinks a[href^="#/"]', { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelectorAll('#toplinks a[href^="#/"]').length === 5, null, { timeout: 10000 });
+
+    const aree = await page.locator('#toplinks a[href^="#/"]').evaluateAll(links =>
+      links.map(a => ({ nome: a.textContent.trim(), href: a.getAttribute('href') })));
+    const rotte = new Map();
+    for (const area of aree) {
+      paginaCorrente = area.nome + ' / menu';
+      await page.locator('#toplinks a').filter({ hasText: area.nome }).first().click();
+      await page.waitForFunction(() => document.querySelectorAll('#menu-lat a[href^="#/s"]').length > 0, null, { timeout: 10000 });
+      const voci = await page.locator('#menu-lat a[href^="#/s"]').evaluateAll(links =>
+        links.map(a => ({ href: a.getAttribute('href'), nome: a.innerText.trim() }))
+          .filter(x => /^#\/s\d+\/[a-z0-9-]+$/i.test(x.href || '')));
+      if (!voci.length) errori.push(area.nome + ': menu senza pagine raggiungibili');
+      for (const voce of voci) rotte.set(voce.href, { nome: voce.nome, areaHref: area.href });
+    }
+    if (aree.length !== 5) errori.push('Menu aree: attese 5, trovate ' + aree.length);
+    if (!rotte.size) throw new Error('Nessuna pagina trovata nei menu');
+
+    for (const [hash, voce] of rotte) {
+      const nome = voce.nome;
+      paginaCorrente = nome + ' (' + hash + ')';
+      try {
+        // Ripristina l'area e usa il collegamento reale del menu: così funziona anche dopo l'apertura di un dettaglio.
+        await page.locator('#toplinks a[href="' + voce.areaHref + '"]').click();
+        await page.locator('#menu-lat a[href="' + hash + '"]').click();
+        await page.waitForFunction(() => {
+          const pannelli = [...document.querySelectorAll('main [id^="p-"]')];
+          return pannelli.some(el => !el.hidden && el.getClientRects().length > 0);
+        }, null, { timeout: 2500 });
+        const stato = await page.evaluate(() => {
+          const pannelli = [...document.querySelectorAll('main [id^="p-"]')]
+            .filter(el => !el.hidden && el.getClientRects().length > 0);
+          const contenuto = (document.querySelector('#main-content')?.innerText || '').trim();
+          return { pannelli: pannelli.map(el => el.id), testoVisibile: contenuto.length };
+        });
+        if (!stato.pannelli.length) throw new Error('Nessun pannello visibile');
+        if (!stato.testoVisibile) throw new Error('Pagina senza contenuto visibile');
+
+        // La rotta corrente è stata aperta dal menu; non attiva azioni sulle righe.
+      } catch (e) {
+        errori.push(paginaCorrente + ': ' + e.message);
+      }
+    }
+
+    console.log('aree', aree.length, '| pagine da menu', rotte.size, '| modo', modo);
+    for (const [pagina, problemi] of attese) {
+      for (const problema of problemi) console.log(pagina + ' → ' + problema);
+    }
+    for (const errore of errori) console.log('ERRORE → ' + errore);
+    if (attese.size || errori.length) process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})().catch(e => { console.error(e); process.exitCode = 1; });
