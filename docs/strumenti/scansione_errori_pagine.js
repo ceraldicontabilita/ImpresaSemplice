@@ -14,6 +14,38 @@ const attese = new Map();
 const errori = [];
 let paginaCorrente = 'avvio';
 
+function inventarioConfigurato() {
+  const sorgente = fs.readFileSync(R + 'src/js/69-sezioni-e-schede.js', 'utf8');
+  const sezioni = [...sorgente.matchAll(/^\s*\{ id: "(s\d+)", nome: "([^"]+)"[^\n]*schede: \[([\s\S]*?)\]\s*\},?/gm)];
+  if (sezioni.length !== 22) throw new Error('Configurazione menu: attese 22 sezioni, trovate ' + sezioni.length);
+  const voci = [];
+  const viste = new Set();
+  for (const sezione of sezioni) {
+    const schede = [...sezione[3].matchAll(/\{ id: "([a-z0-9-]+)", nome: "([^"]+)"([^}]*)\}/g)];
+    for (const scheda of schede) {
+      const id = sezione[1] + '/' + scheda[1];
+      if (viste.has(id)) throw new Error('Scheda duplicata in src/: ' + id);
+      viste.add(id);
+      const dettagli = scheda[3];
+      const pannello = (dettagli.match(/pannello:\s*"([^"]+)"/) || [])[1] || null;
+      const vuota = /vuota:\s*VUOTA\(/.test(dettagli);
+      if (!pannello && !vuota) throw new Error('Scheda senza pannello e senza stato vuoto: ' + id);
+      voci.push({
+        hash: '#/' + id,
+        sezione: sezione[1],
+        nome: scheda[2],
+        pannello,
+        vuota,
+        nascosta: /nascosta:\s*true/.test(dettagli),
+        gruppo: (dettagli.match(/gruppo:\s*"([^"]+)"/) || [])[1] || null
+      });
+    }
+  }
+  if (voci.length !== 126) throw new Error('Configurazione menu: attese 126 schede, trovate ' + voci.length);
+  return voci;
+}
+
+
 function registra(tipo, dettaglio) {
   const lista = attese.get(paginaCorrente) || [];
   lista.push(tipo + ': ' + String(dettaglio).slice(0, 180));
@@ -57,6 +89,24 @@ function registra(tipo, dettaglio) {
     if (aree.length !== 5) errori.push('Menu aree: attese 5, trovate ' + aree.length);
     if (!rotte.size) throw new Error('Nessuna pagina trovata nei menu');
 
+    const inventario = inventarioConfigurato();
+    const gruppiMenu = new Set();
+    const atteseMenu = inventario.filter(voce => {
+      if (!voce.pannello || voce.nascosta) return false;
+      if (!voce.gruppo) return true;
+      const chiave = voce.sezione + ':' + voce.gruppo;
+      if (gruppiMenu.has(chiave)) return false;
+      gruppiMenu.add(chiave);
+      return true;
+    });
+    const menuAtteso = new Set(atteseMenu.map(voce => voce.hash));
+    const menuTrovato = new Set(rotte.keys());
+    for (const hash of menuAtteso) if (!menuTrovato.has(hash)) errori.push('Voce configurata assente dal menu: ' + hash);
+    for (const hash of menuTrovato) if (!menuAtteso.has(hash)) errori.push('Voce menu non presente nella configurazione: ' + hash);
+    if (atteseMenu.length !== 108 || rotte.size !== 108) {
+      errori.push('Conteggio menu: attese 108 voci visibili dalla configurazione, trovate ' + rotte.size);
+    }
+
     for (const [hash, voce] of rotte) {
       const nome = voce.nome;
       paginaCorrente = nome + ' (' + hash + ')';
@@ -83,7 +133,47 @@ function registra(tipo, dettaglio) {
       }
     }
 
-    console.log('aree', aree.length, '| pagine da menu', rotte.size, '| modo', modo);
+    // Prova tutte le rotte dichiarate in src/, incluse schede interne e placeholder.
+    for (const voce of inventario) {
+      paginaCorrente = voce.nome + ' (' + voce.hash + ')';
+      try {
+        await page.goto(BASE_URL + voce.hash, { waitUntil: 'domcontentloaded' });
+        if (voce.pannello) {
+          const idPannello = 'p-' + voce.pannello;
+          await page.waitForFunction(id => {
+            const el = document.getElementById(id);
+            return el && !el.hidden && el.getClientRects().length > 0;
+          }, idPannello, { timeout: 5000 });
+          const stato = await page.evaluate(id => {
+            const el = document.getElementById(id);
+            const testo = (el?.innerText || '').trim();
+            const righe = testo.split(/\r?\n/).map(x => x.trim());
+            const avviso = document.querySelector('#avviso');
+            const erroreVisibile = !!avviso && !avviso.hidden && avviso.getClientRects().length > 0 && avviso.innerText.trim().length > 0;
+            return {
+              visibile: !!el && !el.hidden && el.getClientRects().length > 0,
+              testo: testo.length,
+              erroreVisibile,
+              bloccato: righe.some(x => /^Carico(?:\.{3}|…)?$/i.test(x))
+            };
+          }, idPannello);
+          if (!stato.visibile) throw new Error('Pannello atteso non visibile: ' + idPannello);
+          if (!stato.testo && !stato.erroreVisibile) throw new Error('Pannello senza contenuto, stato vuoto o errore leggibile');
+          if (stato.bloccato) throw new Error('Caricamento ancora bloccato');
+        } else {
+          await page.waitForFunction(() => {
+            const el = document.querySelector('#p-vuota');
+            return el && !el.hidden && el.getClientRects().length > 0;
+          }, null, { timeout: 5000 });
+          const titolo = await page.locator('#p-vuota h1').innerText();
+          if (titolo.trim() !== voce.nome) throw new Error('Placeholder senza titolo atteso: ' + voce.nome);
+        }
+      } catch (e) {
+        errori.push(paginaCorrente + ': ' + e.message);
+      }
+    }
+
+    console.log('aree', aree.length, '| voci menu', rotte.size, '| schede configurate', inventario.length, '| modo', modo);
     for (const [pagina, problemi] of attese) {
       for (const problema of problemi) console.log(pagina + ' → ' + problema);
     }
