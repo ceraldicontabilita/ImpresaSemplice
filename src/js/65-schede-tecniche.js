@@ -74,7 +74,7 @@
   }
   async function caricaCoda() {
     await caricaNomi();
-    const { data: d, error } = await tutteLePagine(() => db.from("lotti_coda").select("*").order("ultima_data", { ascending: false }).order("id"));
+    const { data: d, error } = await tutteLePagine(() => db.from("lotti_coda").select("id,descrizione,fornitore,unita_misura,righe,prima_data,ultima_data").order("ultima_data", { ascending: false }).order("id"));
     if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
     asCoda = d || []; disegnaCoda();
   }
@@ -96,7 +96,15 @@
       const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico per includere il prodotto", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
       r.append(campo);
       const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
-      lista(x.proposte).slice(0, 3).forEach((p) => { const b = el("button", { type: "button", class: "small sec" }, p); b.addEventListener("click", () => { campo.value = p; }); bb.append(b); });
+      // Calcolare le proposte per tutte le righe prima di mostrarle rallenta l'intera coda.
+      campo.addEventListener("focus", async () => {
+        const {data:riga,error} = await db.from("lotti_coda").select("proposte").eq("id",x.id).maybeSingle();
+        if (error || !riga || !bb.isConnected) return;
+        lista(riga.proposte).slice(0,3).forEach(nome => {
+          const b = pulsanteGC(nome,() => { campo.value = nome; },"small sec");
+          bb.append(b);
+        });
+      },{once:true});
       const ok = el("button", { type: "button", class: "small" }, "Includi in Ricette e Lotti");
       ok.addEventListener("click", async () => {
         const nome = campo.value.trim(); if (!nome) { avviso("Scegli o scrivi il nome canonico."); campo.focus(); return; }
