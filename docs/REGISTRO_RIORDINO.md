@@ -2013,3 +2013,7 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 26/11/2026 — 0692. Verificati gli ultimi due elenchi e tutte le celle del foglio originale Matrice allergeni. Importate le 459 righe con stato e provenienza per ogni categoria. Ogni ricetta può aprire le 14 celle della singola referenza.
 
 26/11/2026 — 0693. Abbinata al nome canonico Filetti di scorzone d’arancia la dichiarazione di assenza di allergeni confermata dal titolare per la referenza ME.PA. della fattura n. 167782.
+
+
+## 26/11/2026 — Diagnosi dei prezzi Acquaviva in Costi acquistati
+Confrontati XML fattura e listino 2026: la ciambella mini da 22 g è fatturata €39,94 per collo da 120 pezzi (circa €0,333 a pezzo), mentre il gestionale divide il prezzo del collo per il peso di un pezzo e mostra circa €1.815,45/kg. Verificato un secondo esempio: cornetto integrale 65 g, 62 pezzi per collo, €29,552. Radice: le righe canoniche non conservano codice articolo XML/quantità per collo e la conversione generica presume un solo pezzo per confezione. Nessuna modifica a dati o codice; non correggere con un valore medio/manuale senza abbinamento fornitore-codice e fonte della confezione. Seguito: progettare conversione documentata per referenza, misurare l’impatto su Ordini e costi ricette e mantenere ignoto ciò che non è provato.
