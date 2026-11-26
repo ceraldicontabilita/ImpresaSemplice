@@ -1913,3 +1913,9 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 - «Natura» (stipendio, acconto, finanziamento, prestito, rimborso) si scrive solo se è **letta in un documento**: ricevuta della banca (campo CAUSALE), estratto ufficiale, lista movimenti, disposizione. Le regole del sistema («bonifico senza causale: probabile acconto», migrazione 0186) e i nomi delle notifiche Gmail «Info Bonifico» **non sono una fonte**: dicono chi, non perché.
 - Nelle ricevute «ADDEBITO RIEPILOGATIVO / BENEFICIARI DIVERSI» la causale è vuota: si cerca la **ricevuta per beneficiario** (nome `AAAA-MM-GG_MB0T….pdf` o `MB0B….pdf`) o la disposizione del giorno. Se la causale non c'è o è solo il nome della persona: scrivere «DA CONFERMARE» e metterlo in `promemoria_titolare`.
 - Se il dato non è nel gestionale, il parser ha letto male o la regola ha riempito il vuoto: va migliorato il parser, non coperto con una regola. Il titolare darà una lista di documenti da rileggere uno per uno e confrontare con il parser (entro lunedì 23/11/2026).
+
+### 26/11/2026 — Inclusione in Ricette e Lotti e saldo per canonico
+
+- Per la stessa referenza del medesimo fornitore si riusa la scelta memorizzata. Una referenza nuova di un fornitore di merce richiede inclusione con nome canonico o esclusione. Le decisioni riguardano il ricettario e i lotti; le fatture conservano il testo XML.
+- Per le referenze già approvate nel Master si usa il canonico del foglio Associazioni XML; per le nuove vale il nome consegnato dal titolare. Le due referenze «farina di mandorle pelate» di ME.PA. e Rondinella condividono «Farina di mandorle».
+- Il saldo per canonico somma la giacenza residua di ogni riga una sola volta, in unità compatibili. Un formato privo di conversione resta distinto. In produzione il FIFO si estende a tutti i fornitori del canonico e ogni scarico conserva la riga della fattura.

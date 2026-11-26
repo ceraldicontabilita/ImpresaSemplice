@@ -1,16 +1,17 @@
   // ── Lotti · Magazzino (FIFO) ──
-  let mgArt = [], mgTab = "giacenze", mgFiltro = "tutti", mgCarrello = [];
+  let mgArt = [], mgSaldi = [], mgTab = "giacenze", mgFiltro = "tutti", mgCarrello = [];
   const giorniDa = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 86400000);
   async function caricaMagazzino() {
     avviso("");
-    const [ar, ca, mo] = await Promise.all([
+    const [ar, ca, mo, saldi] = await Promise.all([
       tutteLePagine(() => db.from("magazzino_articoli").select("*").order("descrizione").order("soggetto_id").order("chiave").order("unita").order("nome_nostro_id")),
       db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"),
       db.from("magazzino_movimenti").select("id,creato_il,tipo,quantita,unita,origine,operatore,riga:fatture_righe(descrizione)").order("creato_il", { ascending: false }).limit(60),
+      tutteLePagine(() => db.from("magazzino_saldi_canonici").select("*").order("nome_nostro").order("nome_nostro_id").order("unita_saldo").order("formato")),
     ]);
-    const errore = ar.error || ca.error || mo.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
-    mgArt = ar.data || []; mgCarrello = ca.data || [];
-    $("mg-n").textContent = mgArt.length; $("mg-car").textContent = mgCarrello.length; $("mg-sc").textContent = mgArt.filter((x) => giorniDa(x.prima_data) > 30).length; $("mg-da").textContent = mgArt.filter((x) => !x.nome_nostro_id).length;
+    const errore = ar.error || ca.error || mo.error || saldi.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    mgArt = ar.data || []; mgSaldi = saldi.data || []; mgCarrello = ca.data || [];
+    $("mg-n").textContent = new Set(mgSaldi.map(x => x.nome_nostro_id)).size; $("mg-car").textContent = mgCarrello.length; $("mg-sc").textContent = mgArt.filter((x) => giorniDa(x.prima_data) > 30).length; $("mg-da").textContent = mgArt.filter((x) => !x.nome_nostro_id).length;
     disegnaMagazzino(); disegnaMgCarrello();
     const m = $("lista-mg-mov"); m.replaceChildren();
     (mo.data || []).forEach((x) => { const r = el("div", { class: "inv" + (x.tipo === "storno" ? " giallo" : "") }); r.append(el("span", { class: "f" }, (x.riga && x.riga.descrizione) || "–"), el("span", { class: "a" }, (x.tipo === "storno" ? "+" : "−") + Number(x.quantita) + " " + (x.unita || "")));
@@ -19,7 +20,8 @@
   }
   function mostraTabMg(t) {
     mgTab = t; $("mg-tab").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-    $("mg-giacenze").hidden = t !== "giacenze"; $("mg-carrello").hidden = t !== "carrello"; $("mg-movimenti").hidden = t !== "movimenti";
+    $("mg-giacenze").hidden = t !== "giacenze" && t !== "forniture"; $("mg-carrello").hidden = t !== "carrello"; $("mg-movimenti").hidden = t !== "movimenti";
+    if (t === "giacenze" || t === "forniture") disegnaMagazzino();
   }
   $("mg-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) mostraTabMg(b.dataset.t); });
   $("mg-filtro").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; mgFiltro = b.dataset.f; $("mg-filtro").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); disegnaMagazzino(); });
@@ -32,8 +34,38 @@
   }
   function disegnaMagazzino() {
     const q = norm2(ricercaPulita($("mg-cerca")) || ""), l = $("lista-mg"); l.replaceChildren();
-    const vis = mgArt.filter((x) => (!q || norm2(x.descrizione + " " + (x.fornitore || "") + " " + (x.nome_nostro || "")).includes(q)) && (mgFiltro === "tutti" || (mgFiltro === "scad" && giorniDa(x.prima_data) > 30) || (mgFiltro === "carrello" && Number(x.in_carrello) > 0)));
+    const corrisponde = (x) => (!q || norm2(x.descrizione + " " + (x.fornitore || "") + " " + (x.nome_nostro || "")).includes(q)) && (mgFiltro === "tutti" || (mgFiltro === "scad" && giorniDa(x.prima_data) > 30) || (mgFiltro === "carrello" && Number(x.in_carrello) > 0));
+    if (mgTab === "giacenze") {
+      const perRiga = new Map();
+      mgArt.forEach(art => lista(art.righe).forEach(id => perRiga.set(String(id),art)));
+      const conFonti = mgSaldi.map(saldo => {
+        const fonti = [...new Set(lista(saldo.righe).map(id => perRiga.get(String(id))).filter(Boolean))];
+        return {saldo,fonti};
+      }).filter(({saldo,fonti}) => (!q && mgFiltro === "tutti") || fonti.some(corrisponde) ||
+        (mgFiltro === "tutti" && norm2(saldo.nome_nostro || "").includes(q)));
+      if (!conFonti.length) {
+        l.append(el("p", {class:"muted"}, mgSaldi.length ? "Nessun prodotto con questa scelta." : "Nessuna giacenza associata a un nome canonico."));
+        return;
+      }
+      l.append(tabellaGC([
+        {t:"Nome canonico",forte:true,v:({saldo}) => saldo.nome_nostro},
+        {t:"Giacenza totale",n:true,v:({saldo}) => el("b",{},prNum(saldo.giacenza) + " " + (saldo.unita_saldo || "") + (saldo.formato ? " · formato da verificare" : ""))},
+        {t:"Fornitori",n:true,v:({saldo}) => String(saldo.fornitori)},
+        {t:"Lotti",n:true,v:({saldo}) => String(saldo.lotti)},
+        {t:"Azioni",az:true,v:(_,apri) => pulsanteGC("Vedi forniture",apri,"small sec")}
+      ],conFonti.slice(0,80),{dettaglio:({fonti},det) => {
+        det.replaceChildren();
+        if (fonti.length) tabellaFornitureMagazzino(fonti,det);
+        else det.append(el("p",{class:"muted"},"Ricarica il magazzino per aggiornare le forniture."));
+      }}));
+      if (conFonti.length>80) l.append(el("p",{class:"muted"},"Mostrati 80 saldi su " + conFonti.length + ". Restringi la ricerca."));
+      return;
+    }
+    const vis = mgArt.filter(corrisponde);
     if (!vis.length) { l.append(el("p", { class: "muted" }, mgArt.length ? "Nessun articolo con questa scelta." : "Il magazzino è vuoto: nasce dalle fatture di fornitori «merce» dal 1° settembre 2026.")); return; }
+    tabellaFornitureMagazzino(vis,l);
+  }
+  function tabellaFornitureMagazzino(vis,l) {
     l.append(tabellaGC([
       { t: "Prodotto", forte: true, v: (x) => { const t = el("span", {}, x.descrizione), vecchio = giorniDa(x.prima_data);
         if (vecchio > 30) t.append(el("span", { class: "tag giallo", title: "Il lotto più vecchio ha oltre 30 giorni" }, "lotto di " + vecchio + " giorni"));

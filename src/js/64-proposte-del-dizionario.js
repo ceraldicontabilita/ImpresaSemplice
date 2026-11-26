@@ -22,7 +22,7 @@
         const ids = caselle.filter(([c]) => c.checked).map(([, x]) => x.articolo_id); if (!ids.length) { avviso("Spunta almeno un articolo."); return; }
         const no = caselle.filter(([c]) => !c.checked).map(([, x]) => x.articolo_id);
         ok.disabled = true; const { data: n, error: er } = await db.rpc("dizionario_conferma", { p_nome: nome, p_articoli: ids, p_rifiutati: no }); ok.disabled = false;
-        if (er) { avviso(er.message); return; } avviso(n + " articoli associati a «" + nome + "»" + (no.length ? "; " + no.length + " tolti dalla spunta ti vengono riproposti con un altro nome." : "."), true); await caricaProposte();
+        if (er) { avviso(er.message); return; } avviso(n + " articoli associati a «" + nome + "»" + (no.length ? "; " + no.length + " tolti dalla spunta ti vengono riproposti con un altro nome." : "."), true); await Promise.all([caricaProposte(), contaProdottiDaDecidere()]);
       });
       box.append(el("div", { class: "row", style: "margin-top:6px" }, inizia, tutti, ok)); l.append(box);
     });

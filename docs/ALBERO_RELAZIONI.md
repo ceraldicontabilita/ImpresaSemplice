@@ -366,3 +366,7 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 ### Preventivi e fornitori (0680)
 
 Quando è presente la fattura, il percorso è `preventivi_pagamenti.fattura_id → fatture.id → fatture.soggetto_id → soggetti.id`. Il controllo accetta questa prova documentale anche se il nome abbreviato del preventivo differisce. Senza la fattura, continua a segnalare i nomi privi di riscontro.
+
+### Decisioni importate per Ricette e Lotti (0684)
+
+Nel ramo Fornitori, la regola in `lotti_decisioni_import` associa `soggetto_id` a `soggetti.id` e `nome_nostro_id` a `nomi_nostri.id` con chiavi esterne. Il nome nullo indica esclusione. Le fatture usano la decisione per soggetto e chiave XML; la prima fattura effettiva conserva data e quantità proprie.
