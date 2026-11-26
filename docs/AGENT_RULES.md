@@ -45,7 +45,7 @@ consolidated_source: single-agent-rules
 
 - Supabase conserva dati strutturati, fatti verificati, stato applicativo, relazioni e audit. Backend ammesso: `DATA_BACKEND=supabase`. Schemi: `gestionale`, `hr`, `lotti`, `menu`, `cassa`, `catalogo`, `verifica` e gli schemi privati `hr_migration_private`, `hr_pdf_private`, `hr_workspace_private`, oltre a `public` (tabelle `bb_*`). `legacy_staging` non esiste più.
 - Drive conserva gli originali documentali e la provenienza. Drive non è il database.
-- Il database è uno solo: il progetto Supabase di GestionaleCloud. Il progetto Supabase GestionaleCeraldiNuovo non si usa e non è una destinazione di migrazione (decisione del titolare): non si leggono né si scrivono dati lì.
+- Il database operativo unico di ImpresaSemplice è il progetto Supabase `qswbzkfyphpzivjogthe`. Gli altri progetti Supabase citati in documenti storici o nel codice del vecchio GestionaleCloud non sono destinazioni operative e non vanno usati per leggere o scrivere dati di ImpresaSemplice.
 - Fogli importati o esportati non diventano registri concorrenti.
 - Nome, percorso, presenza e ID Drive non provano importazione o riconciliazione.
 - Un file sparito da Drive diventa `rimosso` solo se il protocollo sa davvero rilevarlo.
