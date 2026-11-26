@@ -2009,3 +2009,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 26/11/2026 — 0690. I prodotti documentati come esclusi o assenti dall’ultima lista di ammissione sono identificati nel riscontro degli allergeni.
 
 26/11/2026 — 0691. Cinque vecchie denominazioni del cioccolato ricondotte ai nomi canonici mediante i dodici ID di catalogo delle referenze. Unica voce senza un canonico deciso nel file: filetti di scorzone d’arancia, fattura ME.PA. n. 167782 del 17/11/2026.
+
+26/11/2026 — 0692. Verificati gli ultimi due elenchi e tutte le celle del foglio originale Matrice allergeni. Importate le 459 righe con stato e provenienza per ogni categoria. Ogni ricetta può aprire le 14 celle della singola referenza.
