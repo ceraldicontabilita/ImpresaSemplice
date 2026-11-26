@@ -172,38 +172,49 @@
   let cfTimer = null;
   async function disegnaConfronto() {
     const q = ricercaPulita($("cf-cerca")); const l = $("cf-lista"); l.replaceChildren();
-    if (q.length < 3) { l.append(el("p", { class: "muted" }, "Scrivi almeno 3 lettere.")); return; }
-    let qq = db.from("ordini_prezzi_ultimi").select("*").ilike("descrizione", "%" + q.replace(/[%_]/g, "") + "%").order("data_fattura", { ascending: false }).limit(300);
+    if (q.length < 3) { l.append(el("p", { class: "muted" }, "Scrivi almeno 3 lettere del prodotto normalizzato.")); return; }
+    let qq = db.from("confronto_prezzi_fornitori").select("*").ilike("prodotto", "%" + q.replace(/[%_]/g, "") + "%").order("prodotto").order("fornitore").order("prezzo_acquisto").limit(600);
     if (!$("cf-vecchi").checked) qq = qq.gte("data_fattura", new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10));
     const r = await qq;
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
-    const righe = r.data || []; if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessun prodotto trovato nelle fatture dal 2025.")); return; }
-    const NOMEU = { "€/kg": "al chilo", "€/l": "al litro", "€/pz": "al pezzo" };
-    const forn = (x) => (orFornTutti.get(x.soggetto_id) || {}).denominazione || "Fornitore";
-    const aggiungi = async (x, b) => {
-      b.disabled = true; const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.descrizione, p_unita: x.unita, p_quantita: 1, p_prezzo: x.prezzo_unitario, p_nota: null });
-      b.disabled = false; if (error) { avviso(error.message); return; }
-      const c = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = c.data || []; disegnaCarrelloOrdini();
-      b.textContent = "✓"; setTimeout(() => { b.textContent = "+"; }, 1200);
-    };
-    ["€/kg", "€/l", "€/pz"].forEach((u) => {
-      const g = righe.filter((x) => x.unita_confronto === u).sort((a, b) => Number(a.prezzo_confronto) - Number(b.prezzo_confronto) || (a.data_fattura < b.data_fattura ? 1 : -1)); if (!g.length) return;
-      const best = g[0], card = el("div", { class: "card" });
-      card.append(el("h3", { style: "margin:0 0 .3rem" }, "Prezzo " + NOMEU[u]));
-      if (g.length > 1) card.append(el("p", { class: "msg ok", style: "margin:.2rem 0" }, "Più conveniente: ", el("b", {}, forn(best) + " · " + orEuro(best.prezzo_confronto) + " " + u.replace("€", "")), " (" + best.descrizione + ")"));
-      const formati = {}; g.forEach((x) => { const k = x.unita || "senza unità"; formati[k] = (formati[k] || 0) + 1; });
-      const ult = [...g].sort((a, b) => (a.data_fattura < b.data_fattura ? 1 : -1))[0];
-      card.append(el("p", { class: "muted", style: "margin:.2rem 0" }, "Come l'hai comprato: " + Object.entries(formati).map(([k, v]) => k + " (" + v + (v === 1 ? " volta" : " volte") + ")").join(", ") + ". Ultimo acquisto: " + (ult.unita || "senza unità") + ", " + forn(ult) + ", " + data(ult.data_fattura) + "."));
-      const t = el("table", { class: "tab", style: "width:100%;font-size:.9rem" }); t.append(el("thead", {}, el("tr", {}, el("th", {}, "Fornitore e articolo"), el("th", {}, u.replace("€", "€ ")), el("th", {}, "Pagato"), el("th", {}, ""))));
-      const tb = el("tbody"); t.append(tb);
-      const riga = (x, i) => { const bt = el("button", { type: "button", class: "btn small", "aria-label": "Aggiungi al carrello" }, "+"); bt.addEventListener("click", () => aggiungi(x, bt));
-        tb.append(el("tr", {}, el("td", {}, el("b", {}, forn(x)), el("br"), x.descrizione, el("br"), el("small", { class: "muted" }, "fattura " + data(x.data_fattura) + (orGiorni(x.data_fattura) > 180 ? " · prezzo vecchio" : ""))), el("td", { style: "white-space:nowrap" }, (i === 0 && g.length > 1 ? "★ " : "") + orEuro(x.prezzo_confronto)), el("td", { style: "white-space:nowrap" }, orEuro(x.prezzo_unitario) + (x.unita ? "/" + x.unita : "")), el("td", {}, bt))); };
-      g.slice(0, 5).forEach(riga); card.append(t);
-      if (g.length > 5) { const più = el("button", { type: "button", class: "sec small", style: "margin-top:6px" }, "Mostra tutti i " + g.length); più.addEventListener("click", () => { g.slice(5).forEach((x, i) => riga(x, i + 5)); più.remove(); }); card.append(più); }
+    const righe = r.data || [];
+    if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessun articolo associato a un prodotto normalizzato trovato nel periodo. Per confrontare fornitori diversi, associa prima gli articoli allo stesso «nome nostro».")); return; }
+    const euroVal = (v) => v == null || !Number.isFinite(Number(v)) ? "—" : orEuro(v);
+    const metrics = [
+      ["prezzo_per_pezzo", "€/pezzo"], ["prezzo_per_kg", "€/kg"], ["prezzo_per_litro", "€/litro"],
+      ["prezzo_per_collo", "€/collo"], ["prezzo_per_cartone", "€/cartone"], ["prezzo_per_confezione", "€/confezione"],
+    ];
+    const grouped = new Map();
+    righe.forEach((x) => { const k = x.nome_nostro_id; if (!grouped.has(k)) grouped.set(k, []); grouped.get(k).push(x); });
+    for (const g of grouped.values()) {
+      const nome = g[0].prodotto;
+      const card = el("div", { class: "card" });
+      card.append(el("h3", { style: "margin:0 0 .25rem" }, nome));
+      card.append(el("p", { class: "muted", style: "margin:.2rem 0 .6rem" }, "Confronto tra fornitori associati allo stesso prodotto. «—» indica che la fattura o la confezione non consente una conversione documentata."));
+      const mins = {};
+      metrics.forEach(([k]) => { const values = g.map(x => Number(x[k])).filter(Number.isFinite); if (values.length) mins[k] = Math.min(...values); });
+      const t = el("table", { class: "tab", style: "width:100%;font-size:.88rem" });
+      const th = el("thead", {}, el("tr", {}, el("th", {}, "Fornitore e articolo"), ...metrics.map(([,label]) => el("th", {}, label)), el("th", {}, "Prezzo fattura"), el("th", {}, "")));
+      t.append(th); const tb = el("tbody");
+      g.forEach((x) => {
+        const bt = el("button", { type: "button", class: "btn small", "aria-label": "Aggiungi al carrello" }, "+");
+        bt.addEventListener("click", async () => {
+          bt.disabled = true;
+          const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.articolo_fornitore, p_unita: x.unita_acquisto, p_quantita: 1, p_prezzo: x.prezzo_acquisto, p_nota: null });
+          bt.disabled = false;
+          if (error) { avviso(error.message); return; }
+          const c = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id");
+          orCarrello = c.data || []; disegnaCarrelloOrdini(); bt.textContent = "✓"; setTimeout(() => { bt.textContent = "+"; }, 1200);
+        });
+        const age = orGiorni(x.data_fattura) > 180 ? " · prezzo vecchio" : "";
+        const supplier = el("td", {}, el("b", {}, x.fornitore), el("br"), x.articolo_fornitore, el("br"), el("small", { class: "muted" }, "fattura " + (x.fattura || "") + " · " + data(x.data_fattura) + age));
+        const cells = metrics.map(([k]) => el("td", { style: "white-space:nowrap" }, Number.isFinite(Number(x[k])) ? (Number(x[k]) === mins[k] && g.filter(z => Number.isFinite(Number(z[k]))).length > 1 ? "★ " : "") + euroVal(x[k]) : "—"));
+        const paid = el("td", { style: "white-space:nowrap" }, euroVal(x.prezzo_acquisto) + (x.unita_acquisto ? " / " + x.unita_acquisto : ""));
+        tb.append(el("tr", {}, supplier, ...cells, paid, el("td", {}, bt)));
+      });
+      t.append(tb); card.append(t);
       l.append(card);
-    });
-    const nc = righe.filter((x) => !x.unita_confronto).sort((a, b) => (a.data_fattura < b.data_fattura ? 1 : -1));
-    if (nc.length) { const d = el("details", {}, el("summary", {}, "Non confrontabili (" + nc.length + "): la descrizione non dice la misura")); nc.slice(0, 40).forEach((x) => d.append(rigaArticolo(x, true))); l.append(d); }
+    }
   }
   $("cf-cerca").addEventListener("input", () => { clearTimeout(cfTimer); cfTimer = setTimeout(disegnaConfronto, 350); }); $("cf-vecchi").addEventListener("change", disegnaConfronto);
   function disegnaInviati() {
