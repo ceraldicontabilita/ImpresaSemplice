@@ -47,7 +47,6 @@ function registra(tipo, dettaglio) {
     for (const area of aree) {
       paginaCorrente = area.nome + ' / menu';
       await page.locator('#toplinks a').filter({ hasText: area.nome }).first().click();
-      await page.locator('#b-menu').click();
       await page.waitForFunction(() => document.querySelectorAll('#menu-lat a[href^="#/s"]').length > 0, null, { timeout: 10000 });
       const voci = await page.locator('#menu-lat a[href^="#/s"]').evaluateAll(links =>
         links.map(a => ({ href: a.getAttribute('href'), nome: a.innerText.trim() }))
