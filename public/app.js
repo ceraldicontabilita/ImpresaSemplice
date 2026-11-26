@@ -7866,7 +7866,7 @@
     if (ingredienti.length) {
       area.append(tabellaGC([
         {t:"Ingrediente",forte:true,v:i=>i.nome},
-        {t:"Segnalazione del file",v:i=>i.si && i.no ? "Indicazioni discordanti" : i.si ? "Contiene allergeni" : i.no ? "Nessuna presenza segnalata nel file" : "Scheda tecnica"},
+        {t:"Segnalazione del file",v:i=>i.si && i.no ? "Indicazioni discordanti" : i.si ? "Contiene allergeni" : i.no ? "Nessuna presenza segnalata nel file" : i.matrice ? "Matrice per referenza" : "Scheda tecnica"},
         {t:"Documentati nelle referenze",v:i=>etichetteAllergeniRicetta(i.presenti) || "—"},
         {t:"Possibili tracce",v:i=>etichetteAllergeniRicetta(i.tracce) || "—"},
         {t:"Da verificare",v:i=>[i.si && i.no ? "Dichiarazioni discordanti" : "",
@@ -7875,10 +7875,10 @@
         {t:"Fonti",az:true,v:(_,apri)=>pulsanteGC("Vedi referenze",apri,"small sec")}
       ],ingredienti,{dettaglio:async (i,det) => {
         det.replaceChildren(el("p",{class:"muted"},"Caricamento referenze…"));
-        const {data:voci,error} = await db.from("lotti_dichiarazioni_allergeni").select("referenze").eq("nome_nostro_id",i.nome_nostro_id);
+        const {data:canonico,error} = await db.from("nomi_nostri").select("allergeni_matrice").eq("id",i.nome_nostro_id).maybeSingle();
         det.replaceChildren();
         if (error) { det.append(el("p",{class:"msg"},"Lettura delle referenze non riuscita.")); return; }
-        const fonti = [...new Map(lista(voci).flatMap(x=>lista(x.referenze)).map(x=>[x.riga_matrice,x])).values()];
+        const fonti = lista(canonico && canonico.allergeni_matrice && canonico.allergeni_matrice.referenze);
         if (!fonti.length) { det.append(el("p",{class:"muted"},"Nessuna referenza con categorie specificate nella matrice.")); return; }
         fonti.forEach(f=>{
           const contenuto = el("div",{class:"card"},el("b",{},f.descrizione),el("div",{class:"muted"},f.fornitore));
@@ -7886,6 +7886,15 @@
             const nomi=etichetteAllergeniRicetta(f[chiave]); if (nomi) contenuto.append(el("div",{},titolo+" · "+nomi));
           }
           contenuto.append(el("div",{class:"muted"},[f.stato_fonte,f.fonte].filter(Boolean).join(" · ")));
+          const matrice = el("details",{});
+          matrice.append(el("summary",{},"Vedi le 14 categorie della matrice"));
+          const elenco = el("dl",{});
+          for (const [codice,nome] of Object.entries(categorieAllergeniRicette)) {
+            elenco.append(el("dt",{},el("b",{},nome)),el("dd",{},(f.stati || {})[codice] || "Nessun dato"));
+          }
+          matrice.append(elenco);
+          if (f.nota) matrice.append(el("p",{class:"muted"},f.nota));
+          contenuto.append(matrice);
           det.append(contenuto);
         });
       }}));
