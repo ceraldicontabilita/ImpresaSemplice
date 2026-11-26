@@ -64,7 +64,7 @@ function registra(tipo, dettaglio) {
         await page.waitForFunction(() => {
           const pannelli = [...document.querySelectorAll('main [id^="p-"]')];
           return pannelli.some(el => !el.hidden && el.getClientRects().length > 0);
-        }, null, { timeout: 7000 });
+        }, null, { timeout: 2500 });
         const stato = await page.evaluate(() => {
           const pannelli = [...document.querySelectorAll('main [id^="p-"]')]
             .filter(el => !el.hidden && el.getClientRects().length > 0);
