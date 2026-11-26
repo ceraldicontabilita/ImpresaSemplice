@@ -49,9 +49,10 @@ function simula() {
       await p.getByText(/P-PROVA-092 · Arancini/).click();
       assert.equal(await p.getByRole("button",{name:"Stampa / ristampa etichetta"}).count(),0);
       await p.getByText(/P-PROVA-091 · Arancini/).click();
-      await p.locator(".ar-origini").getByText("Orto prova").waitFor();
-      await p.locator(".ar-mancanti").getByText("Riso").waitFor();
-      assert.ok(await p.locator(".ar-scheda").last().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+      const dettaglio = p.getByLabel("Tracciabilità del lotto P-PROVA-091");
+      await dettaglio.locator(".ar-origini").getByText("Orto prova").waitFor();
+      await dettaglio.locator(".ar-mancanti").getByText("Riso").waitFor();
+      assert.ok(await dettaglio.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
       await p.getByRole("button",{name:"Stampa / ristampa etichetta"}).click();
       const scheda = p.locator("#et-lista details[open]");
       await scheda.getByText(/Mai stampata/).waitFor();
