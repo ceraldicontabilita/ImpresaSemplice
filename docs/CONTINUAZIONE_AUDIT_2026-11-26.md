@@ -43,6 +43,14 @@ PR #337: https://github.com/ceraldicontabilita/ImpresaSemplice/pull/337 — bran
 - Prima nota paghe importata da Excel: 2 righe senza `dipendente_id` e senza nome.
 - Le 14 viste classificate ERROR dal linter Supabase vanno analizzate singolarmente per definizione, privilegi e ruoli che devono leggerle; non allargare i permessi su viste/tabelle contenenti segreti.
 
+## Lettura advisory Supabase (26/11, read-only)
+
+- Security advisor: 14 viste `security_definer_view` segnalate ERROR: `dipendenti_elenco`, `anagrafica_collaboratori`, `documenti_personali`, `rapporti_dettaglio`, `sistema_operazioni`, `sistema_tabelle`, `sistema_database`, `sistema_stato_dati`, `accessi_pin_errori_giorno`, `permessi_mensili_elenco`, `ferie_permessi_saldi`, `bonifici_dipendenti_da_associare`, `utenti_ammessi_elenco`, `impostazioni_leggibili`.
+- Altri avvisi security: 25 tabelle con RLS ma senza policy, 20 funzioni con search_path mutabile, 145 funzioni SECURITY DEFINER eseguibili da anon e 245 da authenticated, un’estensione nello schema public e protezione password trapelate disattiva. Gli avvisi vanno classificati per uso previsto, dati esposti, privilegi e invocante. Non creare policy generiche e non concedere accesso a tabelle HR/impostazioni senza verifica di ruolo e colonne.
+- Performance advisor: 133 FK senza indice, 7 tabelle senza chiave primaria, 15 indici segnalati come inutilizzati e connessioni DB in valore assoluto. Sono suggerimenti da valutare usando query effettive e carico, non un mandato di aggiungere/rimuovere indici in blocco.
+- Una prima query sulle 14 viste ha confermato l’opzione `security_invoker=false` su 6 viste; le altre 8 hanno opzione predefinita (comportamento da confermare per la versione Postgres). Le viste leggibili dall’API e i grant effettivi vanno verificati con `pg_class.relacl` e test dei ruoli anonimo/autenticato prima di proporre modifiche. Il report esistente del 21/11 documenta già diverse schermate HR bloccate dalla mancanza di SELECT sulle tabelle base: la soluzione corretta può essere una vista ristretta con colonne necessarie e filtri di ruolo, non la riapertura della tabella intera.
+- Nessun grant, policy o definizione vista è stato modificato.
+
 ## Sequenza di ripresa
 
 1. Risolvere in branch il disallineamento `src/`/file generati senza toccare dati Supabase; ottenere CI verde per PR #337.
