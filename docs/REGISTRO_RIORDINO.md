@@ -2005,3 +2005,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 26/11/2026 — 0688. Associazioni tra nomi canonici e segnalazioni allergeni del titolare, con riscontro per referenza nella matrice Excel. Scheda ricetta comprensiva delle basi, elenco delle righe da verificare, dichiarazioni del Menu confermate conservate.
 
 26/11/2026 — 0689. Dalla ricetta si aprono descrizione, fornitore e fonte delle indicazioni di presenza, traccia o verifica.
+
+26/11/2026 — 0690. I prodotti documentati come esclusi o assenti dall’ultima lista di ammissione sono identificati nel riscontro degli allergeni.

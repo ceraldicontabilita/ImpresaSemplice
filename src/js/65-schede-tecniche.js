@@ -10,19 +10,19 @@
     const vis = schedeMancanti.filter((x) => !q || norm2(x.nome).includes(q));
     l.append(el("p", { class: "msg" + (vis.length ? "" : " ok") }, vis.length ? vis.length + " prodotti senza scheda tecnica confermata (" + vis.filter((x) => x.stato === "manca").length + " senza nessuna scheda)." : "Tutte le schede dei prodotti usati sono confermate."));
     const segnalazioni = el("details",{class:"card"});
-    segnalazioni.append(el("summary",{},el("b",{},"Segnalazioni allergeni da abbinare o discordanti")));
+    segnalazioni.append(el("summary",{},el("b",{},"Segnalazioni allergeni da verificare e prodotti fuori ricettario")));
     l.append(segnalazioni);
     segnalazioni.addEventListener("toggle",async () => {
       if (!segnalazioni.open || segnalazioni.dataset.letto) return;
       segnalazioni.dataset.letto = "1";
       const {data:elenco,error} = await db.from("lotti_dichiarazioni_allergeni")
-        .select("nome_file,nome_nostro_id,righe_contiene,righe_non_contiene,presenti").order("nome_file");
+        .select("nome_file,nome_nostro_id,metodo,righe_contiene,righe_non_contiene,presenti").order("nome_file");
       if (error) { delete segnalazioni.dataset.letto; segnalazioni.append(el("p",{class:"msg"},"Lettura non riuscita.")); return; }
       const dubbi = lista(elenco).filter(x => !x.nome_nostro_id || (x.righe_non_contiene>0 && (x.righe_contiene>0 || lista(x.presenti).length)));
       if (!dubbi.length) segnalazioni.append(el("p",{class:"muted"},"Tutte le segnalazioni sono abbinate e concordi."));
       else segnalazioni.append(tabellaGC([
         {t:"Nome nel file",forte:true,v:x=>x.nome_file},
-        {t:"Associazione",v:x=>x.nome_nostro_id ? "Collegata" : "Nome da abbinare"},
+        {t:"Associazione",v:x=>x.nome_nostro_id ? "Collegata" : x.metodo === "referenza esclusa dai lotti" ? "Esclusa dai lotti" : x.metodo === "assente dall’ultimo elenco ammessi" ? "Fuori dall’ultimo elenco ammessi" : "Nome da abbinare"},
         {t:"Contiene",n:true,v:x=>x.righe_contiene},
         {t:"Non contiene",n:true,v:x=>x.righe_non_contiene},
         {t:"Documentati nelle referenze",v:x=>etichetteAllergeniRicetta(x.presenti) || "—"}
