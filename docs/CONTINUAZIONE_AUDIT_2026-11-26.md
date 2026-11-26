@@ -115,7 +115,7 @@ Confrontati i record di `prodotti_acquistati_costi`, le righe fattura XML origin
 
 ## Migrazione Supabase: confezioni Acquaviva (26/11/2026)
 
-Applicata al progetto `qswbzkfyphpzivjogthe` la migrazione `20261126180000_confezioni_acquaviva_conversioni_documentate`. Il file SQL versionato è `supabase/migrations/20261126180000_confezioni_acquaviva_conversioni_documentate.sql` nel branch `fix/confezioni-acquaviva-conversioni`.
+Applicata al progetto `qswbzkfyphpzivjogthe` la migrazione `20261126180217_confezioni_acquaviva_conversioni_documentate`. Il file SQL versionato è `supabase/migrations/20261126180217_confezioni_acquaviva_conversioni_documentate.sql` nel branch `fix/confezioni-acquaviva-conversioni`.
 
 - Aggiunti ai prodotti fornitore i metadati di confezione (massa, pezzi, unità, stato e fonte) e i codici articolo; le righe fattura conservano i codici XML storici verificati.
 - Inserite le conversioni Acquaviva: ciambella mini 2.640 g / 120 pezzi; coda d’aragosta 7.000 g; tappi grandi 6.000 g; tappi mignon 4.000 g. Per gli ultimi tre non è stato inventato il numero pezzi/cartone.
@@ -127,7 +127,7 @@ Applicata al progetto `qswbzkfyphpzivjogthe` la migrazione `20261126180000_confe
 
 ## Confronto prezzi per tutti i fornitori (26/11/2026)
 
-Applicate le migrazioni `20261126193000_confronto_prezzi_multi_fornitore` e `20261126200000_riconcilia_ciambella_mini_vandemoortele` al progetto Supabase `qswbzkfyphpzivjogthe`. La vista `confronto_prezzi_fornitori` espone le ultime righe di acquisto per prodotto canonico e fornitore, con prezzo in fattura e prezzi confrontabili per kg, litro, pezzo, collo, cartone e confezione. Le conversioni mancanti sono NULL (mostrate come «—»), mai zero; collo/cartone vengono mostrati quando l'unità della fattura li identifica o c'è una conversione documentata.
+Applicate le migrazioni `20261126181233_confronto_prezzi_multi_fornitore` e `20261126181508_riconcilia_ciambella_mini_vandemoortele` al progetto Supabase `qswbzkfyphpzivjogthe`. La vista `confronto_prezzi_fornitori` espone le ultime righe di acquisto per prodotto canonico e fornitore, con prezzo in fattura e prezzi confrontabili per kg, litro, pezzo, collo, cartone e confezione. Le conversioni mancanti sono NULL (mostrate come «—»), mai zero; collo/cartone vengono mostrati quando l'unità della fattura li identifica o c'è una conversione documentata.
 
 La scheda «Confronta» in Ordini ora interroga questa vista e mostra i prezzi insieme, raggruppati per lo stesso `nome_nostro_id`. Quindi l'associazione dei diversi articoli fornitore allo stesso nome canonico è il requisito per confrontarli; articoli non associati o con associazioni canoniche diverse non vengono fusi automaticamente. È stata riallineata solo la ciambella mini 22 g Vandemoortele, perché descrizione e confezione 2,64 kg coincidono con il prodotto Acquaviva documentato. Verifica live: Acquaviva €0,3328/pezzo e €15,1288/kg; Vandemoortele €0,3462/pezzo e €15,7348/kg.
 
