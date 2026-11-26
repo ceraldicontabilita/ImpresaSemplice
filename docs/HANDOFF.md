@@ -634,3 +634,8 @@ Il confronto usa €/pezzo, €/kg e €/litro; le unità senza fattore comune n
 ## Piano di ristrutturazione migrazioni, tabelle e pagine (26/11/2026)
 
 Creato `docs/PIANO_RISTRUTTURAZIONE_MIGRAZIONI_PAGINE_TABELLE_2026-11-26.md` con fasi, dipendenze e criteri di chiusura. Primo audit live: `preventivi_pagamenti` 110 righe (75 con `fattura_id`, 35 da riconciliare); `fatture_estere` 32 righe con ID IVA e nessuna corrispondenza univoca trovata nell’anagrafica soggetti con il controllo paese/ID eseguito; `fatture_emesse` 68 (66 con soggetto, 2 non mappate). Non valorizzare i mancanti per nome. Le cifre storiche sulle migrazioni non salvate e sui permessi sono da riconfermare contro lo stato corrente. Prossimo lavoro: matrice migrazioni repository/DB, poi inventario FK/RLS/fonti delle pagine; nessuna migrazione di schema applicata in questa sessione.
+
+
+## Verifica delle versioni del 26/11/2026
+
+La cronologia del progetto contiene 737 migrazioni. Il repository contiene 799 file SQL sotto `supabase/migrations`, inclusi gli archivi e i file con numerazione locale. La differenza fra i due totali non misura le migrazioni mancanti. La cartella `recuperate_dal_database` conserva già 25 file SQL storici, inclusi LIPE, mappa documenti, catalogo tributi, atti riscossione e copie F24. Per `ottimizza_costi_acquistati` il contenuto SQL corrisponde alla versione applicata `20261126165141`. Corretto il prefisso locale `20261126170000` conservando il file identico. Le tre migrazioni `lotti_web_v32*` richiedono attribuzione al progetto corretto prima di qualsiasi applicazione.

@@ -115,3 +115,7 @@ Per ogni PR:
 ## Prossimo blocco da eseguire
 
 **Blocco 0 — riconciliazione repository/database delle migrazioni e degli oggetti**, poi **Blocco 1 — inventario effettivo delle FK e dei riferimenti testuali**. Solo dopo si apre la migrazione per il primo gruppo di riferimenti, partendo dai collegamenti documentati di `preventivi_pagamenti`; le fatture estere restano in sola analisi finché i 32 identificativi non hanno una regola verificabile.
+
+## Verifica delle versioni del 26/11/2026
+
+La cronologia del progetto contiene 737 migrazioni. Il repository contiene 799 file SQL sotto `supabase/migrations`, inclusi gli archivi e i file con numerazione locale. La differenza fra i due totali non misura le migrazioni mancanti. La cartella `recuperate_dal_database` conserva già 25 file SQL storici, inclusi LIPE, mappa documenti, catalogo tributi, atti riscossione e copie F24. Per `ottimizza_costi_acquistati` il contenuto SQL corrisponde alla versione applicata `20261126165141`. Corretto il prefisso locale `20261126170000` conservando il file identico. Le tre migrazioni `lotti_web_v32*` richiedono attribuzione al progetto corretto prima di qualsiasi applicazione.
