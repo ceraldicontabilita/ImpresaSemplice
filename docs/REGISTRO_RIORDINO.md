@@ -1991,3 +1991,8 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 25/11/2026 — Controllo operativo della mattina, letture Drive, relazione preventivo–fattura–fornitore, archivio completo delle fatture emesse. Sorgenti Banca e Sistema separati dal file condiviso con HR. Migrazioni 0678–0680. Nuove prove per registro emesse e pagine esterne.
 
 - 25/11/2026 — Produzione avviabile dalla scheda ricetta. Ingredienti base ed extra, FIFO documentato, scelta del primo lotto e quantità effettiva, dosi misurate, rilevazione di anteprime superate e collegamento al lotto registrato. Etichette con quantità, fattura e lotto fornitore, formato iniziale 80 × 210 mm. Collaudo a 390 e 1280 px e prova SQL isolata con due fatture, doppia conferma e storno.
+
+
+## 26/11/2026 — Protezione RPC privilegiate
+
+Le verifiche SQL sul progetto `qswbzkfyphpzivjogthe` hanno individuato dieci funzioni `SECURITY DEFINER` eseguibili dal ruolo anonimo senza un controllo sull’utente ammesso. La migrazione `20261126060000_proteggi_rpc_definer_senza_controllo.sql` inserisce un controllo `ammesso()` per le chiamate anonime e per gli utenti autenticati non autorizzati. Mantiene i job interni senza JWT, `service_role` e i flussi pubblici basati su PIN o token. La migrazione è proposta sul ramo GitHub `fix/rpc-security-definer-authorization`, non applicata in produzione. Restano da fare: CI, prova su ramo Supabase e revisione del risultato prima del rilascio.
