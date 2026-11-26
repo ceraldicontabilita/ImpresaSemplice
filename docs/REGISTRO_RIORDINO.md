@@ -2038,3 +2038,10 @@ Applicate le migrazioni `20261126181233_confronto_prezzi_multi_fornitore` e `202
 La scheda «Confronta» in Ordini ora interroga questa vista e mostra i prezzi insieme, raggruppati per lo stesso `nome_nostro_id`. Quindi l'associazione dei diversi articoli fornitore allo stesso nome canonico è il requisito per confrontarli; articoli non associati o con associazioni canoniche diverse non vengono fusi automaticamente. È stata riallineata solo la ciambella mini 22 g Vandemoortele, perché descrizione e confezione 2,64 kg coincidono con il prodotto Acquaviva documentato. Verifica live: Acquaviva €0,3328/pezzo e €15,1288/kg; Vandemoortele €0,3462/pezzo e €15,7348/kg.
 
 Resta da portare i fattori documentati nelle funzioni di giacenza, scarico FIFO e produzione e automatizzare l'estrazione dei codici articolo per gli XML futuri. Nessuna associazione di altri prodotti è stata accorpata per somiglianza.
+
+
+## Sovrapprezzi e blocco ordini (26/11/2026)
+
+Applicata la migrazione `20261126182332_blocca_ordine_sovrapprezzo_confronto_fornitori` al progetto `qswbzkfyphpzivjogthe`. Nel confronto multi-fornitore, per ogni unità normalizzata condivisa, la scheda mostra lo scarto in euro e in percentuale rispetto all'offerta più conveniente. La scheda ordini disabilita l'aggiunta al carrello per l'offerta più cara quando esiste un confronto valido. Inoltre `ordine_invia` ripete il controllo lato database e rifiuta l'invio se un articolo nel carrello risulta ancora più caro di un'altra offerta comparabile, indicando prezzo, unità e differenza.
+
+Il confronto usa €/pezzo, €/kg e €/litro; le unità senza fattore comune non determinano il blocco. Non confronta né blocca articoli senza associazione allo stesso prodotto canonico o senza unità normalizzata comune. Prezzi uguali e prezzo più basso restano ordinabili.
