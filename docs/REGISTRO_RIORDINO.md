@@ -2011,3 +2011,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 26/11/2026 — 0691. Cinque vecchie denominazioni del cioccolato ricondotte ai nomi canonici mediante i dodici ID di catalogo delle referenze. Unica voce senza un canonico deciso nel file: filetti di scorzone d’arancia, fattura ME.PA. n. 167782 del 17/11/2026.
 
 26/11/2026 — 0692. Verificati gli ultimi due elenchi e tutte le celle del foglio originale Matrice allergeni. Importate le 459 righe con stato e provenienza per ogni categoria. Ogni ricetta può aprire le 14 celle della singola referenza.
+
+26/11/2026 — 0693. Abbinata al nome canonico Filetti di scorzone d’arancia la dichiarazione di assenza di allergeni confermata dal titolare per la referenza ME.PA. della fattura n. 167782.
