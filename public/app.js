@@ -548,20 +548,22 @@
   }
   const ESITO_COERENZA = {
     quadra: ["Quadra", ""],
-    coerente_xml_sopra: ["Coerente", ""],
     da_verificare: ["Da verificare", "rosso"],
     pos_senza_xml: ["In attesa XML", "giallo"],
     senza_corrispettivo: ["Senza corrispettivo", "info"],
     chiusa_col_giorno_dopo: ["Chiusa col giorno dopo", "giallo"],
     fonte_bancaria_mancante: ["Estratto mancante", "giallo"],
   };
-  // Motivo in due parole (richiesta del titolare, 19/11/2026). «Battuto» = incasso dell'XML (chiusura del registratore telematico).
-  // Il testo lungo resta nel database (colonna motivo); qui si mostra solo il confronto: > corretto, < da controllare.
+  // Manuale aggiornato 25/11/2026, R0441–R0442: uguaglianza al centesimo; ogni scarto in entrambi i versi resta da verificare.
   const motivoBreveCoerenza = (g) => {
     const m = String(g.motivo || "");
-    if (g.esito === "coerente_xml_sopra") return "Battuto > POS";
     if (g.esito === "quadra") return "Battuto = POS";
-    if (g.esito === "da_verificare") return /più basso/.test(m) ? "Battuto < POS" : "Senza POS";
+    if (g.esito === "da_verificare") {
+      if (/XML più alto/.test(m)) return "Battuto > POS";
+      if (/POS più alto/.test(m) || /più basso/.test(m)) return "Battuto < POS";
+      if (Number(g.xml_elettronico || 0) === 0 && Number(g.pos_totale || 0) > 0) return "POS senza battuto";
+      return "Senza POS";
+    }
     if (g.esito === "pos_senza_xml") return "POS senza battuto";
     if (g.esito === "senza_corrispettivo") return "Nessun battuto: non è un errore";
     if (g.esito === "chiusa_col_giorno_dopo") return "Chiusa il giorno dopo";
