@@ -100,7 +100,7 @@
     const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9._-]+))?$/i); if (!m) return false;
     const alias = m[2] && INDIRIZZI_VECCHI[m[1] + "/" + m[2]]; if (alias) { m[1] = alias.split("/")[0]; m[2] = alias.split("/")[1]; }
     const z = SEZIONI.find((x) => x.id === m[1]); if (!z) return false;
-    if (m[2] && z.schede.some((x) => x.id === m[2] && (x.pannello || z.tutte))) ricorda("scheda_" + z.id, m[2]);
+    if (m[2] && z.schede.some((x) => x.id === m[2] && (x.pannello || x.vuota || z.tutte))) ricorda("scheda_" + z.id, m[2]);
     // terzo pezzo dell'indirizzo: pratica da aprire (#/s5/avvisi/396164: solo lettura, letto a freddo e a ogni hashchange); per le altre schede resta l'elemento da aprire (#/s14/archivio-dolce/r-156)
     pratica = null;
     if (m[2] && m[3] && PRATICHE_SCHEDE.includes(m[2]) && z.schede.some((x) => x.id === m[2])) pratica = { scheda: m[2], chiave: chiavePulita(m[3]), grezza: m[3] };
