@@ -1,20 +1,44 @@
   // ── Ordini ai fornitori sul database di ImpresaSemplice: catalogo dalle fatture, carrello, invio, lavagna, confronto prezzi ──
-  let orTab = "ordina", orForn = [], orFornTutti = new Map(), orArt = [], orCarrello = [], orRichieste = [], orInviati = [];
+  let orTab = "ordina", orForn = [], orFornTutti = new Map(), orArt = [], orCarrello = [], orRichieste = [], orInviati = [], orConfrontoAll = [];
   const orEuro = (n) => euro(Number(n));
+  const orMetrichePrezzo = [["prezzo_per_pezzo","€/pezzo"],["prezzo_per_kg","€/kg"],["prezzo_per_litro","€/litro"],["prezzo_per_collo","€/collo"],["prezzo_per_cartone","€/cartone"],["prezzo_per_confezione","€/confezione"]];
+  function differenzaPrezzo(x, campo, righe) {
+    if (x[campo] == null) return null;
+    const concorrenti = righe.filter(y => y.soggetto_id !== x.soggetto_id && y[campo] != null);
+    if (!concorrenti.length) return null;
+    const minimo = Math.min(...concorrenti.map(y => Number(y[campo])));
+    const delta = Number(x[campo]) - minimo;
+    if (delta <= 0.00005 || minimo <= 0) return null;
+    return { euro: delta, percento: delta / minimo * 100, campo, minimo };
+  }
+  function bloccoOrdinePrezzo(x, righe = orConfrontoAll) {
+    const corrente = righe.find(y => y.soggetto_id === x.soggetto_id && y.chiave === x.chiave);
+    if (!corrente || !corrente.nome_nostro_id) return null;
+    const gruppo = righe.filter(y => y.nome_nostro_id === corrente.nome_nostro_id);
+    for (const [campo, unita] of orMetrichePrezzo) {
+      const diff = differenzaPrezzo(corrente, campo, gruppo);
+      if (diff) return { ...diff, unita, prodotto: corrente.prodotto };
+    }
+    return null;
+  }
+  function testoBloccoPrezzo(d) {
+    return d ? "Prezzo superiore di " + orEuro(d.euro) + " (" + d.percento.toFixed(2).replace(".", ",") + "%) rispetto al fornitore più conveniente: ordine bloccato." : "";
+  }
   const orGiorni = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 86400000);
   async function caricaOrdini(tab) {
     avviso(""); if (tab) orTab = tab;
-    const [fo, ca, rq, iv] = await Promise.all([
+    const [fo, ca, rq, iv, pc] = await Promise.all([
       tutteLePagine(() => db.from("fornitori_scheda").select("soggetto_id,denominazione,lotti_stato,escluso_magazzino,cessato,ultima_fattura,email,email_ordini,agente_email,telefono,agente_telefono,agente_nome").order("denominazione").order("soggetto_id")),
       db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"),
       db.from("ordini_richieste").select("*").order("id", { ascending: false }).limit(300),
       db.from("ordini").select("*,righe:ordini_righe(descrizione,quantita,unita,prezzo_unitario)").order("id", { ascending: false }).limit(100),
+      tutteLePagine(() => db.from("confronto_prezzi_fornitori").select("soggetto_id,nome_nostro_id,chiave,prodotto,prezzo_per_pezzo,prezzo_per_kg,prezzo_per_litro,prezzo_per_collo,prezzo_per_cartone,prezzo_per_confezione").order("prodotto").order("soggetto_id").order("chiave")),
     ]);
-    const errore = fo.error || ca.error || rq.error || iv.error;
+    const errore = fo.error || ca.error || rq.error || iv.error || pc.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     orFornTutti = new Map((fo.data || []).map((x) => [x.soggetto_id, x]));
     orForn = (fo.data || []).filter((x) => !x.escluso_magazzino && !x.cessato);
-    orCarrello = ca.data || []; orRichieste = rq.data || []; orInviati = iv.data || [];
+    orCarrello = ca.data || []; orRichieste = rq.data || []; orInviati = iv.data || []; orConfrontoAll = pc.data || [];
     const sel = $("or-forn"); const prima = sel.value || ricorda("or_forn") || ""; sel.replaceChildren(el("option", { value: "" }, "Scegli il fornitore…"));
     orForn.forEach((x) => sel.append(el("option", { value: x.soggetto_id }, x.denominazione))); if (prima && orForn.some((x) => x.soggetto_id === prima)) sel.value = prima;
     vaiTabOrdini(orTab);
@@ -34,11 +58,14 @@
   function rigaArticolo(x, conForn) {
     const r = el("div", { class: "inv" });
     const vecchio = x.data_fattura && orGiorni(x.data_fattura) > 180;
+    const blocco = bloccoOrdinePrezzo(x);
     r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, orEuro(x.prezzo_unitario) + (x.unita ? " / " + x.unita : "")));
     r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (conForn ? (orFornTutti.get(x.soggetto_id) || {}).denominazione + " · " : "") + "fattura " + x.fattura + " del " + data(x.data_fattura) + (vecchio ? " · prezzo vecchio: controlla" : "") + (x.prezzo_confronto ? " · " + orEuro(x.prezzo_confronto) + " " + x.unita_confronto.replace("€", "") : " · non confrontabile")));
+    if (blocco) r.append(el("span", { class: "m", style: "grid-column:1/-1;color:#a11" }, testoBloccoPrezzo(blocco)));
     const q = el("input", { type: "text", inputmode: "decimal", value: "1", "aria-label": "Quantità", style: "width:80px;min-height:40px" });
-    const b = el("button", { type: "button", class: "btn small" }, "+ Carrello");
+    const b = el("button", { type: "button", class: "btn small", disabled: !!blocco, title: testoBloccoPrezzo(blocco) }, blocco ? "Bloccato" : "+ Carrello");
     b.addEventListener("click", async () => {
+      if (blocco) { avviso(testoBloccoPrezzo(blocco)); return; }
       const n = Number(q.value.replace(",", ".")); if (!(n > 0)) { avviso("Scrivi una quantità maggiore di zero."); return; }
       b.disabled = true; const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.descrizione, p_unita: x.unita, p_quantita: n, p_prezzo: x.prezzo_unitario, p_nota: null });
       b.disabled = false; if (error) { avviso(error.message); return; }
@@ -63,17 +90,19 @@
     ordinati.forEach((x, i) => {
       const id = "fmt" + Math.random().toString(36).slice(2, 8);
       const rb = el("input", { type: "radio", name: "g" + id.slice(3, 6) + nome.length, id, style: "width:auto;min-height:0;margin-right:8px" }); if (i === 0) rb.checked = true;
-      rb.addEventListener("change", () => { scelto = x; });
+      rb.addEventListener("change", () => { scelto = x; const d = bloccoOrdinePrezzo(x); b.disabled = !!d; b.textContent = d ? "Bloccato" : "+ Carrello"; b.title = testoBloccoPrezzo(d); });
       const mis = misuraDi(x.descrizione);
       const et = el("label", { for: id, style: "display:flex;align-items:center;flex-wrap:wrap;gap:4px;cursor:pointer" }, rb,
         el("b", {}, (mis ? mis + " · " : "") + (NOME_UNITA[(x.unita || "").toUpperCase()] || x.unita || "senza unità")),
-        el("span", { class: "muted" }, " " + orEuro(x.prezzo_unitario) + (x.unita ? " / " + x.unita : "") + (x.prezzo_confronto ? " · " + orEuro(x.prezzo_confronto) + " " + x.unita_confronto.replace("€", "") : "") + " · ultimo " + data(x.data_fattura) + (i === 0 ? " · più recente" : "")));
+        el("span", { class: "muted" }, " " + orEuro(x.prezzo_unitario) + (x.unita ? " / " + x.unita : "") + (x.prezzo_confronto ? " · " + orEuro(x.prezzo_confronto) + " " + x.unita_confronto.replace("€", "") : "") + " · ultimo " + data(x.data_fattura) + (i === 0 ? " · più recente" : "") + (bloccoOrdinePrezzo(x) ? " · " + testoBloccoPrezzo(bloccoOrdinePrezzo(x)) : "")));
       lista.append(et);
     });
     r.append(lista);
     const q = el("input", { type: "text", inputmode: "decimal", value: "1", "aria-label": "Quantità", style: "width:80px;min-height:40px" });
-    const b = el("button", { type: "button", class: "btn small" }, "+ Carrello");
+    const bloccoIni = bloccoOrdinePrezzo(scelto);
+    const b = el("button", { type: "button", class: "btn small", disabled: !!bloccoIni, title: testoBloccoPrezzo(bloccoIni) }, bloccoIni ? "Bloccato" : "+ Carrello");
     b.addEventListener("click", async () => {
+      const blocco = bloccoOrdinePrezzo(scelto); if (blocco) { avviso(testoBloccoPrezzo(blocco)); return; }
       const nq = Number(q.value.replace(",", ".")); if (!(nq > 0)) { avviso("Scrivi una quantità maggiore di zero."); return; }
       b.disabled = true; const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: scelto.soggetto_id, p_chiave: scelto.chiave, p_descrizione: scelto.descrizione, p_unita: scelto.unita, p_quantita: nq, p_prezzo: scelto.prezzo_unitario, p_nota: null });
       b.disabled = false; if (error) { avviso(error.message); return; }
@@ -197,8 +226,10 @@
       const th = el("thead", {}, el("tr", {}, el("th", {}, "Fornitore e articolo"), ...metrics.map(([,label]) => el("th", {}, label)), el("th", {}, "Prezzo fattura"), el("th", {}, "")));
       t.append(th); const tb = el("tbody");
       g.forEach((x) => {
-        const bt = el("button", { type: "button", class: "btn small", "aria-label": "Aggiungi al carrello" }, "+");
+        const blocco = bloccoOrdinePrezzo(x, g);
+        const bt = el("button", { type: "button", class: "btn small", "aria-label": blocco ? "Ordine bloccato per sovrapprezzo" : "Aggiungi al carrello", disabled: !!blocco, title: testoBloccoPrezzo(blocco) }, blocco ? "Bloccato" : "+");
         bt.addEventListener("click", async () => {
+          if (blocco) { avviso(testoBloccoPrezzo(blocco)); return; }
           bt.disabled = true;
           const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.articolo_fornitore, p_unita: x.unita_acquisto, p_quantita: 1, p_prezzo: x.prezzo_acquisto, p_nota: null });
           bt.disabled = false;
@@ -208,7 +239,14 @@
         });
         const age = orGiorni(x.data_fattura) > 180 ? " · prezzo vecchio" : "";
         const supplier = el("td", {}, el("b", {}, x.fornitore), el("br"), x.articolo_fornitore, el("br"), el("small", { class: "muted" }, "fattura " + (x.fattura || "") + " · " + data(x.data_fattura) + age));
-        const cells = metrics.map(([k]) => el("td", { style: "white-space:nowrap" }, x[k] != null && Number.isFinite(Number(x[k])) ? (Number(x[k]) === mins[k] && g.filter(z => z[k] != null && Number.isFinite(Number(z[k]))).length > 1 ? "★ " : "") + euroVal(x[k]) : "—"));
+        const cells = metrics.map(([k]) => {
+          const td = el("td", { style: "white-space:nowrap" });
+          if (x[k] == null || !Number.isFinite(Number(x[k]))) { td.textContent = "—"; return td; }
+          const delta = differenzaPrezzo(x, k, g);
+          td.append(el("b", {}, (Number(x[k]) === mins[k] && g.filter(z => z[k] != null && Number.isFinite(Number(z[k]))).length > 1 ? "★ " : "") + euroVal(x[k])));
+          if (delta) td.append(el("small", { class: "rosso", style: "display:block" }, "↑ +" + orEuro(delta.euro) + " (+" + delta.percento.toFixed(2).replace(".", ",") + "%) vs migliore"));
+          return td;
+        });
         const paid = el("td", { style: "white-space:nowrap" }, euroVal(x.prezzo_acquisto) + (x.unita_acquisto ? " / " + x.unita_acquisto : ""));
         tb.append(el("tr", {}, supplier, ...cells, paid, el("td", {}, bt)));
       });
