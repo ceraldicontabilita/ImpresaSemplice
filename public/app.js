@@ -7441,6 +7441,25 @@
     const q = norm2(ricercaPulita($("as-cerca-sc")) || ""); const l = $("as-lista-sc"); l.replaceChildren();
     const vis = schedeMancanti.filter((x) => !q || norm2(x.nome).includes(q));
     l.append(el("p", { class: "msg" + (vis.length ? "" : " ok") }, vis.length ? vis.length + " prodotti senza scheda tecnica confermata (" + vis.filter((x) => x.stato === "manca").length + " senza nessuna scheda)." : "Tutte le schede dei prodotti usati sono confermate."));
+    const segnalazioni = el("details",{class:"card"});
+    segnalazioni.append(el("summary",{},el("b",{},"Segnalazioni allergeni da abbinare o discordanti")));
+    l.append(segnalazioni);
+    segnalazioni.addEventListener("toggle",async () => {
+      if (!segnalazioni.open || segnalazioni.dataset.letto) return;
+      segnalazioni.dataset.letto = "1";
+      const {data:elenco,error} = await db.from("lotti_dichiarazioni_allergeni")
+        .select("nome_file,nome_nostro_id,righe_contiene,righe_non_contiene,presenti").order("nome_file");
+      if (error) { delete segnalazioni.dataset.letto; segnalazioni.append(el("p",{class:"msg"},"Lettura non riuscita.")); return; }
+      const dubbi = lista(elenco).filter(x => !x.nome_nostro_id || (x.righe_non_contiene>0 && (x.righe_contiene>0 || lista(x.presenti).length)));
+      if (!dubbi.length) segnalazioni.append(el("p",{class:"muted"},"Tutte le segnalazioni sono abbinate e concordi."));
+      else segnalazioni.append(tabellaGC([
+        {t:"Nome nel file",forte:true,v:x=>x.nome_file},
+        {t:"Associazione",v:x=>x.nome_nostro_id ? "Collegata" : "Nome da abbinare"},
+        {t:"Contiene",n:true,v:x=>x.righe_contiene},
+        {t:"Non contiene",n:true,v:x=>x.righe_non_contiene},
+        {t:"Documentati nelle referenze",v:x=>etichetteAllergeniRicetta(x.presenti) || "—"}
+      ],dubbi));
+    });
     vis.slice(0, 80).forEach((x) => {
       const ex = schedeEsistenti.get(x.nome_nostro_id) || {}; const box = el("details", { class: "card", style: "margin:.4rem 0" });
       box.append(el("summary", {}, el("b", {}, x.nome), el("span", { class: "tag " + (x.stato === "manca" ? "rosso" : "giallo") }, x.stato === "manca" ? "scheda mancante" : "da confermare"), " · in " + x.ricette + (x.ricette === 1 ? " ricetta" : " ricette") + (x.ultima_fattura ? " · " + x.ultimo_fornitore + ", fattura " + x.ultima_fattura + " del " + data(x.data_fattura) : "")));
@@ -7822,6 +7841,57 @@
     if (error || !d) { avviso("Ricetta non trovata."); return; }
     apriRicetta(d);
   }
+  const categorieAllergeniRicette = {glutine:"Cereali con glutine",crostacei:"Crostacei",uova:"Uova",pesce:"Pesce",
+    arachidi:"Arachidi",soia:"Soia",latte:"Latte",frutta_guscio:"Frutta a guscio",sedano:"Sedano",senape:"Senape",
+    sesamo:"Sesamo",solfiti:"Solfiti",lupini:"Lupini",molluschi:"Molluschi"};
+  function etichetteAllergeniRicetta(codici) {
+    return [...new Set(lista(codici))].map(c => categorieAllergeniRicette[c] || c).join(", ");
+  }
+  async function riscontroAllergeniRicetta(r, area) {
+    const {data:ris,error} = await db.rpc("ricetta_riscontro_allergeni",{p_ricetta:r.id});
+    if (!area.isConnected) return;
+    if (error) { area.append(el("p",{class:"msg"},"Lettura degli allergeni non riuscita.")); return; }
+    const ingredienti = lista(ris && ris.ingredienti);
+    const mancanti = lista(ris && ris.senza_riscontro);
+    if (!ingredienti.length && !mancanti.length) {
+      area.append(el("p",{class:"muted"},"Nessun riscontro disponibile per gli ingredienti della ricetta."));
+      return;
+    }
+    const riepilogo = el("div",{});
+    const presenti = etichetteAllergeniRicetta(ingredienti.flatMap(i => lista(i.presenti)));
+    const tracce = etichetteAllergeniRicetta(ingredienti.flatMap(i => lista(i.tracce)));
+    if (presenti) riepilogo.append(el("p",{},el("b",{},"Dichiarati nelle referenze collegate · "),presenti));
+    if (tracce) riepilogo.append(el("p",{},el("b",{},"Possibili tracce nelle referenze · "),tracce));
+    area.append(riepilogo);
+    if (ingredienti.length) {
+      area.append(tabellaGC([
+        {t:"Ingrediente",forte:true,v:i=>i.nome},
+        {t:"Segnalazione del file",v:i=>i.si && i.no ? "Indicazioni discordanti" : i.si ? "Contiene allergeni" : i.no ? "Nessuna presenza segnalata nel file" : "Scheda tecnica"},
+        {t:"Documentati nelle referenze",v:i=>etichetteAllergeniRicetta(i.presenti) || "—"},
+        {t:"Possibili tracce",v:i=>etichetteAllergeniRicetta(i.tracce) || "—"},
+        {t:"Da verificare",v:i=>[i.si && i.no ? "Dichiarazioni discordanti" : "",
+          i.no && lista(i.presenti).length ? "Il documento segnala una presenza" : "",
+          i.si && !lista(i.presenti).length ? "Tipo da identificare" : "",etichetteAllergeniRicetta(i.verifica)].filter(Boolean).join(" · ") || "—"},
+        {t:"Fonti",az:true,v:(_,apri)=>pulsanteGC("Vedi referenze",apri,"small sec")}
+      ],ingredienti,{dettaglio:async (i,det) => {
+        det.replaceChildren(el("p",{class:"muted"},"Caricamento referenze…"));
+        const {data:voci,error} = await db.from("lotti_dichiarazioni_allergeni").select("referenze").eq("nome_nostro_id",i.nome_nostro_id);
+        det.replaceChildren();
+        if (error) { det.append(el("p",{class:"msg"},"Lettura delle referenze non riuscita.")); return; }
+        const fonti = [...new Map(lista(voci).flatMap(x=>lista(x.referenze)).map(x=>[x.riga_matrice,x])).values()];
+        if (!fonti.length) { det.append(el("p",{class:"muted"},"Nessuna referenza con categorie specificate nella matrice.")); return; }
+        fonti.forEach(f=>{
+          const contenuto = el("div",{class:"card"},el("b",{},f.descrizione),el("div",{class:"muted"},f.fornitore));
+          for (const [chiave,titolo] of [["presenti","Dichiarati"],["tracce","Possibili tracce"],["da_verificare","Da verificare"]]) {
+            const nomi=etichetteAllergeniRicetta(f[chiave]); if (nomi) contenuto.append(el("div",{},titolo+" · "+nomi));
+          }
+          contenuto.append(el("div",{class:"muted"},[f.stato_fonte,f.fonte].filter(Boolean).join(" · ")));
+          det.append(contenuto);
+        });
+      }}));
+    }
+    if (mancanti.length) area.append(el("p",{class:"muted"},el("b",{},"Ingredienti senza riscontro · "),mancanti.join(", ")));
+  }
   function apriRicetta(r) {
     mostra("v-ricetta"); avviso("");
     const t = $("rr-testa"); t.dataset.ricetta = r.id; t.replaceChildren(el("h1", {}, r.nome)); if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
@@ -7833,6 +7903,15 @@
       vaiAPannello("produzione");
     });
     t.append(produci);
+    const allergeni = el("details",{class:"card"});
+    allergeni.append(el("summary",{},el("b",{},"Allergeni degli ingredienti e delle basi")));
+    t.append(allergeni);
+    allergeni.addEventListener("toggle",() => {
+      if (allergeni.open && !allergeni.dataset.letto) {
+        allergeni.dataset.letto = "1";
+        riscontroAllergeniRicetta(r,allergeni);
+      }
+    });
     if (r.base_id) t.append(pulsanteGC("Apri la base · " + (r.base_nome || "ricetta"), () => apriRicettaDaId(r.base_id), "small sec"));
     if (varianteSenzaBase(r)) t.append(el("p", { class: "msg" }, "Questa variante riporta il nome della base, ma manca il collegamento. Verifica gli ingredienti della scheda prima di registrare."));
     if (!(Number(r.porzioni) > 0) || !(Number(r.peso_pezzo_g) > 0)) {

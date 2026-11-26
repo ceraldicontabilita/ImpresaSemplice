@@ -370,3 +370,5 @@ Quando è presente la fattura, il percorso è `preventivi_pagamenti.fattura_id �
 ### Decisioni importate per Ricette e Lotti (0684)
 
 Nel ramo Fornitori, la regola in `lotti_decisioni_import` associa `soggetto_id` a `soggetti.id` e `nome_nostro_id` a `nomi_nostri.id` con chiavi esterne. Il nome nullo indica esclusione. Le fatture usano la decisione per soggetto e chiave XML; la prima fattura effettiva conserva data e quantità proprie.
+
+La tabella `lotti_dichiarazioni_allergeni` (0688, Magazzino, ricette e laboratorio) conserva il nome dell’elenco originale e la chiave esterna facoltativa `nome_nostro_id` verso `nomi_nostri.id`. Le voci ancora da abbinare conservano i conteggi originali.

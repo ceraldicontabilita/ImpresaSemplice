@@ -13,6 +13,7 @@ node docs/strumenti/prova_scadenza_copia.js || KO=1
 node docs/strumenti/prova_produzione_ricetta.js || KO=1
 node docs/strumenti/prova_ristampa_archivio.js || KO=1
 node docs/strumenti/prova_magazzino_canonico.js || KO=1
+node docs/strumenti/prova_allergeni_canonici.js || KO=1
 passo "2. errori JavaScript in tutte le pagine (dati pieni, vuoti, in errore)"
 for m in pieno vuoto errore; do echo "- dati: $m"; MODO=$m node docs/strumenti/scansione_errori_pagine.js || KO=1; done
 passo "3. impaginazione a 390 e 1280 px"

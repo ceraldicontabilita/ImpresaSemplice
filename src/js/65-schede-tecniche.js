@@ -9,6 +9,25 @@
     const q = norm2(ricercaPulita($("as-cerca-sc")) || ""); const l = $("as-lista-sc"); l.replaceChildren();
     const vis = schedeMancanti.filter((x) => !q || norm2(x.nome).includes(q));
     l.append(el("p", { class: "msg" + (vis.length ? "" : " ok") }, vis.length ? vis.length + " prodotti senza scheda tecnica confermata (" + vis.filter((x) => x.stato === "manca").length + " senza nessuna scheda)." : "Tutte le schede dei prodotti usati sono confermate."));
+    const segnalazioni = el("details",{class:"card"});
+    segnalazioni.append(el("summary",{},el("b",{},"Segnalazioni allergeni da abbinare o discordanti")));
+    l.append(segnalazioni);
+    segnalazioni.addEventListener("toggle",async () => {
+      if (!segnalazioni.open || segnalazioni.dataset.letto) return;
+      segnalazioni.dataset.letto = "1";
+      const {data:elenco,error} = await db.from("lotti_dichiarazioni_allergeni")
+        .select("nome_file,nome_nostro_id,righe_contiene,righe_non_contiene,presenti").order("nome_file");
+      if (error) { delete segnalazioni.dataset.letto; segnalazioni.append(el("p",{class:"msg"},"Lettura non riuscita.")); return; }
+      const dubbi = lista(elenco).filter(x => !x.nome_nostro_id || (x.righe_non_contiene>0 && (x.righe_contiene>0 || lista(x.presenti).length)));
+      if (!dubbi.length) segnalazioni.append(el("p",{class:"muted"},"Tutte le segnalazioni sono abbinate e concordi."));
+      else segnalazioni.append(tabellaGC([
+        {t:"Nome nel file",forte:true,v:x=>x.nome_file},
+        {t:"Associazione",v:x=>x.nome_nostro_id ? "Collegata" : "Nome da abbinare"},
+        {t:"Contiene",n:true,v:x=>x.righe_contiene},
+        {t:"Non contiene",n:true,v:x=>x.righe_non_contiene},
+        {t:"Documentati nelle referenze",v:x=>etichetteAllergeniRicetta(x.presenti) || "—"}
+      ],dubbi));
+    });
     vis.slice(0, 80).forEach((x) => {
       const ex = schedeEsistenti.get(x.nome_nostro_id) || {}; const box = el("details", { class: "card", style: "margin:.4rem 0" });
       box.append(el("summary", {}, el("b", {}, x.nome), el("span", { class: "tag " + (x.stato === "manca" ? "rosso" : "giallo") }, x.stato === "manca" ? "scheda mancante" : "da confermare"), " · in " + x.ricette + (x.ricette === 1 ? " ricetta" : " ricette") + (x.ultima_fattura ? " · " + x.ultimo_fornitore + ", fattura " + x.ultima_fattura + " del " + data(x.data_fattura) : "")));
