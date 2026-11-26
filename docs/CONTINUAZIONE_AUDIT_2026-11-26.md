@@ -99,3 +99,15 @@ Render service ImpresaSemplice pubblica `main` con auto-deploy per commit. Il de
 ### Prova live Costi acquistati dopo la migrazione (26/11/2026)
 Ricaricato il sito ImpresaSemplice già autenticato e aperta la rotta `#/s14/costiacq`. Dopo circa 8 secondi di caricamento, la scheda ha mostrato «Prodotti acquistati» 28, «Con costo a pezzo» 15, «Collegati al banco» 7 e una tabella con i 28 record. La schermata non è rimasta su «Carico…» e il controllo console non ha restituito errori/avvisi. Il test è live e autenticato sul sito Render; non sono state effettuate scritture. La funzionalità bloccata è quindi risolta nella prova eseguita.
 **Nuovo rilievo da verificare nel contenuto:** la tabella visualizza alcuni prezzi al kg molto alti (es. €1.815,455/kg) e margini negativi marcati; possono essere corrette conversioni d’imballo oppure errori di unità/prezzo. Non modificare dati né regole di conversione finché le righe XML originali e l’unità di acquisto non sono confrontate. Prossimo controllo: ricostruire provenienza e unità per ogni valore anomalo e correggere soltanto se il documento lo prova.
+
+
+## Prezzi Acquaviva: unità del collo scambiata per unità del pezzo (26/11/2026, sola lettura)
+
+Confrontati i record di `prodotti_acquistati_costi`, le righe fattura XML originali e il listino Acquaviva 2026. La causa è dimostrata almeno per due referenze: la fattura riporta il prezzo totale del collo (`unita=CF`) e la descrizione il peso del singolo pezzo, ma il parser usa quel peso come peso totale del collo.
+
+- CI0012-1, ciambella mini zuccherata 22 g: fattura €39,94 per collo; listino: 120 pezzi × 22 g, prezzo unitario €0,333. Prezzo implicito circa €15,13/kg, contro circa €1.815,45/kg mostrati ora.
+- Cornetto dritto integrale vuoto 65 g: fattura €29,55 per collo; listino: 62 pezzi, circa €0,477/pezzo. Il prezzo del collo non è il prezzo del singolo cornetto.
+
+`fatture_righe` non conserva il codice articolo XML. `nomi_nostri_conversioni` conosce massa per pezzo, ma non il numero di pezzi per confezione specifico del fornitore. Scrivere il solo peso per pezzo non basta a correggere il prezzo del collo. Non è stato scritto alcun dato Supabase né cambiato il parser/codice: il listino esaminato non consente di abbinare automaticamente tutte le fatture storiche in modo univoco.
+
+**Correzione necessaria:** conservare la referenza sorgente (fornitore + codice prodotto XML) e la quantità documentata per collo; calcolare €/kg, €/pezzo e costo ricetta solo quando la confezione ha una fonte. Dove manca la prova mostrare prezzo/conversione da verificare. Prima di una migrazione, quantificare le righe interessate: la regola attuale è usata anche da Ordini e dai costi ingredienti.
