@@ -1,5 +1,24 @@
 # Continuazione audit gestionale — 26/11/2026
 
+## Aggiornamento audit — 26/11/2026, 17:15 Italia
+
+### Chiusure e attribuzione dei corrispettivi
+Il titolare ricorda anche chiusure in altre giornate festive di Pasqua e Natale e un possibile periodo estivo dal 13 al 25 agosto. Sono promemoria operativi, non calendari annuali confermati: registrarli come date da verificare per ciascun anno con documenti o conferma puntuale. Per il 2026 la chiusura 26/01–09/03 è confermata dal titolare; la sequenza XML nel database è compatibile con il periodo chiuso, salvo l’XML del 09/03 alle 20:25 Italia (411 documenti, €2.580,98), che va attribuito leggendo il documento originale.
+
+Nuova regola permanente: se un giorno sembra privo di corrispettivo, verificare il corrispettivo/chiusura RT e il POS del giorno successivo: senza chiusura giornaliera, possono inglobare anche le vendite del giorno prima. Esaminare giorni adiacenti, date fiscali coperte, orari, progressivi e importi; evitare omissioni apparenti e doppi conteggi. Nessuna vendita va attribuita a una giornata specifica senza prova documentale. Questa regola vale per audit manuale e controlli automatici.
+
+### Censimento 126 schede — PR #338 ancora bloccata dai controlli
+Il test aggiornato deriva dalla configurazione src/js/69-sezioni-e-schede.js: 22 sezioni, 126 schede (124 pannelli e 2 segnaposto); il menu visibile contiene 108 rotte dopo schede nascoste e raggruppamento. PR #338: https://github.com/ceraldicontabilita/ImpresaSemplice/pull/338, branch test/censimento-126-schede-menu-20261126, commit 6a754d2fbfad3429c85fc9ab6a0289d3289f233f. CI run 45855687465 è FALLITO al controllo pagine, quindi non unire.
+
+Rilievi del run (26/11):
+- Modalità dati pieni e vuoti: la pagina segnaposto «Previsioni» fallisce il controllo perché il test cerca il titolo nel contenitore sbagliato. La pagina va verificata usando il pannello p-vuota e la sua intestazione; il contenuto segnaposto è definito da VUOTA(...).
+- Modalità errore: «Cose da guardare» e «Impostazioni» B&B non producono contenuto testuale rilevabile nel pannello durante l’errore simulato; distinguere l’eventuale avviso globale dalla pagina vuota. Se non compare un messaggio leggibile associato alla pagina, correggere il caricatore e gestire anche eccezioni/reiezioni, non allentare il controllo.
+- Verifica impaginazione 390/1280 e pagine esterne è passata; nessun errore JavaScript riportato nel test.
+Prossima azione: correggere il test dei segnaposto secondo il markup reale, poi ripetere pieno/vuoto/errore. Per i due casi di errore riprodurre il flusso e assicurare una risposta visibile e page-specific; ricompilare da src/, controllare i file generati e ottenere CI verde prima del merge. Restano escluse le circa 190 viste richieste finché inventario di schede interne, schede esterne e menu live non è riconciliato.
+
+### Diagnosi Costi acquistati — evidenza nuova
+Le registrazioni dei log confermano che la richiesta Supabase della pagina #/s14/costiacq è fallita con HTTP 500 dopo circa 8.139 ms e Postgres ha annullato la query con SQLSTATE 57014 (query cancelled). La query admin equivalente su prodotti_acquistati_costi restituisce 28 righe in circa 1,93 s; il piano mostra join annidati costosi e circa 27.341 righe scartate dal join filter. Questo dimostra che la vista ha righe e che l’API scade per il percorso del browser, ma non individua ancora se la differenza dipenda da RLS/identità, piano applicato al ruolo autenticato o altra parte del percorso. La pagina resta «Carico…» senza avviso anche se il componente sorgente controlla l’errore restituito: verificare se la promessa viene rifiutata/annullata prima del ramo di gestione e aggiungere uno stato di errore robusto solo dopo aver riprodotto. Nessuna modifica a policy, permessi o dati.
+
 ## Scopo e stato reale
 
 Questo file è il punto di ripresa per una nuova chat. Progetto di riferimento: repository `ceraldicontabilita/ImpresaSemplice`, database Supabase `qswbzkfyphpzivjogthe`. Le letture live sono state eseguite con sessione autorizzata. Non sono stati eseguiti salvataggi contabili, modifiche ai dati applicativi o correzioni live al sito in questo giro.
