@@ -148,22 +148,25 @@ function registra(tipo, dettaglio) {
             const el = document.getElementById(id);
             const testo = (el?.innerText || '').trim();
             const righe = testo.split(/\r?\n/).map(x => x.trim());
+            const avviso = document.querySelector('#avviso');
+            const erroreVisibile = !!avviso && !avviso.hidden && avviso.getClientRects().length > 0 && avviso.innerText.trim().length > 0;
             return {
               visibile: !!el && !el.hidden && el.getClientRects().length > 0,
               testo: testo.length,
+              erroreVisibile,
               bloccato: righe.some(x => /^Carico(?:\.{3}|…)?$/i.test(x))
             };
           }, idPannello);
           if (!stato.visibile) throw new Error('Pannello atteso non visibile: ' + idPannello);
-          if (!stato.testo) throw new Error('Pannello senza contenuto, stato vuoto o errore leggibile');
+          if (!stato.testo && !stato.erroreVisibile) throw new Error('Pannello senza contenuto, stato vuoto o errore leggibile');
           if (stato.bloccato) throw new Error('Caricamento ancora bloccato');
         } else {
           await page.waitForFunction(() => {
-            const el = document.querySelector('#main-content');
-            return el && !el.hidden && el.innerText.trim().length > 0;
+            const el = document.querySelector('#p-vuota');
+            return el && !el.hidden && el.getClientRects().length > 0;
           }, null, { timeout: 5000 });
-          const testo = await page.locator('#main-content').innerText();
-          if (!testo.includes(voce.nome)) throw new Error('Placeholder senza titolo atteso: ' + voce.nome);
+          const titolo = await page.locator('#p-vuota h1').innerText();
+          if (titolo.trim() !== voce.nome) throw new Error('Placeholder senza titolo atteso: ' + voce.nome);
         }
       } catch (e) {
         errori.push(paginaCorrente + ': ' + e.message);
