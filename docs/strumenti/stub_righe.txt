@@ -1,4 +1,11 @@
-const RIGA = () => new Proxy({ id: 1, importo: 1234.56, data: '2026-05-04', totale: 99.5, n: 3 }, { get: (t, k) => (k in t ? t[k] : (typeof k === 'string' && /(^|_)(data|dal|al|il)(_|$)/.test(k) ? '2026-05-04' : 'Valore di prova abbastanza lungo 12345')) });
+const RIGA = () => new Proxy({ id: 1, importo: 1234.56, data: '2026-05-04', totale: 99.5, n: 3, foto_url: null, ingredienti_registrati: [] }, { get: (t, k) => {
+  if (k in t) return t[k];
+  if (typeof k !== 'string') return undefined;
+  if (/(^|_)(data|dal|al|il)(_|$)/.test(k)) return '2026-05-04';
+  if (/ingredienti|allergeni|tracce|schede|origini|righe|_ids$/i.test(k)) return [];
+  if (/foto|immagine|(^|_)url$|storage_path|percorso/i.test(k)) return null;
+  return 'Valore di prova abbastanza lungo 12345';
+} });
 
 window.__sessione = { user: { email: 'x@y.it' } }; window.__chiamate = [];
 const MODO = ${JSON.stringify(modo)};
