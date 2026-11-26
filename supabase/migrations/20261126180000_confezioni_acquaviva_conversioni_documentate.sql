@@ -32,7 +32,7 @@ SET unita_conversione = 'CF',
     pezzi_per_unita = v.pezzi,
     stato_conversione = 'documentata',
     fonte_conversione = v.fonte,
-    codici_articolo = v.codici
+    codici_articolo = jsonb_build_array(jsonb_build_object('tipo', v.tipo_codice, 'valore', v.codice))
 FROM (VALUES
   ('CIAMBELLA MINI ZUCCHERATA G. 22/25', 2640::numeric, 120::numeric,
    'CI0012-1', 'Custom', 'Listino Dolciaria Acquaviva 2026: 120 pezzi da 22 g (2.640 g per confezione); XML fattura 924260.',
@@ -46,9 +46,11 @@ FROM (VALUES
   ('TAPPI MIGNON PER SFOGLIATE GR.20', 4000::numeric, NULL::numeric,
    'TA0026', 'Custom', 'Listino Dolciaria Acquaviva 2026: confezione da 4 kg; XML fattura 924775. Pezzi per confezione non dedotti.',
    '1aPnA_Su4szoz6XnwDnQ-ncvSw9Z8I1eh')
-) AS v(chiave, massa_g, pezzi, codice, tipo_codice, fonte, listino_id)
-JOIN public.soggetti s ON s.id = af.soggetto_id AND s.denominazione = 'Dolciaria Acquaviva S.p.A.'
-WHERE af.chiave = v.chiave;
+) AS v(chiave, massa_g, pezzi, codice, tipo_codice, fonte, listino_id),
+public.soggetti s
+WHERE s.id = af.soggetto_id
+  AND s.denominazione = 'Dolciaria Acquaviva S.p.A.'
+  AND af.chiave = v.chiave;
 
 -- Conserva i codici letti dagli XML sulle righe storiche, abbinate per fornitore,
 -- numero fattura e descrizione della riga, non tramite ID generati.
