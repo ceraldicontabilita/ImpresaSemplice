@@ -23,6 +23,13 @@
       }
       out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") + (problemi.length > 5 ? " (+" + (problemi.length - 5) + ")" : "") : "");
       await caricaMesi();
+      const pendenti = await contaProdottiDaDecidere();
+      if (pendenti > 0) {
+        const apri = pulsanteGC("Decidi i prodotti per Ricette e Lotti (" + pendenti + ")", () => {
+          ricorda("associa_modo", "prodotti"); location.hash = "#/s14/associa";
+        }, "small");
+        out.append(" ", apri);
+      }
     } catch (err) { out.textContent = "Non riuscito: " + err.message; }
     $("fc-avvia").disabled = false;
   });

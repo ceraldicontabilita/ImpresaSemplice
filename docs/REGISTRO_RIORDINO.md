@@ -1993,3 +1993,7 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 25/11/2026 — Produzione avviabile dalla scheda ricetta. Ingredienti base ed extra, FIFO documentato, scelta del primo lotto e quantità effettiva, dosi misurate, rilevazione di anteprime superate e collegamento al lotto registrato. Etichette con quantità, fattura e lotto fornitore, formato iniziale 80 × 210 mm. Collaudo a 390 e 1280 px e prova SQL isolata con due fatture, doppia conferma e storno.
 
 - 26/11/2026 — Registrati i limiti +3/+5 °C per i punti frigo 01–08, 10 e 12. Fonte: titolare, con storico amministrativo. Nell’archivio lotti, dettaglio per ingrediente e stampa manuale anche per il banco. La ristampa conserva la produzione e gli scarichi originali.
+
+26/11/2026 — Ricette e Lotti. Recuperati i nomi canonici approvati e registrati i due elenchi del titolare per partita IVA e articolo. Una nuova referenza attende una decisione. Magazzino mostra il saldo comune per canonico, compresi i formati convertibili, con dettaglio forniture. Migrazione 0684.
+
+26/11/2026 — 0685. Ricontrollo dell’ultimo elenco AMMETTI per 24 fornitori: 459 descrizioni, 445 referenze al netto dei numeri lotto, più due grafie verificate di F.lli Fiorentino. Riattivate le referenze di BIG FOOD.

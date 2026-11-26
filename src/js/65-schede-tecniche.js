@@ -27,7 +27,16 @@
   }
   $("as-cerca-sc").addEventListener("input", () => { clearTimeout(scTimer); scTimer = setTimeout(disegnaSchede, 300); });
   let scTimer = null;
-  async function caricaAssocia() { modoAssocia(ricorda("associa_modo") || "fornitori"); }
+  async function contaProdottiDaDecidere() {
+    const {count, error} = await db.from("lotti_coda").select("id", {count:"exact",head:true});
+    const n = error || !Number.isInteger(count) ? null : count;
+    $("as-modo").querySelector('[data-modo="prodotti"]').textContent = n === null ? "Da decidere" : "Da decidere (" + n + ")";
+    return n;
+  }
+  async function caricaAssocia() {
+    const n = await contaProdottiDaDecidere();
+    modoAssocia(ricorda("associa_modo") || (n > 0 ? "prodotti" : "fornitori"));
+  }
   async function caricaFornitoriLotti() {
     const { data: d, error } = await db.from("lotti_fornitori_elenco").select("*").eq("stato", $("as-stato").value).order("righe", { ascending: false }).limit(1000);
     if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
@@ -50,7 +59,7 @@
             b.disabled = true;
             const { error } = await db.rpc("lotti_segna_fornitore", { p_soggetto: x.soggetto_id, p_stato: st });
             if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
-            asFornitori = asFornitori.filter((y) => y !== x); disegnaFornitoriLotti();
+            asFornitori = asFornitori.filter((y) => y !== x); disegnaFornitoriLotti(); await contaProdottiDaDecidere();
           }, "small" + (st === "merce" ? "" : " sec"));
           w.append(b, " ");
         });
@@ -59,13 +68,13 @@
     ], vis));
   }
   async function caricaNomi() {
-    const { data: d } = await db.from("nomi_nostri").select("id,nome").order("nome");
+    const { data: d } = await tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"));
     nomiNostri = d || [];
     const dl = $("as-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
   }
   async function caricaCoda() {
     await caricaNomi();
-    const { data: d, error } = await db.from("lotti_coda").select("*").order("ultima_data", { ascending: false }).limit(500);
+    const { data: d, error } = await tutteLePagine(() => db.from("lotti_coda").select("*").order("ultima_data", { ascending: false }).order("id"));
     if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
     asCoda = d || []; disegnaCoda();
   }
@@ -74,37 +83,41 @@
     const l = $("as-lista-p"); l.replaceChildren();
     const vis = asCoda.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
     if (!vis.length) { l.append(el("p", { class: "muted" }, asCoda.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto da associare. I prodotti entrano qui quando un fornitore è segnato «Merce».")); return; }
-    vis.forEach((x) => {
+    l.append(el("p", { class: "card" }, "Vuoi includere questo prodotto o lo vuoi escludere dalla sezione Ricette e Lotti?"));
+    vis.slice(0,100).forEach((x) => {
       const r = el("div", { class: "inv" });
       r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "m", style: "text-align:right" }, x.righe + (x.righe === 1 ? " volta" : " volte")));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + (x.prima_data === x.ultima_data ? data(x.ultima_data) : "dal " + data(x.prima_data) + " al " + data(x.ultima_data)) + (x.unita_misura ? " · " + x.unita_misura : "")));
-      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome nostro: scrivi o scegli", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
+      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico per includere il prodotto", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
       r.append(campo);
       const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
       lista(x.proposte).slice(0, 3).forEach((p) => { const b = el("button", { type: "button", class: "small sec" }, p); b.addEventListener("click", () => { campo.value = p; }); bb.append(b); });
-      const ok = el("button", { type: "button", class: "small" }, "Associa");
+      const ok = el("button", { type: "button", class: "small" }, "Includi in Ricette e Lotti");
       ok.addEventListener("click", async () => {
-        const nome = campo.value.trim(); if (!nome) { campo.focus(); return; }
-        ok.disabled = true;
+        const nome = campo.value.trim(); if (!nome) { avviso("Scegli o scrivi il nome canonico."); campo.focus(); return; }
+        ok.disabled = no.disabled = true;
         const esiste = nomiNostri.find((n) => n.nome.toLowerCase() === nome.toLowerCase());
         const { error } = await db.rpc("lotti_associa", esiste ? { p_articolo: x.id, p_nome_nostro: esiste.id } : { p_articolo: x.id, p_nuovo_nome: nome });
-        if (error) { avviso("Non salvato: " + error.message); ok.disabled = false; return; }
+        if (error) { avviso("Non salvato: " + error.message); ok.disabled = no.disabled = false; return; }
         if (!esiste) await caricaNomi();
+        await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
-      const no = el("button", { type: "button", class: "small sec" }, "Non è un ingrediente");
+      const no = el("button", { type: "button", class: "small sec" }, "Escludi da Ricette e Lotti");
       no.addEventListener("click", async () => {
-        no.disabled = true;
+        ok.disabled = no.disabled = true;
         const { error } = await db.rpc("lotti_escludi", { p_articolo: x.id });
-        if (error) { avviso("Non salvato: " + error.message); no.disabled = false; return; }
+        if (error) { avviso("Non salvato: " + error.message); no.disabled = ok.disabled = false; return; }
+        await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
       bb.append(ok, no); r.append(bb); l.append(r);
     });
+    if (vis.length>100) l.append(el("p",{class:"muted"},"Primi 100 di " + vis.length + ". Cerca il prodotto o il fornitore per restringere la lista."));
   }
   let dizionario = [];
   async function caricaDizionario() {
-    const { data: d, error } = await db.from("lotti_dizionario").select("*").order("nome");
+    const { data: d, error } = await tutteLePagine(() => db.from("lotti_dizionario").select("*").order("nome").order("id"));
     if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
     dizionario = d || []; disegnaDizionario();
   }

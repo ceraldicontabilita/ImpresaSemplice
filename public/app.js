@@ -6545,18 +6545,19 @@
   }
 
   // ── Lotti · Magazzino (FIFO) ──
-  let mgArt = [], mgTab = "giacenze", mgFiltro = "tutti", mgCarrello = [];
+  let mgArt = [], mgSaldi = [], mgTab = "giacenze", mgFiltro = "tutti", mgCarrello = [];
   const giorniDa = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 86400000);
   async function caricaMagazzino() {
     avviso("");
-    const [ar, ca, mo] = await Promise.all([
+    const [ar, ca, mo, saldi] = await Promise.all([
       tutteLePagine(() => db.from("magazzino_articoli").select("*").order("descrizione").order("soggetto_id").order("chiave").order("unita").order("nome_nostro_id")),
       db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"),
       db.from("magazzino_movimenti").select("id,creato_il,tipo,quantita,unita,origine,operatore,riga:fatture_righe(descrizione)").order("creato_il", { ascending: false }).limit(60),
+      tutteLePagine(() => db.from("magazzino_saldi_canonici").select("*").order("nome_nostro").order("nome_nostro_id").order("unita_saldo").order("formato")),
     ]);
-    const errore = ar.error || ca.error || mo.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
-    mgArt = ar.data || []; mgCarrello = ca.data || [];
-    $("mg-n").textContent = mgArt.length; $("mg-car").textContent = mgCarrello.length; $("mg-sc").textContent = mgArt.filter((x) => giorniDa(x.prima_data) > 30).length; $("mg-da").textContent = mgArt.filter((x) => !x.nome_nostro_id).length;
+    const errore = ar.error || ca.error || mo.error || saldi.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    mgArt = ar.data || []; mgSaldi = saldi.data || []; mgCarrello = ca.data || [];
+    $("mg-n").textContent = new Set(mgSaldi.map(x => x.nome_nostro_id)).size; $("mg-car").textContent = mgCarrello.length; $("mg-sc").textContent = mgArt.filter((x) => giorniDa(x.prima_data) > 30).length; $("mg-da").textContent = mgArt.filter((x) => !x.nome_nostro_id).length;
     disegnaMagazzino(); disegnaMgCarrello();
     const m = $("lista-mg-mov"); m.replaceChildren();
     (mo.data || []).forEach((x) => { const r = el("div", { class: "inv" + (x.tipo === "storno" ? " giallo" : "") }); r.append(el("span", { class: "f" }, (x.riga && x.riga.descrizione) || "–"), el("span", { class: "a" }, (x.tipo === "storno" ? "+" : "−") + Number(x.quantita) + " " + (x.unita || "")));
@@ -6565,7 +6566,8 @@
   }
   function mostraTabMg(t) {
     mgTab = t; $("mg-tab").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-    $("mg-giacenze").hidden = t !== "giacenze"; $("mg-carrello").hidden = t !== "carrello"; $("mg-movimenti").hidden = t !== "movimenti";
+    $("mg-giacenze").hidden = t !== "giacenze" && t !== "forniture"; $("mg-carrello").hidden = t !== "carrello"; $("mg-movimenti").hidden = t !== "movimenti";
+    if (t === "giacenze" || t === "forniture") disegnaMagazzino();
   }
   $("mg-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) mostraTabMg(b.dataset.t); });
   $("mg-filtro").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; mgFiltro = b.dataset.f; $("mg-filtro").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); disegnaMagazzino(); });
@@ -6578,8 +6580,38 @@
   }
   function disegnaMagazzino() {
     const q = norm2(ricercaPulita($("mg-cerca")) || ""), l = $("lista-mg"); l.replaceChildren();
-    const vis = mgArt.filter((x) => (!q || norm2(x.descrizione + " " + (x.fornitore || "") + " " + (x.nome_nostro || "")).includes(q)) && (mgFiltro === "tutti" || (mgFiltro === "scad" && giorniDa(x.prima_data) > 30) || (mgFiltro === "carrello" && Number(x.in_carrello) > 0)));
+    const corrisponde = (x) => (!q || norm2(x.descrizione + " " + (x.fornitore || "") + " " + (x.nome_nostro || "")).includes(q)) && (mgFiltro === "tutti" || (mgFiltro === "scad" && giorniDa(x.prima_data) > 30) || (mgFiltro === "carrello" && Number(x.in_carrello) > 0));
+    if (mgTab === "giacenze") {
+      const perRiga = new Map();
+      mgArt.forEach(art => lista(art.righe).forEach(id => perRiga.set(String(id),art)));
+      const conFonti = mgSaldi.map(saldo => {
+        const fonti = [...new Set(lista(saldo.righe).map(id => perRiga.get(String(id))).filter(Boolean))];
+        return {saldo,fonti};
+      }).filter(({saldo,fonti}) => (!q && mgFiltro === "tutti") || fonti.some(corrisponde) ||
+        (mgFiltro === "tutti" && norm2(saldo.nome_nostro || "").includes(q)));
+      if (!conFonti.length) {
+        l.append(el("p", {class:"muted"}, mgSaldi.length ? "Nessun prodotto con questa scelta." : "Nessuna giacenza associata a un nome canonico."));
+        return;
+      }
+      l.append(tabellaGC([
+        {t:"Nome canonico",forte:true,v:({saldo}) => saldo.nome_nostro},
+        {t:"Giacenza totale",n:true,v:({saldo}) => el("b",{},prNum(saldo.giacenza) + " " + (saldo.unita_saldo || "") + (saldo.formato ? " · formato da verificare" : ""))},
+        {t:"Fornitori",n:true,v:({saldo}) => String(saldo.fornitori)},
+        {t:"Lotti",n:true,v:({saldo}) => String(saldo.lotti)},
+        {t:"Azioni",az:true,v:(_,apri) => pulsanteGC("Vedi forniture",apri,"small sec")}
+      ],conFonti.slice(0,80),{dettaglio:({fonti},det) => {
+        det.replaceChildren();
+        if (fonti.length) tabellaFornitureMagazzino(fonti,det);
+        else det.append(el("p",{class:"muted"},"Ricarica il magazzino per aggiornare le forniture."));
+      }}));
+      if (conFonti.length>80) l.append(el("p",{class:"muted"},"Mostrati 80 saldi su " + conFonti.length + ". Restringi la ricerca."));
+      return;
+    }
+    const vis = mgArt.filter(corrisponde);
     if (!vis.length) { l.append(el("p", { class: "muted" }, mgArt.length ? "Nessun articolo con questa scelta." : "Il magazzino è vuoto: nasce dalle fatture di fornitori «merce» dal 1° settembre 2026.")); return; }
+    tabellaFornitureMagazzino(vis,l);
+  }
+  function tabellaFornitureMagazzino(vis,l) {
     l.append(tabellaGC([
       { t: "Prodotto", forte: true, v: (x) => { const t = el("span", {}, x.descrizione), vecchio = giorniDa(x.prima_data);
         if (vecchio > 30) t.append(el("span", { class: "tag giallo", title: "Il lotto più vecchio ha oltre 30 giorni" }, "lotto di " + vecchio + " giorni"));
@@ -7232,6 +7264,13 @@
       }
       out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") + (problemi.length > 5 ? " (+" + (problemi.length - 5) + ")" : "") : "");
       await caricaMesi();
+      const pendenti = await contaProdottiDaDecidere();
+      if (pendenti > 0) {
+        const apri = pulsanteGC("Decidi i prodotti per Ricette e Lotti (" + pendenti + ")", () => {
+          ricorda("associa_modo", "prodotti"); location.hash = "#/s14/associa";
+        }, "small");
+        out.append(" ", apri);
+      }
     } catch (err) { out.textContent = "Non riuscito: " + err.message; }
     $("fc-avvia").disabled = false;
   });
@@ -7368,7 +7407,7 @@
         const ids = caselle.filter(([c]) => c.checked).map(([, x]) => x.articolo_id); if (!ids.length) { avviso("Spunta almeno un articolo."); return; }
         const no = caselle.filter(([c]) => !c.checked).map(([, x]) => x.articolo_id);
         ok.disabled = true; const { data: n, error: er } = await db.rpc("dizionario_conferma", { p_nome: nome, p_articoli: ids, p_rifiutati: no }); ok.disabled = false;
-        if (er) { avviso(er.message); return; } avviso(n + " articoli associati a «" + nome + "»" + (no.length ? "; " + no.length + " tolti dalla spunta ti vengono riproposti con un altro nome." : "."), true); await caricaProposte();
+        if (er) { avviso(er.message); return; } avviso(n + " articoli associati a «" + nome + "»" + (no.length ? "; " + no.length + " tolti dalla spunta ti vengono riproposti con un altro nome." : "."), true); await Promise.all([caricaProposte(), contaProdottiDaDecidere()]);
       });
       box.append(el("div", { class: "row", style: "margin-top:6px" }, inizia, tutti, ok)); l.append(box);
     });
@@ -7405,7 +7444,16 @@
   }
   $("as-cerca-sc").addEventListener("input", () => { clearTimeout(scTimer); scTimer = setTimeout(disegnaSchede, 300); });
   let scTimer = null;
-  async function caricaAssocia() { modoAssocia(ricorda("associa_modo") || "fornitori"); }
+  async function contaProdottiDaDecidere() {
+    const {count, error} = await db.from("lotti_coda").select("id", {count:"exact",head:true});
+    const n = error || !Number.isInteger(count) ? null : count;
+    $("as-modo").querySelector('[data-modo="prodotti"]').textContent = n === null ? "Da decidere" : "Da decidere (" + n + ")";
+    return n;
+  }
+  async function caricaAssocia() {
+    const n = await contaProdottiDaDecidere();
+    modoAssocia(ricorda("associa_modo") || (n > 0 ? "prodotti" : "fornitori"));
+  }
   async function caricaFornitoriLotti() {
     const { data: d, error } = await db.from("lotti_fornitori_elenco").select("*").eq("stato", $("as-stato").value).order("righe", { ascending: false }).limit(1000);
     if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
@@ -7428,7 +7476,7 @@
             b.disabled = true;
             const { error } = await db.rpc("lotti_segna_fornitore", { p_soggetto: x.soggetto_id, p_stato: st });
             if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
-            asFornitori = asFornitori.filter((y) => y !== x); disegnaFornitoriLotti();
+            asFornitori = asFornitori.filter((y) => y !== x); disegnaFornitoriLotti(); await contaProdottiDaDecidere();
           }, "small" + (st === "merce" ? "" : " sec"));
           w.append(b, " ");
         });
@@ -7437,13 +7485,13 @@
     ], vis));
   }
   async function caricaNomi() {
-    const { data: d } = await db.from("nomi_nostri").select("id,nome").order("nome");
+    const { data: d } = await tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"));
     nomiNostri = d || [];
     const dl = $("as-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
   }
   async function caricaCoda() {
     await caricaNomi();
-    const { data: d, error } = await db.from("lotti_coda").select("*").order("ultima_data", { ascending: false }).limit(500);
+    const { data: d, error } = await tutteLePagine(() => db.from("lotti_coda").select("*").order("ultima_data", { ascending: false }).order("id"));
     if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
     asCoda = d || []; disegnaCoda();
   }
@@ -7452,37 +7500,41 @@
     const l = $("as-lista-p"); l.replaceChildren();
     const vis = asCoda.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
     if (!vis.length) { l.append(el("p", { class: "muted" }, asCoda.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto da associare. I prodotti entrano qui quando un fornitore è segnato «Merce».")); return; }
-    vis.forEach((x) => {
+    l.append(el("p", { class: "card" }, "Vuoi includere questo prodotto o lo vuoi escludere dalla sezione Ricette e Lotti?"));
+    vis.slice(0,100).forEach((x) => {
       const r = el("div", { class: "inv" });
       r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "m", style: "text-align:right" }, x.righe + (x.righe === 1 ? " volta" : " volte")));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + (x.prima_data === x.ultima_data ? data(x.ultima_data) : "dal " + data(x.prima_data) + " al " + data(x.ultima_data)) + (x.unita_misura ? " · " + x.unita_misura : "")));
-      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome nostro: scrivi o scegli", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
+      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico per includere il prodotto", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
       r.append(campo);
       const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
       lista(x.proposte).slice(0, 3).forEach((p) => { const b = el("button", { type: "button", class: "small sec" }, p); b.addEventListener("click", () => { campo.value = p; }); bb.append(b); });
-      const ok = el("button", { type: "button", class: "small" }, "Associa");
+      const ok = el("button", { type: "button", class: "small" }, "Includi in Ricette e Lotti");
       ok.addEventListener("click", async () => {
-        const nome = campo.value.trim(); if (!nome) { campo.focus(); return; }
-        ok.disabled = true;
+        const nome = campo.value.trim(); if (!nome) { avviso("Scegli o scrivi il nome canonico."); campo.focus(); return; }
+        ok.disabled = no.disabled = true;
         const esiste = nomiNostri.find((n) => n.nome.toLowerCase() === nome.toLowerCase());
         const { error } = await db.rpc("lotti_associa", esiste ? { p_articolo: x.id, p_nome_nostro: esiste.id } : { p_articolo: x.id, p_nuovo_nome: nome });
-        if (error) { avviso("Non salvato: " + error.message); ok.disabled = false; return; }
+        if (error) { avviso("Non salvato: " + error.message); ok.disabled = no.disabled = false; return; }
         if (!esiste) await caricaNomi();
+        await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
-      const no = el("button", { type: "button", class: "small sec" }, "Non è un ingrediente");
+      const no = el("button", { type: "button", class: "small sec" }, "Escludi da Ricette e Lotti");
       no.addEventListener("click", async () => {
-        no.disabled = true;
+        ok.disabled = no.disabled = true;
         const { error } = await db.rpc("lotti_escludi", { p_articolo: x.id });
-        if (error) { avviso("Non salvato: " + error.message); no.disabled = false; return; }
+        if (error) { avviso("Non salvato: " + error.message); no.disabled = ok.disabled = false; return; }
+        await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
       bb.append(ok, no); r.append(bb); l.append(r);
     });
+    if (vis.length>100) l.append(el("p",{class:"muted"},"Primi 100 di " + vis.length + ". Cerca il prodotto o il fornitore per restringere la lista."));
   }
   let dizionario = [];
   async function caricaDizionario() {
-    const { data: d, error } = await db.from("lotti_dizionario").select("*").order("nome");
+    const { data: d, error } = await tutteLePagine(() => db.from("lotti_dizionario").select("*").order("nome").order("id"));
     if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
     dizionario = d || []; disegnaDizionario();
   }

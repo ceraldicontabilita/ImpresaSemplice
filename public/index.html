@@ -136,7 +136,7 @@
       <p class="muted">Netto per dipendente (13ª = tredicesima, 14ª = quattordicesima). I periodi di rapporto si leggono dai documenti già archiviati: ricevute UNILAV (assunzione, proroga, cessazione) e moduli di recesso (dimissioni). Il rapporto finisce il giorno prima della decorrenza delle dimissioni. Un mese senza cedolino <b>dentro</b> il rapporto è «manca» (da richiedere al consulente); <b>fuori</b> dal rapporto è «non in forza». Senza documenti per quel dipendente vale il vecchio controllo: «manca» tra il primo e l'ultimo cedolino. Cedolini da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
     </div>
     <div id="p-associa" hidden>
-      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="proposte">Proposte</button><button type="button" data-modo="schede">Schede tecniche</button><button type="button" data-modo="prodotti">Da associare</button><button type="button" data-modo="dizionario">Dizionario</button></div>
+      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="proposte">Proposte</button><button type="button" data-modo="schede">Schede tecniche</button><button type="button" data-modo="prodotti">Da decidere</button><button type="button" data-modo="dizionario">Dizionario</button></div>
       <div id="as-fornitori">
         <div class="forn-banner"></div>
         <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
@@ -573,12 +573,12 @@
     </div>
     <div id="p-magazzino" hidden>
       <div class="tot">
-        <div><span>Articoli in magazzino</span><b id="mg-n">–</b></div>
+        <div><span>Prodotti con giacenza</span><b id="mg-n">–</b></div>
         <div><span>Nel carrello</span><b id="mg-car">–</b></div>
         <div><span>In scadenza o scaduti</span><b id="mg-sc">–</b></div>
         <div><span>Senza nome nostro</span><b id="mg-da">–</b></div>
       </div>
-      <div class="tabs" id="mg-tab"><button type="button" data-t="giacenze" class="on">In magazzino</button><button type="button" data-t="carrello">Carrello</button><button type="button" data-t="movimenti">Movimenti</button></div>
+      <div class="tabs" id="mg-tab"><button type="button" data-t="giacenze" class="on">Giacenze per prodotto</button><button type="button" data-t="forniture">Dettaglio forniture</button><button type="button" data-t="carrello">Carrello</button><button type="button" data-t="movimenti">Movimenti</button></div>
       <div id="mg-giacenze">
         <details class="card" style="margin:.4rem 0"><summary style="font-weight:700;cursor:pointer">Tre azioni, non confonderle</summary>
           <ul style="margin:.3rem 0 0;padding-left:1.1rem"><li><b>Preleva</b>: il prodotto esce dal magazzino adesso (lo usi o lo porti via). La giacenza scende.</li><li><b>Ordina</b>: lo metti nel carrello per comprarlo. La giacenza non cambia finché non arriva la fattura.</li><li><b>Butta</b>: lo smaltisci con il motivo. Conta come spreco.</li></ul></details>
@@ -1161,6 +1161,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=4c16455b"></script>
+<script src="app.js?v=c2fce635"></script>
 </body>
 </html>
