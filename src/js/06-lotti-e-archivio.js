@@ -60,16 +60,35 @@
       { t: "Stato", v: (x) => { const e = ETICH_AR[statoScadenza(x)]; return etichettaGC(e[0], e[1]); } },
       { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")) },
     ], vis, { classe: (x) => { const s = statoScadenza(x); return s === "scaduto" ? "rosso" : s === "scadenza" || s === "definire" ? "giallo" : ""; }, dettaglio: (x, det) => {
-      det.replaceChildren();
-      if (x.annullata_motivo) det.append(el("div", { class: "m" }, "Annullato: " + x.annullata_motivo));
+      const pannello = el("section", { class: "ar-scheda", "aria-label": "Tracciabilità del lotto " + x.lotto_codice });
+      const testa = el("div", { class: "ar-testa" }, el("h3", {}, "Tracciabilità del lotto"));
+      if (x.stato === "registrata") {
+        testa.append(pulsanteGC("Stampa / ristampa etichetta", () => apriEtichettaLotto(x), "btn small"));
+      }
+      pannello.append(testa);
+      if (x.annullata_motivo) pannello.append(el("p", {}, "Motivo dell’annullamento: " + x.annullata_motivo));
       const origini = (orig.get(x.id) || []).filter((o) => Number(o.quantita) > 0);
       if (origini.length) {
-        det.append(el("div", { class: "m", style: "font-weight:700;padding-top:4px" }, "Ingredienti scaricati, lotto per lotto:"));
-        origini.forEach((o) => det.append(el("div", { class: "m", style: "padding:2px 0" }, o.descrizione + " · " + prNum(o.quantita) + " " + (o.unita || "") + " · " + o.fornitore + " · fattura " + o.fattura + " del " + data(o.data_fattura) + (o.lotto_fornitore ? " · lotto fornitore " + o.lotto_fornitore : " · lotto fornitore non scritto in fattura"))));
+        pannello.append(el("h4", {}, "Ingredienti scaricati"));
+        const righe = el("ul", { class: "ar-origini" });
+        const campo = (titolo, valore) => el("div", {}, el("small", {}, titolo), valore);
+        for (const o of origini) {
+          const fattura = [o.fattura, data(o.data_fattura)].filter(Boolean).join(" · ");
+          righe.append(el("li", {},
+            el("div", {}, el("strong", {}, o.descrizione || "Ingrediente"), el("span", { class: "ar-fornitore" }, o.fornitore || "Fornitore non indicato")),
+            campo("Quantità", [prNum(o.quantita), o.unita].filter(Boolean).join(" ")),
+            campo("Fattura", fattura || "Non indicata"),
+            campo("Lotto fornitore", o.lotto_fornitore || "Non indicato in fattura")));
+        }
+        pannello.append(righe);
       }
-      const mancanti = (x.ingredienti || []).filter((i) => !["scaricato", "saltato"].includes(i.esito));
-      if (mancanti.length) det.append(el("div", { class: "m", style: "padding-top:4px" }, "Senza lotto registrato (scarico a mano o non scaricati): " + mancanti.map((i) => i.testo).join(", ")));
-      if (!origini.length && !mancanti.length) det.append(el("div", { class: "m" }, "Nessun ingrediente registrato per questo lotto."));
+      const mancanti = lista(x.ingredienti).filter((i) => !["scaricato", "saltato"].includes(i.esito));
+      if (mancanti.length) {
+        pannello.append(el("h4", {}, "Ingredienti senza lotto registrato"),
+          el("ul", { class: "ar-mancanti" }, mancanti.map((i) => el("li", {}, i.testo))));
+      }
+      if (!origini.length && !mancanti.length) pannello.append(el("p", { class: "muted" }, "Nessun ingrediente registrato per questo lotto."));
+      det.replaceChildren(pannello);
     } }));
     if (!vis.length) l.append(el("p", { class: "muted" }, arProd.length ? "Nessun lotto con questa ricerca." : "Nessun lotto: si creano da Lotti › Produzione."));
   }

@@ -1991,3 +1991,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 - 25/11/2026 — Controllo operativo della mattina, letture Drive, relazione preventivo–fattura–fornitore, archivio completo delle fatture emesse. Sorgenti Banca e Sistema separati dal file condiviso con HR. Migrazioni 0678–0680. Nuove prove per registro emesse e pagine esterne.
 
 - 25/11/2026 — Produzione avviabile dalla scheda ricetta. Ingredienti base ed extra, FIFO documentato, scelta del primo lotto e quantità effettiva, dosi misurate, rilevazione di anteprime superate e collegamento al lotto registrato. Etichette con quantità, fattura e lotto fornitore, formato iniziale 80 × 210 mm. Collaudo a 390 e 1280 px e prova SQL isolata con due fatture, doppia conferma e storno.
+
+- 26/11/2026 — Registrati i limiti +3/+5 °C per i punti frigo 01–08, 10 e 12. Fonte: titolare, con storico amministrativo. Nell’archivio lotti, dettaglio per ingrediente e stampa manuale anche per il banco. La ristampa conserva la produzione e gli scarichi originali.

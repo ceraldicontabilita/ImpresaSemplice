@@ -51,6 +51,7 @@
     vis.forEach((x) => {
       const volte = etStampe.get(x.id) || [];
       const r = el("details", { class: "inv", style: "display:block" });
+      r.open = !!q && q === norm2(x.lotto_codice);
       const t = el("summary", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "") + " · " + prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + " · " + x.destinazione + " ");
       t.append(el("span", { class: "tag " + (volte.length ? "info" : "giallo") }, volte.length ? "Stampata " + volte.reduce((a, v) => a + v.copie, 0) + " copie in " + volte.length + (volte.length === 1 ? " volta" : " volte") : "Mai stampata")); r.append(t);
       const anteprima = el("div", { style: "border:1px dashed var(--line);padding:6px;margin:6px 0;background:#fff;color:#000;font:12px/1.3 Arial,sans-serif" });
@@ -85,7 +86,7 @@
       if (volte.length) r.append(el("div", { class: "m" }, "Ultima stampa: " + new Date(volte.map((v) => v.stampata_il).sort().pop()).toLocaleString("it-IT")));
       l.append(r);
     });
-    if (!vis.length) l.append(el("p", { class: "muted" }, etProd.length ? "Nessun lotto con questa ricerca." : "Nessun lotto da etichettare: servono produzioni registrate con destinazione riserve o standard (Lotti › Produzione)."));
+    if (!vis.length) l.append(el("p", { class: "muted" }, etProd.length ? "Nessun lotto con questa ricerca." : "Nessuna etichetta in elenco. Per stampare un lotto destinato al banco, aprilo in Lotti e archivio."));
   }
   $("et-cerca").addEventListener("input", disegnaEtichette);
 
