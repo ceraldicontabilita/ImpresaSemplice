@@ -81,8 +81,13 @@
   function disegnaCoda() {
     const q = $("as-cerca-p").value.trim().toLowerCase();
     const l = $("as-lista-p"); l.replaceChildren();
-    const vis = asCoda.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
-    if (!vis.length) { l.append(el("p", { class: "muted" }, asCoda.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto da associare. I prodotti entrano qui quando un fornitore è segnato «Merce».")); return; }
+    const candidati = asImportati ? asCoda.filter(x => asImportati.has(x.id)) : asCoda;
+    if (asImportati) {
+      l.append(el("p",{class:"muted"},"Prodotti da decidere nelle fatture appena importate: " + candidati.length + ". ",
+        pulsanteGC("Mostra tutti",() => { asImportati=null; disegnaCoda(); },"small sec")));
+    }
+    const vis = candidati.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, candidati.length ? "Nessun prodotto con questa ricerca." : asImportati ? "Tutti i prodotti di queste fatture hanno una decisione." : "Nessun prodotto da associare. I prodotti entrano qui quando un fornitore è segnato «Merce».")); return; }
     l.append(el("p", { class: "card" }, "Vuoi includere questo prodotto o lo vuoi escludere dalla sezione Ricette e Lotti?"));
     vis.slice(0,100).forEach((x) => {
       const r = el("div", { class: "inv" });

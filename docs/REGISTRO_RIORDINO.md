@@ -1997,3 +1997,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 26/11/2026 — Ricette e Lotti. Recuperati i nomi canonici approvati e registrati i due elenchi del titolare per partita IVA e articolo. Una nuova referenza attende una decisione. Magazzino mostra il saldo comune per canonico, compresi i formati convertibili, con dettaglio forniture. Migrazione 0684.
 
 26/11/2026 — 0685. Ricontrollo dell’ultimo elenco AMMETTI per 24 fornitori: 459 descrizioni, 445 referenze al netto dei numeri lotto, più due grafie verificate di F.lli Fiorentino. Riattivate le referenze di BIG FOOD.
+
+26/11/2026 — 0686. Il richiamo al termine di un import XML o ZIP apre solo i prodotti da decidere nelle fatture appena lette, identificandole dalla loro impronta originale.
