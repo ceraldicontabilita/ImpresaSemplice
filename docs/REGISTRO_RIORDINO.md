@@ -2045,3 +2045,8 @@ Resta da portare i fattori documentati nelle funzioni di giacenza, scarico FIFO 
 Applicata la migrazione `20261126182332_blocca_ordine_sovrapprezzo_confronto_fornitori` al progetto `qswbzkfyphpzivjogthe`. Nel confronto multi-fornitore, per ogni unità normalizzata condivisa, la scheda mostra lo scarto in euro e in percentuale rispetto all'offerta più conveniente. La scheda ordini disabilita l'aggiunta al carrello per l'offerta più cara quando esiste un confronto valido. Inoltre `ordine_invia` ripete il controllo lato database e rifiuta l'invio se un articolo nel carrello risulta ancora più caro di un'altra offerta comparabile, indicando prezzo, unità e differenza.
 
 Il confronto usa €/pezzo, €/kg e €/litro; le unità senza fattore comune non determinano il blocco. Non confronta né blocca articoli senza associazione allo stesso prodotto canonico o senza unità normalizzata comune. Prezzi uguali e prezzo più basso restano ordinabili.
+
+
+
+## 26/11/2026 — Piano migrazioni, tabelle e pagine
+Creato `docs/PIANO_RISTRUTTURAZIONE_MIGRAZIONI_PAGINE_TABELLE_2026-11-26.md`: riconciliazione versioni repository/Supabase prima delle nuove DDL; inventario tabelle, FK, RLS, viste e rotte; backfill solo su corrispondenze univoche; conversione progressiva dei flussi e ritiro legacy solo dopo doppia lettura e rollback. Verifica live iniziale: `preventivi_pagamenti` 110/75 con fattura collegata; `fatture_estere` 32 con ID IVA ma nessun match univoco trovato nel controllo eseguito; `fatture_emesse` 68/66 con soggetto. Non sono state applicate modifiche al database in questa sessione.
