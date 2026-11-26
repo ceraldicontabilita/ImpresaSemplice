@@ -64,7 +64,7 @@ function registra(tipo, dettaglio) {
         await page.waitForFunction(() => {
           const pannelli = [...document.querySelectorAll('main [id^="p-"]')];
           return pannelli.some(el => !el.hidden && el.getClientRects().length > 0);
-        }, null, { timeout: 12000 });
+        }, null, { timeout: 7000 });
         const stato = await page.evaluate(() => {
           const pannelli = [...document.querySelectorAll('main [id^="p-"]')]
             .filter(el => !el.hidden && el.getClientRects().length > 0);
@@ -74,13 +74,7 @@ function registra(tipo, dettaglio) {
         if (!stato.pannelli.length) throw new Error('Nessun pannello visibile');
         if (!stato.testoVisibile) throw new Error('Pagina senza contenuto visibile');
 
-        // Apre le schede accessibili della pagina e prova le prime righe, senza salvare dati.
-        const n = await page.locator('#schede button').count();
-        for (let i = 0; i < n; i++) {
-          await page.locator('#schede button').nth(i).click();
-          await page.waitForFunction(() => [...document.querySelectorAll('main [id^="p-"]')]
-            .some(el => !el.hidden && el.getClientRects().length > 0), null, { timeout: 8000 });
-        }
+        // La rotta corrente è stata aperta dal menu; prova anche le prime righe, senza salvare dati.
         await page.evaluate(() => {
           [...document.querySelectorAll('table.gc tbody tr')].filter(r => r.offsetParent).slice(0, 4)
             .forEach(r => { const c = r.querySelector('td'); if (c) c.click(); });
