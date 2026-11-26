@@ -2013,3 +2013,5 @@ Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ier
 26/11/2026 — 0692. Verificati gli ultimi due elenchi e tutte le celle del foglio originale Matrice allergeni. Importate le 459 righe con stato e provenienza per ogni categoria. Ogni ricetta può aprire le 14 celle della singola referenza.
 
 26/11/2026 — 0693. Abbinata al nome canonico Filetti di scorzone d’arancia la dichiarazione di assenza di allergeni confermata dal titolare per la referenza ME.PA. della fattura n. 167782.
+
+26/11/2026 — Recuperate dalla PR 320 le conversioni documentate già attive e il formato di stampa della singola etichetta. Verificati il peso singolo, i cartoni e la densità confermata.

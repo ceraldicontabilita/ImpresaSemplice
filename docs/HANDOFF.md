@@ -1,5 +1,7 @@
 # Passaggio di consegne (unico)
 
+- 26/11/2026 — Recuperate dal ramo 320 la migrazione delle conversioni del piano di produzione, già attiva in Supabase, e la correzione della stampa 80 × 210 mm. La prova Archivio verifica anche che una copia produca una sola pagina in PDF.
+
 - 26/11/2026 — Il titolare ha confermato la dichiarazione di assenza di allergeni per i filetti di scorzone d’arancia ME.PA. (fattura 167782 del 17/11/2026). La migrazione 0693 collega la dichiarazione al nome canonico dedicato e registra la fonte.
 
 - 26/11/2026 — Allergeni nelle ricette (0688–0692). Importato il file del titolare, 1.081 indicazioni su 188 nomi. Confrontati i due nuovi elenchi con gli originali e acquisita la matrice completa dell’Excel: 459 referenze, 14 stati per referenza, 229 canonici. Il riscontro segue gli ingredienti e le basi per ID canonico. Le categorie documentate provengono da referenze approvate e distinte per fonte, con tracce e verifiche separate. Nelle Schede tecniche sono distinti dieci prodotti esclusi, quattro del solo elenco precedente, le dichiarazioni discordanti e una voce da abbinare (filetti di scorzone d’arancia ME.PA., fattura 167782 del 17/11/2026). Cinque vecchi nomi sono collegati attraverso dodici ID di catalogo V23 e le referenze approvate V30.
