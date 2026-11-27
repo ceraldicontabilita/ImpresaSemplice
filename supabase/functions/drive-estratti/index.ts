@@ -78,9 +78,23 @@ async function righePdf(bytes: Uint8Array): Promise<Riga[]> {
   for (let n = 1; n <= pdf.numPages; n++) {
     const tc = await (await pdf.getPage(n)).getTextContent();
     const perY = new Map<number, Array<{ x: number; w: number; s: string }>>();
-    for (const it of tc.items as Array<{ str: string; transform: number[]; width: number }>) {
+    const elementi = tc.items as Array<{ str: string; transform: number[]; width: number }>;
+    // Banco BPM stampa talvolta la valuta leggermente più in basso della data contabile.
+    // Riuniamo solo le date della colonna VALUTA con l'unica riga contabile alla stessa altezza.
+    const posizione = (titolo: string) => elementi.find((e) => e.str?.trim() === titolo)?.transform[4];
+    const xContabile = posizione("CONTABILE"), xValuta = posizione("VALUTA"), xDisponibile = posizione("DISPONIBILE");
+    const treColonne = xContabile !== undefined && xValuta !== undefined && xDisponibile !== undefined &&
+      xContabile < xValuta && xValuta < xDisponibile;
+    const dateContabili = treColonne ? elementi.filter((e) =>
+      RE_DATA.test(e.str?.trim()) && Math.abs(e.transform[4] - xContabile!) <= 8) : [];
+    for (const it of elementi) {
       if (!it.str || !it.str.trim()) continue;
-      const y = Math.round(it.transform[5] / 2) * 2;
+      let altezza = it.transform[5];
+      if (treColonne && RE_DATA.test(it.str.trim()) && Math.abs(it.transform[4] - xValuta!) <= 8) {
+        const stessaRiga = dateContabili.filter((e) => Math.abs(e.transform[5] - altezza) < 1.5);
+        if (stessaRiga.length === 1) altezza = stessaRiga[0].transform[5];
+      }
+      const y = Math.round(altezza / 2) * 2;
       if (!perY.has(y)) perY.set(y, []);
       perY.get(y)!.push({ x: it.transform[4], w: it.width, s: it.str });
     }
