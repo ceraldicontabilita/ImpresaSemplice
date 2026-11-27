@@ -14,7 +14,6 @@ function simula() {
     window.stampeProva = [];
     window.print = () => {
       window.stampeProva.push(document.getElementById("et-stampa").textContent);
-      window.dispatchEvent(new Event("afterprint"));
     };
     client.from = nome => {
       let righe;
@@ -58,6 +57,13 @@ function simula() {
       await scheda.getByText(/Mai stampata/).waitFor();
       assert.equal(await p.evaluate(()=>window.stampeProva.length),0);
       await scheda.getByRole("button",{name:"Stampa",exact:true}).click();
+      await p.waitForFunction(() => window.stampeProva.length === 1);
+      const pdf = (await p.pdf({ preferCSSPageSize: true })).toString("latin1");
+      assert.equal((pdf.match(/\/Type\s*\/Page\b/g) || []).length, 1);
+      const formato = pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
+      assert.ok(formato && Math.abs(Number(formato[1]) * 25.4 / 72 - 80) < 0.5 &&
+        Math.abs(Number(formato[2]) * 25.4 / 72 - 210) < 0.5);
+      await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
       await scheda.getByRole("button",{name:"Ristampa",exact:true}).click();
       await scheda.getByText(/Stampata 2 copie/).waitFor();
       const stampate = await p.evaluate(()=>window.stampeProva);

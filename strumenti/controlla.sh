@@ -17,6 +17,7 @@ node docs/strumenti/prova_registri_pos.js || KO=1
 (cd public && python3 -m http.server 8790 >/dev/null 2>&1 &) ; sleep 1
 node docs/strumenti/prova_produzione_ricetta.js || KO=1
 node docs/strumenti/prova_ristampa_archivio.js || KO=1
+node docs/strumenti/prova_stampa_lotto.js || KO=1
 node docs/strumenti/prova_magazzino_canonico.js || KO=1
 node docs/strumenti/prova_allergeni_canonici.js || KO=1
 passo "2. errori JavaScript in tutte le pagine (dati pieni, vuoti, in errore)"
