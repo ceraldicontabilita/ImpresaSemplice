@@ -3745,7 +3745,8 @@
       x.invoice_id = info.invoice_id;
       x.contabile = Boolean(libro) && (!x.stato || x.stato === "S") && obs.incide_saldo !== false;
       const id = x.transaction_id;
-      const ris = riscontri.filter((r) => r.pagamento_id === id && r.valuta_pagamento === x.valuta && (!x.stato || x.stato === "S"));
+      const ris = riscontri.filter((r) => r.pagamento_id === id && r.valuta_pagamento === x.valuta && x.lordo != null && Number(r.importo_pagamento) === Number(x.lordo) && (!x.stato || x.stato === "S"));
+      x.provviste = ris;
       x.storico_fondi = libro?.finanziamento_id;
       x.storico_banca = libro?.movimento_banca_id;
       x.finanziamento = [...new Set(ris.map((r) => r.mezzo).filter(Boolean))].join(", ");
@@ -3787,7 +3788,7 @@
         leggi("paypal_elenco", "transaction_id,drive_id", (q) => q.order("transaction_id")),
         leggi("paypal_api_osservazioni", "transaction_id,codice_evento,valuta,stato,aggiornato_api,data,lordo,tariffa,netto,tipo,controparte,email,info:dati_api->transaction_info,incide_saldo", (q) => q.order("transaction_id").order("codice_evento").order("valuta")),
         leggi("fatture_estere_elenco", "paypal_id,documento_id,fornitore,numero,data,drive_id", (q) => q.order("documento_id")),
-        leggi("paypal_riscontri_certi", "pagamento_id,finanziamento_id,movimento_id,mezzo,valuta_pagamento", (q) => q.order("pagamento_id").order("finanziamento_id").order("movimento_id"))
+        leggi("paypal_riscontri_certi", "pagamento_id,finanziamento_id,movimento_id,mezzo,valuta_pagamento,valuta_fondi,importo_pagamento,importo_fondi,data_fondi", (q) => q.order("pagamento_id").order("finanziamento_id").order("movimento_id"))
       ]);
       const originali = new Map(elementi.map((x) => [x.transaction_id, x.drive_id]));
       const ids = [...new Set(riscontri.map((x) => x.movimento_id).filter(Boolean))];
@@ -3822,7 +3823,10 @@
     riga("Lordo", ppImporto(x.lordo, x.valuta));
     riga("Tariffa", ppImporto(x.tariffa, x.valuta));
     riga("Netto", ppImporto(x.netto, x.valuta));
-    riga("Provvista", [x.finanziamento, x.finanziamento_id].filter(Boolean).join(" · ") || "Collegamento da verificare");
+    for (const f of x.provviste) riga("Provvista documentata", [
+      f.finanziamento_id, f.mezzo, ppImporto(f.importo_fondi, f.valuta_fondi), f.data_fondi && data(f.data_fondi)
+    ].filter(Boolean).join(" · "));
+    if (!x.provviste.length) riga("Provvista", "Collegamento da verificare");
     for (const b of x.banche) {
       riga("Movimento bancario", [b.id, b.data_contabile && data(b.data_contabile), b.importo != null && euro(b.importo)].filter(Boolean).join(" · "));
       if (b.drive_id) d.append(fpLink(b.drive_id, "Apri estratto bancario"));

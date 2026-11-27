@@ -15,13 +15,14 @@ const completata = { transaction_id: "T1", valuta: "EUR", lordo: -25, data: base
 const sospesa = { ...completata, codice_evento: "T1330", stato: "P", incide_saldo: false };
 const fatture = [{ paypal_id: "ALTRO", numero: "25", totale: 25 }];
 const banca = new Map([[31, { id: 31, estratto_id: 4, drive_id: "pdf-banca" }]]);
-const riscontri = [{ pagamento_id: "T1", valuta_pagamento: "EUR", finanziamento_id: "F1", mezzo: "conto", movimento_id: 31 }];
+const riscontri = [{ pagamento_id: "T1", valuta_pagamento: "EUR", finanziamento_id: "F1", mezzo: "conto", movimento_id: 31, importo_pagamento: -25, importo_fondi: 23, valuta_fondi: "USD" }];
 const unisci = contesto.ppUnisci;
 base.info = { transaction_event_code: "T0006" };
 const r = unisci([base], [completata, sospesa], fatture, banca, riscontri);
 assert.equal(r.length, 2);
 const s = r.find((x) => x.stato === "S"), p = r.find((x) => x.stato === "P");
 assert.equal(s.finanziamento_id, "F1");
+assert.equal(s.provviste[0].valuta_fondi, "USD");
 assert.equal(s.storico_fondi, "F0");
 assert.equal(s.storico_banca, 11);
 assert.equal(s.banche[0].drive_id, "pdf-banca");
