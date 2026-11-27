@@ -14,7 +14,10 @@
   async function caricaRiconc() {
     const box = $("rc-box"); box.textContent = "Carico…";
     // S1 dell'audit (0577): prima chiedeva 6.000 righe in una volta e ne riceveva 1.000 (limite del server): 1.000 movimenti e 163 da chiarire contro 2.032 e 360. Ora legge a pagine.
-    const r = await tutteLePagine(() => db.from("banca_movimenti_spiegati").select("id,data_contabile,importo,descrizione,spiegazione").order("data_contabile", { ascending: false }).order("id"));
+    const [r, verifiche] = await Promise.all([
+      tutteLePagine(() => db.from("banca_movimenti_spiegati").select("id,data_contabile,importo,descrizione,spiegazione").order("data_contabile", { ascending: false }).order("id")),
+      tutteLePagine(() => db.from("banca_verifiche_elenco").select("*").order("data_contabile", { ascending: false }).order("collegamento_id")),
+    ]);
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || [], aperti = righe.filter((x) => !x.spiegazione);
     box.textContent = "";
@@ -28,6 +31,31 @@
     const bt = el("button", { type: "button", class: "small sec" }, "Come si legge");
     bt.addEventListener("click", () => { aiuto.hidden = !aiuto.hidden; bt.textContent = aiuto.hidden ? "Come si legge" : "Nascondi"; });
     box.append(el("div", { class: "row" }, bt), aiuto);
+    if (verifiche.error) {
+      box.append(el("p", { class: "avviso" }, "Verifiche documentali non disponibili: " + verifiche.error.message));
+    } else if (verifiche.data.length) {
+      const esiti = { documentato: "Documentata", confermato_titolare: "Confermata dal titolare", ripartizione_da_verificare: "Quota da verificare" };
+      const daVerificare = verifiche.data.filter((v) => v.esito === "ripartizione_da_verificare").length;
+      box.append(el("h3", {}, "Verifica delle quote fattura"), el("p", { class: "muted" },
+        "Quote con riscontro registrato: " + verifiche.data.length + ". Ripartizioni da verificare: " + daVerificare + ". Apri la riga per consultare le prove."));
+      box.append(tabellaGC([
+        { t: "Fattura", forte: true, v: (v) => v.denominazione + " · " + v.numero },
+        { t: "Data addebito", v: (v) => data(v.data_contabile) },
+        { t: "Quota fattura", n: true, v: (v) => euro(v.quota) },
+        { t: "Movimento banca", n: true, v: (v) => euro(v.importo_banca) },
+        { t: "Imputazione", v: (v) => esiti[v.esito] || v.esito },
+      ], verifiche.data, { dettaglio: (v, td) => {
+        const d = el("div", { class: "fp-dett" }, el("p", {}, v.motivazione),
+          el("p", {}, "Movimento " + v.movimento_id + " · " + v.descrizione),
+          el("p", {}, (v.provvisorio ? "Lista movimenti provvisoria" : "Estratto conto") + " · " + (v.estratto || "Documento") + " · riga " + v.riga));
+        const prova = (url, titolo) => d.append(el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, titolo), " ");
+        if (v.fattura_drive_id) prova("https://drive.google.com/open?id=" + encodeURIComponent(v.fattura_drive_id), "Fattura originale");
+        if (v.estratto_drive_id) prova("https://drive.google.com/open?id=" + encodeURIComponent(v.estratto_drive_id), "Estratto originale");
+        if (v.lista_banca_url && v.lista_banca_url.startsWith("https://drive.google.com/")) prova(v.lista_banca_url, "Apri lista movimenti BPM");
+        if (v.messaggio_url && v.messaggio_url.startsWith("https://mail.google.com/")) prova(v.messaggio_url, "Comunicazione e allegati");
+        td.replaceChildren(d);
+      } }));
+    }
     if (!aperti.length) { box.append(el("p", { class: "muted" }, "Tutti i movimenti hanno una spiegazione.")); return; }
     const gruppi = new Map();
     aperti.forEach((x) => { const g = gruppoMovimento(x.descrizione); if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g).push(x); });
@@ -46,4 +74,5 @@
     } }));
     if (lista.length > 60) box.append(el("p", { class: "muted" }, "Mostrati 60 gruppi su " + lista.length + "."));
   }
+
 
