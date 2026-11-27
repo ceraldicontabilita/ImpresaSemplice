@@ -2093,3 +2093,8 @@ Migrazione `20261127040401_fatture_saldo_gruppo_documentato`: due fatture Vandem
 
 Home Reparti collega ai registri reali e le fasi filtrano gli stessi punti per tipo di registro. Produzione mostra prima lo storico e apre un modulo compatto con gli stessi salvataggi e lo stesso FIFO. Carico merci consulta le righe di magazzino derivate dalle fatture e distingue il codice rilevato nell’XML dal caso da verificare. L’archivio filtra le origini senza codice. Restano da sviluppare la registrazione autonoma delle consegne, la prova del lotto da DDT/etichetta, l’abbinamento successivo all’XML e la gestione della deroga documentata. Nessuna modifica allo schema o ai dati.
 
+## 27/11/2026 — Lotti fornitori nelle fatture XML
+
+La migrazione `20261127170413_fatturapa_lotti_emittente_documentati` legge da `DettaglioLinee/AltriDatiGestionali` i blocchi `LOTTO`, `AswLottSca` e `DATI LOTTO`. Conserva i riferimenti multipli in ordine e mostra in Carico merci e nelle origini produzione i codici della riga, con il riconoscimento già esistente dalla descrizione come ripiego. Il fornitore della fattura ricevuta è il CedentePrestatore dell'XML, con l'anagrafica come ripiego.
+
+Rilegge gli originali già registrati usando l'impronta del documento, l'indice del corpo e il numero di riga. Verificati gli originali di NATURISSIME, ME.PA. e Saima e i totali di carico, scarico e giacenza sulle righe già presenti. Le righe per cui non si è recuperato un lotto documentato restano da verificare.
