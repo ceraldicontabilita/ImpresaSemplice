@@ -237,10 +237,11 @@
     </div>
     <div id="p-coerenza" hidden>
       <h3 id="co-titolo-controllare" style="margin:.2rem 0 .4rem">Da controllare</h3>
-      <p class="muted">Giorni in cui il battuto (XML) è sotto il POS oltre 0,50 €: da confrontare con lo scontrino di chiusura cartaceo.</p>
+      <p class="muted">Il confronto usa l’elettronico complessivo dell’XML. Ogni scarto al centesimo richiede la verifica dell’originale.</p>
+      <p id="co-copertura" class="muted"></p>
       <div id="lista-da-controllare"></div>
       <h3 style="margin:1rem 0 .4rem">Credito verso SumUp</h3>
-      <p class="muted">Il POS SumUp incassato di ogni giorno e quanto SumUp ha accreditato il giorno dopo, meno la commissione. «Credito aperto» = incassato non ancora accreditato (in attesa del resoconto SumUp).</p>
+      <p class="muted">Il codice della transazione collega la vendita al payout. Il riferimento PID e l’importo complessivo del payout identificano il movimento nell’estratto del conto SumUp.</p>
       <div id="co-sumup"></div>
       <h3 style="margin:1rem 0 .4rem">Mese per mese</h3>
       <select id="mese-coerenza" aria-label="Mese"></select>
@@ -251,7 +252,7 @@
       </div>
       <p id="co-nota" class="muted"></p>
       <div id="lista-coerenza"></div>
-      <p class="muted">Battuto = incasso dell'XML. Battuto > POS: corretto. Battuto < POS oltre 0,50 €: da controllare con lo scontrino cartaceo. POS senza battuto: aspetta la chiusura dell'RT. Estratto mancante: il giorno oltre l'ultimo estratto letto non ha ancora un dato.</p>
+      <p class="muted">Numia deriva dalle voci Numia e American Express degli estratti, attribuite al giorno indicato in causale. SumUp comprende le vendite POS e i rimborsi registrati dalle API. Le chiusure differite richiedono il riscontro degli originali.</p>
     </div>
     <div id="p-collegare" hidden>
       <div class="tot">
@@ -319,7 +320,8 @@
       <div class="inv" style="grid-template-columns:1fr 1fr">
         <select id="pn-registro" aria-label="Registro">
           <option value="cassa">Prima Nota Cassa</option><option value="banca">Prima Nota Banca</option>
-          <option value="sumup">Mastercard SumUp</option><option value="carta">Carte</option>
+          <option value="pos_numia">POS Numia</option><option value="pos_sumup">POS SumUp</option>
+          <option value="sumup">Conto Mastercard SumUp</option><option value="carta">Carte</option>
           <option value="provvisori">Provvisori (fatture senza prova)</option>
         </select>
         <select id="pn-mese" aria-label="Mese"><option value="">Tutti i mesi</option></select>
@@ -1161,6 +1163,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=743d37e9"></script>
+<script src="app.js?v=a15a265d"></script>
 </body>
 </html>

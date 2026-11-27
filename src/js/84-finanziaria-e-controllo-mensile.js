@@ -23,8 +23,8 @@
     const righe = r.data || []; box.textContent = "";
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun mese dal 2026.")); return; }
     const tot = (k) => righe.reduce((t, x) => t + Number(x[k] || 0), 0);
-    box.append(cifreGC([["Venduto 2026", soldi(tot("venduto"))], ["Contanti (senza annulli)", soldi(tot("contanti"))], ["Elettronico (XML)", soldi(tot("elettronico_xml"))], ["POS incassato", soldi(tot("pos_totale"))], ["Versamenti in banca", soldi(tot("versamenti"))], ["Credito SumUp aperto", soldi(tot("sumup_credito_aperto"))]]));
-    box.append(el("p", { class: "muted" }, "Registratore: «Intervento» se un giorno ha il battuto sotto il POS oltre 0,50 € (o un altro scarto di Coerenza POS), «Da verificare» se mancano corrispettivi con POS. SumUp: «Intervento» se manca un accredito che il resoconto dovrebbe coprire, «Da verificare» se il resoconto non arriva ancora. Cassa: «Da verificare» se il saldo a fine mese è negativo (entrate o versamenti non registrati). I contanti della cassa sono quelli dei corrispettivi, quindi coincidono per costruzione. Tocca un mese per vedere i giorni."));
+    box.append(cifreGC([["Venduto 2026", soldi(tot("venduto"))], ["Contanti (senza annulli)", soldi(tot("contanti"))], ["Elettronico (XML)", soldi(tot("elettronico_xml"))], ["POS incassato", soldi(tot("pos_totale"))], ["Versamenti in banca", soldi(tot("versamenti"))], ["Vendite POS SumUp lorde da riscontrare", soldi(tot("sumup_credito_aperto"))]]));
+    box.append(el("p", { class: "muted" }, "Registratore: «Intervento» se XML e POS presentano uno scarto al centesimo, «Da verificare» se mancano corrispettivi con POS. SumUp: «Intervento» se manca un accredito che il resoconto dovrebbe coprire, «Da verificare» se esistono vendite senza riscontro per PID e importo. Cassa: «Da verificare» se il saldo a fine mese è negativo (entrate o versamenti non registrati). I contanti della cassa sono quelli dei corrispettivi, quindi coincidono per costruzione. Tocca un mese per vedere i giorni."));
     box.append(tabellaGC([
       { t: "Mese", forte: true, v: (x) => nomeMese(x.mese + "-01") },
       { t: "Registratore", v: (x) => cmChip(x.esito_registratore, Number(x.giorni_da_verificare) ? x.giorni_da_verificare + " gg" : Number(x.giorni_senza_corrispettivo) ? x.giorni_senza_corrispettivo + " senza corr." : "") },
@@ -32,15 +32,16 @@
       { t: "Cassa", v: (x) => (x.giorni_con_corrispettivo === 0 ? cmChip("nessun_dato") : Number(x.saldo_cassa_fine) < 0 ? cmChip("verificare", "saldo " + soldi(x.saldo_cassa_fine)) : cmChip("chiuso", "saldo " + soldi(x.saldo_cassa_fine))) },
       { t: "Venduto", n: true, v: (x) => soldi(x.venduto) }, { t: "Contanti", n: true, v: (x) => soldi(x.contanti) },
       { t: "Elettronico XML", n: true, v: (x) => soldi(x.elettronico_xml) }, { t: "POS", n: true, v: (x) => soldi(x.pos_totale) },
-      { t: "Diff. XML − POS", n: true, v: (x) => el("b", { class: Number(x.differenza_pos) < -0.5 ? "neg" : "" }, soldi(x.differenza_pos)) },
+      { t: "Diff. XML − POS", n: true, v: (x) => el("b", { class: Number(x.differenza_pos) !== 0 ? "neg" : "" }, soldi(x.differenza_pos)) },
       { t: "Versamenti", n: true, v: (x) => soldi(x.versamenti) },
       { t: "Annulli / non riscosso", n: true, v: (x) => [Number(x.annulli) ? "annulli " + soldi(x.annulli) : "", Number(x.non_riscosso) ? "non riscosso " + soldi(x.non_riscosso) : ""].filter(Boolean).join(" · ") },
     ], righe, { dettaglio: async (x, d) => {
       d.replaceChildren(el("p", { class: "muted" }, "Carico i giorni…"));
-      const [g, vs] = await Promise.all([db.from("controllo_mensile_giorni").select("*").gte("data", x.mese + "-01").lte("data", x.mese + "-31").order("data"),
-        db.from("prima_nota_cassa_libro").select("data,dettaglio,uscita,nota").eq("tipo", "versamento").gte("data", x.mese + "-01").lte("data", x.mese + "-31").order("data")]);
+      const fineMese = new Date(Date.UTC(Number(x.mese.slice(0,4)), Number(x.mese.slice(5,7)), 1)).toISOString().slice(0,10);
+      const [g, vs] = await Promise.all([db.from("controllo_mensile_giorni").select("*").gte("data", x.mese + "-01").lt("data", fineMese).order("data"),
+        db.from("prima_nota_cassa_libro").select("data,dettaglio,uscita,nota").eq("tipo", "versamento").gte("data", x.mese + "-01").lt("data", fineMese).order("data")]);
       d.replaceChildren(); if (g.error) { d.append(el("p", { class: "muted" }, "Lettura non riuscita: " + g.error.message)); return; }
-      d.append(cifreGC([["Documenti commerciali", String(x.documenti ?? 0)], ["SumUp incassato", soldi(x.sumup_incassato)], ["SumUp accreditato", soldi(x.sumup_accreditato)], ["Commissioni SumUp", soldi(x.sumup_commissioni)], ["POS Numia", soldi(x.pos_numia)], ["Giorni uniti dalla chiusura", String(x.giorni_uniti ?? 0)]]));
+      d.append(cifreGC([["Documenti commerciali", String(x.documenti ?? 0)], ["SumUp incassato", importoDocumentato(x.sumup_incassato)], ["SumUp accreditato", importoDocumentato(x.sumup_accreditato)], ["Commissioni SumUp", importoDocumentato(x.sumup_commissioni)], ["POS Numia", importoDocumentato(x.pos_numia)], ["Giorni uniti dalla chiusura", String(x.giorni_uniti ?? 0)]]));
       d.append(tabellaGC([
         { t: "Giorno", forte: true, v: (y) => data(y.data) },
         { t: "Esito POS", v: (y) => { if (!y.esito_pos) return ""; const [t, c] = ESITO_COERENZA[y.esito_pos] || [y.esito_pos, ""]; return etichettaGC(t, c || "fatto"); } },

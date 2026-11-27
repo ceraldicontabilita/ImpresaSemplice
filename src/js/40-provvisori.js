@@ -138,9 +138,30 @@
   async function disegnaPrimaNota() {
     const reg = $("pn-registro").value, vista = LIBRI_PN[reg], sel = $("pn-mese"), corrente = sel.value, mia = ++pnSequenza;
     $("pn-nota").textContent = NOTA_REGISTRO[reg];
-    const prov = reg === "provvisori"; $("pn-n").closest(".tot").hidden = prov; sel.hidden = prov;
+    const prov = reg === "provvisori", circuito = { pos_numia: "NUMIA", pos_sumup: "SUMUP" }[reg]; $("pn-n").closest(".tot").hidden = prov || !!circuito; sel.hidden = prov;
     scartiPrimaNota();
     if (prov) { pnRegPrec = reg; await disegnaProvvisori(); return; }
+    if (circuito) {
+      const box = $("lista-pn");
+      box.textContent = "Carico il registro POS…";
+      $("pn-nota").textContent = circuito === "NUMIA" ? "Importi documentati dagli estratti bancari per data di vendita in causale. Le righe contano gli accrediti per circuito, anche American Express. Le commissioni mensili hanno registrazione distinta." : "Vendite e rimborsi POS dalle API SumUp per data italiana. Gli accrediti si verificano nel conto SumUp. I giroconti verso Banco BPM compaiono in banca alla data dell’estratto.";
+      const r = await tutteLePagine(() => db.from("pos_registri_giorni").select("*").eq("circuito", circuito).order("data", { ascending: false }));
+      if (mia !== pnSequenza) return;
+      if (r.error) { box.textContent = "Lettura non riuscita: " + r.error.message; return; }
+      const mesi = [...new Set(r.data.map((x) => x.data.slice(0, 7)))];
+      sel.replaceChildren(el("option", { value: "" }, "Tutti i mesi"), ...mesi.map((m) => el("option", { value: m }, nomeMese(m))));
+      sel.value = reg === pnRegPrec && (corrente === "" || mesi.includes(corrente)) ? corrente : (mesi[0] || "");
+      pnRegPrec = reg;
+      const giorni = r.data.filter((x) => x.data.startsWith(sel.value));
+      box.replaceChildren(tabellaGC([
+        { t: "Giorno vendita", v: (x) => data(x.data) },
+        { t: circuito === "NUMIA" ? "Importi positivi da estratto" : "Vendite POS lorde", n: true, v: (x) => euro(x.lordo) },
+        { t: circuito === "NUMIA" ? "Rettifiche" : "Rimborsi", n: true, v: (x) => euro(x.rettifiche) },
+        { t: "Importo del giorno", n: true, v: (x) => euro(x.importo) },
+        { t: "Righe fonte", n: true, v: (x) => x.righe },
+      ], giorni));
+      return;
+    }
     if (vista) {
       const mesi = mesiLibro(reg); sel.replaceChildren(el("option", { value: "" }, "Ultime operazioni"));
       mesi.forEach((m) => sel.append(el("option", { value: m }, m.slice(5) + "/" + m.slice(0, 4))));

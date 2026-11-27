@@ -1,3 +1,7 @@
+## 27/11/2026 — Coerenza POS e registri Numia e SumUp
+
+Coerenza confronta il totale elettronico XML con i circuiti documentati. La Prima Nota espone i registri giornalieri Numia e SumUp accanto ai libri dei conti. SumUp usa vendite POS e rimborsi per data italiana. Il PID e l’importo del payout collegano l’accredito all’estratto SumUp. Banco BPM continua a leggere i movimenti d’estratto. Verificati il 3 agosto (Numia €867,30, SumUp €721,30 dopo €1 di rimborso), il 26 novembre (XML assente) e le 14 possibili chiusure differite del 2026. Le viste sono state aggiornate dalle migrazioni 20261127032747 e 20261127032829. Restano da acquisire gli estratti necessari a riscontrare 11 giorni di vendite SumUp e gli XML dal 19 novembre.
+
 ## 27/11/2026 — Ritenute 1040, scadenza e quietanze
 
 - 27/11/2026 — SumUp: rilettura dei movimenti dal 29/07 con l’importatore esistente sumup-sync (v20). Per una finestra UTC esplicita (fino a 169 ore, per la settimana italiana al cambio dell’ora), la funzione legge tutte le pagine del periodo e aggiorna le transazioni per codice. L’azione è riservata allo stesso chiamante server del giro orario. Il checkpoint orario e i versamenti restano gestiti dal flusso ordinario. Verificate 18 finestre e 199 pagine in produzione, con riconciliazione dei conteggi e assenza di duplicati. Prove simulate separate su autenticazione, cursore ripetuto, dominio inatteso, estremi UTC e mantenimento del giro ordinario.
