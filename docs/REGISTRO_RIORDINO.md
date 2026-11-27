@@ -2082,3 +2082,7 @@ Migrazione `20261127032756_prima_nota_fornitore_e_residui`. Da pagare e Provviso
 ## 27/11/2026 — Coerenza POS e registri Numia e SumUp
 
 Coerenza confronta il totale elettronico XML con i circuiti documentati. La Prima Nota espone i registri giornalieri Numia e SumUp accanto ai libri dei conti. SumUp usa vendite POS e rimborsi per data italiana. Il PID e l’importo del payout collegano l’accredito all’estratto SumUp. Banco BPM continua a leggere i movimenti d’estratto. Verificati il 3 agosto (Numia €867,30, SumUp €721,30 dopo €1 di rimborso), il 26 novembre (XML assente) e le 14 possibili chiusure differite del 2026. Le viste sono state aggiornate dalle migrazioni 20261127032747 e 20261127032829. Restano da acquisire gli estratti necessari a riscontrare 11 giorni di vendite SumUp e gli XML dal 19 novembre.
+
+## 27/11/2026 — Date valuta dagli originali Banco BPM
+
+I tre estratti trimestrali 2026 contengono 1.953 movimenti. Il lettore del PDF separava alcune date valuta dalla riga, poi utilizzava la data di disponibilità. La correzione ricongiunge la data alla riga per posizione delle colonne e altezza. Verifica sui tre PDF: 616, 844 e 493 movimenti con importo, data contabile e valuta corrispondenti. La migrazione `20261127040059` ha rettificato 25 valute del secondo trimestre e 16 del terzo. Gli originali online confermano le 41 valute. I controlli sul database confermano importi, saldi, Prima Nota e collegamenti invariati.
