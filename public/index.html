@@ -218,6 +218,7 @@
         <p class="muted">Per esempio l'esportazione «Fatture ricevute» dell'Agenzia delle Entrate. Ogni fattura già presente viene riconosciuta e non si duplica; un file che non è una fattura resta segnalato con il motivo.</p>
         <input id="fc-file" type="file" accept=".xml,.zip,application/zip,text/xml,application/xml" multiple>
         <div class="row" style="margin-top:10px"><button type="button" id="fc-avvia">Carica le fatture</button></div>
+        <p><a href="archivio-originali.html?tipo=fatture">Apri Archivio originali</a></p>
         <p id="fc-esito" class="muted"></p>
       </details>
       <div class="forn-banner"></div>
@@ -621,6 +622,7 @@
         <input id="rm-cerca" type="search" aria-label="Cerca prodotto, fornitore, fattura o lotto" placeholder="Cerca prodotto, fornitore, fattura o lotto">
         <select id="rm-filtro" aria-label="Stato del lotto"><option value="tutti">Tutte le righe</option><option value="verifica">Lotto in XML da verificare</option><option value="presente">Lotto rilevato nell’XML</option></select>
       </div>
+      <p class="muted"><a href="archivio-originali.html?tipo=certificazioni">Carica o consulta certificazioni fornitori</a></p>
       <div id="rm-conteggi" aria-live="polite"></div>
       <div id="rm-lista" aria-live="polite"></div>
       <details class="lavoro-note"><summary>Quando il codice non è riportato nell’XML</summary><p>Verifica l’etichetta o il DDT. La scadenza o il TMC con almeno giorno e mese consentono, nei casi previsti, di omettere un codice separato (art. 17, comma 7, lett. a, D.Lgs. 231/2017). La verifica va documentata sulla singola consegna.</p><p>Questa pagina legge le righe già entrate in magazzino dalle fatture.</p></details>
