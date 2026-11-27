@@ -1035,9 +1035,9 @@
       </details>
     </div>
     <div id="p-dapagare" hidden>
-      <div class="tot"><div><span>Fatture da pagare</span><b id="dp-n">–</b></div><div><span>Importo</span><b id="dp-tot">–</b></div><div><span>Il rapporto le dà non pagate</span><b id="dp-np">–</b></div><div><span>Nuove, non ancora nel rapporto</span><b id="dp-nu">–</b></div></div>
-      <p class="muted">Fatture ricevute del 2026 senza nessun pagamento registrato (né in Prima nota né da un movimento di banca). Per ora vale l'età della fattura: la scadenza di pagamento non è ancora letta dall'XML.</p>
-      <div class="row"><select id="dp-stato" aria-label="Stato"><option value="">Tutte</option><option value="non_pagata_nel_rapporto">Non pagate secondo il rapporto</option><option value="nuova">Nuove</option><option value="da_verificare">Da verificare</option></select><input id="dp-cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca"></div>
+      <div class="tot"><div><span>Fatture aperte</span><b id="dp-n">–</b></div><div><span>Residuo da giustificare</span><b id="dp-tot">–</b></div><div><span>Pagate in parte</span><b id="dp-np">–</b></div><div><span>Metodo da impostare</span><b id="dp-nu">–</b></div></div>
+      <p class="muted">Il residuo tiene conto dei collegamenti bancari, delle dichiarazioni in Prima nota, delle compensazioni e delle carte personali. Il metodo viene dalla scheda del fornitore.</p>
+      <div class="row"><select id="dp-stato" aria-label="Stato"><option value="">Tutte</option><option value="banca_da_collegare">Attesa riscontro banca</option><option value="cassa_da_verificare">Cassa da confermare</option><option value="misto_da_decidere">Misto da decidere</option><option value="pagata_in_parte">Pagate in parte</option><option value="senza_metodo">Metodo da impostare</option></select><input id="dp-cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca"></div>
       <div id="dpg-lista"></div>
     </div>
     <div id="p-mittenti" hidden>
@@ -1161,6 +1161,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=743d37e9"></script>
+<script src="app.js?v=10251adf"></script>
 </body>
 </html>
