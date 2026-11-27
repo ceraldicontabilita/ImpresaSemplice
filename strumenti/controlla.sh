@@ -10,6 +10,7 @@ node strumenti/costruisci_sito.js --controlla || KO=1
 node docs/strumenti/prova_fatture_emesse.js || KO=1
 node docs/strumenti/prova_scadenza_copia.js || KO=1
 node docs/strumenti/prova_ritenute.js || KO=1
+node docs/strumenti/prova_fatture_estere.js || KO=1
 node docs/strumenti/prova_da_pagare.js || KO=1
 node docs/strumenti/prova_paypal.js || KO=1
 node docs/strumenti/prova_registri_pos.js || KO=1

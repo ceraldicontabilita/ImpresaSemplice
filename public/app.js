@@ -7067,7 +7067,10 @@
     const anni = [...new Set(estere.map((x) => x.data ? x.data.slice(0, 4) : ""))].sort().reverse();
     const sel = $("fe-anno"); const prima = sel.value; sel.replaceChildren();
     anni.forEach((a) => sel.append(el("option", { value: a }, a ? "Anno " + a + (a < "2026" ? " (storico)" : "") : "Senza data")));
-    if (anni.includes(prima)) sel.value = prima;
+    const annoCorrente = String(new Date().getFullYear());
+    const preferito = anni.includes(annoCorrente) ? annoCorrente : anni.find(Boolean);
+    sel.value = sel.dataset.inizializzato && anni.includes(prima) ? prima : (preferito || "");
+    if (anni.length) sel.dataset.inizializzato = "1";
     disegnaEstere();
   }
   function disegnaEstere() {
@@ -7085,11 +7088,11 @@
     l.append(tabellaGC([
       { t: "Fornitore", forte: true, v: (x) => x.fornitore + " · " + x.paese },
       { t: "Numero", v: (x) => x.numero ? x.numero : "non letto" },
-      { t: "Data", v: (x) => x.data ? data(x.data) : "non letta" },
+      { t: "Data", v: (x) => x.periodo_documento_al === x.data && x.data ? data(x.data) + " · fine periodo" : (x.data ? data(x.data) : "non letta") },
       { t: "Stato", v: (x) => {
         const t = el("span", {});
         if (x.storica) t.append(etichettaGC("storica", "info"));
-        if (x.avviso_commercialista) t.append(etichettaGC("al commercialista entro il " + data(x.scadenza_integrazione), "giallo"));
+        if (x.avviso_commercialista) t.append(etichettaGC("da verificare con lo studio", "giallo"));
         if (x.canale_prova) t.append(etichettaGC(x.canale_prova, "info"));
         else if (x.paypal_id) t.append(etichettaGC("pagata con PayPal", "info"));
         else if (x.movimento_id) t.append(etichettaGC("pagata in banca", "info"));
@@ -7106,8 +7109,10 @@
        ["Imponibile", x.imponibile === null ? "non letto" : importoValuta(x.imponibile, x.valuta)],
        ["IVA esposta", x.imposta === null ? (x.inversione_contabile ? "nessuna (inversione contabile o esente)" : "non letta") : importoValuta(x.imposta, x.valuta)],
        ["Proposta per il commercialista", x.tipo_proposto],
-       ["Ricevuta il", x.data_ricezione ? data(x.data_ricezione) + " (" + x.fonte_ricezione + ")" : "non nota: si conta dalla data della fattura"],
-       ["Da trasmettere entro", data(x.scadenza_integrazione)],
+       ["Periodo fatturato nel PDF", x.periodo_documento_dal && x.periodo_documento_al ? data(x.periodo_documento_dal) + " – " + data(x.periodo_documento_al) : ""],
+       ["Emissione indicata nel documento", x.periodo_documento_al === x.data && x.data ? "Data di emissione distinta da verificare" : ""],
+       ["Ricezione del documento", x.data_ricezione ? data(x.data_ricezione) + (x.fonte_ricezione ? " (" + x.fonte_ricezione + ")" : "") : "Da documentare"],
+       ["Promemoria per lo studio", x.data_promemoria_studio ? data(x.data_promemoria_studio) + " · data proposta dal gestionale" : (x.avviso_commercialista ? "Scadenza da verificare" : "")],
        ["Pagamento", x.pagamento || "Da verificare"],
        ["Riferimento ordine", x.ordine_fornitore],
        ["Transazione", x.paypal_id || x.movimento_sumup_codice || (x.movimento_id ? "Movimento banca " + x.movimento_id : "")],
