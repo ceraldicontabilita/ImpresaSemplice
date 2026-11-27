@@ -46,7 +46,7 @@
         { t: "Giorno", forte: true, v: (y) => data(y.data) },
         { t: "Esito POS", v: (y) => { if (!y.esito_pos) return ""; const [t, c] = ESITO_COERENZA[y.esito_pos] || [y.esito_pos, ""]; return etichettaGC(t, c || "fatto"); } },
         { t: "Venduto", n: true, v: (y) => (y.venduto === null ? "" : soldi(y.venduto)) }, { t: "Contanti", n: true, v: (y) => (y.contanti === null ? "" : soldi(y.contanti)) },
-        { t: "Elettronico XML", n: true, v: (y) => (y.elettronico_xml === null ? "" : soldi(y.elettronico_xml)) },
+        { t: "Elettronico XML", n: true, v: (y) => (y.elettronico_xml == null ? "XML assente" : soldi(y.elettronico_xml)) },
         { t: "POS", n: true, v: (y) => (y.pos_totale === null || y.pos_totale === undefined ? "" : soldi(y.pos_totale) + (Number(y.sumup) && Number(y.numia) ? " (Numia + SumUp)" : Number(y.sumup) ? " (SumUp)" : "")) },
         { t: "Differenza", n: true, v: (y) => (y.differenza_pos === null || y.differenza_pos === undefined ? "" : soldi(y.differenza_pos)) },
         { t: "Versamento", n: true, v: (y) => (y.versamento === null ? "" : soldi(y.versamento)) },

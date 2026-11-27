@@ -101,12 +101,13 @@
     ], [...fornitori.values()]));
     if (!fornitori.size) lm.append(el("p", { class: "muted" }, "Tutti i fornitori hanno un metodo."));
     const lp = $("lista-cl-perche"); lp.replaceChildren();
-    const NOME_CL = { quote_da_ripartire: "Saldo documentato, quote da ripartire", recente: "Fattura recente", contanti_da_verificare: "Cassa da confermare (non nell'app di Valerio)", banca_non_trovato: "Pagamento non trovato (metodo del fornitore: banca)", metodo_misto: "Fornitore misto: da decidere", senza_metodo: "Metodo del fornitore non scritto", parziale: "Pagata in parte" };
+    const NOME_CL = { storico_pagata_da_verificare: "Storico indica pagata · prova da verificare", quote_da_ripartire: "Saldo documentato, quote da ripartire", recente: "Fattura recente", contanti_da_verificare: "Cassa da confermare (non nell'app di Valerio)", banca_non_trovato: "Pagamento non trovato (metodo del fornitore: banca)", metodo_misto: "Fornitore misto: da decidere", senza_metodo: "Metodo del fornitore non scritto", parziale: "Pagata in parte" };
     if (!perCollegare.length) { lp.append(el("p", { class: "muted" }, "Nessuna fattura aperta.")); return; }
     const classi = [...new Set(perCollegare.map((x) => x.classe))], sc = el("select", { "aria-label": "Motivo" }, el("option", { value: "" }, "Tutti i motivi"), ...classi.map((c) => el("option", { value: c }, (NOME_CL[c] || c) + " (" + perCollegare.filter((x) => x.classe === c).length + ")")));
     sc.value = clClasse; const fuori = el("div", {});
     const mostra = () => { clClasse = sc.value; fuori.replaceChildren(); const r = perCollegare.filter((x) => !clClasse || x.classe === clClasse);
-      fuori.append(cifreGC([["Fatture", String(r.length)], ["Residuo da verificare", euro(r.reduce((t, x) => x.classe === "quote_da_ripartire" ? t : t + Number(x.resta || 0), 0))],
+      fuori.append(cifreGC([["Fatture", String(r.length)], ["Residuo da verificare", euro(r.reduce((t, x) => ["quote_da_ripartire", "storico_pagata_da_verificare"].includes(x.classe) ? t : t + Number(x.resta || 0), 0))],
+        ["Storico indica pagata · prova da verificare", euro(r.reduce((t, x) => x.classe === "storico_pagata_da_verificare" ? t + Number(x.resta || 0) : t, 0))],
         ["Quote documentate da ripartire", euro(r.reduce((t, x) => x.classe === "quote_da_ripartire" ? t + Number(x.resta || 0) : t, 0))]]));
       fuori.append(tabellaGC([
         { t: "Fornitore e fattura", forte: true, v: (x) => x.denominazione + " · " + x.numero },

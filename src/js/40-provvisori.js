@@ -1,5 +1,5 @@
   // ── Provvisori (0595, voce 6): fatture senza prova di pagamento. Conferma in cassa (data e motivo), attendi la banca, da decidere, dubbio ──
-  const GRUPPI_PROV = { da_decidere: ["Da decidere", "giallo"], attesa_banca: ["In attesa della banca", "info"], cassa: ["Cassa: da confermare", "giallo"], parziale: ["Pagata in parte", "rosso"], dubbio: ["Dubbio", "rosso"] };
+  const GRUPPI_PROV = { storico: ["Storico indica pagata · prova da verificare", "giallo"], da_decidere: ["Da decidere", "giallo"], attesa_banca: ["In attesa della banca", "info"], cassa: ["Cassa: da confermare", "giallo"], parziale: ["Pagata in parte", "rosso"], dubbio: ["Dubbio", "rosso"] };
   const DECISIONE_PROV = { da_decidere: "da decidere", attesa_banca: "attendi la banca", dubbio: "dubbio" };
   let provFiltro = "", provCerca = "";
   const numIt = (v) => Number(String(v).trim().replace(/\./g, "").replace(",", "."));
@@ -14,7 +14,7 @@
     const righe = r.data || [], tutte = () => disegnaProvvisori();
     box.replaceChildren();
     const somma = (g) => righe.filter((x) => x.gruppo === g).reduce((t, x) => t + Number(x.resta || 0), 0), conta = (g) => righe.filter((x) => x.gruppo === g).length;
-    box.append(cifreGC(["da_decidere", "attesa_banca", "cassa", "parziale"].map((g) => [GRUPPI_PROV[g][0], conta(g) + " · " + euro(somma(g))])));
+    box.append(cifreGC(["da_decidere", "attesa_banca", "cassa", "parziale", "storico"].map((g) => [GRUPPI_PROV[g][0], conta(g) + " · " + euro(somma(g))])));
     const sel = el("select", { "aria-label": "Gruppo" }, el("option", { value: "" }, "Tutti i gruppi"), ...Object.keys(GRUPPI_PROV).map((g) => el("option", { value: g }, GRUPPI_PROV[g][0] + " (" + conta(g) + ")")));
     sel.value = provFiltro; const cerca = el("input", { type: "search", placeholder: "Cerca fornitore o numero", "aria-label": "Cerca" }); cerca.value = provCerca;
     const lista = el("div"), barra = el("div", { class: "row", hidden: "" }); const provSel = new Set();
@@ -43,13 +43,13 @@
     };
     const eseguiDecidi = async (b, cosa) => { b.disabled = true; esito(await db.rpc("provvisorio_decidi_multipla", { p_fatture: [...provSel], p_esito: cosa, p_nota: motivo.value.trim() || null })); b.disabled = false; };
     barra.append(info, dataSel, dataTxt, motivo, pulsanteGC("Pagate in cassa", eseguiCassa), pulsanteGC("Attendi la banca", (b) => eseguiDecidi(b, "attesa_banca"), "small sec"), pulsanteGC("Da decidere", (b) => eseguiDecidi(b, "da_decidere"), "small sec"), pulsanteGC("Nessuna", () => { provSel.clear(); mostra(); }, "small sec"));
-    const tutteBtn = pulsanteGC("Seleziona le visibili", () => { filtra().filter((x) => x.gruppo !== "parziale").forEach((x) => provSel.add(x.fattura_id)); mostra(); }, "small sec");
+    const tutteBtn = pulsanteGC("Seleziona le visibili", () => { filtra().filter((x) => !["parziale", "storico"].includes(x.gruppo)).forEach((x) => provSel.add(x.fattura_id)); mostra(); }, "small sec");
     box.append(el("div", { class: "row" }, sel, cerca, tutteBtn), barra, lista);
     const mostra = () => {
       lista.replaceChildren(); const vis = filtra(); aggBarra();
       if (!vis.length) { lista.append(el("p", { class: "muted" }, "Nessuna fattura con questi filtri.")); return; }
       lista.append(tabellaGC([
-        { t: "", az: true, v: (x) => { if (x.gruppo === "parziale") return ""; const c = el("input", { type: "checkbox", "aria-label": "Scegli " + x.denominazione + " " + x.numero }); c.checked = provSel.has(x.fattura_id); c.addEventListener("change", () => { if (c.checked) provSel.add(x.fattura_id); else provSel.delete(x.fattura_id); aggBarra(); }); return c; } },
+        { t: "", az: true, v: (x) => { if (["parziale", "storico"].includes(x.gruppo)) return ""; const c = el("input", { type: "checkbox", "aria-label": "Scegli " + x.denominazione + " " + x.numero }); c.checked = provSel.has(x.fattura_id); c.addEventListener("change", () => { if (c.checked) provSel.add(x.fattura_id); else provSel.delete(x.fattura_id); aggBarra(); }); return c; } },
         { t: "Data", v: (x) => data(x.data) }, { t: "Fornitore", forte: true, v: (x) => x.denominazione }, { t: "Fattura", v: (x) => x.numero },
         { t: "Resta", n: true, v: (x) => euro(x.resta) }, { t: "Metodo del fornitore", v: (x) => x.metodo || "non scritto" },
         { t: "Gruppo", v: (x) => etichettaGC(GRUPPI_PROV[x.gruppo][0], GRUPPI_PROV[x.gruppo][1]) },
@@ -70,6 +70,7 @@
   }
   function schedaProvvisorio(x, d, ricarica) {
     d.replaceChildren(el("p", {}, x.perche));
+    if (x.gruppo === "storico") return;
     if (x.decisione) d.append(el("p", {}, etichettaGC("Decisione: " + (DECISIONE_PROV[x.decisione] || x.decisione), "info"), " " + (x.decisione_nota ? x.decisione_nota + " · " : "") + (x.decisione_utente || "") + " · " + (x.decisione_il ? data(x.decisione_il.slice(0, 10)) : "")));
     const dt = el("input", { type: "text", inputmode: "numeric", placeholder: "gg/mm/aaaa", "aria-label": "Data del pagamento" }); dt.value = oggiIt();
     const im = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo", "aria-label": "Importo pagato" }); im.value = String(x.resta).replace(".", ",");

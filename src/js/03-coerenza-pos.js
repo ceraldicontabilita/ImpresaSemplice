@@ -12,6 +12,9 @@
     const presenti = righe.filter((x) => x[campo] != null);
     return presenti.length ? euro(presenti.reduce((tot, x) => tot + Number(x[campo]), 0)) : "—";
   }
+  function haImportoPos(x) {
+    return x.numia_letto != null || x.sumup_letto != null || Boolean(Number(x.nexi) || Number(x.pagobancomat)) || Number(x.pos_giorni_uniti) > 0;
+  }
   function tabellaCoerenza(giorni) {
     return tabellaGC([
       { t: "Giorno", forte: true, v: (x) => data(x.data) },
@@ -20,7 +23,7 @@
       { t: "Numia", n: true, v: (x) => importoDocumentato(x.numia_letto) },
       { t: "SumUp POS", n: true, v: (x) => importoDocumentato(x.sumup_letto) },
       { t: "Nexi / PagoBancomat", n: true, v: (x) => Number(x.nexi) || Number(x.pagobancomat) ? euro(Number(x.nexi) + Number(x.pagobancomat)) : "—" },
-      { t: "POS confrontato", n: true, v: (x) => (x.numia_letto != null || x.sumup_letto != null || Number(x.nexi) || Number(x.pagobancomat) || Number(x.pos_giorni_uniti)) ? euro(x.pos_totale) : "—" },
+      { t: "POS confrontato", n: true, v: (x) => haImportoPos(x) ? euro(x.pos_totale) : "—" },
       { t: "Differenza", n: true, v: (x) => x.esito === "fonte_bancaria_mancante" ? "—" : importoDocumentato(x.differenza) },
       { t: "Dettaglio", v: (x) => x.esito === "chiusa_col_giorno_dopo" ? "Verificare la chiusura del " + data(x.prossima_chiusura_positiva) : Number(x.pos_giorni_uniti) > 0 ? "Il confronto include " + euro(x.pos_giorni_uniti) + " di POS precedente secondo la regola storica." : x.xml_elettronico == null ? "Occorre l’XML originale." : x.motivo },
     ], giorni);
@@ -70,7 +73,7 @@
   function disegnaCoerenza() {
     const giorni = coerenzaGiorni.filter((x) => x.data.startsWith($("mese-coerenza").value));
     $("co-xml").textContent = totaleDocumentato(giorni,"xml_elettronico");
-    $("co-pos").textContent = giorni.length ? euro(giorni.reduce((n, x) => n + Number(x.pos_totale) - Number(x.pos_giorni_uniti),0)) : "—";
+    $("co-pos").textContent = giorni.some(haImportoPos) ? euro(giorni.reduce((n, x) => n + Number(x.pos_totale) - Number(x.pos_giorni_uniti),0)) : "—";
     $("co-da-verificare").textContent = giorni.filter((x) => x.esito === "da_verificare").length;
     $("co-nota").textContent = "Numia " + totaleDocumentato(giorni,"numia_letto") + " · SumUp POS al netto dei rimborsi " + totaleDocumentato(giorni,"sumup_letto") + " · Giorni senza XML " + giorni.filter((x) => x.xml_elettronico == null).length;
     $("lista-coerenza").replaceChildren(giorni.length ? tabellaCoerenza(giorni) : el("p", {}, "Nessun giorno disponibile."));

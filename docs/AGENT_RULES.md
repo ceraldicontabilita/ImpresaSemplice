@@ -7,6 +7,12 @@ di ogni chat e quelle sul database.
 Qui stanno solo regole stabili. Vale la decisione più recente del titolare.
 La cronaca, i collaudi e le fotografie datate stanno in Git, non qui.
 
+### Fonti della Prima Nota — conferma del titolare, 27/11/2026
+
+La Cassa prende gli incassi contanti dagli XML del registratore, con resi e annulli documentati. Banca e conto SumUp prendono i movimenti dai rispettivi estratti. La vendita POS si confronta con il corrispettivo elettronico; l’accredito si confronta con il conto destinatario. La prima vendita SumUp confermata dal titolare risale al 3 agosto 2026. Questo riferimento si applica alle vendite SumUp.
+
+Per una fattura ricevuta governa il metodo scelto dal titolare nella scheda del fornitore. La scheda esatta prevale anche quando il metodo è vuoto. Per soggetti duplicati è ammessa una sola scheda con identità fiscale documentata. Nome, modalità di pagamento, scadenza o IBAN nell’XML non determinano il metodo. «Cassa» si applica alle nuove fatture secondo la decisione del 22 novembre. «Banca» attende il movimento, «misto» richiede la decisione sulla quota, «non si paga» chiude la coda e un metodo assente richiede il completamento della scheda. Le prove già collegate e le registrazioni storiche conservano la propria origine. Una variazione del metodo opera sulle nuove fatture. Quando il backup storico indica «pagata» ma il metodo viene dall’XML o ha origine sconosciuta, si cerca la prova autonoma. L’importo resta separato dai residui ordinari e nessun automatismo può registrarlo in cassa.
+
 <!-- gestionalecloud-doc
 status: current
 reviewed_at: 2026-10-27
