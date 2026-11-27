@@ -8954,6 +8954,7 @@
         const prova = (url, titolo) => d.append(el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, titolo), " ");
         if (v.fattura_drive_id) prova("https://drive.google.com/open?id=" + encodeURIComponent(v.fattura_drive_id), "Fattura originale");
         if (v.estratto_drive_id) prova("https://drive.google.com/open?id=" + encodeURIComponent(v.estratto_drive_id), "Estratto originale");
+        if (v.lista_banca_url && v.lista_banca_url.startsWith("https://drive.google.com/")) prova(v.lista_banca_url, "Apri lista movimenti BPM");
         if (v.messaggio_url && v.messaggio_url.startsWith("https://mail.google.com/")) prova(v.messaggio_url, "Comunicazione e allegati");
         td.replaceChildren(d);
       } }));
