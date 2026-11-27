@@ -1,3 +1,9 @@
+## 27/11/2026 — Caricamento XML con riconoscimento automatico
+
+L’Archivio originali propone il riconoscimento automatico come scelta iniziale. Accetta fatture FatturaPA e chiusure del registratore telematico anche nello stesso caricamento. Il servizio riconosce `FatturaElettronica` oppure `DatiCorrispettivi` con dati RT a partire dal tracciato XML, anche in P7M. Conserva i file nella rispettiva categoria dell’archivio privato e usa il lettore esistente per scrivere in Fatture o Corrispettivi. I file con un altro tracciato vengono archiviati come altri documenti con l’esito mostrato all’utente. Il caricamento di certificazioni per fornitore conserva la propria scelta esplicita.
+
+La migrazione `20261127202446_classifica_xml_originale` aggiunge il riconoscimento SQL senza modificare i registri. Una prova in transazione ha registrato e riletto una chiusura dal valore lordo di 11 euro, confermando il riconoscimento di un secondo caricamento dello stesso contenuto. La transazione di prova è stata annullata.
+
 ## 27/11/2026 — Archivio originali in Supabase e rilettura cedenti
 
 I nuovi documenti caricati dall’Archivio originali sono conservati nell’area privata `archivio-originali` di Supabase Storage. L’accesso usa la sessione ImpresaSemplice e l’elenco utenti ammessi. L’archivio cerca per nome e categoria, mostra un’anteprima per PDF e file testuali e scarica tutti gli originali. Il collegamento da Carico merci apre le certificazioni, che richiedono un fornitore già censito. Gli allegati storici e le altre acquisizioni automatiche mantengono il percorso già configurato.
