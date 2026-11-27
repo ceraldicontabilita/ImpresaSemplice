@@ -1,4 +1,5 @@
-// Scarica i movimenti PayPal dall'API (Transaction Search) e li scrive in paypal_movimenti con fonte «api».
+// Le osservazioni del Reporting PayPal conservano anche gli stati sospesi, negati e stornati.
+// Il registro riceve nuovi movimenti solo se completati e presenti nella ricerca che incide sul saldo.
 // Stessa chiave degli estratti PDF (ID transazione): un movimento già entrato dall'estratto non si duplica.
 // Credenziali: segreti PAYPAL_CLIENT_ID e PAYPAL_CLIENT_SECRET (li mette il titolare; mai nel codice o in chat).
 // Senza credenziali la funzione risponde «non configurata» e non fa nulla.
@@ -41,7 +42,16 @@ async function token(id: string, segreto: string): Promise<string> {
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 19) + "Z";
-const num = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
+type Dettaglio = {
+  transaction_info: {
+    transaction_id: string; transaction_status?: string; transaction_event_code?: string;
+    transaction_updated_date?: string; transaction_initiation_date: string;
+    transaction_amount?: { currency_code: string; value: string }; fee_amount?: { currency_code: string; value: string };
+    transaction_subject?: string; transaction_note?: string;
+  };
+  payer_info?: { email_address?: string; payer_name?: {alternate_full_name?: string; given_name?: string; surname?: string} };
+  cart_info?: { item_details?: Array<{item_name?: string}> };
+};
 
 // Il tipo in parole dal codice evento PayPal (solo i più comuni; gli altri restano col codice).
 function tipo(codice: string, netto: number): string {
@@ -53,39 +63,54 @@ function tipo(codice: string, netto: number): string {
   return "codice " + codice;
 }
 
-async function finestra(tk: string, dal: Date, al: Date) {
-  const righe: Record<string, unknown>[] = [];
-  for (let pagina = 1; pagina < 50; pagina++) {
-    const q = new URLSearchParams({ start_date: iso(dal), end_date: iso(al), fields: "all", page_size: "500", page: String(pagina) });
+async function elenco(tk: string, dal: Date, al: Date, soloSaldo: boolean): Promise<Dettaglio[]> {
+  const dettagli: Dettaglio[] = [];
+  for (let pagina = 1; ; pagina++) {
+    const q = new URLSearchParams({ start_date: iso(dal), end_date: iso(al), fields: soloSaldo ? "transaction_info" : "all",
+      balance_affecting_records_only: soloSaldo ? "Y" : "N", page_size: "500", page: String(pagina) });
     const r = await fetch(`${BASE}/v1/reporting/transactions?${q}`, { headers: { Authorization: `Bearer ${tk}` } });
-    if (!r.ok) throw new Error(`PayPal transazioni ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    if (!r.ok) throw new Error(`PayPal transazioni ${r.status}`);
     const j = await r.json();
-    for (const t of j.transaction_details ?? []) {
-      const i = t.transaction_info ?? {};
-      if (i.transaction_status && i.transaction_status !== "S") continue;
-      const netto = num(i.transaction_amount?.value);
-      if (netto === null || !i.transaction_id) continue;
-      const fee = num(i.fee_amount?.value);
-      const p = t.payer_info ?? {};
-      const nome = p.payer_name?.alternate_full_name ?? [p.payer_name?.given_name, p.payer_name?.surname].filter(Boolean).join(" ");
-      const articoli = (t.cart_info?.item_details ?? []).map((x: { item_name?: string }) => x.item_name).filter(Boolean).join(", ");
-      righe.push({
-        transaction_id: i.transaction_id,
-        data: String(i.transaction_initiation_date).slice(0, 10),
-        tipo: tipo(String(i.transaction_event_code ?? ""), netto),
-        // nei pagamenti fatti da noi il «payer» siamo noi: il fornitore si legge da oggetto, articoli e nota
-        controparte: netto < 0 ? ([i.transaction_subject, articoli, i.transaction_note].filter(Boolean).join(" · ") || null)
-                               : (nome || i.transaction_subject || articoli || null),
-        email: p.email_address ?? null,
-        valuta: i.transaction_amount?.currency_code ?? "EUR",
-        lordo: netto, tariffa: fee, netto: fee === null ? netto : Math.round((netto + fee) * 100) / 100,
-        fonte: "api",
-        dati_api: t,
-      });
+    if (!Array.isArray(j.transaction_details) || !Number.isInteger(j.total_pages) ||
+        j.total_pages < 0 || (j.page !== undefined && Number(j.page) !== pagina)) {
+      throw new Error("Risposta PayPal incompleta: finestra da ripetere");
     }
-    if (pagina >= (j.total_pages ?? 1)) break;
+    dettagli.push(...j.transaction_details);
+    if (pagina >= j.total_pages) return dettagli;
   }
-  return righe;
+}
+
+function chiaveEvento(t: Dettaglio) {
+  const i = t.transaction_info;
+  return JSON.stringify([i.transaction_id,i.transaction_event_code,i.transaction_initiation_date,
+    i.transaction_amount?.currency_code,i.transaction_amount?.value,i.transaction_status]);
+}
+
+async function finestra(tk: string, dal: Date, al: Date) {
+  const [tutti, saldo] = await Promise.all([elenco(tk,dal,al,false), elenco(tk,dal,al,true)]);
+  const comprendeSaldo = new Set(saldo.map(chiaveEvento));
+  const completi = new Set(tutti.map(chiaveEvento));
+  if (saldo.some(t => !completi.has(chiaveEvento(t)))) throw new Error("Le due letture PayPal differiscono: ripetere la finestra");
+  return tutti.map(t => {
+    const i=t.transaction_info;
+    if (!i.transaction_id || !i.transaction_initiation_date || !i.transaction_updated_date) {
+      throw new Error("Movimento PayPal senza ID o data API: finestra da ripetere");
+    }
+    const lordo=i.transaction_amount?.value ?? null, valuta=i.transaction_amount?.currency_code ?? "";
+    if (i.fee_amount?.currency_code && i.fee_amount.currency_code !== valuta) {
+      throw new Error("Importo e tariffa di una transazione PayPal hanno valute diverse");
+    }
+    const p=t.payer_info ?? {};
+    const nome=p.payer_name?.alternate_full_name ?? [p.payer_name?.given_name,p.payer_name?.surname].filter(Boolean).join(" ");
+    const articoli=(t.cart_info?.item_details ?? []).map(x=>x.item_name).filter(Boolean).join(", ");
+    const codice=i.transaction_event_code ?? "";
+    return {transaction_id:i.transaction_id, codice_evento:codice, stato:i.transaction_status ?? null,
+      aggiornato_api:i.transaction_updated_date, data:i.transaction_initiation_date.slice(0,10),
+      tipo:lordo === null ? null : tipo(codice,Number(lordo)), valuta, lordo, tariffa:i.fee_amount?.value ?? null,
+      controparte:lordo?.startsWith("-") ? ([i.transaction_subject,articoli,i.transaction_note].filter(Boolean).join(" · ") || null)
+        : (nome || i.transaction_subject || articoli || null),
+      email:p.email_address ?? null,dati_api:t,incide_saldo:comprendeSaldo.has(chiaveEvento(t))};
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -103,20 +128,34 @@ Deno.serve(async (req: Request) => {
     // si rilegge sempre l'ultima settimana: PayPal completa alcune transazioni dopo qualche giorno
     dal = new Date(Math.max(tre_anni.getTime(), dal.getTime() - 7 * 86400_000));
     const ora = new Date(Date.now() - 3 * 3600_000);    // l'API ha qualche ora di ritardo
+    const verifica = new URL(req.url).searchParams.get("verifica") === "1";
     let scritte = 0, finestre = 0;
+    const rileggi = async (da: Date, a: Date) => {
+      const righe = await finestra(tk,da,a);
+      if (righe.length) {
+        if (verifica) return righe.length;
+        return Number(await db("rpc/paypal_api_acquisisci", {method:"POST",body:JSON.stringify({p_righe:righe})}));
+      }
+      return 0;
+    };
+    // Anche un sospeso fuori dalla settimana riletto per data di creazione può diventare definitivo.
+    // Si parte dal meno recentemente verificato, limitando a una giornata aggiuntiva per giro.
+    const aperti = await db(`paypal_api_osservazioni?stato=eq.P&data=lt.${dal.toISOString().slice(0,10)}&data=gt.${tre_anni.toISOString().slice(0,10)}&select=data&order=visto_il.asc&limit=1`);
+    if (aperti.length) {
+      const giorno=new Date(aperti[0].data+"T00:00:00Z");
+      scritte += await rileggi(giorno,new Date(giorno.getTime()+86400_000-1000));
+      // Anche una ricerca senza risultati è avvenuta: gli altri sospesi devono avere il loro turno.
+      if (!verifica) await db(`paypal_api_osservazioni?stato=eq.P&data=eq.${aperti[0].data}`,
+        {method:"PATCH",body:JSON.stringify({visto_il:new Date().toISOString()})},"return=minimal");
+    }
     while (dal < ora && Date.now() - inizio < BUDGET_MS) {
       const al = new Date(Math.min(dal.getTime() + 30 * 86400_000, ora.getTime()));
-      const righe = await finestra(tk, dal, al);
-      // una stessa transazione può tornare in due pagine: nello stesso lotto l'upsert accetta una riga per id
-      const unici = [...new Map(righe.map((r) => [r.transaction_id, r])).values()];
-      if (unici.length) {
-        // un movimento già entrato dall'estratto resta com'è: si aggiunge solo il dato dell'API
-        await db("paypal_movimenti?on_conflict=transaction_id", { method: "POST", body: JSON.stringify(unici) }, "resolution=ignore-duplicates");
-        scritte += unici.length;
-      }
+      scritte += await rileggi(dal,al);
+      if (verifica) return risposta({ok:true,verifica:true,osservazioni_lette:scritte,dal:dal.toISOString(),al:al.toISOString()});
       await salvaImpostazione("paypal_api_fino_al", al.toISOString());
       dal = al; finestre++;
     }
+    if (verifica) return risposta({ok:true,verifica:true,osservazioni_lette:scritte});
     await db("rpc/dopo_paypal_api", { method: "POST", body: "{}" });
     return risposta({ ok: true, finestre, movimenti: scritte, fino_al: dal.toISOString() });
   } catch (e) {
