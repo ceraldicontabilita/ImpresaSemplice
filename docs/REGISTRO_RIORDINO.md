@@ -2098,3 +2098,7 @@ Home Reparti collega ai registri reali e le fasi filtrano gli stessi punti per t
 La migrazione `20261127170413_fatturapa_lotti_emittente_documentati` legge da `DettaglioLinee/AltriDatiGestionali` i blocchi `LOTTO`, `AswLottSca` e `DATI LOTTO`. Conserva i riferimenti multipli in ordine e mostra in Carico merci e nelle origini produzione i codici della riga, con il riconoscimento già esistente dalla descrizione come ripiego. Il fornitore della fattura ricevuta è il CedentePrestatore dell'XML, con l'anagrafica come ripiego.
 
 Rilegge gli originali già registrati usando l'impronta del documento, l'indice del corpo e il numero di riga. Verificati gli originali di NATURISSIME, ME.PA. e Saima e i totali di carico, scarico e giacenza sulle righe già presenti. Le righe per cui non si è recuperato un lotto documentato restano da verificare.
+
+## 27/11/2026 — Dicitura del lotto in Carico merci
+
+Le righe senza codice lotto letto nell’XML mostrano «Lotto non riportato nell’XML». Il conteggio e il filtro delle righe da verificare continuano a usare il codice lotto presente nella riga.

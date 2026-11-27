@@ -27,7 +27,7 @@
     box.append(tabellaGC([
       { t: "Prodotto e fornitore", forte: true, v: (r) => el("div", {}, r.nome_nostro || r.descrizione, el("small", { class: "lavoro-secondario" }, r.fornitore || "–")) },
       { t: "Fattura", v: (r) => el("div", {}, String(r.numero || "–"), el("small", { class: "lavoro-secondario" }, r.data_fattura ? data(r.data_fattura) : "–")) },
-      { t: "Lotto fornitore", v: (r) => rmHaLotto(r) ? String(r.lotto_fornitore) : etichettaGC("Non rilevato nell’XML · da verificare", "giallo") },
+      { t: "Lotto fornitore", v: (r) => rmHaLotto(r) ? String(r.lotto_fornitore) : etichettaGC("Lotto non riportato nell’XML", "giallo") },
       { t: "Carico / residuo", v: (r) => [prNum(r.carico), prNum(r.giacenza)].join(" / ") + " " + (r.unita || "") },
     ], vis.slice(0, rmVisibili)));
     if (rmVisibili < vis.length) box.append(pulsanteGC("Mostra altre righe", () => {
