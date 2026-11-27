@@ -105,6 +105,7 @@
     { id: "s14", nome: "HACCP e Lotti: produzione, scorte, acquisti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
+      { id: "ricezione", nome: "Carico merci", pannello: "ricezionemerce" },
       { id: "ricette", nome: "Ricette", pannello: "ricette" },
       { id: "archivio-dolce", nome: "Archivio Dolce", pannello: "archiviodolce" },
       { id: "costiacq", nome: "Costi acquistati", pannello: "costiacq" },

@@ -1489,17 +1489,45 @@
     });
   }
   async function caricaHomeReparti() {
-    const d = await caricaLottiHaccp("home", "hr-corpo"); if (!d) return;
-    const { box, righe } = d;
-    box.append(cifreGC(righe.map((x) => [x.voce, String(x.valore)])));
-    box.append(el("p", { class: "muted" }, "Le produzioni non hanno ancora il reparto (pasticceria, rosticceria, bar): non posso dividerle per reparto senza inventare. Intanto qui ci sono le pagine di lavoro."));
-    const grande = (testo, h) => { const b = pulsanteGC(testo, () => vaiA(h), "btn"); b.style.minHeight = "64px"; b.style.fontSize = "1.05rem"; return b; };
-    box.append(el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px" },
-      grande("Produzione", "s14/produzione"), grande("Lavagna magazzino", "s14/lavagna"), grande("Registri HACCP", "s15/haccp"),
-      grande("Etichette", "s15/etichette"), grande("Libro allergeni", "s15/allergeni"), grande("Smaltimenti", "s15/smaltimenti"),
-      grande("Scorte minime", "s14/scorte"), grande("Ordini", "s14/ordini")));
-    const att = righe.filter((x) => x.stato === "attenzione");
-    if (att.length) box.append(el("p", {}, etichettaGC("Da guardare", "giallo"), " " + att.map((x) => x.voce + ": " + x.valore).join(" · ")));
+    const box = $("hr-corpo");
+    const apri = (percorso) => () => vaiA(percorso);
+    const gruppi = [
+      ["Controlli del giorno", [
+        ["Apertura", "Controlli prima del servizio", () => apriFaseHaccp("apertura")],
+        ["Servizio", "Temperature e lavorazioni", () => apriFaseHaccp("servizio")],
+        ["Chiusura", "Pulizie e controlli finali", () => apriFaseHaccp("chiusura")],
+        ["Sanificazione", "Punti del piano di pulizia", () => apriFaseHaccp("sanificazione")],
+        ["Abbattimento", "Registro dei controlli del freddo", () => apriFaseHaccp("abbattimento")],
+        ["Non conformità", "Anomalie e azioni correttive", () => apriFaseHaccp("")],
+      ]],
+      ["Merci e produzioni", [
+        ["Carico merci", "Fatture, partite e lotti da verificare", apri("s14/ricezione")],
+        ["Fornitori", "Anagrafica e associazioni", apri("s14/associa")],
+        ["Preparazioni", "Ricette e produzione", apri("s14/ricette")],
+        ["Rintracciabilità", "Archivio dei lotti prodotti", apri("s15/archivio")],
+        ["Libro allergeni", "Ingredienti, allergeni e tracce", apri("s15/allergeni")],
+        ["Etichette", "Stampa dei lotti prodotti", apri("s15/etichette")],
+      ]],
+      ["Registri e documenti", [
+        ["Archivio documentale", "Documenti aziendali", () => vaiAPannello("archiviodoc")],
+        ["Lavagna magazzino", "Richieste da prelevare", apri("s14/lavagna")],
+        ["Ordini", "Carrello e forniture", apri("s14/ordini")],
+        ["Scorte minime", "Giacenze da controllare", apri("s14/scorte")],
+        ["Smaltimenti", "Registro delle uscite", apri("s15/smaltimenti")],
+      ]],
+    ];
+    const dati = el("div", { "aria-live": "polite" });
+    box.replaceChildren(dati, ...gruppi.map(([titolo, voci]) =>
+      el("section", { class: "lavoro-gruppo" }, el("h3", {}, titolo),
+        el("div", { class: "lavoro-scorciatoie" }, voci.map(([nome, descrizione, azione]) => {
+          const b = el("button", { type: "button", class: "lavoro-scorciatoia" },
+            el("strong", {}, nome), el("small", {}, descrizione));
+          b.addEventListener("click", azione);
+          return b;
+        })))));
+    const r = await db.from("lotti_haccp_stato").select("voce,valore").eq("pagina", "home").order("ordine");
+    if (r.error) { dati.textContent = "Conteggi non disponibili."; return; }
+    if (r.data?.length) dati.append(cifreGC(r.data.map((x) => [x.voce, String(x.valore)])));
   }
 
   /* ARCHIVIO DOLCE (19/11/2026): ricettario sorgente immutabile (public/archivio_dolce.json, 217 ricette + 32 preparazioni base) */

@@ -1,5 +1,17 @@
   // ── HACCP: quattordici registri, punti di controllo, misure firmate, rettifiche, anomalie ──
   let hcReg = [], hcPunti = [], hcRegs = [], hcAnom = [], hcAperto = new Set();
+  const registriPerFase = {
+    apertura: ["checklist", "pulizie", "infestanti", "temperature", "sanificazione"],
+    servizio: ["temperature", "cottura", "mantenimento_caldo", "scongelamento", "olio", "ricezione", "abbattimento", "reclami"],
+    chiusura: ["checklist", "pulizie", "sanificazione", "manutenzioni", "smaltimenti"],
+    sanificazione: ["sanificazione", "pulizie"],
+    abbattimento: ["abbattimento"],
+  };
+  function apriFaseHaccp(fase) {
+    $("hc-fase").value = fase;
+    vaiA("s15/haccp");
+  }
+  $("hc-fase").addEventListener("change", disegnaHaccp);
   const ESITO_HC = { conforme: ["Conforme", "info"], non_conforme: ["Non conforme", "rosso"], non_valutabile: ["Non valutabile", "giallo"] };
   async function caricaHaccp() {
     avviso("");
@@ -44,7 +56,8 @@
       A.append(box);
     }
     const L = $("hc-lista"); L.replaceChildren();
-    hcReg.forEach((rg) => {
+    const codici = registriPerFase[$("hc-fase").value];
+    hcReg.filter((rg) => !codici || codici.includes(rg.codice)).forEach((rg) => {
       const punti = hcPunti.filter((p) => p.registro === rg.codice);
       const ult = hcRegs.find((x) => x.registro === rg.codice && !x.archiviata_il);
       const d = el("details", { class: "inv" + (punti.length ? "" : " giallo"), style: "display:block" }); d.open = hcAperto.has(rg.codice);

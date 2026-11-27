@@ -1109,3 +1109,26 @@
   .ar-origini small,.ar-fornitore{display:block;color:var(--muted);font-size:.79rem}
   .ar-mancanti{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.35rem 1.75rem;margin:0;padding:.7rem .9rem .7rem 1.8rem;background:var(--bg);border-radius:8px;font-size:.88rem}
   @media(max-width:720px){.ar-origini li{grid-template-columns:repeat(2,minmax(0,1fr))}.ar-origini li>div:first-child{grid-column:1/-1}}
+
+  /* Schermate operative HACCP e Lotti */
+  .lavoro-barra{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px;min-width:0}
+  .lavoro-barra input[type=search]{flex:1 1 16rem;width:auto;min-width:0}
+  .lavoro-barra select{width:auto;max-width:100%}
+  .lavoro-barra .btn,.lavoro-dialogo button{min-height:42px}
+  .lavoro-titolo,.lavoro-gruppo h3{margin:8px 0 6px}
+  .lavoro-dialogo{width:min(48rem,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(12px,2.4vw,22px);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);color:var(--ink)}
+  .lavoro-dialogo::backdrop{background:#22332bba}
+  .lavoro-dialogo .lavoro-barra:first-child{justify-content:space-between}
+  .lavoro-dialogo h2{margin:0}
+  .lavoro-campi,.lavoro-scorciatoie{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));min-width:0}
+  .lavoro-campi{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+  .lavoro-campi label{display:grid;gap:3px;margin:0;min-width:0}
+  .lavoro-intero{grid-column:1/-1}
+  .lavoro-secondario{display:block;color:var(--muted)}
+  .lavoro-ingredienti{margin:4px 0;padding-left:1.15em}
+  .lavoro-nota,.lavoro-note{margin:10px 0;color:var(--muted)}
+  .lavoro-scorciatoia{display:grid;align-content:center;gap:2px;min-width:0;min-height:66px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:none;white-space:normal}
+  .lavoro-scorciatoia small{color:var(--muted)}
+  .lavoro-scorciatoia:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+  #p-produzione .gc-tw th,#p-ricezionemerce .gc-tw th{white-space:normal;overflow-wrap:normal}
+  @media(max-width:520px){.lavoro-campi{grid-template-columns:minmax(0,1fr)}}

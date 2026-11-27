@@ -2089,3 +2089,7 @@ Controllate le 44 posizioni ordinarie iniziali (21.826,97 €) contro documenti,
 
 Migrazione `20261127040401_fatture_saldo_gruppo_documentato`: due fatture Vandemoortele risultano saldate dal gruppo MBVT69155033. Al movimento e alla distinta già documentati è collegato anche il PDF della conferma inviata il 20/11 (collegamenti 15389 e 15390). Dei 5.047,28 € di banca, 4.800,12 € sono già attribuiti. Sul gruppo residuo di 1.002,16 € restano da ripartire tra le due fatture 247,16 € di banca e 755 € di nota di credito. Le pagine mostrano lo stato di gruppo in sola lettura e lo escludono dai residui ordinari e dalle proposte automatiche. Dopo il controllo restano 37 residui ordinari per 20.588,34 €, 2 quote di gruppo per 1.002,16 € e, fuori dal perimetro delle 44, 27 fatture segnalate pagate nel backup per 3.202,10 €.
 
+## 27/11/2026 — Home operativa, Produzione e carichi HACCP
+
+Home Reparti collega ai registri reali e le fasi filtrano gli stessi punti per tipo di registro. Produzione mostra prima lo storico e apre un modulo compatto con gli stessi salvataggi e lo stesso FIFO. Carico merci consulta le righe di magazzino derivate dalle fatture e distingue il codice rilevato nell’XML dal caso da verificare. L’archivio filtra le origini senza codice. Restano da sviluppare la registrazione autonoma delle consegne, la prova del lotto da DDT/etichetta, l’abbinamento successivo all’XML e la gestione della deroga documentata. Nessuna modifica allo schema o ai dati.
+

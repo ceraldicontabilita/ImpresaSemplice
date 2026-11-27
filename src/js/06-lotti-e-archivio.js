@@ -33,7 +33,8 @@
       const campi = [x.lotto_codice, x.ricetta && x.ricetta.nome, ...(x.ingredienti || []).map((i) => i.testo), ...(orig.get(x.id) || []).flatMap((o) => [o.lotto_fornitore, o.fornitore, o.fattura, o.descrizione])];
       return campi.some((c) => norm2(c).includes(q));
     };
-    const vis = arProd.filter((x) => { const s = statoScadenza(x); return corrisponde(x) && (fl === "tutti" || (fl === "scadenza" && s === "scadenza") || (fl === "scaduti" && s === "scaduto") || (fl === "definire" && s === "definire") || (fl === "annullati" && s === "annullato")); });
+    const origineDaVerificare = (o) => Number(o.quantita) > 0 && !String(o.lotto_fornitore || "").trim();
+    const vis = arProd.filter((x) => { const s = statoScadenza(x); return corrisponde(x) && (fl === "tutti" || (fl === "scadenza" && s === "scadenza") || (fl === "scaduti" && s === "scaduto") || (fl === "definire" && s === "definire") || (fl === "annullati" && s === "annullato") || (fl === "xml-da-verificare" && s !== "annullato" && (orig.get(x.id) || []).some(origineDaVerificare))); });
     // Richiamo: se la ricerca coincide con un lotto fornitore, elenco di chi lo ha usato
     const rb = $("ar-richiamo"); rb.replaceChildren();
     if (q.length >= 3) {
@@ -78,13 +79,13 @@
             el("div", {}, el("strong", {}, o.descrizione || "Ingrediente"), el("span", { class: "ar-fornitore" }, o.fornitore || "Fornitore non indicato")),
             campo("Quantità", [prNum(o.quantita), o.unita].filter(Boolean).join(" ")),
             campo("Fattura", fattura || "Non indicata"),
-            campo("Lotto fornitore", o.lotto_fornitore || "Non indicato in fattura")));
+            campo("Lotto fornitore", o.lotto_fornitore || "Lotto non rilevato nell’XML · da verificare su etichetta o DDT")));
         }
         pannello.append(righe);
       }
       const mancanti = lista(x.ingredienti).filter((i) => !["scaricato", "saltato"].includes(i.esito));
       if (mancanti.length) {
-        pannello.append(el("h4", {}, "Ingredienti senza lotto registrato"),
+        pannello.append(el("h4", {}, "Ingredienti senza scarico automatico"),
           el("ul", { class: "ar-mancanti" }, mancanti.map((i) => el("li", {}, i.testo))));
       }
       if (!origini.length && !mancanti.length) pannello.append(el("p", { class: "muted" }, "Nessun ingrediente registrato per questo lotto."));

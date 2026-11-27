@@ -41,7 +41,8 @@ function inventarioConfigurato() {
       });
     }
   }
-  if (voci.length !== 126) throw new Error('Configurazione menu: attese 126 schede, trovate ' + voci.length);
+  const numeroSchedeAtteso = 127;
+  if (voci.length !== numeroSchedeAtteso) throw new Error('Configurazione menu: attese ' + numeroSchedeAtteso + ' schede, trovate ' + voci.length);
   return voci;
 }
 
@@ -103,8 +104,9 @@ function registra(tipo, dettaglio) {
     const menuTrovato = new Set(rotte.keys());
     for (const hash of menuAtteso) if (!menuTrovato.has(hash)) errori.push('Voce configurata assente dal menu: ' + hash);
     for (const hash of menuTrovato) if (!menuAtteso.has(hash)) errori.push('Voce menu non presente nella configurazione: ' + hash);
-    if (atteseMenu.length !== 108 || rotte.size !== 108) {
-      errori.push('Conteggio menu: attese 108 voci visibili dalla configurazione, trovate ' + rotte.size);
+    const numeroVociMenuAtteso = 109;
+    if (atteseMenu.length !== numeroVociMenuAtteso || rotte.size !== numeroVociMenuAtteso) {
+      errori.push('Conteggio menu: attese ' + numeroVociMenuAtteso + ' voci visibili dalla configurazione, trovate ' + rotte.size);
     }
 
     for (const [hash, voce] of rotte) {
