@@ -20,13 +20,15 @@ async function ammesso(auth: string): Promise<boolean> {
 }
 
 type Categoria = "fatture" | "corrispettivi" | "altri";
+type Analisi = { categoria: "fatture"; ammessi: number; scartati: number } | { categoria: "corrispettivi" | "altri" };
 
-async function classifica(base64: string): Promise<Categoria> {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/classifica_xml_originale`, { method: "POST", headers: json,
+async function analizza(base64: string): Promise<Analisi> {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/analizza_xml_importazione`, { method: "POST", headers: json,
     body: JSON.stringify({ p_base64: base64 }) });
   if (!r.ok) throw new Error("Impossibile riconoscere il tipo di XML. Riprova.");
-  const categoria = await r.json();
-  if (categoria === "fatture" || categoria === "corrispettivi" || categoria === "altri") return categoria;
+  const esito = await r.json();
+  if (esito?.categoria === "corrispettivi" || esito?.categoria === "altri") return esito;
+  if (esito?.categoria === "fatture" && Number.isInteger(esito.ammessi) && Number.isInteger(esito.scartati)) return esito;
   throw new Error("Risposta inattesa durante il riconoscimento dell’XML");
 }
 
@@ -56,7 +58,12 @@ async function leggi(nome: string, base64: string) {
   const firmato = /\.p7m$/i.test(nome);
   const xml = firmato ? estraiP7m(originale) : originale;
   const daLeggere = xml && firmato ? encodeBase64(xml) : base64;
-  const categoria = xml ? await classifica(daLeggere) : "altri";
+  const analisi: Analisi = xml ? await analizza(daLeggere) : { categoria: "altri" };
+  const { categoria } = analisi;
+  if (analisi.categoria === "fatture" && analisi.ammessi === 0) {
+    return { nome, categoria, esito: "fuori_periodo", archiviato: false,
+      motivo: "Data documento fuori dal 2026, assente o non valida", scartate_periodo: analisi.scartati };
+  }
   await conserva(nome, originale, firmato, categoria);
   const archiviato = { nome, archiviato: true, categoria };
   if (categoria === "altri" || !xml) return { ...archiviato, esito: "conservato",
@@ -90,7 +97,10 @@ async function leggi(nome: string, base64: string) {
       if (!contatti.ok) motivo = "Dati cedente da rileggere";
     } catch { motivo = "Dati cedente da rileggere"; }
   }
-  return { ...archiviato, esito, motivo, impronta_xml: await impronta(xml) };
+  const scartate = Number(j.scartate_periodo) || 0;
+  const notaPeriodo = scartate === 1 ? "1 fattura esclusa dal filtro 2026" : `${scartate} fatture escluse dal filtro 2026`;
+  if (scartate) motivo = [motivo, notaPeriodo].filter(Boolean).join(". ");
+  return { ...archiviato, esito, motivo, scartate_periodo: scartate, impronta_xml: await impronta(xml) };
 }
 
 Deno.serve(async (req: Request) => {

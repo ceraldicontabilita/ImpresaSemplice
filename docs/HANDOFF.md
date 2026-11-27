@@ -1,3 +1,9 @@
+## 27/11/2026 — Filtro all’importazione delle fatture del 2026
+
+Le nuove acquisizioni XML e P7M importano solo le fatture con data documento valida dal 1° gennaio al 31 dicembre 2026. La data proviene da `DatiGeneraliDocumento/Data` di ogni corpo. Gli originali con tutte le date fuori periodo, mancanti o non valide vengono scartati prima di registrarli o conservarli nell’Archivio originali. In un XML misto si conserva il file originale e si registrano i soli corpi del 2026, con l’indice originale e l’esito riportato nel caricamento. I corrispettivi seguono il lettore già in uso. Il filtro è prospettico e lascia in archivio i documenti precedenti già presenti.
+
+La migrazione `20261127204238_limita_importazione_fatture_al_2026` verifica il periodo nel lettore comune, anche nei caricamenti XML fuori dall’Archivio originali. Prove su fattura 2025, fatture miste con date valide e non valide e nuova acquisizione dello stesso originale, eseguite in una transazione annullata.
+
 ## 27/11/2026 — Caricamento XML con riconoscimento automatico
 
 L’Archivio originali propone il riconoscimento automatico come scelta iniziale. Accetta fatture FatturaPA e chiusure del registratore telematico anche nello stesso caricamento. Il servizio riconosce `FatturaElettronica` oppure `DatiCorrispettivi` con dati RT a partire dal tracciato XML, anche in P7M. Conserva i file nella rispettiva categoria dell’archivio privato e usa il lettore esistente per scrivere in Fatture o Corrispettivi. I file con un altro tracciato vengono archiviati come altri documenti con l’esito mostrato all’utente. Il caricamento di certificazioni per fornitore conserva la propria scelta esplicita.
