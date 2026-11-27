@@ -1724,38 +1724,49 @@
   let cfTimer = null;
   async function disegnaConfronto() {
     const q = ricercaPulita($("cf-cerca")); const l = $("cf-lista"); l.replaceChildren();
-    if (q.length < 3) { l.append(el("p", { class: "muted" }, "Scrivi almeno 3 lettere.")); return; }
-    let qq = db.from("ordini_prezzi_ultimi").select("*").ilike("descrizione", "%" + q.replace(/[%_]/g, "") + "%").order("data_fattura", { ascending: false }).limit(300);
+    if (q.length < 3) { l.append(el("p", { class: "muted" }, "Scrivi almeno 3 lettere del prodotto normalizzato.")); return; }
+    let qq = db.from("confronto_prezzi_fornitori").select("*").ilike("prodotto", "%" + q.replace(/[%_]/g, "") + "%").order("prodotto").order("fornitore").order("prezzo_acquisto").limit(600);
     if (!$("cf-vecchi").checked) qq = qq.gte("data_fattura", new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10));
     const r = await qq;
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
-    const righe = r.data || []; if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessun prodotto trovato nelle fatture dal 2025.")); return; }
-    const NOMEU = { "€/kg": "al chilo", "€/l": "al litro", "€/pz": "al pezzo" };
-    const forn = (x) => (orFornTutti.get(x.soggetto_id) || {}).denominazione || "Fornitore";
-    const aggiungi = async (x, b) => {
-      b.disabled = true; const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.descrizione, p_unita: x.unita, p_quantita: 1, p_prezzo: x.prezzo_unitario, p_nota: null });
-      b.disabled = false; if (error) { avviso(error.message); return; }
-      const c = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = c.data || []; disegnaCarrelloOrdini();
-      b.textContent = "✓"; setTimeout(() => { b.textContent = "+"; }, 1200);
-    };
-    ["€/kg", "€/l", "€/pz"].forEach((u) => {
-      const g = righe.filter((x) => x.unita_confronto === u).sort((a, b) => Number(a.prezzo_confronto) - Number(b.prezzo_confronto) || (a.data_fattura < b.data_fattura ? 1 : -1)); if (!g.length) return;
-      const best = g[0], card = el("div", { class: "card" });
-      card.append(el("h3", { style: "margin:0 0 .3rem" }, "Prezzo " + NOMEU[u]));
-      if (g.length > 1) card.append(el("p", { class: "msg ok", style: "margin:.2rem 0" }, "Più conveniente: ", el("b", {}, forn(best) + " · " + orEuro(best.prezzo_confronto) + " " + u.replace("€", "")), " (" + best.descrizione + ")"));
-      const formati = {}; g.forEach((x) => { const k = x.unita || "senza unità"; formati[k] = (formati[k] || 0) + 1; });
-      const ult = [...g].sort((a, b) => (a.data_fattura < b.data_fattura ? 1 : -1))[0];
-      card.append(el("p", { class: "muted", style: "margin:.2rem 0" }, "Come l'hai comprato: " + Object.entries(formati).map(([k, v]) => k + " (" + v + (v === 1 ? " volta" : " volte") + ")").join(", ") + ". Ultimo acquisto: " + (ult.unita || "senza unità") + ", " + forn(ult) + ", " + data(ult.data_fattura) + "."));
-      const t = el("table", { class: "tab", style: "width:100%;font-size:.9rem" }); t.append(el("thead", {}, el("tr", {}, el("th", {}, "Fornitore e articolo"), el("th", {}, u.replace("€", "€ ")), el("th", {}, "Pagato"), el("th", {}, ""))));
-      const tb = el("tbody"); t.append(tb);
-      const riga = (x, i) => { const bt = el("button", { type: "button", class: "btn small", "aria-label": "Aggiungi al carrello" }, "+"); bt.addEventListener("click", () => aggiungi(x, bt));
-        tb.append(el("tr", {}, el("td", {}, el("b", {}, forn(x)), el("br"), x.descrizione, el("br"), el("small", { class: "muted" }, "fattura " + data(x.data_fattura) + (orGiorni(x.data_fattura) > 180 ? " · prezzo vecchio" : ""))), el("td", { style: "white-space:nowrap" }, (i === 0 && g.length > 1 ? "★ " : "") + orEuro(x.prezzo_confronto)), el("td", { style: "white-space:nowrap" }, orEuro(x.prezzo_unitario) + (x.unita ? "/" + x.unita : "")), el("td", {}, bt))); };
-      g.slice(0, 5).forEach(riga); card.append(t);
-      if (g.length > 5) { const più = el("button", { type: "button", class: "sec small", style: "margin-top:6px" }, "Mostra tutti i " + g.length); più.addEventListener("click", () => { g.slice(5).forEach((x, i) => riga(x, i + 5)); più.remove(); }); card.append(più); }
+    const righe = r.data || [];
+    if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessun articolo associato a un prodotto normalizzato trovato nel periodo. Per confrontare fornitori diversi, associa prima gli articoli allo stesso «nome nostro».")); return; }
+    const euroVal = (v) => v == null || !Number.isFinite(Number(v)) ? "—" : orEuro(v);
+    const metrics = [
+      ["prezzo_per_pezzo", "€/pezzo"], ["prezzo_per_kg", "€/kg"], ["prezzo_per_litro", "€/litro"],
+      ["prezzo_per_collo", "€/collo"], ["prezzo_per_cartone", "€/cartone"], ["prezzo_per_confezione", "€/confezione"],
+    ];
+    const grouped = new Map();
+    righe.forEach((x) => { const k = x.nome_nostro_id; if (!grouped.has(k)) grouped.set(k, []); grouped.get(k).push(x); });
+    for (const g of grouped.values()) {
+      const nome = g[0].prodotto;
+      const card = el("div", { class: "card" });
+      card.append(el("h3", { style: "margin:0 0 .25rem" }, nome));
+      card.append(el("p", { class: "muted", style: "margin:.2rem 0 .6rem" }, "Confronto tra fornitori associati allo stesso prodotto. «—» indica che la fattura o la confezione non consente una conversione documentata."));
+      const mins = {};
+      metrics.forEach(([k]) => { const values = g.filter(x => x[k] != null).map(x => Number(x[k])).filter(Number.isFinite); if (values.length) mins[k] = Math.min(...values); });
+      const t = el("table", { class: "tab", style: "width:100%;font-size:.88rem" });
+      const th = el("thead", {}, el("tr", {}, el("th", {}, "Fornitore e articolo"), ...metrics.map(([,label]) => el("th", {}, label)), el("th", {}, "Prezzo fattura"), el("th", {}, "")));
+      t.append(th); const tb = el("tbody");
+      g.forEach((x) => {
+        const bt = el("button", { type: "button", class: "btn small", "aria-label": "Aggiungi al carrello" }, "+");
+        bt.addEventListener("click", async () => {
+          bt.disabled = true;
+          const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.articolo_fornitore, p_unita: x.unita_acquisto, p_quantita: 1, p_prezzo: x.prezzo_acquisto, p_nota: null });
+          bt.disabled = false;
+          if (error) { avviso(error.message); return; }
+          const c = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id");
+          orCarrello = c.data || []; disegnaCarrelloOrdini(); bt.textContent = "✓"; setTimeout(() => { bt.textContent = "+"; }, 1200);
+        });
+        const age = orGiorni(x.data_fattura) > 180 ? " · prezzo vecchio" : "";
+        const supplier = el("td", {}, el("b", {}, x.fornitore), el("br"), x.articolo_fornitore, el("br"), el("small", { class: "muted" }, "fattura " + (x.fattura || "") + " · " + data(x.data_fattura) + age));
+        const cells = metrics.map(([k]) => el("td", { style: "white-space:nowrap" }, x[k] != null && Number.isFinite(Number(x[k])) ? (Number(x[k]) === mins[k] && g.filter(z => z[k] != null && Number.isFinite(Number(z[k]))).length > 1 ? "★ " : "") + euroVal(x[k]) : "—"));
+        const paid = el("td", { style: "white-space:nowrap" }, euroVal(x.prezzo_acquisto) + (x.unita_acquisto ? " / " + x.unita_acquisto : ""));
+        tb.append(el("tr", {}, supplier, ...cells, paid, el("td", {}, bt)));
+      });
+      t.append(tb); card.append(t);
       l.append(card);
-    });
-    const nc = righe.filter((x) => !x.unita_confronto).sort((a, b) => (a.data_fattura < b.data_fattura ? 1 : -1));
-    if (nc.length) { const d = el("details", {}, el("summary", {}, "Non confrontabili (" + nc.length + "): la descrizione non dice la misura")); nc.slice(0, 40).forEach((x) => d.append(rigaArticolo(x, true))); l.append(d); }
+    }
   }
   $("cf-cerca").addEventListener("input", () => { clearTimeout(cfTimer); cfTimer = setTimeout(disegnaConfronto, 350); }); $("cf-vecchi").addEventListener("change", disegnaConfronto);
   function disegnaInviati() {
@@ -1802,34 +1813,53 @@
   let rtAnno = "";
   async function caricaRitenute() {
     avviso("");
-    const [m, f] = await Promise.all([db.from("ritenute_mese").select("*").order("anno", { ascending: false }).order("mese", { ascending: false }).limit(400), db.from("ritenute_fatture").select("*").order("data", { ascending: false }).limit(1000)]);
+    const [m, f] = await Promise.all([
+      tutteLePagine(() => db.from("ritenute_mese").select("*").order("anno", { ascending: false }).order("mese", { ascending: false })),
+      tutteLePagine(() => db.from("ritenute_fatture").select("*").order("data", { ascending: false }).order("fattura_id")),
+    ]);
     const err = m.error || f.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
     const mesi = m.data || [], fatt = f.data || [], c = $("rt-corpo"); c.replaceChildren();
-    const anni = [...new Set(mesi.map((x) => x.anno))].sort((a, b) => b - a);
+    const anni = [...new Set([...mesi.map((x) => x.anno), ...fatt.filter((x) => !x.pagata_il && x.data).map((x) => Number(x.data.slice(0, 4)))])].sort((a, b) => b - a);
     if (!rtAnno || !anni.includes(Number(rtAnno))) rtAnno = String(anni[0] || "");
     const sel = el("select", { "aria-label": "Anno" }); anni.forEach((a) => sel.append(el("option", { value: String(a) }, String(a)))); sel.value = rtAnno; sel.addEventListener("change", () => { rtAnno = sel.value; caricaRitenute(); });
     const dellAnno = mesi.filter((x) => String(x.anno) === rtAnno), somma = (a, k) => a.reduce((t, x) => t + Number(x[k] || 0), 0);
-    const daVers = dellAnno.filter((x) => String(x.esito).startsWith("Da versare")), diverse = dellAnno.filter((x) => x.esito === "Versato, importo diverso");
-    const senzaPag = fatt.filter((x) => !x.pagata_il);
+    const conQuietanza = dellAnno.filter((x) => x.versato_f24 != null);
+    const daVerificare = dellAnno.length - conQuietanza.length;
+    const diverse = dellAnno.filter((x) => x.esito === "Versato, importo diverso");
+    const senzaPag = fatt.filter((x) => !x.pagata_il && String(x.data).slice(0, 4) === rtAnno);
     c.append(el("div", { class: "row" }, el("label", {}, "Anno ", sel)));
-    c.append(cifreGC([["Ritenute sulle fatture pagate " + rtAnno, euro(somma(dellAnno, "ritenute_fatture"))], ["Versato in F24 1040", euro(somma(dellAnno, "versato_f24"))],
-      ["Mesi da versare", String(daVers.length)], ["Mesi con importo diverso", String(diverse.length)], ["Ritenute di fatture non ancora pagate", euro(somma(senzaPag, "ritenuta"))]]));
-    const TAG = { "Versato, torna": "fatto", "Versato con ravvedimento": "info", "Versato, importo diverso": "giallo", "Da versare": "info", "Da versare, scaduto": "rosso" };
+    c.append(cifreGC([
+      ["Ritenute sulle fatture pagate " + rtAnno, euro(somma(dellAnno, "ritenute_fatture"))],
+      ["Versamenti con quietanza F24 1040", conQuietanza.length ? euro(somma(conQuietanza, "versato_f24")) : "Nessuna quietanza abbinata"],
+      ["Mesi con versamento da verificare", String(daVerificare)],
+      ["Mesi con importo diverso", String(diverse.length)],
+      ["Ritenute su fatture dell’anno senza pagamento registrato", euro(somma(senzaPag, "ritenuta"))],
+    ]));
+    const TAG = { "Versato, torna": "fatto", "Versato con ravvedimento": "info", "Versato, importo diverso": "giallo", "Versamento da verificare": "giallo" };
     c.append(el("h3", {}, "Mese per mese (mese del pagamento della fattura)"));
     if (!dellAnno.length) c.append(el("p", { class: "muted" }, "Nessuna ritenuta su fatture pagate in questo anno."));
     else c.append(tabellaGC([
       { t: "Mese", forte: true, v: (x) => String(x.mese).padStart(2, "0") + "/" + x.anno }, { t: "Fatture", v: (x) => x.fatture },
-      { t: "Ritenute", n: true, v: (x) => euro(x.ritenute_fatture) }, { t: "Versato F24 1040", n: true, v: (x) => (x.versato_f24 === null ? "non trovato" : euro(x.versato_f24)) },
-      { t: "Differenza", n: true, v: (x) => euro(x.differenza) }, { t: "Scadenza", v: (x) => (x.scadenza ? data(x.scadenza) : "") },
+      { t: "Ritenute", n: true, v: (x) => euro(x.ritenute_fatture) },
+      { t: "Versato F24 1040", n: true, v: (x) => x.versato_f24 == null ? "Da verificare" : euro(x.versato_f24) },
+      { t: "Differenza", n: true, v: (x) => x.differenza == null ? "Da verificare" : euro(x.differenza) },
+      { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) + " · " + x.fonte_scadenza : "Da verificare" },
       { t: "Esito", v: (x) => etichettaGC(x.esito, TAG[x.esito] || "neutro") },
-    ], dellAnno, { classe: (x) => (x.esito === "Da versare, scaduto" ? "rosso" : x.esito === "Versato, importo diverso" ? "giallo" : ""), dettaglio: (x, d) => { d.replaceChildren(el("p", {}, "Dovuto nel modello F24 o nel 770: " + (x.dovuto_f24 === null ? "non letto" : euro(x.dovuto_f24)) + (x.stato_f24 ? " · stato del tributo: " + x.stato_f24 : "") + (x.ultimo_versamento ? " · ultimo versamento " + data(x.ultimo_versamento) : "")), el("p", { class: "muted" }, "Se il mese del versamento è diverso dal mese del pagamento della fattura, le differenze si compensano nel mese vicino.")); } }));
+    ], dellAnno, { classe: (x) => TAG[x.esito] === "giallo" ? "giallo" : "", dettaglio: (x, d) => {
+      const prove = (x.protocolli || []).filter(Boolean);
+      d.replaceChildren(
+        el("p", {}, "Dovuto nel modello F24 o nel 770: " + euro(x.dovuto_f24)),
+        el("p", {}, prove.length ? "Protocolli delle quietanze F24: " + prove.join(", ") : "Nessuna quietanza F24 abbinata al periodo."),
+        el("p", { class: "muted" }, x.versato_f24 != null && x.ultimo_versamento ? "Ultimo versamento documentato: " + data(x.ultimo_versamento) : "Verificare l’originale della quietanza e il periodo indicato prima di attribuire il versamento."),
+      );
+    } }));
     c.append(el("h3", {}, "Fatture con ritenuta"));
     const elenco = fatt.filter((x) => String(x.pagata_il || x.data).slice(0, 4) === rtAnno || (!x.pagata_il && String(x.data).slice(0, 4) === rtAnno));
     if (!elenco.length) c.append(el("p", { class: "muted" }, "Nessuna fattura."));
     else c.append(tabellaGC([
       { t: "Fattura", forte: true, v: (x) => x.fornitore + " · " + x.numero }, { t: "Data", v: (x) => data(x.data) },
-      { t: "Imponibile", n: true, v: (x) => euro(x.imponibile) }, { t: "Ritenuta", n: true, v: (x) => euro(x.ritenuta) }, { t: "Netto pagato", n: true, v: (x) => euro(x.netto_da_pagare) },
-      { t: "Pagata il", v: (x) => (x.pagata_il ? data(x.pagata_il) : etichettaGC("non ancora pagata", "giallo")) },
+      { t: "Imponibile", n: true, v: (x) => euro(x.imponibile) }, { t: "Ritenuta", n: true, v: (x) => euro(x.ritenuta) }, { t: "Netto da pagare", n: true, v: (x) => euro(x.netto_da_pagare) },
+      { t: "Pagata il", v: (x) => (x.pagata_il ? data(x.pagata_il) : etichettaGC("pagamento da verificare", "giallo")) },
     ], elenco, { classe: (x) => (x.pagata_il ? "" : "giallo") }));
   }
 
@@ -1915,7 +1945,11 @@
       { k: "estere", file: "05_fatture_estere.csv", titolo: "Fatture estere arrivate nel mese", righe: fe.data || [], nota: "Lette dalla posta elettronica (data della mail) o dal nome del file; la colonna «Come» dice quale.",
         col: [["Ricevuta il", (x) => d(x.data_ricezione)], ["Come", (x) => x.fonte_ricezione], ["Fornitore", (x) => x.fornitore], ["Paese", (x) => x.paese], ["Numero", (x) => x.numero], ["Data fattura", (x) => d(x.data)], ["Valuta", (x) => x.valuta], ["Totale", (x) => Number(x.totale)], ["Pagamento", (x) => x.pagamento]],
         azione: (x) => (x.drive_id ? el("a", { class: "btn small sec", href: pkUrlDrive(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri") : "") },
-      { k: "ritenute", file: "06_ritenute_da_pagare.csv", titolo: "Ritenute da pagare", righe: rf.data || [], nota: ritM ? "F24 del mese: dovuto " + euro(ritM.dovuto_f24) + ", versato " + euro(ritM.versato_f24) + (ritM.scadenza ? ", scadenza " + d(ritM.scadenza) : "") + (ritM.stato_f24 ? " (" + ritM.stato_f24 + ")" : "") + ". Qui sotto le fatture con ritenuta pagate nel mese." : "Fatture con ritenuta pagate nel mese: la ritenuta si versa con l'F24 entro il 16 del mese dopo.",
+      { k: "ritenute", file: "06_ritenute_da_pagare.csv", titolo: "Ritenute del mese", righe: rf.data || [], nota: ritM
+        ? "Dovuto nel modello o nel 770: " + euro(ritM.dovuto_f24) + " · " + ritM.esito
+          + (ritM.versato_f24 != null ? " · importo con quietanza " + euro(ritM.versato_f24) : " · nessuna quietanza abbinata")
+          + (ritM.scadenza ? " · scadenza " + d(ritM.scadenza) + " (" + ritM.fonte_scadenza + ")" : "")
+        : "Nessuna ritenuta raggruppata nel mese di pagamento selezionato.",
         col: [["Fattura", (x) => x.numero], ["Data", (x) => d(x.data)], ["Fornitore", (x) => x.fornitore], ["Imponibile", (x) => Number(x.imponibile)], ["Ritenuta", (x) => Number(x.ritenuta)], ["Netto da pagare", (x) => Number(x.netto_da_pagare)], ["Pagata il", (x) => d(x.pagata_il)]] },
       { k: "f24", file: "07_f24_pagati.csv", titolo: "F24 pagati nel mese", righe: f2.data || [], nota: "Deleghe versate nel mese, con il PDF originale.",
         col: [["Versato il", (x) => d(x.data_versamento)], ["Protocollo", (x) => x.protocollo], ["Modello", (x) => x.modello], ["Saldo", (x) => Number(x.saldo)], ["Totale debito", (x) => Number(x.totale_debito)], ["Totale credito", (x) => Number(x.totale_credito)], ["Righe", (x) => x.righe], ["Link PDF", (x) => (x.drive_id ? pkUrlDrive(x.drive_id, true) : "")]],
