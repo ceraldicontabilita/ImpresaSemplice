@@ -5,7 +5,9 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 ## 1. Da leggere sempre, in quest'ordine
 | File | Stato | A cosa serve |
 |---|---|---|
+| `AGENTS.md` (radice) | in uso | Punto di ingresso per ChatGPT, Codex o altri assistenti: dove si parte, come si controlla, cosa non si può fare, cosa è aperto. Rimanda a `CLAUDE.md`. |
 | `CLAUDE.md` (radice) | in uso | Regole di avvio di ogni chat e regole sul database. |
+| `docs/PASSAGGIO_A_CHATGPT.md` | in uso | Per il titolare: accessi da dare e primo messaggio da incollare. |
 | `docs/HANDOFF.md` | in uso | Passaggio di consegne unico: dove sta ogni cosa, regole, stato, da fare, query di verifica. Si aggiorna, non se ne crea un altro. |
 | `docs/ALBERO_RELAZIONI.md` | in uso | **Regola vincolante** (nel database, `0611`). Albero delle relazioni: ogni tabella col suo ramo e i suoi legami; come si aggiunge una tabella o un legame. Si rigenera da `albero_elenco`. |
 | `docs/MAPPA_DATI.md` | in uso | Come sono collegate le tabelle (da `documenti` alle fatture, banca, F24, stipendi, personale, magazzino, B&B), con conteggi e differenze verificate sul database (22/11/2026). |
@@ -30,6 +32,7 @@ Punto di partenza per ogni nuova chat. Stato dei file: **in uso** = da leggere e
 | `ANTEPRIMA_*.md` (19 file) | storico: ognuno è l'anteprima di un passo del riordino, già applicato; l'esito è nel registro. Lo stato è scritto in cima a ciascun file |
 | `SCRIPT_DA_ESEGUIRE.md` | in uso: script Drive da lanciare sul PC, uno alla volta |
 | `CENSIMENTO_CONTENUTO.md` | in uso: censimento dei file dal contenuto (nomi e cartelle), script Gemini per Drive (`strumenti/drive_censimento_gemini.gs`) |
+| `RIORDINO_CARTELLA_LOCALE.md` | in uso: censimento e riordino per contenuto della cartella del PC «Nuova cartella» (22/11/2026), indice in `_INDICE_CENSIMENTO/` |
 
 ## 4. Vecchio gestionale e pagine da costruire
 | File | Stato |

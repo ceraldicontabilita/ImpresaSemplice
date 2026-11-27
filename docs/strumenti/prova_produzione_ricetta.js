@@ -1,0 +1,74 @@
+// Il browser usa solo dati di prova. Dalla scheda ricetta fino alla ricevuta e all'etichetta.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { chromium } = require("playwright");
+const stub = fs.readFileSync(__dirname + "/stub_righe.txt", "utf8").replace('${JSON.stringify(modo)}', '"vuoto"');
+const scenario = `
+const origine = window.supabase.createClient;
+window.supabase.createClient = () => {
+  const client = origine();
+  const ricetta = {id:"prova", nome:"Impasto prova", porzioni:24, dosi_base:1, ingredienti:1, righe:[{testo:"Burro",q:100,u:"g"}]};
+  const lettura = client.from;
+  client.from = t => {
+    const q = lettura(t);
+    if (["ricette","ricette_elenco"].includes(t)) q.then = (ok,ko) => Promise.resolve({data:[ricetta],error:null}).then(ok,ko);
+    return q;
+  };
+  const rpc = client.rpc;
+  window.scrittureProduzione = [];
+  client.rpc = async (nome,arg) => {
+    if (nome === "produzione_piano") {
+      const q = arg.p_scelte.burro?.quantita || 100;
+      return {data:{dosi:1,impronta:"piano-"+q,scadenza:{stato:"da_definire"},ingredienti:[
+        {chiave:"burro",testo:"Burro",nome_nostro:"Burro",famiglia:"massa",previsto_base:100,richiesto_base:q,esito:"scaricato",modificabile:true,
+          lotti:[{riga:2,descrizione:"Burro",fornitore:"Latteria",lotto:"L22",fattura:"F2",data:"2026-11-23",disponibile:1000}],prelievi:[{riga:2,base:q}]},
+        {chiave:"pane",testo:"Pangrattato",esito:"senza_nome",lotti:[],prelievi:[]}]},error:null};
+    }
+    if (nome === "produzione_conferma_piano") { window.scrittureProduzione.push(arg); return {data:{lotto:"P-PROVA",esito:"registrata"},error:null}; }
+    return rpc(nome,arg);
+  };
+  return client;
+};`;
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    for (const larghezza of [390, 1280]) {
+      const p = await browser.newPage({ viewport: { width: larghezza, height: 850 } });
+      const errori = []; p.on("pageerror", e => errori.push(e.message));
+      await p.route(/supabase-js|supabase\.min|@supabase/, r => r.fulfill({contentType:"application/javascript",body:stub+scenario}));
+      await p.goto("http://localhost:8790/index.html#/s14/ricette");
+      await p.locator(".sc-ric").first().click();
+      await p.getByRole("button",{name:"Produci questa ricetta"}).click();
+      await p.waitForFunction(() => document.getElementById("pr-q").value === "24");
+      assert.equal(await p.locator("#pr-ricetta").inputValue(),"prova");
+      await p.locator("#pr-u").selectOption("kg");
+      await p.locator("#pr-misurate").fill("1");
+      await p.locator("#pr-q").fill("2");
+      await p.locator("#pr-dest").selectOption("riserve");
+      await p.locator("#pr-calcola").click();
+      const registra = p.getByRole("button",{name:"Registra produzione"});
+      await registra.waitFor();
+      assert.equal(await registra.isDisabled(),true);
+      await p.getByText("Quantità effettiva e lotto").click();
+      await p.getByLabel("Quantità usata (g)").fill("90");
+      await p.getByLabel("Primo lotto usato").selectOption("2");
+      await p.getByText("Ricalcola con questi dati").click();
+      await p.getByText(/90 g · Burro · Latteria/).waitFor();
+      assert.equal(await p.evaluate(() => window.scrittureProduzione.length),0);
+      await p.locator("#pr-anteprima input[type=checkbox]").check();
+      await registra.click();
+      await p.getByText("Produzione registrata · P-PROVA",{exact:true}).waitFor();
+      const [chiamata] = await p.evaluate(() => window.scrittureProduzione);
+      assert.equal(chiamata.p_dosi_misurate,1);
+      assert.equal(chiamata.p_impronta,"piano-90");
+      assert.deepEqual(chiamata.p_scelte.burro,{quantita:90,lotto:"2"});
+      await p.getByText("Apri etichetta",{exact:true}).click();
+      await p.waitForURL("**/s15/etichette");
+      assert.equal(await p.locator("#et-cerca").inputValue(),"P-PROVA");
+      assert.equal(await p.locator("#et-w").inputValue(),"80");
+      assert.deepEqual(errori,[]);
+      await p.close();
+    }
+    console.log("Produzione dalla ricetta, dosi, quantità, lotto, conferma e apertura etichette verificate a 390 e 1280 px.");
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode=1; });

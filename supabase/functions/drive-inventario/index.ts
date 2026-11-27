@@ -1,4 +1,4 @@
-// Inventario di una cartella di Drive, in sola lettura. Azioni: avvia {radice} | passo {cartelle}.
+// Inventario di una cartella di Drive, in sola lettura. Dal 22/11/2026 un nuovo giro AGGIORNA le righe già viste (nome, md5, percorso, visto_il) e riporta sparito_il a vuoto. Azioni: avvia {radice} | passo {cartelle}.
 // Autenticazione: header x-chiave uguale a impostazioni.chiave_giro. Non sposta e non cancella niente.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -67,12 +67,12 @@ async function passo(inizio: number, quante: number) {
         if (!r.ok) throw new Error(`Drive ${r.status}: ${String(j?.error?.message ?? "").slice(0, 150)}`);
         for (const f of j.files ?? []) {
           const per = `${c.percorso}/${f.name}`;
-          file.push({ drive_id: f.id, nome: f.name, mime: f.mimeType, md5: f.md5Checksum ?? null, dimensione: f.size ? Number(f.size) : null, parent_id: c.drive_id, percorso: per, radice: c.radice, e_cartella: f.mimeType === CARTELLA });
+          file.push({ drive_id: f.id, nome: f.name, mime: f.mimeType, md5: f.md5Checksum ?? null, dimensione: f.size ? Number(f.size) : null, parent_id: c.drive_id, percorso: per, radice: c.radice, e_cartella: f.mimeType === CARTELLA, visto_il: new Date().toISOString(), sparito_il: null });
           if (f.mimeType === CARTELLA) sotto.push({ drive_id: f.id, percorso: per, radice: c.radice });
         }
         pageToken = j.nextPageToken;
       } while (pageToken && Date.now() - inizio < BUDGET_MS + 10_000);
-      for (let i = 0; i < file.length; i += 500) await db("drive_inventario?on_conflict=drive_id", { method: "POST", body: JSON.stringify(file.slice(i, i + 500)) }, "resolution=ignore-duplicates,return=minimal");
+      for (let i = 0; i < file.length; i += 500) await db("drive_inventario?on_conflict=drive_id", { method: "POST", body: JSON.stringify(file.slice(i, i + 500)) }, "resolution=merge-duplicates,return=minimal");
       for (let i = 0; i < sotto.length; i += 500) await db("drive_inventario_cartelle?on_conflict=drive_id", { method: "POST", body: JSON.stringify(sotto.slice(i, i + 500)) }, "resolution=ignore-duplicates,return=minimal");
       await db(`drive_inventario_cartelle?drive_id=eq.${encodeURIComponent(c.drive_id)}`, { method: "PATCH", body: JSON.stringify({ stato: "fatto", visto_il: new Date().toISOString(), errore: null }) }, "return=minimal");
       conteggi.cartelle_viste++; conteggi.file += file.length - sotto.length; conteggi.sottocartelle += sotto.length;

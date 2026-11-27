@@ -67,6 +67,7 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | `documenti_testo` | dati | documento_id → documenti |  |
 | `documenti_tipo_letto` | dati | regola_id → — (id esterno, vuota) |  |
 | `drive_altri` | dati |  |  |
+| `drive_copie_da_cestinare` | dati | documento_id → documenti; drive_id, tenuta_drive_id (id esterni) |  |
 | `drive_csv_movimenti` | dati |  |  |
 | `drive_file` | dati | parent_id → — (id esterno) |  |
 | `drive_immagini` | dati | parent_id → — (id esterno) |  |
@@ -210,6 +211,8 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | `cassetto_versamenti_blocchi`, `cassetto_versamenti_righe` | dati | documento_id → documenti |  |
 | `inps_dilazioni` | dati | doc_accoglimento_id, doc_domanda_id, doc_revoca_id → documenti | inps_dilazioni_rate |
 | `inps_dilazioni_rate` | dati | f24_id → f24; protocollo → inps_dilazioni |  |
+| `riscossione_rateizzi` | dati | documento_id → documenti | riscossione_rate |
+| `riscossione_rate` | dati | protocollo → riscossione_rateizzi; movimento_id → movimenti_banca; f24_id → f24; ricevuta_documento_id → documenti |  |
 | `inps_f24_righe`, `inps_f24_riepilogo_annuo` | dati | documento_id → documenti |  |
 | `inps_f24_documenti`, `inps_comunicazioni_lette` | dati |  |  |
 | `dichiarazioni_770` | dati |  | d770_quadri |
@@ -227,7 +230,7 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | Tabella | Ruolo | Punta a | È puntata da |
 |---|---|---|---|
 | `dipendenti` | anagrafica |  | documenti_persone, lavagna_magazzino, magazzino_sessioni, missioni, permessi_mensili, permessi_regole, portale_sessioni, presenze, presenze_consulente, richieste_assenza, timbrature, turni, unilav_letti; per testo: bonifici_excel_abbinamenti, cedolini, cedolini_certificati, cedolini_non_certificati, cedolini_storici_drive, conciliazioni_sindacali, lul_vecchi_netti, pagamenti_riferimenti, partitario_stipendi, prima_nota_excel_*, prima_nota_incollata_*, recuperi_acconto_cedolino, riassegnazioni_pagamenti, voci_mese_certificate |
-| `cedolini` | dati | codice_fiscale → dipendenti (per testo); documento_id → documenti | cedolini_non_certificati, cedolini_ratei, cedolini_voci, partitario_stipendi |
+| `cedolini` | dati | dipendente_id → dipendenti (id, `0644`; la pagina legge questo); codice_fiscale (per testo, resta solo come dato letto); documento_id → documenti | cedolini_non_certificati, cedolini_ratei, cedolini_voci, partitario_stipendi |
 | `cedolini_voci`, `cedolini_ratei` | dati | cedolino_id → cedolini |  |
 | `cedolini_non_certificati` | dati | cedolino_id → cedolini; codice_fiscale (per testo) |  |
 | `cedolini_certificati`, `voci_mese_certificate` | dati | codice_fiscale → dipendenti (per testo) |  |
@@ -359,3 +362,13 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | fascicolo_credito | f24 | utilizzo del credito in F24 |
 | fascicolo_credito | documento | documento fonte del credito |
 | avviso | ravvedimento | ravvedimento proposto |
+
+### Preventivi e fornitori (0680)
+
+Quando è presente la fattura, il percorso è `preventivi_pagamenti.fattura_id → fatture.id → fatture.soggetto_id → soggetti.id`. Il controllo accetta questa prova documentale anche se il nome abbreviato del preventivo differisce. Senza la fattura, continua a segnalare i nomi privi di riscontro.
+
+### Decisioni importate per Ricette e Lotti (0684)
+
+Nel ramo Fornitori, la regola in `lotti_decisioni_import` associa `soggetto_id` a `soggetti.id` e `nome_nostro_id` a `nomi_nostri.id` con chiavi esterne. Il nome nullo indica esclusione. Le fatture usano la decisione per soggetto e chiave XML; la prima fattura effettiva conserva data e quantità proprie.
+
+La tabella `lotti_dichiarazioni_allergeni` (0688, Magazzino, ricette e laboratorio) conserva il nome dell’elenco originale e la chiave esterna facoltativa `nome_nostro_id` verso `nomi_nostri.id`. Le voci ancora da abbinare conservano i conteggi originali.

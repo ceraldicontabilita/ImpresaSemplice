@@ -36,6 +36,42 @@ async function sumup(chiave: string, url: string) {
   return r.json();
 }
 
+// La rilettura esplicita riceve due istanti UTC. Il limite superiore è escluso.
+function istanteUtc(valore: unknown): number {
+  if (typeof valore !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(valore)) return NaN;
+  const t = Date.parse(valore);
+  return Number.isFinite(t) && new Date(t).toISOString() === valore ? t : NaN;
+}
+
+async function importaTransazioni(chiave: string, esercente: string, dal: string, al: string) {
+  const percorso = `/v2.1/merchants/${encodeURIComponent(esercente)}/transactions/history`;
+  let url: string | null = percorso + "?" + new URLSearchParams({
+    oldest_time: dal, newest_time: al, order: "ascending", limit: "100" });
+  const cursori = new Set<string>();
+  const codici = new Set<string>();
+  while (url) {
+    const pagina: URL = new URL(url, BASE);
+    if (pagina.origin !== BASE || pagina.pathname !== percorso) throw new Error("Percorso di paginazione SumUp inatteso");
+    if (cursori.has(pagina.href) || cursori.size >= 100) throw new Error("Paginazione SumUp incompleta");
+    cursori.add(pagina.href);
+    const j = await sumup(chiave, pagina.href);
+    if (!Array.isArray(j.items)) throw new Error("Risposta transazioni SumUp non riconosciuta");
+    const righe = j.items.map((t: Record<string, unknown>) => {
+      const codice = t.transaction_code ?? t.id;
+      if (typeof codice !== "string" || !codice.trim()) throw new Error("Transazione senza identificativo");
+      codici.add(codice);
+      return { codice, data: t.timestamp, importo: num(t.amount), valuta: t.currency,
+        stato: t.status, tipo: t.type, metodo: t.payment_type ?? t.card_type ?? null, dati: t };
+    });
+    const unici = [...new Map(righe.map((r: { codice: string }) => [r.codice, r])).values()];
+    if (unici.length) await db("sumup_transazioni?on_conflict=codice",
+      { method: "POST", body: JSON.stringify(unici) }, "resolution=merge-duplicates");
+    const next = (j.links ?? []).find((link: { rel?: string }) => link.rel === "next")?.href;
+    url = next ? (next.startsWith("http") || next.startsWith("/") ? next : percorso + "?" + next.replace(/^\?/, "")) : null;
+  }
+  return { transazioni: codici.size, pagine: cursori.size };
+}
+
 Deno.serve(async (req: Request) => {
   const inizio = Date.now();
   try {
@@ -47,6 +83,19 @@ Deno.serve(async (req: Request) => {
     if (!esercente) esercente = (await sumup(chiave, "/v0.1/me"))?.merchant_profile?.merchant_code ?? "";
     if (!esercente) throw new Error("codice esercente SumUp non trovato");
 
+    const testo = await req.text();
+    let richiesta;
+    try { richiesta = testo.trim() ? JSON.parse(testo) : {}; } catch { return risposta({ ok: false, errore: "Richiesta non valida" }, 400); }
+    if (richiesta?.azione === "rileggi_transazioni") {
+      const da = istanteUtc(richiesta.dal);
+      const fine = istanteUtc(richiesta.al_escluso);
+      // Una settimana italiana al cambio dell’ora può durare 169 ore.
+      if (!Number.isFinite(da) || !Number.isFinite(fine) || da < Date.parse(INIZIO) ||
+          fine <= da || fine > Date.now() || fine - da > 169 * 3600_000)
+        return risposta({ ok: false, errore: "Intervallo UTC non valido o superiore a una settimana" }, 400);
+      const esito = await importaTransazioni(chiave, esercente, richiesta.dal, new Date(fine - 1).toISOString());
+      return risposta({ ok: true, dal: richiesta.dal, al_escluso: richiesta.al_escluso, ...esito });
+    }
     let dal = (await impostazione("sumup_api_fino_al")) ?? INIZIO;
     // si rileggono sempre gli ultimi 3 giorni: stati e versamenti si completano dopo
     const d = new Date(dal); d.setUTCDate(d.getUTCDate() - 3);
@@ -56,23 +105,8 @@ Deno.serve(async (req: Request) => {
     while (dal <= oggi && Date.now() - inizio < BUDGET_MS) {
       const fine = new Date(dal); fine.setUTCDate(fine.getUTCDate() + 30);
       const al = fine.toISOString().slice(0, 10) > oggi ? oggi : fine.toISOString().slice(0, 10);
-      // transazioni, con la paginazione a cursore di SumUp
-      let url: string | null = `/v2.1/merchants/${esercente}/transactions/history?` + new URLSearchParams({
-        oldest_time: `${dal}T00:00:00Z`, newest_time: `${al}T23:59:59Z`, order: "ascending", limit: "100" });
-      for (let p = 0; url && p < 100; p++) {
-        const j = await sumup(chiave, url);
-        const righe = (j.items ?? []).map((t: Record<string, unknown>) => ({
-          codice: String(t.transaction_code ?? t.id), data: t.timestamp, importo: num(t.amount), valuta: t.currency,
-          stato: t.status, tipo: t.type, metodo: t.payment_type ?? t.card_type ?? null, dati: t }));
-        // una stessa transazione può tornare in due pagine: nello stesso lotto l'upsert accetta una riga per codice
-        const unici = [...new Map(righe.map((r) => [r.codice, r])).values()];
-        if (unici.length) {
-          await db("sumup_transazioni?on_conflict=codice", { method: "POST", body: JSON.stringify(unici) }, "resolution=merge-duplicates");
-          transazioni += unici.length;
-        }
-        const next = (j.links ?? []).find((l: { rel?: string }) => l.rel === "next")?.href;
-        url = next ? (next.startsWith("http") || next.startsWith("/") ? next : `/v2.1/merchants/${esercente}/transactions/history?${next.replace(/^\?/, "")}`) : null;
-      }
+      const esito = await importaTransazioni(chiave, esercente, `${dal}T00:00:00Z`, `${al}T23:59:59.999Z`);
+      transazioni += esito.transazioni;
       // versamenti: ogni riga è una vendita o una trattenuta, raggruppate dal riferimento
       const v = await sumup(chiave, `/v1.0/merchants/${esercente}/payouts?` + new URLSearchParams({
         start_date: dal, end_date: al, format: "json", limit: "9999", order: "asc" }));
@@ -93,3 +127,4 @@ Deno.serve(async (req: Request) => {
     return risposta({ ok: false, errore: String((e as Error).message ?? e).slice(0, 400) }, 500);
   }
 });
+

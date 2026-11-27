@@ -1847,6 +1847,12 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - `0598`: pagamento diviso cassa + banca in Provvisori.
 - `0599`: «Associa assegno» in Provvisori (vista `fatture_assegni_proposti`, `fatture_provvisori.assegni_associati`). `0600`: promemoria 112. [superato (vedi riga 1848), 22/11/2026: `0600`: promemoria 112 (poi chiuso con `0604`). Il testo iniziale era sbagliato: 37 delle 41 fatture erano già nel gestionale e i 41 PDF cestinati il 14/11 non sono recuperabili.]
 - `0601`-`0603`: descrizioni in base64 decodificate, codifica sbagliata riparata, `scansione_testi_rotti()`; regola «le pagine si controllano anche sui dati veri».
+- `0604`: «°» nelle 5 righe con carattere rotto; promemoria 112 chiuso (PDF cestinati non recuperabili).
+
+## 22/11/2026 · aggiornamento dipendenze (sicurezza)
+- `drive-leggi-altri` (versione 6 pubblicata): `fflate` 0.8.2 → 0.8.3 (DoS su ZIP64 malformati). Nessuna modifica al database.
+- `xlsx` resta 0.18.5 (2 CVE: prototype pollution e ReDoS): la versione 0.20.x esiste solo su cdn.sheetjs.com e il server di Supabase non può importarla («Cannot import from cdn.sheetjs.com»). Scelta aperta: pacchetto npm `@e965/xlsx` 0.20.3 (copia non ufficiale di SheetJS) oppure file xlsx.mjs ufficiale scaricato a mano e messo nella cartella della funzione.
+
 - `0604`: «°» nelle 5 righe con carattere rotto [non verificato 22/11/2026: `0604`: «°» al posto del carattere rotto dopo una cifra (nessuna riga rotta rimasta). [numero «5 righe»: non verificato]]; promemoria 112 chiuso (PDF cestinati non recuperabili).
 - `0605`: fornitore dalla fattura collegata nel Registro assegni; menu Assegni a voce unica; tabelle senza scorrimento laterale (misura dentro le tabelle).
 
@@ -1869,3 +1875,217 @@ Solo analisi, nessuna modifica a siti e database. Risultato in `docs/AUDIT_FUNZI
 - Trigger sugli eventi `albero_blocca_ddl`: rifiuta tabelle, colonne `*_id` e chiavi esterne nuove non scritte nell'albero. Provato: tabella non scritta rifiutata, colonna non scritta rifiutata, tabella scritta accettata; collegamento fattura → f24 rifiutato, id inesistente rifiutato, collegamento giusto accettato (prove annullate, nulla rimasto).
 - `albero_controllo()`: 0 errori; 9 «dati da sistemare» (nomi di dipendenti e fornitori scritti a mano che non trovano la riga: 42 in `partitario_stipendi`, 40 in `cedolini_storici_drive`, 37 in `prima_nota_excel_mensile`, 91 in `preventivi_pagamenti`…).
 - `docs/ALBERO_RELAZIONI.md`: albero completo, ramo per ramo; regola in `CLAUDE.md`.
+
+- 22/11/2026: `0615` e `0616` piani di rateizzazione della riscossione rata per rata (tabelle, lettore dal contenuto, viste, funzioni di collegamento); la `0616` corregge il controllo: l'importo rateizzato è capitale + mora + compensi, gli interessi di dilazione si aggiungono alle rate. `0617` scansione «rateizzo cartella VERBALE.pdf» letta come immagine (era «Da eliminare»). `0618` promemoria 113. Piano 396164 caricato (72 rate). Pagina Cartelle e avvisi › Rateizzi provata con Chromium a 1600, 1280 e 390 px (nessuno scorrimento laterale, nessun errore). Controllo sui dati veri: elenco e rate lette dal database (72 rate, totale 19.362,22 €); non ho potuto provare il sito vero (serve l'accesso Google del titolare).
+
+- 22/11/2026: bottone «Dati personali / Registro Protocollo» nella pagina Documenti personali (solo per utenti ammessi, `rel=noopener`, nessun PIN nel link). Nessuna modifica al database.
+
+- 22/11/2026: `0619` risposta al promemoria 113 (quali file Drive del rateizzo 396164 sono collegati al gestionale: 3 su 30). Pacchetto «ESTRATTO_UTILE» del vecchio gestionale riguardato: per i rateizzi (`ader_rate_plan_guards.py`, `dilazioni_pagate.py`) le regole coincidono con quanto fatto (piani discordanti non si caricano, pagamento solo se dichiarato/visto, mai un secondo registro).
+
+- 22/11/2026: cestinate 5 copie identiche (sha256 uguale a file collegati) del rateizzo 396164 su Drive; nessuna modifica al database (non erano registrate). Ricontrollo Drive/gestionale in sola lettura: 52.056 file nell'inventario, 9.362 non collegati, 10.625 documenti con copie multiple (15.365 in più). Non cestinati: fogli Excel «protocollo» (file di lavoro del titolare) e script di «Codice vecchio».
+
+- 22/11/2026: `0620` coda delle copie doppie su Drive (`drive_copie_da_cestinare`, `drive_copie_prepara()`, vista `drive_copie_stato`, fonte `drive_copie_doppie` in `fonti_dati`), funzione `drive-copie` (controlli in diretta, cestino con lo script Apps Script), `0621` lavoro pianificato `drive-copie-cestina`. Copia tenuta = prima posizione del documento. 14.647 copie in coda; prova su 13 file verificata su Drive.
+
+- 22/11/2026: `docs/ALBERO_RELAZIONI.md` completato con le tabelle nuove `riscossione_rateizzi`, `riscossione_rate` e `drive_copie_da_cestinare` (già scritte nell'albero del database; `albero_controllo()` errori: 0).
+
+- 22/11/2026: `0622` inventario di Drive rifatto dopo le copie (applicata a pezzi), `0623` dipendente_id con chiave esterna nelle 5 tabelle degli stipendi + trigger, `0624` promemoria 114. `albero_controllo()`: 0 errori. Il connettore si bloccava su un `update` senza `where` (corretto con una condizione).
+
+- 22/11/2026: `0625` sette schede «cessato» (codice fiscale dai documenti) e `dipendente_id` completo, `0626` nome intero dove era tagliato; promemoria 114 chiuso. `albero_controllo()`: 0 errori.
+
+- 22/11/2026: `0627` clienti in anagrafica (`fatture_emesse.soggetto_id`, 14 clienti creati dall'XML, vista `soggetti_ruoli`, trigger), `0628` promemoria 115. Pagina Fatture emesse con la sezione Clienti provata con Chromium (1600, 1280, 390 px, nessuno scorrimento laterale, nessun errore) e sui dati veri letti dal database (nomi e partite IVA leggibili). `scansione_testi_rotti()` non lanciabile da qui (serve l'utente autenticato).
+
+- 22/11/2026: `drive-leggi-altri` (versione 6 già pubblicata): `fflate` 0.8.3 nel file del repository, intestazione allineata (anche .docx e .txt, una chiamata per file). `xlsx` resta 0.18.5: scelta aperta tra `@e965/xlsx` e il file ufficiale scaricato a mano. Riportata dalla pull request 247, in conflitto.
+
+- 22/11/2026: `0629` annullata la marcatura «sparito» dell'inventario di Drive (4 campioni su 4 esistevano ancora) e tolta dalla funzione del giro; da rifare con verifica file per file. Coda delle copie doppie finita (705 nel cestino). PR 247: conflitti, modifiche riportate con la PR 264.
+
+- 22/11/2026: `0630` `nomi_nostri.illimitato` e `produzione_righe` (acqua del rubinetto sempre disponibile). Pagine fluide: tabelle a schede quando non ci stanno (`adattaGC`), bottoni che non si spezzano per lettera, `min-width:0` su `.row` e campi; nuova regola in `CLAUDE.md` e strumento `docs/strumenti/prova_fluida.js`.
+
+## Web app Lotti V32 — 22/11/2026
+
+- **Web app Lotti V32 pubblicata** (22/11/2026): https://ceraldi-lotti.ceraldigroupsrl.chatgpt.site, accesso privato del titolare. Riusa `ricette` (244), `ricette_ingredienti` (1.821), foto, `lotti`, `lotti_usi`, `produzioni`, `produzioni_ingredienti` e `magazzino_movimenti`; nessuna nuova tabella. Migrazione `20261122104851_lotti_web_v32` applicata; Edge Function `lotti-web` v1 pubblicata, accessibile solo dal server del sito con credenziale runtime. Le 308 schede originali V32 restano conservate (quelle storiche prive di ID sono consultabili e non producibili finché non collegate). Dati interfaccia e revisione conflitti in `impostazioni.lotti_web_v32_interfaccia`; modifiche ricette in `ricette.web_dati` con copia in `ricettario_backup`; carichi verificati in `lotti` con `riga_id` FK. Lettura paginata solo fornitori merce ammessi, 2.395 righe fattura 2026: due sincronizzazioni reali senza duplicati né giacenze automatiche; riapertura DOM sul backend reale riuscita. Test SQL con rollback: carico fisico, produzione/movimenti, idempotenza e conflitto revisione. Nessuna produzione o giacenza fittizia lasciata nel database. `albero_controllo`: zero errori. Fonte front-end nel repository Sites della web app; la V32 HTML originale non è stata modificata. Restano collaudo grafico browser e stampa fisica.
+
+## Conversioni Lotti web — 22/11/2026
+
+- **Conversioni della web app Lotti** (22/11/2026, `20261122110005_lotti_web_v32_conversioni` applicata): il lotto conserva la quantità fisica nell’unità verificata; `magazzino_movimenti` registra la quantità convertita nell’unità nativa della fattura, compatibile con le viste esistenti. Rapporti fra unità note controllati; conversione documentata richiesta nel modulo inventario. Nessun arrotondamento silenzioso: la precisione esistente 0,001 viene rispettata con rifiuto dei prelievi non rappresentabili. Test SQL con rollback: 1 kg da confezioni da 2 kg produce 0,5 unità di riga fattura. Modulo inventario DOM verificato anche per impronta sorgente e audit; la copia V32 originale resta invariata.
+
+
+## Cartella del PC «Nuova cartella»: censimento e riordino per contenuto (22/11/2026, migrazione 0631)
+- 194.420 file censiti (48 GB), impronta sha256 di ognuno; 53.953 contenuti diversi.
+- 137.035 copie identiche spostate in `99 Copie da eliminare/Copie identiche/<percorso di prima>`; nessuna cancellazione.
+- Tipologia dal contenuto: 31.709 contenuti dal censimento del gestionale (stessa impronta), gli altri dal testo letto (regole del gestionale e regole sul testo). Mai il nome del file.
+- 162.676 spostamenti, 0 errori; 9 originali spariti prima dello spostamento rimessi a posto da una copia identica; 5.897 file «da leggere» restano dove erano.
+- Indice in `_INDICE_CENSIMENTO/` della cartella; dettagli in `docs/RIORDINO_CARTELLA_LOCALE.md`; fonte `cartella_locale_riordinata` in `fonti_dati`.
+
+## Integrazione ricette Excel nella web app — 22/11/2026
+
+- **Integrazione Excel ricette** (22/11/2026, `20261122112113_lotti_web_v32_supplemento_excel`, applicata): file del titolare `Ricette_allergeni_valori_Ceral.xlsx`, SHA256 `3c241870b05bd340c77bb5f5d461ddb1d90dcb20190950cb9ff18dc1a9e1132b`. Riconciliate 244 ricette esistenti (24 senza codice PRD) e 1.821 ingredienti, senza nuovi record ricetta/ingrediente. In `ricette.web_dati.supplemento_excel`: fonte foglio/riga, 739 indicazioni allergeni DEDOTTI e valori nutrizionali CALCOLATI (177 disponibili nel file; 67 non calcolabili), con copia preventiva in `ricettario_backup`. Le 237 immagini Excel sono identiche a quelle della V32; nessuna copia caricata e le 239 foto del database restano inalterate. Conservate le correzioni del DB in cinque righe di due ricette: Torta di pasta Margherita (4 unità g anziché kg nel file) e Via Col Vento (acqua 1 l anziché 1000 l). Questi due valori nutrizionali sono da ricalcolare; il file originale resta consultabile nella scheda. Le 9 quantità assenti mancano anche nel file, nessuno zero inventato. Nessuna scheda tecnica marcata confermata, nessuna conservazione/scadenza dedotta. Test: import ripetuto senza nuove copie; modifica locale ricetta conserva supplemento; hash di ricette core e ingredienti invariati; DOM web 308 schede, 244 ID unici, 739 allergeni dettaglio, foto locali preservate e avvisi corretti. La web app usa lo stesso indirizzo riservato già pubblicato.
+
+- **22/11/2026 — Web app Lotti: percorso produzione completo.** Reso visibile e vincolante il flusso ricetta → dosi → Glossario → fatture ImpresaSemplice → giacenze verificate/FIFO → conferma fisica → scarico → archivio → etichetta 80 × 210 mm. Rimossa dalla web app la scelta di carico manuale, già non accettata dal backend. Test DOM con salvataggi simulati: inventario verificato, proposta FIFO, 308 ricette e integrazioni Excel invariate; nessun movimento di prova nel database. V32 originale non modificata.
+
+- 23/11/2026, con il sì del titolare: tolte 9.102 cartelle vuote della cartella del PC (solo `rmdir`, nessun file cancellato); 781 restano con file da leggere o `desktop.ini`.
+
+## Cartella del PC: cartelle vuote e doppioni dalla posta (23/11/2026)
+- Tolte altre 1.192 cartelle senza dati e 41 file di sistema Windows; nessun file con dati toccato; cartelle ufficiali tenute.
+- In `00 DA LEGGERE` 479 allegati arrivati dalla posta dopo il censimento erano doppioni per impronta: spostati in `99 Copie da eliminare/Copie identiche/00 DA LEGGERE/`.
+- `posta-parole` (v5): non riscarica un allegato se lo stesso contenuto è già in `documenti` con posizione su Drive.
+
+## Scadenze fiscali ordinarie (23/11/2026)
+- Migrazione `0633_scadenze_ordinarie`: regole, funzioni di data, vista `scadenze_generate`, `calendario_scadenze` esteso. `albero_controllo()` errori: 0. Prova sui dati veri: 568 su 575 versamenti mensili coincidono con la regola.
+- Pagina Calendario: nuova fonte «Calendario fiscale» nel filtro.
+- Riclassificazione dal contenuto (titolare): titolare provato da conto, codice fiscale o «Intestato a»; 494 spostati, 479 incerti; conto 5459 di Ceraldi Vincenzo nella sua cartella personale. `00 DA LEGGERE` sul PC: 1.043 spostati.
+- `posta-parole` v6: apre le PEC (postacert.eml) e le email allegate e scarica i loro allegati; 790 email con PEC rimesse in coda (`0632`).
+
+## Cedolini di tutti gli anni e PDF con più dipendenti (23/11/2026)
+- `0634`-`0636`: `carica_cedolino` senza il limite «dal 2023»; tredicesime e quattordicesime con il loro tipo (anche dalle sole voci 850/852 dei vecchi Libro Unico); doppioni per tipo. Riletti 3.600 cedolini storici e 4.251 scartati: 1.599 cedolini nel portale. 113 seconde versioni con netto diverso segnate «da verificare» (promemoria).
+- `0637`-`0638`: tabella `documenti_parti` (nell'albero), vista `cedolini_da_dividere` (55 PDF), periodo «13a/14a MENS.». Funzione del server `cedolini-dividi` e lavoro pianificato ogni 15 minuti. Nessun file originale toccato su Drive.
+
+- 23/11/2026: fatture estere e file personali. Letti i 18.512 PDF della cartella del PC (venditore estero) e i 15.118 PDF di 01-08 (intestatario). Col sì del titolare spostati 131 fatture estere in «01 Fatture/Ricevute/Fatture estere/<anno>» (la vecchia «01 Fatture/Estere» è vuota) e 75 file personali in «95 File personali/<persona>». Migrazioni 0641-0642. Fermati `ordina-sposta` e `censimento-approva`.
+
+
+## Ripristino della cartella del PC (23/11/2026)
+Su ordine del titolare la cartella `Nuova cartella` è tornata allo stato di ieri mattina (190.692 file su 194.420 al loro percorso; 681 documenti da recuperare dal cestino di Drive). Migrazioni `0655` (lavori di spostamento fermi) e `0656` (fatture estere di nuovo in «01 Fatture/Estere»). Resoconto: project-files `censimento_locale/ripristino_23-11-2026/RESOCONTO.md`.
+## Indirizzi diretti alle pratiche (23/11/2026)
+- `public/index.html`: `#/<sezione>/<scheda>/<chiave>` per Avvisi, Tributi, PagoPA, F24, INPS, Verbali dei noleggi (chiave pulita 5-25 lettere/cifre, solo lettura). Blocco «Rate pagate» nel dettaglio dei rateizzi. Bottone «Dati personali» nella barra, solo per utenti `ammesso()`.
+- `0643_viste_stipendi_con_dipendente_id` (ex `0631`, rinumerata per conflitto con `0631_fonte_cartella_locale_riordinata`): colonna `dipendente_id` nelle viste stipendi; trigger `dipendente_id_compila`.
+- 23/11/2026: Fascicolo paghe per `dipendente_id` (`fpKey`): filtro persona, saldi e partitario per id; nessuna migrazione nuova.
+- 23/11/2026: `0644` cedolini con `dipendente_id` (colonna, trigger, viste); `0645` `partitario_associa_bonifico` per id. Pagine 13ª/14ª, TFR, Calcola F24, Controlli HR, Anagrafica per id.
+- 23/11/2026: `0646` `recuperi_acconto_cedolino.dipendente_id`; `paghe_cedolini` e `saldo_dipendente_al` agganciano per id (risultati identici); pagina Rapporti finanziari per id.
+- 23/11/2026: `0647` F24 senza doppi: `f24_segna_copie()`, `f24_elenco` senza copie con `n_copie`, lavoro `f24-segna-copie`. 40 copie nuove (231), F24 mostrati 742.
+- 23/11/2026: `0648`-`0651` legame F24 ↔ banca: tabella `f24_movimenti`, `f24_collega_banca()` (+ lavoro giornaliero), candidati e collegamento a mano, viste `f24_banca_collegati` e `f24_banca_movimenti_senza_f24`, colonna Banca nella pagina F24. 234 F24 collegati.
+- 23/11/2026: `0652` tributi_fascicolo: estratto presente anche con il legame F24 ↔ banca; colonne `controllo_importo` e `differenza`; pagina Tributi con etichetta e riga «La cifra torna?».
+- 23/11/2026: Fascicolo paghe: il saldo si scrive «Da pagare / Pagato in più / Pareggio», mai con il meno.
+- 23/11/2026: controllo dello zip paghe (142 cedolini, nessuno mancante); regola «13ª e 14ª dentro il cedolino mensile dal 2023»; promemoria 118 (Russo Carmine).
+- 23/11/2026: paghe, pagamenti sulla posizione: regola in `CLAUDE.md`; Fascicolo paghe senza scheda «Cedolini e bonifici», senza «da confermare» sulla natura.
+- 23/11/2026: Fascicolo paghe (Partitario mensile) con il rapporto di lavoro da `rapporto_eventi`: «In forza dal … al …», mesi «manca» e «non in forza»; regola «prima di chiedere si cercano tutte le fonti» in `CLAUDE.md`; promemoria 118 chiuso.
+- 23/11/2026: `0653`-`0655`: 14ª 2024-2025 dall'elenco «Lista buste paga» (7 righe nel partitario), lettore `elenco_buste_leggi()` con lavoro e riga in `fonti_dati`; promemoria 119 ridotto ai soci.
+- 23/11/2026: `0656` causale dei bonifici dalle ricevute (195 pagamenti), lavoro `causali-da-ricevute`; conciliazione sindacale 159 esclusa; promemoria 119 chiuso.
+- 23/11/2026: `0657`-`0658` pagina «Cose da guardare» (funzione `cose_da_guardare()`, scheda in sezione s9, stile chiaro a schede e pillole).
+- 23/11/2026: pagina Tributi con lo stesso stile di «Cose da guardare» (pillole, cifre in fila, filtri dietro un bottone su telefono).
+- 23/11/2026: `0659`-`0660` scansioni senza testo segnate «da leggere» (1.254), campione di 50 letto come immagine; controllo estratti: 53 su 53 tornano.
+- 23/11/2026: tappa 1 della riprogettazione: `public/index.html` spezzato in `src/js` (85 file), `src/css/stile.css` e `strumenti/costruisci_sito.js`; ricomposizione identica al byte.
+- 23/11/2026: tappa 2, pagina Tributi: vista `tributi_pagina` (`0661`), fonte registrata (`0662`); la pagina non unisce più i dati nel telefono.
+- 23/11/2026: tappa 2, Fascicolo paghe: da 8 fonti a 2 all'apertura (le altre a richiesta per scheda), tolta la scheda morta «abbinamenti»; file `src/js` rinominati.
+- 23/11/2026: tappa 3: pagina di partenza unica («Cose da guardare» con le voci di Oggi e Le stanze, `0663`-`0664`), menu ERP per lavoro da fare, schede interne nascoste, vecchi indirizzi che rimandano ai nuovi.
+- 23/11/2026: tappa 5: `docs/LAVORI_PIANIFICATI.md` (56 lavori, 29 accesi, 27 spenti con il motivo).
+- 23/11/2026: tappa 4: 1.254 scansioni senza testo lette come immagine (`0665`-`0667`), nessun estratto bancario; `docs/PERCORSO_DOCUMENTI.md`.
+- 23/11/2026: `0668` riaccesi `leggi-cedolini` e `cedolini-dividi` (richiesta del titolare).
+- 23/11/2026: `0669` `cedolini-dividi` con 6 PDF per giro (era 2), su richiesta del titolare.
+- 23/11/2026: `0670` la divisione dei PDF con più dipendenti è dentro `leggi_cedolini()` (letture future); lavoro `cedolini-dividi` spento: le 18 parti del primo giro erano tutte già presenti.
+- 23/11/2026: `0671` vista `posta_allegati_conteggi`; tappa 2 su Posta da leggere, Etichette e Analitiche (letture per scheda o per bisogno).
+- 23/11/2026: tappa 2 chiusa; le pagine rimaste hanno tabelle piccole e non si dividono (motivo in HANDOFF).
+- 23/11/2026: `0672` promemoria 41: estratti BNL 3192 da chiedere alla banca; la contabilità parte con i dati presenti.
+- 24/11/2026: tappa 2 completata: letture per scheda su INPS, Soci, Avvisi, Bonifici, Riconciliazioni, Mutui, IVA, Controlli, Utenti, Sistema.
+- 24/11/2026: corretti gli errori delle pagine con campi vuoti o in altra forma (`lista`), nuova `scansione_errori_pagine.js`: 124 pagine a 0 errori.
+- 24/11/2026: altre aree del sito (portale, banco, albergatore, magazzino, ospite, carta): corretto elenco QR dell'albergatore su telefono; prove in `docs/strumenti/pagine_esterne/`.
+- 24/11/2026: tappa 6: `strumenti/controlla.sh` e `.github/workflows/controlli-sito.yml` (controlli automatici a ogni modifica).
+- 24/11/2026: tappa 7: tolto codice non usato (`fpNaturaScelta`, `APP_ORDINI`, `APP_RICHIESTE`, `FORN_CAMPI`, `plLegato`, regole `.barra-basso`, `.nome-pc`, `.calmo`); unita la pull request 247.
+- 24/11/2026: `0612` metodo del fornitore da una sola fonte (dal ramo project-thread-a3mga6, portato in `src/js/04-da-collegare.js`).
+
+24/11/2026 — Verifica del gestionale. Analitiche › Acquisti sommava 300 articoli su 847 (142.506,87 € su 152.624,03 €). La lettura ora è paginata. Righe acquisti cerca le descrizioni nell'intero archivio delle fatture ricevute, con risultati a pagine da 100. F24 distingue i collegamenti bancari illeggibili da quelli assenti. Al banco B&B la consegna parziale richiede quantità intere e mostra lo stato restituito dal server, anche se l'ordine è stato annullato nel frattempo. Corretta la simulazione delle liste vuote. Intervento sul sito e sui test, senza migrazioni. La copia locale di fatture, corrispettivi, F24, fatture estere e cedolini ora si rinnova dopo 30 giorni dall'ultima lettura completa, anche con aperture quotidiane. Verificata la migrazione delle copie precedenti e il rinnovo su 31 giorni simulati.
+
+24/11/2026 — F24 e paghe. La riconciliazione considera il totale dei moduli distinti di una quietanza ufficiale con protocollo, azienda, banca e data di incasso concordanti. Il dettaglio espone la quota del modulo e l’importo del movimento. Il lettore paghe distingue la quattordicesima Zucchetti quando il periodo aggiuntivo riporta la voce Z50022. Migrazione 0673.
+
+24/11/2026 — Fatture. Il residuo e lo stato della fattura detraggono anche note di credito e pagamenti con carta documentati per una parte dell’importo (0677 applicata). Gli originali individuali risultano collegati a tutte le 21 righe paghe esaminate. Sulla pagina F24 la lettura unica degli addebiti e l’accesso al solo dato societario necessario sono nelle migrazioni 0675–0676. Il lettore dei netti storici è in 0674.
+- 25/11/2026: preparato il passaggio a ChatGPT: `AGENTS.md` e `docs/PASSAGGIO_A_CHATGPT.md`.
+
+- 25/11/2026 — Controllo operativo della mattina, letture Drive, relazione preventivo–fattura–fornitore, archivio completo delle fatture emesse. Sorgenti Banca e Sistema separati dal file condiviso con HR. Migrazioni 0678–0680. Nuove prove per registro emesse e pagine esterne.
+
+- 25/11/2026 — Produzione avviabile dalla scheda ricetta. Ingredienti base ed extra, FIFO documentato, scelta del primo lotto e quantità effettiva, dosi misurate, rilevazione di anteprime superate e collegamento al lotto registrato. Etichette con quantità, fattura e lotto fornitore, formato iniziale 80 × 210 mm. Collaudo a 390 e 1280 px e prova SQL isolata con due fatture, doppia conferma e storno.
+
+- 26/11/2026 — Registrati i limiti +3/+5 °C per i punti frigo 01–08, 10 e 12. Fonte: titolare, con storico amministrativo. Nell’archivio lotti, dettaglio per ingrediente e stampa manuale anche per il banco. La ristampa conserva la produzione e gli scarichi originali.
+
+26/11/2026 — Ricette e Lotti. Recuperati i nomi canonici approvati e registrati i due elenchi del titolare per partita IVA e articolo. Una nuova referenza attende una decisione. Magazzino mostra il saldo comune per canonico, compresi i formati convertibili, con dettaglio forniture. Migrazione 0684.
+
+26/11/2026 — 0685. Ricontrollo dell’ultimo elenco AMMETTI per 24 fornitori: 459 descrizioni, 445 referenze al netto dei numeri lotto, più due grafie verificate di F.lli Fiorentino. Riattivate le referenze di BIG FOOD.
+
+26/11/2026 — 0686. Il richiamo al termine di un import XML o ZIP apre solo i prodotti da decidere nelle fatture appena lette, identificandole dalla loro impronta originale.
+
+26/11/2026 — 0687. Verificate le grafie originali di crema da cucina e strutto da 25 kg di Fiorentino nelle righe fattura, stesso fornitore e stesso formato del file AMMETTI.
+
+26/11/2026 — 0688. Associazioni tra nomi canonici e segnalazioni allergeni del titolare, con riscontro per referenza nella matrice Excel. Scheda ricetta comprensiva delle basi, elenco delle righe da verificare, dichiarazioni del Menu confermate conservate.
+
+26/11/2026 — 0689. Dalla ricetta si aprono descrizione, fornitore e fonte delle indicazioni di presenza, traccia o verifica.
+
+26/11/2026 — 0690. I prodotti documentati come esclusi o assenti dall’ultima lista di ammissione sono identificati nel riscontro degli allergeni.
+
+26/11/2026 — 0691. Cinque vecchie denominazioni del cioccolato ricondotte ai nomi canonici mediante i dodici ID di catalogo delle referenze. Unica voce senza un canonico deciso nel file: filetti di scorzone d’arancia, fattura ME.PA. n. 167782 del 17/11/2026.
+
+26/11/2026 — 0692. Verificati gli ultimi due elenchi e tutte le celle del foglio originale Matrice allergeni. Importate le 459 righe con stato e provenienza per ogni categoria. Ogni ricetta può aprire le 14 celle della singola referenza.
+
+26/11/2026 — 0693. Abbinata al nome canonico Filetti di scorzone d’arancia la dichiarazione di assenza di allergeni confermata dal titolare per la referenza ME.PA. della fattura n. 167782.
+
+
+## 26/11/2026 — Diagnosi dei prezzi Acquaviva in Costi acquistati
+Confrontati XML fattura e listino 2026: la ciambella mini da 22 g è fatturata €39,94 per collo da 120 pezzi (circa €0,333 a pezzo), mentre il gestionale divide il prezzo del collo per il peso di un pezzo e mostra circa €1.815,45/kg. Verificato un secondo esempio: cornetto integrale 65 g, 62 pezzi per collo, €29,552. Radice: le righe canoniche non conservano codice articolo XML/quantità per collo e la conversione generica presume un solo pezzo per confezione. Nessuna modifica a dati o codice; non correggere con un valore medio/manuale senza abbinamento fornitore-codice e fonte della confezione. Seguito: progettare conversione documentata per referenza, misurare l’impatto su Ordini e costi ricette e mantenere ignoto ciò che non è provato.
+
+
+## Migrazione Supabase: confezioni Acquaviva (26/11/2026)
+
+Applicata al progetto `qswbzkfyphpzivjogthe` la migrazione `20261126180217_confezioni_acquaviva_conversioni_documentate`. Il file SQL versionato è `supabase/migrations/20261126180217_confezioni_acquaviva_conversioni_documentate.sql` nel branch `fix/confezioni-acquaviva-conversioni`.
+
+- Aggiunti ai prodotti fornitore i metadati di confezione (massa, pezzi, unità, stato e fonte) e i codici articolo; le righe fattura conservano i codici XML storici verificati.
+- Inserite le conversioni Acquaviva: ciambella mini 2.640 g / 120 pezzi; coda d’aragosta 7.000 g; tappi grandi 6.000 g; tappi mignon 4.000 g. Per gli ultimi tre non è stato inventato il numero pezzi/cartone.
+- La vista `ordini_prezzi_ultimi` ora calcola €/kg usando il peso documentato della confezione. Verifica live: ciambella €15,1288/kg; coda €6,1424/kg; tappi grandi €4,3000/kg; tappi mignon €4,9825/kg.
+- Conversione pezzo della ciambella aggiornata a 22 g sulla scheda canonica, separata dai 2.640 g della confezione.
+
+**Da completare nel seguito:** propagare i fattori documentati alle funzioni di giacenza, scarico FIFO, produzione e soglie scorta; aggiornare l’importatore XML affinché estragga automaticamente i codici articolo per tutte le nuove fatture. Questa migrazione corregge i confronti di acquisto e registra i codici storici, ma non dichiara concluse queste due integrazioni.
+
+
+## Confronto prezzi per tutti i fornitori (26/11/2026)
+
+Applicate le migrazioni `20261126181233_confronto_prezzi_multi_fornitore` e `20261126181508_riconcilia_ciambella_mini_vandemoortele` al progetto Supabase `qswbzkfyphpzivjogthe`. La vista `confronto_prezzi_fornitori` espone le ultime righe di acquisto per prodotto canonico e fornitore, con prezzo in fattura e prezzi confrontabili per kg, litro, pezzo, collo, cartone e confezione. Le conversioni mancanti sono NULL (mostrate come «—»), mai zero; collo/cartone vengono mostrati quando l'unità della fattura li identifica o c'è una conversione documentata.
+
+La scheda «Confronta» in Ordini ora interroga questa vista e mostra i prezzi insieme, raggruppati per lo stesso `nome_nostro_id`. Quindi l'associazione dei diversi articoli fornitore allo stesso nome canonico è il requisito per confrontarli; articoli non associati o con associazioni canoniche diverse non vengono fusi automaticamente. È stata riallineata solo la ciambella mini 22 g Vandemoortele, perché descrizione e confezione 2,64 kg coincidono con il prodotto Acquaviva documentato. Verifica live: Acquaviva €0,3328/pezzo e €15,1288/kg; Vandemoortele €0,3462/pezzo e €15,7348/kg.
+
+Resta da portare i fattori documentati nelle funzioni di giacenza, scarico FIFO e produzione e automatizzare l'estrazione dei codici articolo per gli XML futuri. Nessuna associazione di altri prodotti è stata accorpata per somiglianza.
+
+
+## Sovrapprezzi e blocco ordini (26/11/2026)
+
+Applicata la migrazione `20261126182332_blocca_ordine_sovrapprezzo_confronto_fornitori` al progetto `qswbzkfyphpzivjogthe`. Nel confronto multi-fornitore, per ogni unità normalizzata condivisa, la scheda mostra lo scarto in euro e in percentuale rispetto all'offerta più conveniente. La scheda ordini disabilita l'aggiunta al carrello per l'offerta più cara quando esiste un confronto valido. Inoltre `ordine_invia` ripete il controllo lato database e rifiuta l'invio se un articolo nel carrello risulta ancora più caro di un'altra offerta comparabile, indicando prezzo, unità e differenza.
+
+Il confronto usa €/pezzo, €/kg e €/litro; le unità senza fattore comune non determinano il blocco. Non confronta né blocca articoli senza associazione allo stesso prodotto canonico o senza unità normalizzata comune. Prezzi uguali e prezzo più basso restano ordinabili.
+
+
+
+## 26/11/2026 — Piano migrazioni, tabelle e pagine
+Creato `docs/PIANO_RISTRUTTURAZIONE_MIGRAZIONI_PAGINE_TABELLE_2026-11-26.md`: riconciliazione versioni repository/Supabase prima delle nuove DDL; inventario tabelle, FK, RLS, viste e rotte; backfill solo su corrispondenze univoche; conversione progressiva dei flussi e ritiro legacy solo dopo doppia lettura e rollback. Verifica live iniziale: `preventivi_pagamenti` 110/75 con fattura collegata; `fatture_estere` 32 con ID IVA ma nessun match univoco trovato nel controllo eseguito; `fatture_emesse` 68/66 con soggetto. Non sono state applicate modifiche al database in questa sessione.
+
+
+## Verifica delle versioni del 26/11/2026
+
+La cronologia del progetto contiene 737 migrazioni. Il repository contiene 799 file SQL sotto `supabase/migrations`, inclusi gli archivi e i file con numerazione locale. La differenza fra i due totali non misura le migrazioni mancanti. La cartella `recuperate_dal_database` conserva già 25 file SQL storici, inclusi LIPE, mappa documenti, catalogo tributi, atti riscossione e copie F24. Per `ottimizza_costi_acquistati` il contenuto SQL corrisponde alla versione applicata `20261126165141`. Corretto il prefisso locale `20261126170000` conservando il file identico. Le tre migrazioni Lotti V32 risultano già applicate a ImpresaSemplice. Le versioni 20261122104851, 20261122110005 e 20261122112113 coincidono con i file. I nomi registrati terminano rispettivamente con `collegamento_tabelle_esistenti`, `conversioni_native` e `supplemento_excel_ricette`.
+
+
+## 26/11/2026 — Confezioni e codici articolo
+
+Applicate le versioni 20261126184436 e 20261126184516. La vista magazzino espone le conversioni documentate della referenza per unità di acquisto. I due scarichi FIFO, il calcolo della disponibilità di produzione e il controllo scorte leggono gli stessi fattori. Sette righe della ciambella documentata restituiscono 120 pezzi e 2640 g per collo. L’importatore XML conserva tutti i codici articolo della riga con tipo, valore e ordine originali. Verificata l’estrazione su XML con namespace, due codici con zeri iniziali e una riga senza codice.
+
+
+## 26/11/2026 — Controllo live delle 108 rotte di menu e correzione Posta
+
+Aperte tutte le 108 rotte distinte dei menu ERP, HR, Lotti, Menu e B&B sul sito Render autenticato. La prima lettura è uno screening della navigazione e dei messaggi visibili. Alcuni pannelli mostravano ancora solo l’intestazione, quindi l’apertura non certifica i dati o le azioni interne. In due passaggi dell’area Posta è comparso «canceling statement due to statement timeout». Nella vista posta_da_leggere tre conteggi correlati leggevano gli allegati dello stesso messaggio. La migrazione 20261126185506 li esegue insieme usando un indice su messaggio e giudizio. La vista mantiene security_invoker. Lettura SQL di 500 messaggi ordinati per data e ID, 226,153 ms prima e 39,598 ms dopo in due misure singole. Riapertura live dopo la modifica: Posta in arrivo 18 mittenti attendibili, Posta da leggere 1499 messaggi mostrati, nessun timeout visibile sui due pannelli. Il controllo non identifica con certezza la causa di entrambi gli errori transitori. Rimangono il collaudo funzionale delle schede e dei ruoli e la riconciliazione delle migrazioni storiche.
+
+## 27/11/2026 — Ritenute 1040, scadenza e quietanze
+
+La vista `ritenute_mese` usa la scadenza del prospetto Tributi o la regola 1040 già in uso e ne indica la fonte. Il versamento senza quietanza resta da verificare e la differenza rimane nulla. In Ritenute sono visibili i protocolli abbinati. Il pacchetto mensile riporta la stessa situazione. Nessun pagamento inserito.
+
+Migrazione applicata `20261127030831_ritenute_scadenza_e_quietanze`. Su 23 mesi, 21 importi e 21 esiti con quietanza sono rimasti invariati. Due mesi da verificare. Per ottobre 2026 la scadenza calcolata è il 16 novembre, ritenuta 210,00 euro. La build del sito include anche il comparatore prezzi multi-fornitore già presente nei sorgenti di main. Il test isolato di Ritenute e il controllo di allineamento della build sono superati.
+
+- 27/11/2026 — SumUp: rilettura dei movimenti dal 29/07 con l’importatore esistente sumup-sync (v20). Per una finestra UTC esplicita (fino a 169 ore, per la settimana italiana al cambio dell’ora), la funzione legge tutte le pagine del periodo e aggiorna le transazioni per codice. L’azione è riservata allo stesso chiamante server del giro orario. Il checkpoint orario e i versamenti restano gestiti dal flusso ordinario. Verificate 18 finestre e 199 pagine in produzione, con riconciliazione dei conteggi e assenza di duplicati. Prove simulate separate su autenticazione, cursore ripetuto, dominio inatteso, estremi UTC e mantenimento del giro ordinario.
+
+## 27/11/2026 — Prima Nota e fatture aperte
+
+Migrazione `20261127032756_prima_nota_fornitore_e_residui`. Da pagare e Provvisori leggono metodo e residuo dalla stessa fonte. Le 10 fatture con soggetto duplicato conservano «banca» grazie alla corrispondenza univoca di partita IVA e codice fiscale. Le conferme in cassa detraggono anche compensazioni e carte personali. La decisione successiva sul metodo ha efficacia prospettica per la registrazione automatica. La seconda migrazione `20261127033342_prima_nota_riscontro_storico_contanti` distingue le annotazioni del backup dalle prove autonome. Da pagare e Provvisori espongono 44 residui ordinari per 21.826,97 € (11 parziali) più 27 fatture che lo storico indica già pagate, da verificare separatamente: 26 con metodo storico da XML per 2.206,55 € e una con origine non indicata per 995,55 €. Totale storico in verifica 3.202,10 €. Per la fattura da 170,85 € rimane la dichiarazione esplicita del titolare. Le 26 non hanno righe attive in Prima Nota né nuove uscite. Il dettaglio storico non offre conferme singole o multiple e la RPC impedisce la seconda registrazione. Le 733 righe attive di Prima Nota Cassa mantengono la somma di −105.758,58 €. I 255 movimenti giornalieri di incasso contante da RT ammontano a 224.650,61 €. Nessun pagamento o movimento di prova in produzione.
+
+
+## 27/11/2026 — Coerenza POS e registri Numia e SumUp
+
+Coerenza confronta il totale elettronico XML con i circuiti documentati. La Prima Nota espone i registri giornalieri Numia e SumUp accanto ai libri dei conti. SumUp usa vendite POS e rimborsi per data italiana. Il PID e l’importo del payout collegano l’accredito all’estratto SumUp. Banco BPM continua a leggere i movimenti d’estratto. Verificati il 3 agosto (Numia €867,30, SumUp €721,30 dopo €1 di rimborso), il 26 novembre (XML assente) e le 14 possibili chiusure differite del 2026. Le viste sono state aggiornate dalle migrazioni 20261127032747 e 20261127032829. Restano da acquisire gli estratti necessari a riscontrare 11 giorni di vendite SumUp e gli XML dal 19 novembre.
+
+## 27/11/2026 — Riconciliazione delle fatture ordinarie
+
+Controllate le 44 posizioni ordinarie iniziali (21.826,97 €) contro documenti, estratti, prime note, carte e prospetti del titolare. Gli originali XML delle note di credito hanno consentito di applicare cinque compensazioni documentate (ID 7–11) per 236,47 €: SIRO 4/132, Scaramuzza R1-267 e R1-268, BIG FOOD R1039882, Rondinella 4. Nessuna nuova uscita. Per Rondinella la nota cita l’unica fattura 1114 e la data di riferimento differisce di un giorno.
+
+Migrazione `20261127040401_fatture_saldo_gruppo_documentato`: due fatture Vandemoortele risultano saldate dal gruppo MBVT69155033. Al movimento e alla distinta già documentati è collegato anche il PDF della conferma inviata il 20/11 (collegamenti 15389 e 15390). Dei 5.047,28 € di banca, 4.800,12 € sono già attribuiti. Sul gruppo residuo di 1.002,16 € restano da ripartire tra le due fatture 247,16 € di banca e 755 € di nota di credito. Le pagine mostrano lo stato di gruppo in sola lettura e lo escludono dai residui ordinari e dalle proposte automatiche. Dopo il controllo restano 37 residui ordinari per 20.588,34 €, 2 quote di gruppo per 1.002,16 € e, fuori dal perimetro delle 44, 27 fatture segnalate pagate nel backup per 3.202,10 €.
+
