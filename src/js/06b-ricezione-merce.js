@@ -27,10 +27,14 @@
       if (filtro !== "tutti" && rmHaLotto(r) !== (filtro === "presente")) return false;
       return !testo || [r.descrizione, r.nome_nostro, r.fornitore, r.numero, r.lotto_fornitore].some((v) => norm2(v).includes(testo));
     });
-    $("rm-conteggi").replaceChildren(cifreGC([["Righe trovate", String(vis.length)], ["Da verificare", String(vis.filter((r) => !rmHaLotto(r)).length)]]));
+    const daVerificare = vis.filter((r) => !rmHaLotto(r)).length;
+    $("rm-conteggi").replaceChildren(cifreGC([["Righe trovate", String(vis.length)], ["Da verificare", String(daVerificare)]]));
     const box = $("rm-lista");
     box.replaceChildren();
     if (!vis.length) { box.textContent = "Nessun carico corrispondente."; return; }
+    if (daVerificare) {
+      box.append(el("p", { class: "m" }, "Per verificare i lotti mancanti, carica il PDF della fattura o il DDT. Per una fattura firmata, usa il file .p7m."));
+    }
     box.append(tabellaGC([
       { t: "Prodotto e fornitore", forte: true, v: (r) => el("div", {}, r.nome_nostro || r.descrizione, el("small", { class: "lavoro-secondario" }, r.fornitore || "–")) },
       { t: "Fattura", v: (r) => el("div", {}, String(r.numero || "–"), el("small", { class: "lavoro-secondario" }, r.data_fattura ? data(r.data_fattura) : "–")) },

@@ -1,3 +1,9 @@
+## 27/11/2026 — Anagrafiche dalle fatture ricevute
+
+La migrazione `20261127191706_anagrafica_cedente_fatture_e_rilettura` registra in `fornitori_contatti_letti` i dati letti dal blocco CedentePrestatore, con l'impronta della fattura e l'esito di rilettura. DatiAnagrafici, Sede e Contatti sono letti nelle rispettive posizioni FatturaPA. I recapiti di trasmissione SdI sono esclusi. I campi vuoti dell'anagrafica si completano con i dati documentati e si rispettano le impostazioni manuali.
+
+La funzione `fornitori-contatti` rilegge gli originali di tutte le fatture ricevute, prova le posizioni disponibili e apre anche una busta P7M quando l'XML interno coincide con l'originale registrato. Carico merci indica la possibilità di fornire PDF, DDT o fattura firmata per comprovare un lotto mancante.
+
 ## 27/11/2026 — Riferimenti Eurouova e lotti da fattura PDF
 
 Applicata la migrazione `20261127190231_lotti_eurouova_e_fonte_fattura_pdf`. Eurouova espone il riferimento composto dal codice azienda e dal valore dopo «L,» nella descrizione dell’XML. Il valore della data è conservato testualmente, anche nei due casi con anno assente o incompleto. Carico merci riporta 20 riferimenti su 20 righe.
