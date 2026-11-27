@@ -3731,18 +3731,10 @@
     const numero = Number(importo).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return numero + (valuta ? " " + valuta : "");
   }
-  function ppUnisci(movimenti, osservazioni, fatture, banche) {
+  function ppUnisci(movimenti, osservazioni, fatture, banche, riscontri) {
     const perId = new Map(movimenti.map((x) => [x.transaction_id, x]));
     const osservati = new Set();
-    const provviste = new Map();
     const refs = (x) => x.info || {};
-    for (const x of osservazioni) {
-      const info = refs(x);
-      if (x.stato === "S" && /^T03/.test(x.codice_evento) && info.paypal_reference_id_type === "TXN" && info.paypal_reference_id) {
-        const id = info.paypal_reference_id;
-        provviste.set(id, [...(provviste.get(id) || []), x.transaction_id]);
-      }
-    }
     const riga = (obs, libro) => {
       const info = refs(obs);
       const x = { ...libro, ...obs };
@@ -3753,18 +3745,26 @@
       x.invoice_id = info.invoice_id;
       x.contabile = Boolean(libro) && (!x.stato || x.stato === "S") && obs.incide_saldo !== false;
       const id = x.transaction_id;
-      const fondi = [...new Set([libro?.finanziamento_id, ...(provviste.get(id) || [])].filter(Boolean))];
-      x.finanziamento_id = fondi.join(", ");
-      const mov = [...new Set([libro?.movimento_banca_id, ...fondi.map((i) => perId.get(i)?.movimento_banca_id)].filter(Boolean))];
-      x.banche = mov.map((i) => banche.get(i) || { id: i });
+      const ris = riscontri.filter((r) => r.pagamento_id === id && r.valuta_pagamento === x.valuta && (!x.stato || x.stato === "S"));
+      x.storico_fondi = libro?.finanziamento_id;
+      x.storico_banca = libro?.movimento_banca_id;
+      x.finanziamento = [...new Set(ris.map((r) => r.mezzo).filter(Boolean))].join(", ");
+      x.finanziamento_id = [...new Set(ris.map((r) => r.finanziamento_id).filter(Boolean))].join(", ");
+      x.banche = [...new Set(ris.map((r) => r.movimento_id).filter(Boolean))].map((i) => banche.get(i) || { id: i });
       x.fatture = libro ? fatture.filter((f) => f.paypal_id === id) : [];
       x.fonte = [libro?.fonte, obs.aggiornato_api && "Reporting API"].filter(Boolean).join(" · ");
       return x;
     };
+    const candidati = new Map();
+    for (const obs of osservazioni) {
+      const k = JSON.stringify([obs.transaction_id, obs.valuta, obs.lordo]);
+      candidati.set(k, (candidati.get(k) || 0) + 1);
+    }
     const out = osservazioni.map((obs) => {
       const libro = perId.get(obs.transaction_id);
       const stesso = libro && libro.valuta === obs.valuta &&
-        (!refs(libro).transaction_event_code || refs(libro).transaction_event_code === obs.codice_evento) &&
+        (refs(libro).transaction_event_code === obs.codice_evento ||
+         (!refs(libro).transaction_event_code && candidati.get(JSON.stringify([obs.transaction_id, obs.valuta, obs.lordo])) === 1)) &&
         Number(libro.lordo) === Number(obs.lordo);
       if (stesso) osservati.add(libro.transaction_id);
       return riga(obs, stesso ? libro : null);
@@ -3782,14 +3782,15 @@
         if (r.error) throw new Error(tabella + ": " + r.error.message);
         return r.data || [];
       };
-      const [movimenti, elementi, osservazioni, fatture] = await Promise.all([
+      const [movimenti, elementi, osservazioni, fatture, riscontri] = await Promise.all([
         leggi("paypal_movimenti", "transaction_id,data,tipo,controparte,email,valuta,lordo,tariffa,netto,fonte,documento_id,movimento_banca_id,finanziamento,finanziamento_id,info:dati_api->transaction_info", (q) => q.order("transaction_id")),
         leggi("paypal_elenco", "transaction_id,drive_id", (q) => q.order("transaction_id")),
         leggi("paypal_api_osservazioni", "transaction_id,codice_evento,valuta,stato,aggiornato_api,data,lordo,tariffa,netto,tipo,controparte,email,info:dati_api->transaction_info,incide_saldo", (q) => q.order("transaction_id").order("codice_evento").order("valuta")),
-        leggi("fatture_estere_elenco", "paypal_id,documento_id,fornitore,numero,data,drive_id", (q) => q.not("paypal_id", "is", null).order("documento_id"))
+        leggi("fatture_estere_elenco", "paypal_id,documento_id,fornitore,numero,data,drive_id", (q) => q.order("documento_id")),
+        leggi("paypal_riscontri_certi", "pagamento_id,finanziamento_id,movimento_id,mezzo,valuta_pagamento", (q) => q.order("pagamento_id").order("finanziamento_id").order("movimento_id"))
       ]);
       const originali = new Map(elementi.map((x) => [x.transaction_id, x.drive_id]));
-      const ids = [...new Set(movimenti.map((x) => x.movimento_banca_id).filter(Boolean))];
+      const ids = [...new Set(riscontri.map((x) => x.movimento_id).filter(Boolean))];
       const banche = new Map();
       for (let i = 0; i < ids.length; i += 80) {
         const righe = await leggi("movimenti_banca", "id,estratto_id,data_contabile,importo", (q) => q.in("id", ids.slice(i, i + 80)).order("id"));
@@ -3798,7 +3799,7 @@
         const drive = new Map(documenti.map((x) => [x.id, x.drive_id]));
         for (const x of righe) banche.set(x.id, { ...x, drive_id: drive.get(x.estratto_id) });
       }
-      ppRighe = ppUnisci(movimenti.map((x) => ({ ...x, drive_id: originali.get(x.transaction_id) })), osservazioni, fatture, banche);
+      ppRighe = ppUnisci(movimenti.map((x) => ({ ...x, drive_id: originali.get(x.transaction_id) })), osservazioni, fatture, banche, riscontri);
       disegnaPaypal();
     } catch (err) {
       ppRighe = [];
@@ -3827,6 +3828,10 @@
       if (b.drive_id) d.append(fpLink(b.drive_id, "Apri estratto bancario"));
     }
     if (!x.banche.length) riga("Movimento bancario", "Riscontro bancario da verificare");
+    if (x.storico_fondi && !x.finanziamento_id.split(", ").includes(x.storico_fondi))
+      riga("Provvista storica da verificare", x.storico_fondi);
+    if (x.storico_banca && !x.banche.some((b) => b.id === x.storico_banca))
+      riga("Movimento bancario storico da verificare", x.storico_banca);
     riga("Fonte PayPal", x.fonte);
     if (x.drive_id) d.append(fpLink(x.drive_id, "Apri estratto PayPal"));
     for (const f of x.fatture || []) {
@@ -3863,7 +3868,7 @@
       const r = ppRighe.filter((x) => {
         if ((ppAnno && !String(x.data || "").startsWith(ppAnno)) || (ppTipo && x.tipo !== ppTipo) || (ppStato && ppEsito(x) !== ppStato)) return false;
         if (!q) return true;
-        const riferimenti = [x.transaction_id, x.paypal_reference_id, x.bank_reference_id, x.invoice_id, x.finanziamento_id,
+        const riferimenti = [x.transaction_id, x.paypal_reference_id, x.bank_reference_id, x.invoice_id, x.finanziamento_id, x.storico_fondi, x.storico_banca,
           ...x.banche.flatMap((b) => [b.id, b.estratto_id]), x.codice_evento, x.controparte, x.email, ...(x.fatture || []).flatMap((f) => [f.numero, f.documento_id])];
         return riferimenti.some((v) => v != null && String(v).toLowerCase().includes(q));
       });
