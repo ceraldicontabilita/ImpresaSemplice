@@ -1,3 +1,9 @@
+## 27/11/2026 — Riferimenti Eurouova e lotti da fattura PDF
+
+Applicata la migrazione `20261127190231_lotti_eurouova_e_fonte_fattura_pdf`. Eurouova espone il riferimento composto dal codice azienda e dal valore dopo «L,» nella descrizione dell’XML. Il valore della data è conservato testualmente, anche nei due casi con anno assente o incompleto. Carico merci riporta 20 riferimenti su 20 righe.
+
+Le viste magazzino e origini produzione leggono i lotti PDF già verificati sulla stessa riga quando mancano riferimenti nel corpo XML. Carico merci indica la fonte PDF e la scadenza esplicita. Per FoodNess n. 0002881/A3, la copia allegata coincide con il PDF originale e documenta sei righe alimentari. I dati sono stati salvati sulle righe fattura esistenti. I prodotti dell’esempio rimangono fuori dal magazzino per configurazione. L’associazione di un PDF richiede riscontro con le righe fattura.
+
 ## 27/11/2026 — Lotti I Cozzolino
 
 La migrazione `20261127175519_lotti_cozzolino_descrizione_xml` legge i codici dichiarati nelle descrizioni originali delle righe XML di I Cozzolino, mantenendo gli spazi interni del codice. I blocchi strutturati dell’XML hanno precedenza. Le indicazioni FATT. e FAT. restano da verificare col fornitore.
