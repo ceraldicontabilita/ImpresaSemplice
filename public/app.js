@@ -714,12 +714,13 @@
     ], [...fornitori.values()]));
     if (!fornitori.size) lm.append(el("p", { class: "muted" }, "Tutti i fornitori hanno un metodo."));
     const lp = $("lista-cl-perche"); lp.replaceChildren();
-    const NOME_CL = { quote_da_ripartire: "Saldo documentato, quote da ripartire", recente: "Fattura recente", contanti_da_verificare: "Cassa da confermare (non nell'app di Valerio)", banca_non_trovato: "Pagamento non trovato (metodo del fornitore: banca)", metodo_misto: "Fornitore misto: da decidere", senza_metodo: "Metodo del fornitore non scritto", parziale: "Pagata in parte" };
+    const NOME_CL = { storico_pagata_da_verificare: "Storico indica pagata · prova da verificare", quote_da_ripartire: "Saldo documentato, quote da ripartire", recente: "Fattura recente", contanti_da_verificare: "Cassa da confermare (non nell'app di Valerio)", banca_non_trovato: "Pagamento non trovato (metodo del fornitore: banca)", metodo_misto: "Fornitore misto: da decidere", senza_metodo: "Metodo del fornitore non scritto", parziale: "Pagata in parte" };
     if (!perCollegare.length) { lp.append(el("p", { class: "muted" }, "Nessuna fattura aperta.")); return; }
     const classi = [...new Set(perCollegare.map((x) => x.classe))], sc = el("select", { "aria-label": "Motivo" }, el("option", { value: "" }, "Tutti i motivi"), ...classi.map((c) => el("option", { value: c }, (NOME_CL[c] || c) + " (" + perCollegare.filter((x) => x.classe === c).length + ")")));
     sc.value = clClasse; const fuori = el("div", {});
     const mostra = () => { clClasse = sc.value; fuori.replaceChildren(); const r = perCollegare.filter((x) => !clClasse || x.classe === clClasse);
-      fuori.append(cifreGC([["Fatture", String(r.length)], ["Residuo da verificare", euro(r.reduce((t, x) => x.classe === "quote_da_ripartire" ? t : t + Number(x.resta || 0), 0))],
+      fuori.append(cifreGC([["Fatture", String(r.length)], ["Residuo da verificare", euro(r.reduce((t, x) => ["quote_da_ripartire", "storico_pagata_da_verificare"].includes(x.classe) ? t : t + Number(x.resta || 0), 0))],
+        ["Storico indica pagata · prova da verificare", euro(r.reduce((t, x) => x.classe === "storico_pagata_da_verificare" ? t + Number(x.resta || 0) : t, 0))],
         ["Quote documentate da ripartire", euro(r.reduce((t, x) => x.classe === "quote_da_ripartire" ? t + Number(x.resta || 0) : t, 0))]]));
       fuori.append(tabellaGC([
         { t: "Fornitore e fattura", forte: true, v: (x) => x.denominazione + " · " + x.numero },
@@ -1793,7 +1794,10 @@
   function disegnaDaPagare() {
     const st = $("dp-stato").value, q = norm2(ricercaPulita($("dp-cerca")) || ""); const vis = daPagare.filter((x) => (!st || x.stato === st) && (!q || norm2(x.fornitore + " " + x.numero).includes(q)));
     const sum = (a) => a.reduce((s2, x) => s2 + Number(x.importo || 0), 0);
-    $("dp-n").textContent = daPagare.length; $("dp-tot").textContent = euro(sum(daPagare)); $("dp-np").textContent = daPagare.filter((x) => x.stato === "pagata_in_parte").length; $("dp-nu").textContent = daPagare.filter((x) => x.stato === "senza_metodo").length;
+    const storico = daPagare.filter((x) => x.stato === "storico_pagata_da_verificare");
+    const aperte = daPagare.filter((x) => x.stato !== "storico_pagata_da_verificare");
+    $("dp-storico").textContent = storico.length + " · " + euro(sum(storico));
+    $("dp-n").textContent = aperte.length; $("dp-tot").textContent = euro(sum(aperte)); $("dp-np").textContent = daPagare.filter((x) => x.stato === "pagata_in_parte").length; $("dp-nu").textContent = daPagare.filter((x) => x.stato === "senza_metodo").length;
     const l = $("dpg-lista"); l.replaceChildren(); const per = new Map(); vis.forEach((x) => { if (!per.has(x.fornitore)) per.set(x.fornitore, []); per.get(x.fornitore).push(x); });
     if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessuna fattura con questa scelta.")); return; }
     const ordine = [...per.entries()].sort((a, b) => sum(b[1]) - sum(a[1])).flatMap(([, fa]) => fa);
@@ -1801,6 +1805,7 @@
       banca_da_collegare: ["Attesa riscontro banca", "info"],
       cassa_da_verificare: ["Cassa da confermare", "giallo"],
       misto_da_decidere: ["Misto da decidere", "giallo"],
+      storico_pagata_da_verificare: ["Storico indica pagata · prova da verificare", "giallo"],
       pagata_in_parte: ["Pagata in parte", "info"],
       senza_metodo: ["Metodo da impostare in scheda", "giallo"],
     };
@@ -1811,7 +1816,8 @@
       { t: "Giorni", n: true, v: (x) => x.giorni },
       { t: "Metodo del fornitore", v: (x) => x.metodo || "non scritto" },
       { t: "Stato", v: (x) => { const [t, c] = STATI_DP[x.stato] || [x.stato || "", "neutro"]; return etichettaGC(t, c); } },
-      { t: "Residuo", n: true, v: (x) => el("b", {}, euro(x.importo)) },
+      { t: "Origine del metodo storico", v: (x) => x.stato === "storico_pagata_da_verificare" ? x.origine_pagamento_storico || "non indicata" : "–" },
+      { t: "Importo da verificare", n: true, v: (x) => el("b", {}, euro(x.importo)) },
     ], ordine, { classe: (x) => x.giorni > 60 ? "giallo" : "" }));
   }
   $("dp-stato").addEventListener("change", disegnaDaPagare); $("dp-cerca").addEventListener("input", disegnaDaPagare);
@@ -5699,7 +5705,7 @@
     if (!primaNotaScarti.length) sc.append(el("p", { class: "muted" }, "Nessuna riga in attesa."));
   }
   // ── Provvisori (0595, voce 6): fatture senza prova di pagamento. Conferma in cassa (data e motivo), attendi la banca, da decidere, dubbio ──
-  const GRUPPI_PROV = { da_decidere: ["Da decidere", "giallo"], attesa_banca: ["In attesa della banca", "info"], cassa: ["Cassa: da confermare", "giallo"], parziale: ["Pagata in parte", "rosso"], dubbio: ["Dubbio", "rosso"] };
+  const GRUPPI_PROV = { storico: ["Storico indica pagata · prova da verificare", "giallo"], da_decidere: ["Da decidere", "giallo"], attesa_banca: ["In attesa della banca", "info"], cassa: ["Cassa: da confermare", "giallo"], parziale: ["Pagata in parte", "rosso"], dubbio: ["Dubbio", "rosso"] };
   const DECISIONE_PROV = { da_decidere: "da decidere", attesa_banca: "attendi la banca", dubbio: "dubbio" };
   let provFiltro = "", provCerca = "";
   const numIt = (v) => Number(String(v).trim().replace(/\./g, "").replace(",", "."));
@@ -5714,7 +5720,7 @@
     const righe = r.data || [], tutte = () => disegnaProvvisori();
     box.replaceChildren();
     const somma = (g) => righe.filter((x) => x.gruppo === g).reduce((t, x) => t + Number(x.resta || 0), 0), conta = (g) => righe.filter((x) => x.gruppo === g).length;
-    box.append(cifreGC(["da_decidere", "attesa_banca", "cassa", "parziale"].map((g) => [GRUPPI_PROV[g][0], conta(g) + " · " + euro(somma(g))])));
+    box.append(cifreGC(["da_decidere", "attesa_banca", "cassa", "parziale", "storico"].map((g) => [GRUPPI_PROV[g][0], conta(g) + " · " + euro(somma(g))])));
     const sel = el("select", { "aria-label": "Gruppo" }, el("option", { value: "" }, "Tutti i gruppi"), ...Object.keys(GRUPPI_PROV).map((g) => el("option", { value: g }, GRUPPI_PROV[g][0] + " (" + conta(g) + ")")));
     sel.value = provFiltro; const cerca = el("input", { type: "search", placeholder: "Cerca fornitore o numero", "aria-label": "Cerca" }); cerca.value = provCerca;
     const lista = el("div"), barra = el("div", { class: "row", hidden: "" }); const provSel = new Set();
@@ -5743,13 +5749,13 @@
     };
     const eseguiDecidi = async (b, cosa) => { b.disabled = true; esito(await db.rpc("provvisorio_decidi_multipla", { p_fatture: [...provSel], p_esito: cosa, p_nota: motivo.value.trim() || null })); b.disabled = false; };
     barra.append(info, dataSel, dataTxt, motivo, pulsanteGC("Pagate in cassa", eseguiCassa), pulsanteGC("Attendi la banca", (b) => eseguiDecidi(b, "attesa_banca"), "small sec"), pulsanteGC("Da decidere", (b) => eseguiDecidi(b, "da_decidere"), "small sec"), pulsanteGC("Nessuna", () => { provSel.clear(); mostra(); }, "small sec"));
-    const tutteBtn = pulsanteGC("Seleziona le visibili", () => { filtra().filter((x) => x.gruppo !== "parziale").forEach((x) => provSel.add(x.fattura_id)); mostra(); }, "small sec");
+    const tutteBtn = pulsanteGC("Seleziona le visibili", () => { filtra().filter((x) => !["parziale", "storico"].includes(x.gruppo)).forEach((x) => provSel.add(x.fattura_id)); mostra(); }, "small sec");
     box.append(el("div", { class: "row" }, sel, cerca, tutteBtn), barra, lista);
     const mostra = () => {
       lista.replaceChildren(); const vis = filtra(); aggBarra();
       if (!vis.length) { lista.append(el("p", { class: "muted" }, "Nessuna fattura con questi filtri.")); return; }
       lista.append(tabellaGC([
-        { t: "", az: true, v: (x) => { if (x.gruppo === "parziale") return ""; const c = el("input", { type: "checkbox", "aria-label": "Scegli " + x.denominazione + " " + x.numero }); c.checked = provSel.has(x.fattura_id); c.addEventListener("change", () => { if (c.checked) provSel.add(x.fattura_id); else provSel.delete(x.fattura_id); aggBarra(); }); return c; } },
+        { t: "", az: true, v: (x) => { if (["parziale", "storico"].includes(x.gruppo)) return ""; const c = el("input", { type: "checkbox", "aria-label": "Scegli " + x.denominazione + " " + x.numero }); c.checked = provSel.has(x.fattura_id); c.addEventListener("change", () => { if (c.checked) provSel.add(x.fattura_id); else provSel.delete(x.fattura_id); aggBarra(); }); return c; } },
         { t: "Data", v: (x) => data(x.data) }, { t: "Fornitore", forte: true, v: (x) => x.denominazione }, { t: "Fattura", v: (x) => x.numero },
         { t: "Resta", n: true, v: (x) => euro(x.resta) }, { t: "Metodo del fornitore", v: (x) => x.metodo || "non scritto" },
         { t: "Gruppo", v: (x) => etichettaGC(GRUPPI_PROV[x.gruppo][0], GRUPPI_PROV[x.gruppo][1]) },
@@ -5770,6 +5776,7 @@
   }
   function schedaProvvisorio(x, d, ricarica) {
     d.replaceChildren(el("p", {}, x.perche));
+    if (x.gruppo === "storico") return;
     if (x.decisione) d.append(el("p", {}, etichettaGC("Decisione: " + (DECISIONE_PROV[x.decisione] || x.decisione), "info"), " " + (x.decisione_nota ? x.decisione_nota + " · " : "") + (x.decisione_utente || "") + " · " + (x.decisione_il ? data(x.decisione_il.slice(0, 10)) : "")));
     const dt = el("input", { type: "text", inputmode: "numeric", placeholder: "gg/mm/aaaa", "aria-label": "Data del pagamento" }); dt.value = oggiIt();
     const im = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo", "aria-label": "Importo pagato" }); im.value = String(x.resta).replace(".", ",");
