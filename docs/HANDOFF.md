@@ -1,3 +1,9 @@
+## 27/11/2026 — Lotti I Cozzolino
+
+La migrazione `20261127175519_lotti_cozzolino_descrizione_xml` legge i codici dichiarati nelle descrizioni originali delle righe XML di I Cozzolino, mantenendo gli spazi interni del codice. I blocchi strutturati dell’XML hanno precedenza. Le indicazioni FATT. e FAT. restano da verificare col fornitore.
+
+Carico merci mostra il lotto su 100 righe Cozzolino su 126, contro 58 precedenti. I totali di carico, scarico e giacenza sono verificati sui record già registrati.
+
 ## 27/11/2026 — Dicitura del lotto in Carico merci
 
 Le righe senza codice lotto letto nell’XML mostrano «Lotto non riportato nell’XML». Il conteggio e il filtro delle righe da verificare continuano a usare il codice lotto presente nella riga.
