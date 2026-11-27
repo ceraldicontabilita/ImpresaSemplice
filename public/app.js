@@ -532,7 +532,7 @@
       { t: "Numia", n: true, v: (x) => importoDocumentato(x.numia_letto) },
       { t: "SumUp POS", n: true, v: (x) => importoDocumentato(x.sumup_letto) },
       { t: "Nexi / PagoBancomat", n: true, v: (x) => Number(x.nexi) || Number(x.pagobancomat) ? euro(Number(x.nexi) + Number(x.pagobancomat)) : "—" },
-      { t: "POS confrontato", n: true, v: (x) => euro(x.pos_totale) },
+      { t: "POS confrontato", n: true, v: (x) => (x.numia_letto != null || x.sumup_letto != null || Number(x.nexi) || Number(x.pagobancomat) || Number(x.pos_giorni_uniti)) ? euro(x.pos_totale) : "—" },
       { t: "Differenza", n: true, v: (x) => x.esito === "fonte_bancaria_mancante" ? "—" : importoDocumentato(x.differenza) },
       { t: "Dettaglio", v: (x) => x.esito === "chiusa_col_giorno_dopo" ? "Verificare la chiusura del " + data(x.prossima_chiusura_positiva) : Number(x.pos_giorni_uniti) > 0 ? "Il confronto include " + euro(x.pos_giorni_uniti) + " di POS precedente secondo la regola storica." : x.xml_elettronico == null ? "Occorre l’XML originale." : x.motivo },
     ], giorni);
@@ -5630,8 +5630,8 @@
   // Righe dalla più recente, raggruppate per giorno; il saldo si calcola nelle viste prima_nota_cassa_libro / _banca_libro / _sumup_libro (migrazione 0557).
   const NOTA_REGISTRO = {
     cassa: "Cassa: corrispettivi in contanti (entrate), pagamenti in contanti dichiarati e versamenti in banca (uscite). Saldo = riporto del 01/01/2026 più le righe. Tocca una riga per il dettaglio.",
-    banca: "Conto Banco BPM 5462: tutti i movimenti dell'estratto conto, con fornitore e fattura quando sono collegati. Il saldo torna con l'estratto ufficiale.",
-    sumup: "Conto SumUp: versamenti SumUp, giroconti verso la banca e bonifici a dipendenti e fornitori (registro del conto fino al 16/11/2026).",
+    banca: "Conto Banco BPM 5462: tutti i movimenti dell'estratto conto, con fornitore e fattura quando sono collegati. Il saldo progressivo comprende anche le liste movimenti provvisorie acquisite. Le vendite dei registri POS si consultano per circuito.",
+    sumup: "Conto SumUp: versamenti SumUp, giroconti verso la banca e bonifici a dipendenti e fornitori da estratto.",
     carta: "Pagamenti con carta (Nexi/BNL), dichiarati dal titolare. L'addebito in banca non si conta una seconda volta.",
     provvisori: "Fatture senza prova di pagamento: non entrano in nessun saldo. Il metodo è quello scritto nell'anagrafica del fornitore, mai quello dell'XML. Tocca una riga per decidere.",
   };

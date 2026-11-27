@@ -1,0 +1,20 @@
+// Verifica resa di una vendita mista, di un importo nullo e di una chiusura RT a zero.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const source = fs.readFileSync(path.join(__dirname, "../../src/js/03-coerenza-pos.js"), "utf8");
+const context = vm.createContext({ euro: (x) => Number(x).toFixed(2), tabellaGC: (columns) => columns });
+const table = vm.runInContext(source + "\ntabellaCoerenza([])", context);
+const value = (name, row) => table.find((x) => x.t === name).v(row);
+const mixed = { numia_letto: 867.30, sumup_letto: 721.30, pos_totale: 1588.60, xml_elettronico: 1629.50, differenza: 40.90 };
+assert.equal(value("Numia",mixed),"867.30");
+assert.equal(value("SumUp POS",mixed),"721.30");
+assert.equal(value("POS confrontato",mixed),"1588.60");
+assert.equal(value("Differenza",mixed),"40.90");
+assert.equal(value("Elettronico XML",{ xml_elettronico:null }),"XML assente");
+assert.equal(value("Elettronico XML",{ xml_elettronico:0 }),"0.00");
+assert.equal(value("POS confrontato",{ pos_totale:0 }),"—");
+assert.equal(value("POS confrontato",{ pos_totale:0, sumup_letto:0 }),"0.00");
+assert.equal(value("Differenza",{ differenza:null }),"—");
+console.log("Coerenza POS: circuiti, scarto, copertura assente e zero documentato verificati.");
