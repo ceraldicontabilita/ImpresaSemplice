@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=4a54d326">
+<link rel="stylesheet" href="stile.css?v=37570213">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -592,32 +592,44 @@
       <div id="mg-movimenti" hidden><div id="lista-mg-mov"></div></div>
     </div>
     <div id="p-produzione" hidden>
-      <p class="muted">Calcola i consumi, verifica le fatture e scegli i lotti usati. Il magazzino si aggiorna quando registri la produzione.</p>
-      <div class="card">
-        <label for="pr-ricetta">Ricetta</label><select id="pr-ricetta"></select>
-        <div class="row">
-          <div><label for="pr-q">Quantità</label><input id="pr-q" type="number" inputmode="decimal" min="0" step="any" placeholder="Es. 2"></div>
-          <div><label for="pr-u">Unità</label><select id="pr-u"><option value="kg">kg</option><option value="pz">pezzi</option></select></div>
-        </div>
-        <div class="row">
-          <div><label for="pr-dest">Destinazione</label><select id="pr-dest"><option value="">Scegli la destinazione</option><option value="banco">Banco</option><option value="riserve">Riserve</option><option value="standard">Standard</option></select></div>
-          <div><label for="pr-mod">Conservazione</label><select id="pr-mod"><option value="frigo">Frigo</option><option value="congelatore">Congelatore</option><option value="abbattitore">Abbattitore</option><option value="ambiente">Ambiente</option></select></div>
-        </div>
-        <div id="pr-resa" class="muted"></div>
-        <label id="pr-misurate-label" hidden>Dosi effettivamente lavorate<input id="pr-misurate" type="number" min="0.001" step="any" inputmode="decimal"></label>
-        <label for="pr-data">Data di produzione</label><input id="pr-data" type="date">
-        <div class="row" style="margin-top:12px"><button type="button" id="pr-calcola">Calcola anteprima</button></div>
+      <div class="lavoro-barra">
+        <button type="button" id="pr-nuova" class="btn">Nuova produzione</button>
+        <button type="button" id="pr-apri-lotti" class="btn sec">Archivio lotti</button>
       </div>
-      <div id="pr-anteprima" aria-live="polite"></div>
       <div id="pr-ricevuta" aria-live="polite"></div>
-      <h3 style="margin:1rem 0 .4rem">Produzioni registrate</h3>
+      <h3 class="lavoro-titolo">Produzioni registrate</h3>
       <div id="pr-storico"></div>
+      <dialog id="pr-dialogo" class="lavoro-dialogo" aria-labelledby="pr-titolo">
+        <div class="lavoro-barra"><h2 id="pr-titolo">Nuova produzione</h2><button type="button" id="pr-chiudi" class="btn sec">Chiudi</button></div>
+        <div class="lavoro-campi">
+          <label class="lavoro-intero">Ricetta<select id="pr-ricetta"></select></label>
+          <div id="pr-resa" class="muted lavoro-intero" aria-live="polite"></div>
+          <label>Quantità<input id="pr-q" type="number" inputmode="decimal" min="0" step="any" placeholder="Es. 2"></label>
+          <label>Unità<select id="pr-u"><option value="kg">kg</option><option value="pz">pezzi</option></select></label>
+          <label>Destinazione<select id="pr-dest"><option value="">Scegli la destinazione</option><option value="banco">Banco</option><option value="riserve">Riserve</option><option value="standard">Standard</option></select></label>
+          <label>Conservazione<select id="pr-mod"><option value="frigo">Frigo</option><option value="congelatore">Congelatore</option><option value="abbattitore">Abbattitore</option><option value="ambiente">Ambiente</option></select></label>
+          <label for="pr-data">Data di produzione<input id="pr-data" type="date"></label>
+          <label id="pr-misurate-label" hidden>Dosi effettivamente lavorate<input id="pr-misurate" type="number" min="0.001" step="any" inputmode="decimal"></label>
+        </div>
+        <div class="lavoro-barra"><button type="button" id="pr-calcola" class="btn">Calcola anteprima</button></div>
+        <p id="pr-errore" class="msg" role="status" hidden></p>
+        <div id="pr-anteprima" aria-live="polite"></div>
+      </dialog>
+    </div>
+    <div id="p-ricezionemerce" hidden>
+      <div class="lavoro-barra">
+        <input id="rm-cerca" type="search" aria-label="Cerca prodotto, fornitore, fattura o lotto" placeholder="Cerca prodotto, fornitore, fattura o lotto">
+        <select id="rm-filtro" aria-label="Stato del lotto"><option value="tutti">Tutte le righe</option><option value="verifica">Lotto in XML da verificare</option><option value="presente">Lotto rilevato nell’XML</option></select>
+      </div>
+      <div id="rm-conteggi" aria-live="polite"></div>
+      <div id="rm-lista" aria-live="polite"></div>
+      <details class="lavoro-note"><summary>Quando il codice non è riportato nell’XML</summary><p>Verifica l’etichetta o il DDT. La scadenza o il TMC con almeno giorno e mese consentono, nei casi previsti, di omettere un codice separato (art. 17, comma 7, lett. a, D.Lgs. 231/2017). La verifica va documentata sulla singola consegna.</p><p>Questa pagina legge le righe già entrate in magazzino dalle fatture.</p></details>
     </div>
     <div id="p-archivio" hidden>
       <p class="muted">Cerca un lotto prodotto (codice P…, ricetta, ingrediente) o un lotto di un fornitore (codice del lotto, fornitore, numero fattura): vedi la scadenza e, se cerchi un lotto fornitore, chi lo ha usato (richiamo).</p>
       <div class="ced-barra">
         <input id="ar-cerca" type="search" placeholder="Cerca lotto, ricetta, ingrediente o fornitore" aria-label="Cerca lotto">
-        <select id="ar-filtro" aria-label="Quali lotti"><option value="tutti">Tutti</option><option value="scadenza">Scadono entro 3 giorni</option><option value="scaduti">Scaduti</option><option value="definire">Scadenza da definire</option><option value="annullati">Annullati</option></select>
+        <select id="ar-filtro" aria-label="Quali lotti"><option value="tutti">Tutti</option><option value="scadenza">Scadono entro 3 giorni</option><option value="scaduti">Scaduti</option><option value="definire">Scadenza da definire</option><option value="annullati">Annullati</option><option value="xml-da-verificare">Origine con lotto in XML da verificare</option></select>
       </div>
       <div class="tot">
         <div><span>Lotti registrati</span><b id="ar-n">–</b></div>
@@ -701,6 +713,7 @@
         <div><span>Anomalie aperte</span><b id="hc-an">–</b></div>
         <div><span>Non valutabili (30 gg)</span><b id="hc-nv">–</b></div>
       </div>
+      <div class="lavoro-barra"><label>Vista dei controlli <select id="hc-fase"><option value="">Tutti i registri</option><option value="apertura">Apertura</option><option value="servizio">Servizio</option><option value="chiusura">Chiusura</option><option value="sanificazione">Sanificazione</option><option value="abbattimento">Abbattimento</option></select></label></div>
       <div id="hc-anomalie"></div>
       <div id="hc-lista"></div>
     </div>
@@ -912,7 +925,6 @@
       <div id="ih-corpo"></div>
     </div>
     <div id="p-homerep" hidden>
-      <p class="muted">Pagina di partenza per i tablet dei reparti: i numeri di oggi e i pulsanti grandi verso le pagine di lavoro.</p>
       <div id="hr-corpo"></div>
     </div>
     <div id="p-mutui" hidden>
@@ -1163,6 +1175,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=87fbf072"></script>
+<script src="app.js?v=d8060aa8"></script>
 </body>
 </html>

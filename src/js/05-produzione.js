@@ -3,6 +3,15 @@
     senza_quantita: ["Senza quantità nella ricetta", "giallo"], nessuna_unita: ["Senza unità nella ricetta", "giallo"], non_convertibile: ["Unità non convertibile: scarico a mano", "giallo"], saltato: ["Non conta (acqua, ghiaccio)", ""] };
   let prRicette = [], prRichiesta = null, prAnte = null, prDaScheda = null, prVersione = 0, prScelte = {}, prSalvataggio = false;
   const prNum = (n) => n == null || !Number.isFinite(Number(n)) ? "–" : num(n);
+  function mostraProduzione() {
+    const dialogo = $("pr-dialogo");
+    if (!dialogo.open) dialogo.showModal();
+  }
+  function avvisoProduzione(messaggio) {
+    const errore = $("pr-errore");
+    errore.textContent = messaggio;
+    errore.hidden = !messaggio;
+  }
   async function caricaProduzione() {
     avviso("");
     const [ri, st] = await Promise.all([
@@ -25,6 +34,7 @@
       $("pr-u").value = "pz";
       $("pr-q").value = r && Number(r.porzioni) > 0 ? r.porzioni : "";
       $("pr-misurate").value = "";
+      if (!$("p-produzione").hidden) mostraProduzione();
     }
     mostraResaProduzione();
     if (!$("pr-data").value) $("pr-data").value = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
@@ -46,13 +56,19 @@
     const l = $("pr-storico"); l.replaceChildren();
     if (righe.length) l.append(tabellaGC([
       { t: "Lotto", forte: true, v: (x) => { const t = el("span", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "ricetta")); if (x.stato === "annullata") t.append(etichettaGC("Annullata", "rosso")); return t; } },
-      { t: "Data", v: (x) => data(x.data_produzione) },
-      { t: "Dove e come", v: (x) => x.destinazione + " · " + x.modalita },
-      { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "da definire" },
-      { t: "Ingredienti", v: (x) => { const ing = lista(x.ingredienti), seg = ing.filter((i) => !["scaricato", "saltato"].includes(i.esito));
-        if (x.stato === "annullata") return "Motivo: " + x.annullata_motivo;
-        return ing.length ? (ing.length - seg.length) + " a posto" + (seg.length ? " · da vedere a mano: " + seg.map((i) => i.testo).join(", ") : "") : "Nessun ingrediente in ricetta"; } },
-      { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")) },
+      { t: "Produzione", v: (x) => el("div", {}, data(x.data_produzione), el("small", { class: "lavoro-secondario" }, [x.destinazione, x.modalita].filter(Boolean).join(" · "))) },
+      { t: "Quantità e scadenza", v: (x) => el("div", {}, el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")), el("small", { class: "lavoro-secondario" }, x.scadenza ? "Scade " + data(x.scadenza) : "Scadenza da definire")) },
+      { t: "Ingredienti", v: (x) => {
+        if (x.stato === "annullata") return x.annullata_motivo || "Produzione annullata";
+        const ingredienti = lista(x.ingredienti);
+        const daVerificare = ingredienti.filter((i) => !["scaricato", "saltato"].includes(i.esito));
+        if (!ingredienti.length) return "Nessun ingrediente registrato";
+        const riepilogo = el("div", {}, (ingredienti.length - daVerificare.length) + " a posto");
+        if (daVerificare.length) riepilogo.append(el("details", {},
+          el("summary", {}, daVerificare.length + " da verificare"),
+          el("ul", { class: "lavoro-ingredienti" }, daVerificare.map((i) => el("li", {}, i.testo)))));
+        return riepilogo;
+      } },
       { t: "Azione", az: true, v: (x) => x.stato === "annullata" ? "" : el("div", {}, azioniLottoProduzione(x.lotto_codice, x.destinazione), pulsanteGC("Annulla produzione", async (b) => {
         const motivo = window.prompt("Perché annulli la produzione " + x.lotto_codice + "?");
         if (!motivo || !motivo.trim()) return;
@@ -79,6 +95,7 @@
     prVersione++;
     prAnte = null; prRichiesta = null; prScelte = {};
     $("pr-anteprima").replaceChildren();
+    avvisoProduzione("");
   }
   async function anteprimaProduzione() {
     if (prSalvataggio) return;
@@ -86,20 +103,20 @@
     for (const campo of modifiche) {
       const quantita = campo.querySelector("input");
       const lotto = campo.querySelector("select");
-      if (!quantita.reportValidity() || !(Number(quantita.value) > 0)) { avviso("Controlla la quantità effettiva."); return; }
+      if (!quantita.reportValidity() || !(Number(quantita.value) > 0)) { avvisoProduzione("Controlla la quantità effettiva."); return; }
       if (Number(quantita.value) !== Number(campo.dataset.previsto) || lotto.value) {
         prScelte[campo.dataset.ingrediente] = { quantita: Number(quantita.value), lotto: lotto.value || null };
       } else delete prScelte[campo.dataset.ingrediente];
     }
     const versione = ++prVersione;
-    avviso("");
+    avvisoProduzione("");
     prAnte = null;
     $("pr-anteprima").replaceChildren();
     const q = Number($("pr-q").value);
     const misurate = $("pr-misurate-label").hidden ? null : Number($("pr-misurate").value);
-    if (!$("pr-ricetta").value || !(q > 0) || !$("pr-data").value) { avviso("Scegli la ricetta e compila quantità e data."); return; }
-    if ($("pr-u").value === "pz" && !Number.isInteger(q)) { avviso("I pezzi sono numeri interi."); return; }
-    if (misurate !== null && !(misurate > 0)) { avviso("Scrivi quante dosi hai effettivamente lavorato."); return; }
+    if (!$("pr-ricetta").value || !(q > 0) || !$("pr-data").value) { avvisoProduzione("Scegli la ricetta e compila quantità e data."); return; }
+    if ($("pr-u").value === "pz" && !Number.isInteger(q)) { avvisoProduzione("I pezzi sono numeri interi."); return; }
+    if (misurate !== null && !(misurate > 0)) { avvisoProduzione("Scrivi quante dosi hai effettivamente lavorato."); return; }
     const arg = { p_ricetta: $("pr-ricetta").value, p_quantita: q, p_unita: $("pr-u").value, p_modalita: $("pr-mod").value,
       p_data: $("pr-data").value, p_dosi_misurate: misurate, p_scelte: { ...prScelte } };
     $("pr-anteprima").textContent = "Calcolo delle dosi e dei lotti…";
@@ -107,7 +124,7 @@
     if (versione !== prVersione) return;
     $("pr-anteprima").replaceChildren();
     if (error || !ris) {
-      avviso(error?.message || "Anteprima non disponibile.");
+      avvisoProduzione(error?.message || "Anteprima non disponibile.");
       if (Object.keys(prScelte).length) $("pr-anteprima").append(pulsanteGC("Riparti dai lotti FIFO", () => {
         prScelte = {};
         anteprimaProduzione();
@@ -146,10 +163,10 @@
         const scelta = prScelte[i.chiave] || {};
         const quantita = el("input", { type: "number", min: "0.001", step: "0.001", value: i.richiesto_base, inputmode: "decimal" });
         const lotto = el("select", {}, el("option", { value: "" }, "FIFO · dalla fattura più vecchia"));
-        (i.lotti || []).forEach((o) => lotto.append(el("option", { value: o.riga }, o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non indicato") + " · fatt. " + o.fattura + " del " + data(o.data) + " · " + prNum(o.disponibile) + " " + um)));
+        (i.lotti || []).forEach((o) => lotto.append(el("option", { value: o.riga }, o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non rilevato nell’XML") + " · fatt. " + o.fattura + " del " + data(o.data) + " · " + prNum(o.disponibile) + " " + um)));
         lotto.value = scelta.lotto || "";
         const applica = el("button", { type: "button", class: "sec small" }, "Ricalcola con questi dati");
-        const cambiato = () => { modifichePendenti = true; reg.disabled = true; avviso("Ricalcola prima di registrare le modifiche."); };
+        const cambiato = () => { modifichePendenti = true; reg.disabled = true; avvisoProduzione("Ricalcola prima di registrare le modifiche."); };
         quantita.addEventListener("input", cambiato); lotto.addEventListener("change", cambiato);
         applica.addEventListener("click", anteprimaProduzione);
         dettaglio.append(el("label", {}, "Quantità usata (" + um + ")", quantita), el("label", {}, "Primo lotto usato", lotto), applica);
@@ -157,7 +174,7 @@
       }
       (i.prelievi || []).forEach((m) => {
         const o = i.lotti.find((v) => v.riga === m.riga);
-        if (o) r.append(el("div", { class: "m", style: "grid-column:1/-1" }, prNum(m.base) + " " + um + " · " + o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto fornitore non indicato") + " · fattura " + o.fattura + " del " + data(o.data)));
+        if (o) r.append(el("div", { class: "m", style: "grid-column:1/-1" }, prNum(m.base) + " " + um + " · " + o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non rilevato nell’XML") + " · fattura " + o.fattura + " del " + data(o.data)));
       });
       if (i.nome_nostro_id && i.esito !== "saltato" && !i.giorni) {
         const riga = el("div", { class: "row", style: "grid-column:1/-1" });
@@ -165,9 +182,9 @@
         const b = el("button", { class: "btn small sec", type: "button" }, "Salva durata");
         b.addEventListener("click", async () => {
           const g = Number(inp.value);
-          if (!Number.isInteger(g) || g < 1 || g > 90) { avviso("La durata va da 1 a 90 giorni."); return; }
+          if (!Number.isInteger(g) || g < 1 || g > 90) { avvisoProduzione("La durata va da 1 a 90 giorni."); return; }
           const { error } = await db.rpc("conservazione_salva", { p_nome: i.nome_nostro_id, p_modalita: arg.p_modalita, p_giorni: g });
-          if (error) { avviso("Non salvata: " + error.message); return; }
+          if (error) { avvisoProduzione("Non salvata: " + error.message); return; }
           await anteprimaProduzione();
         });
         riga.append(inp, b); r.append(riga);
@@ -178,7 +195,7 @@
     c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire: manca la durata di conservazione di almeno un ingrediente (scrivila sopra) o la ricetta non ha ingredienti."));
     const reg = el("button", { type: "button", style: "display:flex;margin:10px auto" }, "Registra produzione");
     reg.addEventListener("click", async () => {
-      if (!$("pr-dest").value) { avviso("Scegli la destinazione della produzione."); $("pr-dest").focus(); return; }
+      if (!$("pr-dest").value) { avvisoProduzione("Scegli la destinazione della produzione."); $("pr-dest").focus(); return; }
       if (!prRichiesta || prSalvataggio || prAnte?.ris !== ris) return;
       prSalvataggio = true;
       const comandi = [...$("p-produzione").querySelectorAll("input,select,button")].filter((x) => !x.disabled);
@@ -186,7 +203,8 @@
       const destinazione = $("pr-dest").value;
       try {
         const { data: out, error } = await db.rpc("produzione_conferma_piano", { ...arg, p_request: prRichiesta, p_destinazione: destinazione, p_impronta: ris.impronta });
-        if (error || !out?.lotto) { avviso("Registrazione da verificare. " + (error?.message || "Riprova con gli stessi dati.")); return; }
+        if (error || !out?.lotto) { avvisoProduzione("Registrazione da verificare. " + (error?.message || "Riprova con gli stessi dati.")); return; }
+        $("pr-dialogo").close();
         azzeraAnteprima(); $("pr-q").value = ""; $("pr-misurate").value = "";
         const ricevuta = $("pr-ricevuta");
         ricevuta.replaceChildren(el("h3", {}, "Produzione registrata · " + out.lotto));
@@ -207,6 +225,14 @@
     c.append(reg);
     box.append(c);
   }
+  $("pr-nuova").addEventListener("click", mostraProduzione);
+  $("pr-apri-lotti").addEventListener("click", () => {
+    $("ar-cerca").value = "";
+    $("ar-filtro").value = "tutti";
+    vaiAPannello("archivio");
+  });
+  $("pr-chiudi").addEventListener("click", () => $("pr-dialogo").close());
+  $("pr-dialogo").addEventListener("cancel", (e) => { if (prSalvataggio) e.preventDefault(); });
   $("pr-calcola").addEventListener("click", anteprimaProduzione);
   ["pr-ricetta", "pr-q", "pr-u", "pr-mod", "pr-data", "pr-misurate"].forEach((id) => {
     const campo = $(id);

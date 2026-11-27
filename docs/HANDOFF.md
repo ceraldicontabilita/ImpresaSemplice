@@ -1,3 +1,7 @@
+## 27/11/2026 — Home operativa, Produzione e carichi HACCP
+
+Home Reparti collega ai registri reali e le fasi filtrano gli stessi punti per tipo di registro. Produzione mostra prima lo storico e apre un modulo compatto con gli stessi salvataggi e lo stesso FIFO. Carico merci consulta le righe di magazzino derivate dalle fatture e distingue il codice rilevato nell’XML dal caso da verificare. L’archivio filtra le origini senza codice. Restano da sviluppare la registrazione autonoma delle consegne, la prova del lotto da DDT/etichetta, l’abbinamento successivo all’XML e la gestione della deroga documentata. Nessuna modifica allo schema o ai dati.
+
 ## 27/11/2026 — Riconciliazione delle fatture ordinarie
 
 Controllate le 44 posizioni ordinarie iniziali (21.826,97 €) contro documenti, estratti, prime note, carte e prospetti del titolare. Gli originali XML delle note di credito hanno consentito di applicare cinque compensazioni documentate (ID 7–11) per 236,47 €: SIRO 4/132, Scaramuzza R1-267 e R1-268, BIG FOOD R1039882, Rondinella 4. Nessuna nuova uscita. Per Rondinella la nota cita l’unica fattura 1114 e la data di riferimento differisce di un giorno.

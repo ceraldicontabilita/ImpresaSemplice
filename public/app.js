@@ -717,6 +717,15 @@
     senza_quantita: ["Senza quantità nella ricetta", "giallo"], nessuna_unita: ["Senza unità nella ricetta", "giallo"], non_convertibile: ["Unità non convertibile: scarico a mano", "giallo"], saltato: ["Non conta (acqua, ghiaccio)", ""] };
   let prRicette = [], prRichiesta = null, prAnte = null, prDaScheda = null, prVersione = 0, prScelte = {}, prSalvataggio = false;
   const prNum = (n) => n == null || !Number.isFinite(Number(n)) ? "–" : num(n);
+  function mostraProduzione() {
+    const dialogo = $("pr-dialogo");
+    if (!dialogo.open) dialogo.showModal();
+  }
+  function avvisoProduzione(messaggio) {
+    const errore = $("pr-errore");
+    errore.textContent = messaggio;
+    errore.hidden = !messaggio;
+  }
   async function caricaProduzione() {
     avviso("");
     const [ri, st] = await Promise.all([
@@ -739,6 +748,7 @@
       $("pr-u").value = "pz";
       $("pr-q").value = r && Number(r.porzioni) > 0 ? r.porzioni : "";
       $("pr-misurate").value = "";
+      if (!$("p-produzione").hidden) mostraProduzione();
     }
     mostraResaProduzione();
     if (!$("pr-data").value) $("pr-data").value = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
@@ -760,13 +770,19 @@
     const l = $("pr-storico"); l.replaceChildren();
     if (righe.length) l.append(tabellaGC([
       { t: "Lotto", forte: true, v: (x) => { const t = el("span", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "ricetta")); if (x.stato === "annullata") t.append(etichettaGC("Annullata", "rosso")); return t; } },
-      { t: "Data", v: (x) => data(x.data_produzione) },
-      { t: "Dove e come", v: (x) => x.destinazione + " · " + x.modalita },
-      { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "da definire" },
-      { t: "Ingredienti", v: (x) => { const ing = lista(x.ingredienti), seg = ing.filter((i) => !["scaricato", "saltato"].includes(i.esito));
-        if (x.stato === "annullata") return "Motivo: " + x.annullata_motivo;
-        return ing.length ? (ing.length - seg.length) + " a posto" + (seg.length ? " · da vedere a mano: " + seg.map((i) => i.testo).join(", ") : "") : "Nessun ingrediente in ricetta"; } },
-      { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")) },
+      { t: "Produzione", v: (x) => el("div", {}, data(x.data_produzione), el("small", { class: "lavoro-secondario" }, [x.destinazione, x.modalita].filter(Boolean).join(" · "))) },
+      { t: "Quantità e scadenza", v: (x) => el("div", {}, el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")), el("small", { class: "lavoro-secondario" }, x.scadenza ? "Scade " + data(x.scadenza) : "Scadenza da definire")) },
+      { t: "Ingredienti", v: (x) => {
+        if (x.stato === "annullata") return x.annullata_motivo || "Produzione annullata";
+        const ingredienti = lista(x.ingredienti);
+        const daVerificare = ingredienti.filter((i) => !["scaricato", "saltato"].includes(i.esito));
+        if (!ingredienti.length) return "Nessun ingrediente registrato";
+        const riepilogo = el("div", {}, (ingredienti.length - daVerificare.length) + " a posto");
+        if (daVerificare.length) riepilogo.append(el("details", {},
+          el("summary", {}, daVerificare.length + " da verificare"),
+          el("ul", { class: "lavoro-ingredienti" }, daVerificare.map((i) => el("li", {}, i.testo)))));
+        return riepilogo;
+      } },
       { t: "Azione", az: true, v: (x) => x.stato === "annullata" ? "" : el("div", {}, azioniLottoProduzione(x.lotto_codice, x.destinazione), pulsanteGC("Annulla produzione", async (b) => {
         const motivo = window.prompt("Perché annulli la produzione " + x.lotto_codice + "?");
         if (!motivo || !motivo.trim()) return;
@@ -793,6 +809,7 @@
     prVersione++;
     prAnte = null; prRichiesta = null; prScelte = {};
     $("pr-anteprima").replaceChildren();
+    avvisoProduzione("");
   }
   async function anteprimaProduzione() {
     if (prSalvataggio) return;
@@ -800,20 +817,20 @@
     for (const campo of modifiche) {
       const quantita = campo.querySelector("input");
       const lotto = campo.querySelector("select");
-      if (!quantita.reportValidity() || !(Number(quantita.value) > 0)) { avviso("Controlla la quantità effettiva."); return; }
+      if (!quantita.reportValidity() || !(Number(quantita.value) > 0)) { avvisoProduzione("Controlla la quantità effettiva."); return; }
       if (Number(quantita.value) !== Number(campo.dataset.previsto) || lotto.value) {
         prScelte[campo.dataset.ingrediente] = { quantita: Number(quantita.value), lotto: lotto.value || null };
       } else delete prScelte[campo.dataset.ingrediente];
     }
     const versione = ++prVersione;
-    avviso("");
+    avvisoProduzione("");
     prAnte = null;
     $("pr-anteprima").replaceChildren();
     const q = Number($("pr-q").value);
     const misurate = $("pr-misurate-label").hidden ? null : Number($("pr-misurate").value);
-    if (!$("pr-ricetta").value || !(q > 0) || !$("pr-data").value) { avviso("Scegli la ricetta e compila quantità e data."); return; }
-    if ($("pr-u").value === "pz" && !Number.isInteger(q)) { avviso("I pezzi sono numeri interi."); return; }
-    if (misurate !== null && !(misurate > 0)) { avviso("Scrivi quante dosi hai effettivamente lavorato."); return; }
+    if (!$("pr-ricetta").value || !(q > 0) || !$("pr-data").value) { avvisoProduzione("Scegli la ricetta e compila quantità e data."); return; }
+    if ($("pr-u").value === "pz" && !Number.isInteger(q)) { avvisoProduzione("I pezzi sono numeri interi."); return; }
+    if (misurate !== null && !(misurate > 0)) { avvisoProduzione("Scrivi quante dosi hai effettivamente lavorato."); return; }
     const arg = { p_ricetta: $("pr-ricetta").value, p_quantita: q, p_unita: $("pr-u").value, p_modalita: $("pr-mod").value,
       p_data: $("pr-data").value, p_dosi_misurate: misurate, p_scelte: { ...prScelte } };
     $("pr-anteprima").textContent = "Calcolo delle dosi e dei lotti…";
@@ -821,7 +838,7 @@
     if (versione !== prVersione) return;
     $("pr-anteprima").replaceChildren();
     if (error || !ris) {
-      avviso(error?.message || "Anteprima non disponibile.");
+      avvisoProduzione(error?.message || "Anteprima non disponibile.");
       if (Object.keys(prScelte).length) $("pr-anteprima").append(pulsanteGC("Riparti dai lotti FIFO", () => {
         prScelte = {};
         anteprimaProduzione();
@@ -860,10 +877,10 @@
         const scelta = prScelte[i.chiave] || {};
         const quantita = el("input", { type: "number", min: "0.001", step: "0.001", value: i.richiesto_base, inputmode: "decimal" });
         const lotto = el("select", {}, el("option", { value: "" }, "FIFO · dalla fattura più vecchia"));
-        (i.lotti || []).forEach((o) => lotto.append(el("option", { value: o.riga }, o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non indicato") + " · fatt. " + o.fattura + " del " + data(o.data) + " · " + prNum(o.disponibile) + " " + um)));
+        (i.lotti || []).forEach((o) => lotto.append(el("option", { value: o.riga }, o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non rilevato nell’XML") + " · fatt. " + o.fattura + " del " + data(o.data) + " · " + prNum(o.disponibile) + " " + um)));
         lotto.value = scelta.lotto || "";
         const applica = el("button", { type: "button", class: "sec small" }, "Ricalcola con questi dati");
-        const cambiato = () => { modifichePendenti = true; reg.disabled = true; avviso("Ricalcola prima di registrare le modifiche."); };
+        const cambiato = () => { modifichePendenti = true; reg.disabled = true; avvisoProduzione("Ricalcola prima di registrare le modifiche."); };
         quantita.addEventListener("input", cambiato); lotto.addEventListener("change", cambiato);
         applica.addEventListener("click", anteprimaProduzione);
         dettaglio.append(el("label", {}, "Quantità usata (" + um + ")", quantita), el("label", {}, "Primo lotto usato", lotto), applica);
@@ -871,7 +888,7 @@
       }
       (i.prelievi || []).forEach((m) => {
         const o = i.lotti.find((v) => v.riga === m.riga);
-        if (o) r.append(el("div", { class: "m", style: "grid-column:1/-1" }, prNum(m.base) + " " + um + " · " + o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto fornitore non indicato") + " · fattura " + o.fattura + " del " + data(o.data)));
+        if (o) r.append(el("div", { class: "m", style: "grid-column:1/-1" }, prNum(m.base) + " " + um + " · " + o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non rilevato nell’XML") + " · fattura " + o.fattura + " del " + data(o.data)));
       });
       if (i.nome_nostro_id && i.esito !== "saltato" && !i.giorni) {
         const riga = el("div", { class: "row", style: "grid-column:1/-1" });
@@ -879,9 +896,9 @@
         const b = el("button", { class: "btn small sec", type: "button" }, "Salva durata");
         b.addEventListener("click", async () => {
           const g = Number(inp.value);
-          if (!Number.isInteger(g) || g < 1 || g > 90) { avviso("La durata va da 1 a 90 giorni."); return; }
+          if (!Number.isInteger(g) || g < 1 || g > 90) { avvisoProduzione("La durata va da 1 a 90 giorni."); return; }
           const { error } = await db.rpc("conservazione_salva", { p_nome: i.nome_nostro_id, p_modalita: arg.p_modalita, p_giorni: g });
-          if (error) { avviso("Non salvata: " + error.message); return; }
+          if (error) { avvisoProduzione("Non salvata: " + error.message); return; }
           await anteprimaProduzione();
         });
         riga.append(inp, b); r.append(riga);
@@ -892,7 +909,7 @@
     c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire: manca la durata di conservazione di almeno un ingrediente (scrivila sopra) o la ricetta non ha ingredienti."));
     const reg = el("button", { type: "button", style: "display:flex;margin:10px auto" }, "Registra produzione");
     reg.addEventListener("click", async () => {
-      if (!$("pr-dest").value) { avviso("Scegli la destinazione della produzione."); $("pr-dest").focus(); return; }
+      if (!$("pr-dest").value) { avvisoProduzione("Scegli la destinazione della produzione."); $("pr-dest").focus(); return; }
       if (!prRichiesta || prSalvataggio || prAnte?.ris !== ris) return;
       prSalvataggio = true;
       const comandi = [...$("p-produzione").querySelectorAll("input,select,button")].filter((x) => !x.disabled);
@@ -900,7 +917,8 @@
       const destinazione = $("pr-dest").value;
       try {
         const { data: out, error } = await db.rpc("produzione_conferma_piano", { ...arg, p_request: prRichiesta, p_destinazione: destinazione, p_impronta: ris.impronta });
-        if (error || !out?.lotto) { avviso("Registrazione da verificare. " + (error?.message || "Riprova con gli stessi dati.")); return; }
+        if (error || !out?.lotto) { avvisoProduzione("Registrazione da verificare. " + (error?.message || "Riprova con gli stessi dati.")); return; }
+        $("pr-dialogo").close();
         azzeraAnteprima(); $("pr-q").value = ""; $("pr-misurate").value = "";
         const ricevuta = $("pr-ricevuta");
         ricevuta.replaceChildren(el("h3", {}, "Produzione registrata · " + out.lotto));
@@ -921,6 +939,14 @@
     c.append(reg);
     box.append(c);
   }
+  $("pr-nuova").addEventListener("click", mostraProduzione);
+  $("pr-apri-lotti").addEventListener("click", () => {
+    $("ar-cerca").value = "";
+    $("ar-filtro").value = "tutti";
+    vaiAPannello("archivio");
+  });
+  $("pr-chiudi").addEventListener("click", () => $("pr-dialogo").close());
+  $("pr-dialogo").addEventListener("cancel", (e) => { if (prSalvataggio) e.preventDefault(); });
   $("pr-calcola").addEventListener("click", anteprimaProduzione);
   ["pr-ricetta", "pr-q", "pr-u", "pr-mod", "pr-data", "pr-misurate"].forEach((id) => {
     const campo = $(id);
@@ -964,7 +990,8 @@
       const campi = [x.lotto_codice, x.ricetta && x.ricetta.nome, ...(x.ingredienti || []).map((i) => i.testo), ...(orig.get(x.id) || []).flatMap((o) => [o.lotto_fornitore, o.fornitore, o.fattura, o.descrizione])];
       return campi.some((c) => norm2(c).includes(q));
     };
-    const vis = arProd.filter((x) => { const s = statoScadenza(x); return corrisponde(x) && (fl === "tutti" || (fl === "scadenza" && s === "scadenza") || (fl === "scaduti" && s === "scaduto") || (fl === "definire" && s === "definire") || (fl === "annullati" && s === "annullato")); });
+    const origineDaVerificare = (o) => Number(o.quantita) > 0 && !String(o.lotto_fornitore || "").trim();
+    const vis = arProd.filter((x) => { const s = statoScadenza(x); return corrisponde(x) && (fl === "tutti" || (fl === "scadenza" && s === "scadenza") || (fl === "scaduti" && s === "scaduto") || (fl === "definire" && s === "definire") || (fl === "annullati" && s === "annullato") || (fl === "xml-da-verificare" && s !== "annullato" && (orig.get(x.id) || []).some(origineDaVerificare))); });
     // Richiamo: se la ricerca coincide con un lotto fornitore, elenco di chi lo ha usato
     const rb = $("ar-richiamo"); rb.replaceChildren();
     if (q.length >= 3) {
@@ -1009,13 +1036,13 @@
             el("div", {}, el("strong", {}, o.descrizione || "Ingrediente"), el("span", { class: "ar-fornitore" }, o.fornitore || "Fornitore non indicato")),
             campo("Quantità", [prNum(o.quantita), o.unita].filter(Boolean).join(" ")),
             campo("Fattura", fattura || "Non indicata"),
-            campo("Lotto fornitore", o.lotto_fornitore || "Non indicato in fattura")));
+            campo("Lotto fornitore", o.lotto_fornitore || "Lotto non rilevato nell’XML · da verificare su etichetta o DDT")));
         }
         pannello.append(righe);
       }
       const mancanti = lista(x.ingredienti).filter((i) => !["scaricato", "saltato"].includes(i.esito));
       if (mancanti.length) {
-        pannello.append(el("h4", {}, "Ingredienti senza lotto registrato"),
+        pannello.append(el("h4", {}, "Ingredienti senza scarico automatico"),
           el("ul", { class: "ar-mancanti" }, mancanti.map((i) => el("li", {}, i.testo))));
       }
       if (!origini.length && !mancanti.length) pannello.append(el("p", { class: "muted" }, "Nessun ingrediente registrato per questo lotto."));
@@ -1025,6 +1052,50 @@
   }
   $("ar-cerca").addEventListener("input", disegnaArchivio); $("ar-filtro").addEventListener("change", disegnaArchivio);
 
+  // ── Carico merci: righe documentate e verifica del codice di lotto ──
+  let rmRighe = [], rmVisibili = 50;
+  const rmHaLotto = (r) => Boolean(String(r.lotto_fornitore || "").trim());
+  async function caricaRicezioneMerce() {
+    $("rm-conteggi").replaceChildren();
+    $("rm-lista").textContent = "Caricamento dei carichi…";
+    const { data: righe, error } = await tutteLePagine(() =>
+      db.from("magazzino_lotti")
+        .select("riga_id,numero,data_fattura,fornitore,descrizione,nome_nostro,lotto_fornitore,carico,giacenza,unita")
+        .order("data_fattura", { ascending: false }).order("riga_id", { ascending: false }));
+    rmRighe = error ? [] : righe || [];
+    if (error) { $("rm-lista").textContent = "Carichi non disponibili: " + error.message; return; }
+    rmVisibili = 50;
+    disegnaRicezioneMerce();
+  }
+  function disegnaRicezioneMerce() {
+    const testo = norm2(ricercaPulita($("rm-cerca")));
+    const filtro = $("rm-filtro").value;
+    const vis = rmRighe.filter((r) => {
+      if (filtro !== "tutti" && rmHaLotto(r) !== (filtro === "presente")) return false;
+      return !testo || [r.descrizione, r.nome_nostro, r.fornitore, r.numero, r.lotto_fornitore].some((v) => norm2(v).includes(testo));
+    });
+    $("rm-conteggi").replaceChildren(cifreGC([["Righe trovate", String(vis.length)], ["Da verificare", String(vis.filter((r) => !rmHaLotto(r)).length)]]));
+    const box = $("rm-lista");
+    box.replaceChildren();
+    if (!vis.length) { box.textContent = "Nessun carico corrispondente."; return; }
+    box.append(tabellaGC([
+      { t: "Prodotto e fornitore", forte: true, v: (r) => el("div", {}, r.nome_nostro || r.descrizione, el("small", { class: "lavoro-secondario" }, r.fornitore || "–")) },
+      { t: "Fattura", v: (r) => el("div", {}, String(r.numero || "–"), el("small", { class: "lavoro-secondario" }, r.data_fattura ? data(r.data_fattura) : "–")) },
+      { t: "Lotto fornitore", v: (r) => rmHaLotto(r) ? String(r.lotto_fornitore) : etichettaGC("Non rilevato nell’XML · da verificare", "giallo") },
+      { t: "Carico / residuo", v: (r) => [prNum(r.carico), prNum(r.giacenza)].join(" / ") + " " + (r.unita || "") },
+    ], vis.slice(0, rmVisibili)));
+    if (rmVisibili < vis.length) box.append(pulsanteGC("Mostra altre righe", () => {
+      rmVisibili += 50;
+      disegnaRicezioneMerce();
+      $("rm-lista").querySelector("button")?.focus();
+    }, "btn sec"));
+  }
+  ["rm-cerca", "rm-filtro"].forEach((id) => {
+    $(id).addEventListener(id === "rm-cerca" ? "input" : "change", () => {
+      rmVisibili = 50;
+      disegnaRicezioneMerce();
+    });
+  });
   // ── Libro allergeni: consultazione di ingredienti, allergeni e tracce (sola lettura; si conferma in Menu › Prodotti) ──
   let alProd = [], alAll = [], alIngr = new Map();
   async function caricaAllergeni() {
@@ -1401,6 +1472,18 @@
   }
   // ── HACCP: quattordici registri, punti di controllo, misure firmate, rettifiche, anomalie ──
   let hcReg = [], hcPunti = [], hcRegs = [], hcAnom = [], hcAperto = new Set();
+  const registriPerFase = {
+    apertura: ["checklist", "pulizie", "infestanti", "temperature", "sanificazione"],
+    servizio: ["temperature", "cottura", "mantenimento_caldo", "scongelamento", "olio", "ricezione", "abbattimento", "reclami"],
+    chiusura: ["checklist", "pulizie", "sanificazione", "manutenzioni", "smaltimenti"],
+    sanificazione: ["sanificazione", "pulizie"],
+    abbattimento: ["abbattimento"],
+  };
+  function apriFaseHaccp(fase) {
+    $("hc-fase").value = fase;
+    vaiA("s15/haccp");
+  }
+  $("hc-fase").addEventListener("change", disegnaHaccp);
   const ESITO_HC = { conforme: ["Conforme", "info"], non_conforme: ["Non conforme", "rosso"], non_valutabile: ["Non valutabile", "giallo"] };
   async function caricaHaccp() {
     avviso("");
@@ -1445,7 +1528,8 @@
       A.append(box);
     }
     const L = $("hc-lista"); L.replaceChildren();
-    hcReg.forEach((rg) => {
+    const codici = registriPerFase[$("hc-fase").value];
+    hcReg.filter((rg) => !codici || codici.includes(rg.codice)).forEach((rg) => {
       const punti = hcPunti.filter((p) => p.registro === rg.codice);
       const ult = hcRegs.find((x) => x.registro === rg.codice && !x.archiviata_il);
       const d = el("details", { class: "inv" + (punti.length ? "" : " giallo"), style: "display:block" }); d.open = hcAperto.has(rg.codice);
@@ -5037,17 +5121,45 @@
     });
   }
   async function caricaHomeReparti() {
-    const d = await caricaLottiHaccp("home", "hr-corpo"); if (!d) return;
-    const { box, righe } = d;
-    box.append(cifreGC(righe.map((x) => [x.voce, String(x.valore)])));
-    box.append(el("p", { class: "muted" }, "Le produzioni non hanno ancora il reparto (pasticceria, rosticceria, bar): non posso dividerle per reparto senza inventare. Intanto qui ci sono le pagine di lavoro."));
-    const grande = (testo, h) => { const b = pulsanteGC(testo, () => vaiA(h), "btn"); b.style.minHeight = "64px"; b.style.fontSize = "1.05rem"; return b; };
-    box.append(el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px" },
-      grande("Produzione", "s14/produzione"), grande("Lavagna magazzino", "s14/lavagna"), grande("Registri HACCP", "s15/haccp"),
-      grande("Etichette", "s15/etichette"), grande("Libro allergeni", "s15/allergeni"), grande("Smaltimenti", "s15/smaltimenti"),
-      grande("Scorte minime", "s14/scorte"), grande("Ordini", "s14/ordini")));
-    const att = righe.filter((x) => x.stato === "attenzione");
-    if (att.length) box.append(el("p", {}, etichettaGC("Da guardare", "giallo"), " " + att.map((x) => x.voce + ": " + x.valore).join(" · ")));
+    const box = $("hr-corpo");
+    const apri = (percorso) => () => vaiA(percorso);
+    const gruppi = [
+      ["Controlli del giorno", [
+        ["Apertura", "Controlli prima del servizio", () => apriFaseHaccp("apertura")],
+        ["Servizio", "Temperature e lavorazioni", () => apriFaseHaccp("servizio")],
+        ["Chiusura", "Pulizie e controlli finali", () => apriFaseHaccp("chiusura")],
+        ["Sanificazione", "Punti del piano di pulizia", () => apriFaseHaccp("sanificazione")],
+        ["Abbattimento", "Registro dei controlli del freddo", () => apriFaseHaccp("abbattimento")],
+        ["Non conformità", "Anomalie e azioni correttive", () => apriFaseHaccp("")],
+      ]],
+      ["Merci e produzioni", [
+        ["Carico merci", "Fatture, partite e lotti da verificare", apri("s14/ricezione")],
+        ["Fornitori", "Anagrafica e associazioni", apri("s14/associa")],
+        ["Preparazioni", "Ricette e produzione", apri("s14/ricette")],
+        ["Rintracciabilità", "Archivio dei lotti prodotti", apri("s15/archivio")],
+        ["Libro allergeni", "Ingredienti, allergeni e tracce", apri("s15/allergeni")],
+        ["Etichette", "Stampa dei lotti prodotti", apri("s15/etichette")],
+      ]],
+      ["Registri e documenti", [
+        ["Archivio documentale", "Documenti aziendali", () => vaiAPannello("archiviodoc")],
+        ["Lavagna magazzino", "Richieste da prelevare", apri("s14/lavagna")],
+        ["Ordini", "Carrello e forniture", apri("s14/ordini")],
+        ["Scorte minime", "Giacenze da controllare", apri("s14/scorte")],
+        ["Smaltimenti", "Registro delle uscite", apri("s15/smaltimenti")],
+      ]],
+    ];
+    const dati = el("div", { "aria-live": "polite" });
+    box.replaceChildren(dati, ...gruppi.map(([titolo, voci]) =>
+      el("section", { class: "lavoro-gruppo" }, el("h3", {}, titolo),
+        el("div", { class: "lavoro-scorciatoie" }, voci.map(([nome, descrizione, azione]) => {
+          const b = el("button", { type: "button", class: "lavoro-scorciatoia" },
+            el("strong", {}, nome), el("small", {}, descrizione));
+          b.addEventListener("click", azione);
+          return b;
+        })))));
+    const r = await db.from("lotti_haccp_stato").select("voce,valore").eq("pagina", "home").order("ordine");
+    if (r.error) { dati.textContent = "Conteggi non disponibili."; return; }
+    if (r.data?.length) dati.append(cifreGC(r.data.map((x) => [x.voce, String(x.valore)])));
   }
 
   /* ARCHIVIO DOLCE (19/11/2026): ricettario sorgente immutabile (public/archivio_dolce.json, 217 ricette + 32 preparazioni base) */
@@ -8410,6 +8522,7 @@
     { id: "s14", nome: "HACCP e Lotti: produzione, scorte, acquisti", schede: [
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
+      { id: "ricezione", nome: "Carico merci", pannello: "ricezionemerce" },
       { id: "ricette", nome: "Ricette", pannello: "ricette" },
       { id: "archivio-dolce", nome: "Archivio Dolce", pannello: "archiviodolce" },
       { id: "costiacq", nome: "Costi acquistati", pannello: "costiacq" },
@@ -8624,7 +8737,7 @@
     disegnaTestata(z, s);
     avviso("");
     const chiaveNonValida = pratica && pratica.scheda === s.id && !pratica.chiave; if (chiaveNonValida) pratica = null;
-    const caricatori = { guardare: caricaGuardare, fonti: caricaFonti, pacchetto: caricaPacchetto, estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, cartepers: caricaCartePers, estrattitutti: caricaEstrattiTutti, postaleggere: caricaPostaLeggere, calendario: caricaCalendario, mittenti: caricaMittenti, ritenute: caricaRitenute, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
+    const caricatori = { guardare: caricaGuardare, fonti: caricaFonti, pacchetto: caricaPacchetto, estere: caricaEstere, tributi: caricaTributi, f24: caricaF24, "770": carica770, cedolini: caricaCedolini, fascpaghe: caricaFascPaghe, docpers: caricaDocPers, hrpresenze: caricaHrPresenze, hrturni: caricaHrTurni, hrferie: caricaHrFerie, hrtimb: caricaHrTimb, hrmiss: caricaHrMiss, hrmens: caricaHrMens, hrtfr: caricaHrTfr, hrf24: caricaHrF24, hrcontr: caricaHrContr, hrportale: caricaHrPortale, iva: caricaIva, inps: caricaInps, pagopa: caricaPagopa, veicoli: caricaVeicoli, mutui: caricaMutui, archiviodoc: caricaArchivioDoc, archiviodolce: caricaArchivioDolce, assegnicarnet: caricaCarnet, collegamenti: caricaCollegamenti, conducenti: caricaConducenti, imphaccp: caricaImpHaccp, homerep: caricaHomeReparti, ricezionemerce: caricaRicezioneMerce, assegniregistro: caricaRegAssegni, controlli: caricaControlli, utentiacc: caricaUtentiAcc, sistema: caricaSistema, cartepers: caricaCartePers, estrattitutti: caricaEstrattiTutti, postaleggere: caricaPostaLeggere, calendario: caricaCalendario, mittenti: caricaMittenti, ritenute: caricaRitenute, verbali: caricaVerbali, paypal: caricaPaypal, soci: caricaSoci, cartelle: caricaCartelle, bonifici: caricaBonifici, regolebanca: caricaRegoleBanca, riconcstip: caricaRiconcStip, riconcdoc: caricaRiconcDoc, cataloghi: caricaCataloghi, ordinilocale: caricaOrdiniLocale, bilancio: caricaBilancio, pianoconti: caricaPianoConti, hrcontrolli: caricaHrControlli, associa: caricaAssocia, prodotti: caricaProdotti, ricette: caricaRicette, costiacq: caricaCostiAcquistati };
     if (s.vuota) disegnaVuota(s.vuota);
     else if (caricatori[s.pannello]) caricatori[s.pannello]();
     else if (s.pannello === "stato") caricaStato();
