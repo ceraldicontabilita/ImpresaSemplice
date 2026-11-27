@@ -218,7 +218,7 @@
         <p class="muted">Per esempio l'esportazione «Fatture ricevute» dell'Agenzia delle Entrate. Ogni fattura già presente viene riconosciuta e non si duplica; un file che non è una fattura resta segnalato con il motivo.</p>
         <input id="fc-file" type="file" accept=".xml,.zip,application/zip,text/xml,application/xml" multiple>
         <div class="row" style="margin-top:10px"><button type="button" id="fc-avvia">Carica le fatture</button></div>
-        <p><a href="archivio-originali.html?tipo=fatture">Apri Archivio originali</a></p>
+        <p><a href="archivio-originali.html?carica=1">Carica XML fatture o corrispettivi</a></p>
         <p id="fc-esito" class="muted"></p>
       </details>
       <div class="forn-banner"></div>
@@ -377,7 +377,7 @@
       <div id="al-box"></div>
     </div>
     <div id="p-corrispettivi" hidden>
-      <p class="muted">Chiusure giornaliere del registratore di cassa (sola lettura). Dal 2026 in avanti.</p>
+      <p class="muted">Chiusure giornaliere del registratore di cassa dal 2026. <a href="archivio-originali.html?tipo=corrispettivi&amp;carica=1">Carica XML corrispettivi o fatture</a></p>
       <div id="cor-box"></div>
     </div>
     <div id="p-righeacquisti" hidden>

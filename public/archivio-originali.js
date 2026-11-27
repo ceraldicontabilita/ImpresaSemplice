@@ -3,19 +3,20 @@
   const $ = (id) => document.getElementById(id);
   const url = "https://qswbzkfyphpzivjogthe.supabase.co";
   const chiavePubblica = "sb_publishable_8HozqKCYGdsUh2ai1Euk8g_QvlqG2ir";
-  const categorie = {fatture: "Fatture", certificazioni: "Certificazioni fornitori", altri: "Altri documenti"};
+  const categorie = {fatture: "Fatture", corrispettivi: "Corrispettivi", certificazioni: "Certificazioni fornitori", altri: "Altri documenti"};
   const formati = {
     pdf: "application/pdf", xml: "application/xml", p7m: "application/octet-stream", zip: "application/zip",
     jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", txt: "text/plain", csv: "text/csv",
     docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
   };
-  const estensioni = {fatture: ["xml", "p7m", "pdf"], certificazioni: ["pdf", "p7m"], altri: Object.keys(formati)};
+  const estensioni = {auto: Object.keys(formati), fatture: ["xml", "p7m", "pdf"], certificazioni: ["pdf", "p7m"], altri: Object.keys(formati)};
   const limiteByte = 20_000_000;
   const pagina = 50;
   const data = new Intl.DateTimeFormat("it-IT", {dateStyle: "medium", timeZone: "Europe/Rome"});
   const estensione = (nome) => nome.split(".").at(-1).toLowerCase();
-  const filtroIniziale = new URLSearchParams(location.search).get("tipo");
+  const parametri = new URLSearchParams(location.search);
+  const filtroIniziale = parametri.get("tipo");
   let db, deposito, posizione = 0, richiestaElenco = 0, attesaRicerca, urlAnteprima;
 
   function messaggio(testo) {
@@ -35,8 +36,9 @@
     deposito = db.storage.from("archivio-originali");
     if (Object.hasOwn(categorie, filtroIniziale)) {
       $("categoria").value = filtroIniziale;
-      $("tipo").value = filtroIniziale;
     }
+    if (Object.hasOwn(estensioni, filtroIniziale)) $("tipo").value = filtroIniziale;
+    if (parametri.get("carica") === "1") $("caricamento").open = true;
     aggiornaModulo();
     $("stato-accesso").hidden = true;
     $("archivio").hidden = false;
@@ -80,7 +82,8 @@
     $("campo-fornitore").hidden = !certificazione;
     $("fornitore").required = certificazione;
     $("file").accept = estensioni[tipo].map((ext) => "." + ext).join(",");
-    $("formati").textContent = estensioni[tipo].join(", ").toUpperCase() + " · fino a 20 MB per file";
+    $("formati").textContent = (tipo === "auto" ? "Fatture e corrispettivi XML riconosciuti dal contenuto. " : "") +
+      estensioni[tipo].join(", ").toUpperCase() + " · fino a 20 MB per file";
   }
 
   async function aggiornaElenco(continua = false) {
@@ -176,7 +179,7 @@
   const impronta = async (file) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer())),
     (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-  async function importaFattura(file) {
+  async function importaXml(file) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     let grezzo = "";
     for (let i = 0; i < bytes.length; i += 0x8000) grezzo += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -184,9 +187,13 @@
     if (error) throw new Error("importazione non riuscita. Riprova.");
     const esito = data?.esiti?.[0];
     if (!esito?.archiviato) throw new Error(esito?.motivo || "originale non archiviato");
-    if (esito.esito === "letto") return "originale archiviato e fattura importata" + (esito.motivo ? `. ${esito.motivo}` : "");
-    if (esito.esito === "gia_presente") return "originale in archivio, fattura già registrata";
-    return "originale archiviato. Fattura da verificare" + (esito.motivo ? `. ${esito.motivo}` : "");
+    const categoria = esito.categoria || "fatture";
+    const suffisso = esito.motivo ? `. ${esito.motivo}` : "";
+    if (esito.esito === "letto") return {categoria, testo: "originale archiviato. " +
+      (categoria === "corrispettivi" ? "Corrispettivo registrato" : "Fattura importata") + suffisso};
+    if (esito.esito === "gia_presente") return {categoria, testo: "originale in archivio. " +
+      (categoria === "corrispettivi" ? "Corrispettivo già registrato" : "Fattura già registrata")};
+    return {categoria, testo: "originale archiviato" + (suffisso || ". Registrazione da verificare")};
   }
 
   async function caricaFile(file, categoria, fornitore) {
@@ -194,17 +201,18 @@
     if (!estensioni[categoria].includes(ext)) throw new Error("formato non ammesso per questa categoria");
     if (file.size < 1 || file.size > limiteByte) throw new Error("dimensione fuori dal limite di 20 MB");
     if (ext === "pdf" && !/^%PDF-/.test(await file.slice(0, 5).text())) throw new Error("PDF non leggibile");
-    if (categoria === "fatture" && (ext === "xml" || ext === "p7m")) return importaFattura(file);
+    if (ext === "xml" || (ext === "p7m" && categoria !== "certificazioni")) return importaXml(file);
+    if (categoria === "auto") categoria = "altri";
     const percorso = `${categoria}/${await impronta(file)}.${ext}`;
     const metadata = {nome: file.name.slice(0, 255)};
     if (fornitore) metadata.fornitore = fornitore;
     const corpo = new Blob([file], {type: formati[ext]});
     const {error} = await deposito.upload(percorso, corpo, {contentType: formati[ext], upsert: false, metadata});
-    if (!error) return "archiviato";
+    if (!error) return {categoria, testo: "archiviato"};
     const presente = await db.from("archivio_originali").select("fornitore").eq("percorso", percorso).maybeSingle();
     if (!presente.data) throw new Error("caricamento non riuscito");
     if (fornitore && presente.data.fornitore !== fornitore) throw new Error("file già archiviato per un altro fornitore");
-    return "già archiviato";
+    return {categoria, testo: "già archiviato"};
   }
 
   $("carica").addEventListener("submit", async (evento) => {
@@ -214,14 +222,19 @@
     const file = Array.from($("file").files);
     $("salva").disabled = true;
     const esiti = [];
+    const caricate = new Set();
     try {
       for (const f of file) {
         messaggio(`Caricamento ${esiti.length + 1} di ${file.length}…`);
-        try { esiti.push(f.name + " · " + await caricaFile(f, categoria, fornitore)); }
+        try {
+          const esito = await caricaFile(f, categoria, fornitore);
+          caricate.add(esito.categoria);
+          esiti.push(f.name + " · " + esito.testo);
+        }
         catch (errore) { esiti.push(f.name + " · " + (errore.message || "caricamento non riuscito")); }
       }
       $("file").value = "";
-      $("categoria").value = categoria;
+      if (caricate.size) $("categoria").value = caricate.size === 1 ? [...caricate][0] : "";
       $("cerca").value = "";
       $("fornitore-filtro").value = fornitore;
       messaggio(esiti.join("\n"));

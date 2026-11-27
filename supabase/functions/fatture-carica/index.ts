@@ -1,4 +1,4 @@
-// Conserva l'originale e usa il tracciato FatturaPA per registrare il contenuto XML.
+// Riconosce dall'XML fatture e corrispettivi RT e conserva l'originale prima della registrazione.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { decodeBase64, encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { estraiP7m, impronta } from "../_shared/contenitore-p7m.ts";
@@ -19,10 +19,21 @@ async function ammesso(auth: string): Promise<boolean> {
   return r.ok && (await r.json()) === true;
 }
 
-async function conserva(nome: string, originale: Uint8Array, firmato: boolean): Promise<void> {
+type Categoria = "fatture" | "corrispettivi" | "altri";
+
+async function classifica(base64: string): Promise<Categoria> {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/classifica_xml_originale`, { method: "POST", headers: json,
+    body: JSON.stringify({ p_base64: base64 }) });
+  if (!r.ok) throw new Error("Impossibile riconoscere il tipo di XML. Riprova.");
+  const categoria = await r.json();
+  if (categoria === "fatture" || categoria === "corrispettivi" || categoria === "altri") return categoria;
+  throw new Error("Risposta inattesa durante il riconoscimento dell’XML");
+}
+
+async function conserva(nome: string, originale: Uint8Array, firmato: boolean, categoria: Categoria): Promise<void> {
   const ext = firmato ? "p7m" : "xml";
   const tipo = firmato ? "application/octet-stream" : "application/xml";
-  const percorso = `fatture/${await impronta(originale)}.${ext}`;
+  const percorso = `${categoria}/${await impronta(originale)}.${ext}`;
   const form = new FormData();
   form.append("metadata", JSON.stringify({ nome }));
   form.append("cacheControl", "0");
@@ -36,31 +47,50 @@ async function conserva(nome: string, originale: Uint8Array, firmato: boolean): 
 }
 
 async function leggi(nome: string, base64: string) {
-  const errore = (motivo: string, archiviato = false) => ({ nome, esito: "errore", motivo, archiviato });
+  const errore = (motivo: string) => ({ nome, esito: "errore", motivo, archiviato: false });
   if (!nome || !base64) return errore("file vuoto");
   if (!/\.(xml|p7m)$/i.test(nome)) return errore("scegli una fattura XML o P7M");
   if (base64.length > Math.ceil(limite / 3) * 4) return errore("file superiore a 20 MB");
   const originale = decodeBase64(base64);
   if (!originale.length || originale.length > limite) return errore("dimensione fuori dal limite di 20 MB");
   const firmato = /\.p7m$/i.test(nome);
-  await conserva(nome, originale, firmato);
   const xml = firmato ? estraiP7m(originale) : originale;
-  if (!xml) return errore("contenuto P7M non leggibile", true);
-  const daLeggere = firmato ? encodeBase64(xml) : base64;
+  const daLeggere = xml && firmato ? encodeBase64(xml) : base64;
+  const categoria = xml ? await classifica(daLeggere) : "altri";
+  await conserva(nome, originale, firmato, categoria);
+  const archiviato = { nome, archiviato: true, categoria };
+  if (categoria === "altri" || !xml) return { ...archiviato, esito: "conservato",
+    motivo: xml ? "Nessun tracciato fattura o corrispettivi RT riconosciuto" : "Contenuto P7M non leggibile" };
   const nomeXml = firmato ? nome.replace(/(?:\.xml)?\.p7m$/i, ".xml") : nome;
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/carica_fattura_xml`, { method: "POST", headers: json,
-    body: JSON.stringify({ p_nome: nomeXml, p_base64: daLeggere, p_drive_id: null, p_percorso: null }) });
+  let r: Response;
+  try {
+    r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/carica_fattura_xml`, { method: "POST", headers: json,
+      body: JSON.stringify({ p_nome: nomeXml, p_base64: daLeggere, p_drive_id: null, p_percorso: null }) });
+  } catch {
+    return { ...archiviato, esito: "errore", motivo: "Registrazione temporaneamente non disponibile. Riprova." };
+  }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) return errore(String(j?.message ?? r.status).slice(0, 200), true);
+  if (!r.ok) return { ...archiviato, esito: "errore", motivo: String(j?.message ?? r.status).slice(0, 200) };
+  let esito = j.esito;
   let motivo = j.motivo ?? null;
-  if (j.esito === "letto" || j.esito === "gia_presente") {
+  if (esito === "gia_presente") {
+    try {
+      const stato = await fetch(`${SUPABASE_URL}/rest/v1/documenti?select=esito_lettura,motivo&id=eq.${encodeURIComponent(j.documento_id)}`, { headers: admin });
+      const [doc] = stato.ok ? await stato.json() : [];
+      if (!doc || doc.esito_lettura !== "letto") {
+        esito = doc?.esito_lettura || "conservato";
+        motivo = doc?.motivo || "Esito della registrazione da verificare";
+      }
+    } catch { esito = "conservato"; motivo = "Esito della registrazione da verificare"; }
+  }
+  if (categoria === "fatture" && (esito === "letto" || esito === "gia_presente")) {
     try {
       const contatti = await fetch(`${SUPABASE_URL}/rest/v1/rpc/fornitore_contatti_da_xml`, { method: "POST", headers: json,
         body: JSON.stringify({ p_base64: daLeggere }) });
       if (!contatti.ok) motivo = "Dati cedente da rileggere";
     } catch { motivo = "Dati cedente da rileggere"; }
   }
-  return { nome, esito: j.esito, motivo, archiviato: true, impronta_xml: await impronta(xml) };
+  return { ...archiviato, esito, motivo, impronta_xml: await impronta(xml) };
 }
 
 Deno.serve(async (req: Request) => {

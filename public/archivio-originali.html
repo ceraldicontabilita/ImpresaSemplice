@@ -7,7 +7,7 @@
   <title>Archivio originali · ImpresaSemplice</title>
   <link rel="stylesheet" href="archivio-originali.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script defer src="archivio-originali.js"></script>
+  <script defer src="archivio-originali.js?v=xml-auto"></script>
 </head>
 <body>
   <header><a href="./">ImpresaSemplice</a><span>Ceraldi Group</span></header>
@@ -20,6 +20,7 @@
         <label>Categoria<select id="categoria">
           <option value="">Tutte</option>
           <option value="fatture">Fatture</option>
+          <option value="corrispettivi">Corrispettivi</option>
           <option value="certificazioni">Certificazioni fornitori</option>
           <option value="altri">Altri documenti</option>
         </select></label>
@@ -30,6 +31,7 @@
         <summary>Carica originali</summary>
         <form id="carica">
           <label>Categoria del documento<select id="tipo">
+            <option value="auto">Riconoscimento automatico</option>
             <option value="altri">Altri documenti</option>
             <option value="fatture">Fatture</option>
             <option value="certificazioni">Certificazioni fornitori</option>
