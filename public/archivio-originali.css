@@ -1,0 +1,32 @@
+:root{color-scheme:light;--verde:#155342;--testo:#18322a;--bordo:#d4e1d9;--fondo:#f5f8f6}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--testo);font:1rem/1.5 system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem;background:var(--verde);padding:.85rem max(1rem,calc((100% - 68rem)/2));color:white}
+header a{color:white;font-weight:700}
+main{max-width:70rem;margin:auto;padding:1rem}
+h1,h2,p{margin:0 0 .7rem}
+h1{font-size:1.5rem}
+h2{font-size:1.1rem;overflow-wrap:anywhere}
+a{color:var(--verde)}
+.filtri,form{display:flex;gap:.65rem;align-items:end;flex-wrap:wrap}
+label{display:grid;gap:.2rem;max-width:100%;font-weight:600}
+input,select,button{font:inherit;border:1px solid var(--bordo);background:white;border-radius:.4rem;color:inherit;min-height:2.4rem;padding:.3rem .6rem;max-width:100%}
+button,summary{cursor:pointer;font-weight:650}
+button:disabled{opacity:.5;cursor:default}
+button[type=submit]{background:var(--verde);color:white}
+details{margin:.7rem 0;border:1px solid var(--bordo);background:white;border-radius:.5rem;padding:.45rem .7rem}
+details[open] form{margin-top:.7rem}
+#formati{flex-basis:100%;color:#415b51;font-size:.9rem;margin:0}
+ul{list-style:none;padding:0;margin:.6rem 0}
+li{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;background:white;border:1px solid var(--bordo);border-radius:.5rem;padding:.55rem .75rem;margin-bottom:.4rem}
+li strong{display:block;overflow-wrap:anywhere}
+li small{color:#415b51}
+li div:first-child{flex:1 1 12rem;min-width:0}
+li div:last-child,.intestazione{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.intestazione{justify-content:space-between}
+[role=status]{white-space:pre-line}
+dialog{border:1px solid var(--bordo);border-radius:.6rem;color:inherit;width:min(95%,65rem);max-height:90vh}
+dialog::backdrop{background:#001b1499}
+iframe{width:100%;height:68vh;border:0}
+pre{max-height:65vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}

@@ -1,8 +1,8 @@
-// Rilegge da Drive (sola lettura) le fatture XML dei fornitori con telefono, email o IBAN vuoti
-// e chiama fornitore_contatti_da_xml, che riempie solo i campi vuoti dell'anagrafica.
+// Rilegge gli originali delle fatture ricevute e salva i dati del cedente verificati sull’impronta.
 // Coda: vista fornitori_contatti_da_leggere. Autenticazione propria: header x-chiave uguale a impostazioni.chiave_giro.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { estraiP7m, impronta } from "../_shared/contenitore-p7m.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -71,27 +71,50 @@ async function tokenGoogle(): Promise<string> {
   return j.access_token as string;
 }
 
-async function segna(documentoId: string, soggettoId: string, esito: string) {
+
+type Fattura = { documento_id: string; soggetto_id: string; drive_ids: string[]; sha256: string };
+
+async function segna(f: Fattura, esito: string) {
   await db("fornitori_contatti_letti?on_conflict=documento_id", {
-    method: "POST", body: JSON.stringify([{ documento_id: documentoId, soggetto_id: soggettoId, esito }]),
+    method: "POST", body: JSON.stringify([{ documento_id: f.documento_id, soggetto_id: f.soggetto_id, esito }]),
   }, "resolution=ignore-duplicates,return=minimal");
+  const senzaDati = esito === "letto_p7m" ? "" : "&dati_cedente=is.null";
+  await db("fornitori_contatti_letti?documento_id=eq." + f.documento_id + senzaDati, {
+    method: "PATCH", body: JSON.stringify({ esito_rilettura: esito, riletto_il: new Date().toISOString() }),
+  });
 }
 
-async function leggiUno(token: string, f: Record<string, string>): Promise<string> {
-  try {
-    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${f.drive_id}?alt=media&supportsAllDrives=true`,
-      { headers: { Authorization: `Bearer ${token}` } });
-    if (!r.ok) { await segna(f.documento_id, f.soggetto_id, `drive_${r.status}`); return `drive_${r.status}`; }
-    const bytes = new Uint8Array(await r.arrayBuffer());
-    const esito = await db("rpc/fornitore_contatti_da_xml", { method: "POST", body: JSON.stringify({ p_base64: encodeBase64(bytes) }) });
-    // se il file su Drive non e' quello registrato (sha diverso) il lettore non segna nulla: lo segno qui per non riprovarlo
-    await segna(f.documento_id, f.soggetto_id, String(esito?.esito ?? "letto"));
-    return String(esito?.esito ?? "letto");
-  } catch (e) {
-    const motivo = "errore: " + String((e as Error).message ?? e).slice(0, 120);
-    try { await segna(f.documento_id, f.soggetto_id, motivo); } catch { /* si riprova al giro dopo */ }
-    return "errore";
+async function leggiUno(token: string, f: Fattura): Promise<string> {
+  let problema = "originale_non_disponibile";
+  let riprovare = false;
+  for (const id of f.drive_ids) {
+    try {
+      const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(id) + "?alt=media&supportsAllDrives=true", {
+        headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(11_000),
+      });
+      if (!r.ok) {
+        problema = "drive_" + r.status;
+        riprovare ||= r.status === 429 || r.status >= 500;
+        continue;
+      }
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      const firmato = await impronta(bytes) !== f.sha256;
+      const xml = firmato ? estraiP7m(bytes) : bytes;
+      if (!xml || firmato && await impronta(xml) !== f.sha256) {
+        problema = "originale_non_corrispondente";
+        continue;
+      }
+      const esito = await db("rpc/fornitore_contatti_da_xml", { method: "POST", body: JSON.stringify({ p_base64: encodeBase64(xml) }) });
+      if (esito?.soggetto_id === f.soggetto_id) {
+        if (firmato) await segna(f, "letto_p7m");
+        return firmato ? "letto_p7m" : "letto";
+      }
+      problema = String(esito?.esito ?? "cedente_non_letto");
+    } catch { riprovare = true; }
   }
+  if (riprovare) return "da_riprovare";
+  await segna(f, problema);
+  return problema;
 }
 
 Deno.serve(async (req: Request) => {
@@ -100,14 +123,17 @@ Deno.serve(async (req: Request) => {
     const attesa = await db("impostazioni?chiave=eq.chiave_giro&select=valore");
     if (!attesa.length || req.headers.get("x-chiave") !== attesa[0].valore) return risposta({ ok: false, errore: "non autorizzato" }, 401);
     const corpo = await req.json().catch(() => ({}));
-    const limite = Math.min(Math.max(Number(corpo.limite ?? 40), 1), 80);
-    const coda = await db(`fornitori_contatti_da_leggere?select=soggetto_id,documento_id,drive_id&order=data.desc&limit=${limite}`);
+    const limite = Math.min(Math.max(Math.trunc(Number(corpo.limite)) || 40, 1), 160);
+    const prefisso = String(corpo.prefisso ?? "");
+    const filtro = /^[0-9a-f]$/.test(prefisso) ? "&sha256=like." + prefisso + "*" : "";
+    const coda: Fattura[] = await db(`fornitori_contatti_da_leggere?select=soggetto_id,documento_id,drive_ids,sha256&order=data.desc,documento_id.asc&limit=${limite}${filtro}`);
+    if (!coda.length) return risposta({ ok: true, in_coda: 0, fatti: 0 });
     const token = await tokenGoogle();
     const conteggi: Record<string, number> = {};
     let fatti = 0;
-    for (let i = 0; i < coda.length; i += 4) {
+    for (let i = 0; i < coda.length; i += 8) {
       if (Date.now() - inizio > BUDGET_MS) break;
-      const esiti = await Promise.all(coda.slice(i, i + 4).map((f: Record<string, string>) => leggiUno(token, f)));
+      const esiti = await Promise.all(coda.slice(i, i + 8).map((f) => leggiUno(token, f)));
       for (const e of esiti) { conteggi[e] = (conteggi[e] ?? 0) + 1; fatti++; }
     }
     return risposta({ ok: true, in_coda: coda.length, fatti, conteggi });
