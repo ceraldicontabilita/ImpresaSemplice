@@ -2140,3 +2140,9 @@ La migrazione `20261127204238_limita_importazione_fatture_al_2026` verifica il p
 I nuovi XML dei corrispettivi vengono importati solo per chiusure con data italiana dal 1° gennaio al 31 dicembre 2026. Il filtro legge `DataOraRilevazione` e usa il fuso Europe/Rome per il giorno di registrazione. I file fuori periodo o con data mancante o non valida vengono scartati prima di salvarli. La data di trasmissione rimane un dato del corrispettivo. I documenti già importati restano consultabili.
 
 La migrazione `20261127205241_limita_importazione_corrispettivi_al_2026` applica la regola nel lettore comune e nei corrispettivi elaborati direttamente. Verificate in una transazione annullata chiusure e trasmissioni in anni diversi, fusi orari, date non valide e importazioni duplicate.
+
+## 27/11/2026 — Pulizia contabile fino al 31/12/2025
+
+Rimosse dai registri operativi 5.732 fatture, 55 voci del registro fatture emesse, 22 voci del registro fatture estere, 1.081 corrispettivi e 91 registrazioni di Prima Nota anteriori al 2026. Le evidenze documentali, le fonti bancarie e lo storico del personale e del fisco restano disponibili. Una registrazione di Prima Nota con data del 2026 e 61 righe di preventivi sono state conservate scollegando la fattura storica. I collegamenti bancari rimossi, le prove delle registrazioni archiviate e i dettagli fiscali delle fatture e dei corrispettivi sono compresi nella copia di recupero.
+
+La migrazione `20261127210858_rimuove_registri_contabili_fino_al_2025_con_copia` conserva 66.953 record originali in `privato.recupero_contabile_20261127`, inaccessibile agli utenti del gestionale. La copia comprende la riga precedente alle modifiche, il nome della tabella originaria e l’azione eseguita. I controlli hanno confermato 1.020 righe nel libro cassa e 2.032 nel libro banca, tutte del 2026, con saldo banca del 2026 identico prima e dopo la pulizia. La selezione mesi di cassa e banca è limitata al 2026.

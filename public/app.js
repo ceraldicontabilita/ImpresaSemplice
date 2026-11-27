@@ -5959,7 +5959,7 @@
     provvisori: "Fatture senza prova di pagamento: non entrano in nessun saldo. Il metodo è quello scritto nell'anagrafica del fornitore, mai quello dell'XML. Tocca una riga per decidere.",
   };
   const LIBRI_PN = { cassa: "prima_nota_cassa_libro", banca: "prima_nota_banca_libro", sumup: "prima_nota_sumup_libro" };
-  const PRIMO_MESE_PN = { cassa: "2026-01", banca: "2020-10", sumup: "2026-08" };
+  const PRIMO_MESE_PN = { cassa: "2026-01", banca: "2026-01", sumup: "2026-08" };
   const ESITO_PN = { riconciliato: ["Riconciliato", ""], dichiarato: ["Dichiarato", ""], da_verificare: ["Da verificare", "giallo"] };
   let primaNota = [], primaNotaScarti = [], pnRegPrec = null, pnSequenza = 0;
   async function caricaPrimaNota() {
@@ -5975,7 +5975,10 @@
   }
   const segnoEuro = (n) => (Number(n) >= 0 ? "+" : "-") + euro(Math.abs(Number(n)));
   function mesiLibro(reg) {
-    const oggi = oggiRoma(), out = []; let a = Number(oggi.slice(0, 4)), m = Number(oggi.slice(5, 7));
+    const limite = reg === "cassa" || reg === "banca" ? "2026-12" : "9999-12";
+    const oggi = oggiRoma(), out = [];
+    const ultimo = oggi.slice(0, 7) < limite ? oggi.slice(0, 7) : limite;
+    let a = Number(ultimo.slice(0, 4)), m = Number(ultimo.slice(5, 7));
     for (let i = 0; i < 400; i++) { const k = a + "-" + String(m).padStart(2, "0"); out.push(k); if (k <= PRIMO_MESE_PN[reg]) break; m--; if (m === 0) { m = 12; a--; } }
     return out;
   }
