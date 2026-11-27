@@ -1037,9 +1037,9 @@
       </details>
     </div>
     <div id="p-dapagare" hidden>
-      <div class="tot"><div><span>Fatture aperte</span><b id="dp-n">–</b></div><div><span>Residuo da giustificare</span><b id="dp-tot">–</b></div><div><span>Pagate in parte</span><b id="dp-np">–</b></div><div><span>Metodo da impostare</span><b id="dp-nu">–</b></div><div><span>Storico indica pagata · prova da verificare</span><b id="dp-storico">–</b></div></div>
-      <p class="muted">Il residuo tiene conto dei collegamenti bancari, delle dichiarazioni in Prima nota, delle compensazioni e delle carte personali. Il metodo viene dalla scheda del fornitore. Le fatture che lo storico indica già pagate sono escluse dal residuo e richiedono la verifica della prova.</p>
-      <div class="row"><select id="dp-stato" aria-label="Stato"><option value="">Tutte</option><option value="banca_da_collegare">Attesa riscontro banca</option><option value="cassa_da_verificare">Cassa da confermare</option><option value="misto_da_decidere">Misto da decidere</option><option value="pagata_in_parte">Pagate in parte</option><option value="senza_metodo">Metodo da impostare</option><option value="storico_pagata_da_verificare">Storico indica pagata · prova da verificare</option></select><input id="dp-cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca"></div>
+      <div class="tot"><div><span>Fatture aperte</span><b id="dp-n">–</b></div><div><span>Residuo da giustificare</span><b id="dp-tot">–</b></div><div><span>Pagate in parte</span><b id="dp-np">–</b></div><div><span>Metodo da impostare</span><b id="dp-nu">–</b></div><div><span>Saldo di gruppo documentato · quote da ripartire</span><b id="dp-gruppo">–</b></div><div><span>Storico indica pagata · prova da verificare</span><b id="dp-storico">–</b></div></div>
+      <p class="muted">Il residuo tiene conto dei collegamenti bancari, delle dichiarazioni in Prima nota, delle compensazioni e delle carte personali. Il metodo viene dalla scheda del fornitore. I saldi di gruppo hanno già la prova del bonifico: resta il riparto individuale, senza nuove uscite. Anche le fatture che lo storico indica già pagate sono escluse dal residuo ordinario e richiedono la verifica della prova.</p>
+      <div class="row"><select id="dp-stato" aria-label="Stato"><option value="">Tutte</option><option value="banca_da_collegare">Attesa riscontro banca</option><option value="cassa_da_verificare">Cassa da confermare</option><option value="misto_da_decidere">Misto da decidere</option><option value="pagata_in_parte">Pagate in parte</option><option value="senza_metodo">Metodo da impostare</option><option value="storico_pagata_da_verificare">Storico indica pagata · prova da verificare</option><option value="saldo_cumulativo_documentato">Saldo documentato per il gruppo · riparto aperto</option></select><input id="dp-cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca"></div>
       <div id="dpg-lista"></div>
     </div>
     <div id="p-mittenti" hidden>
@@ -1163,6 +1163,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=adcc38ad"></script>
+<script src="app.js?v=c7c9e8f3"></script>
 </body>
 </html>

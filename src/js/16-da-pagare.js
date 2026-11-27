@@ -8,7 +8,9 @@
     const st = $("dp-stato").value, q = norm2(ricercaPulita($("dp-cerca")) || ""); const vis = daPagare.filter((x) => (!st || x.stato === st) && (!q || norm2(x.fornitore + " " + x.numero).includes(q)));
     const sum = (a) => a.reduce((s2, x) => s2 + Number(x.importo || 0), 0);
     const storico = daPagare.filter((x) => x.stato === "storico_pagata_da_verificare");
-    const aperte = daPagare.filter((x) => x.stato !== "storico_pagata_da_verificare");
+    const gruppo = daPagare.filter((x) => x.stato === "saldo_cumulativo_documentato");
+    const aperte = daPagare.filter((x) => !["storico_pagata_da_verificare", "saldo_cumulativo_documentato"].includes(x.stato));
+    $("dp-gruppo").textContent = gruppo.length + " · " + euro(sum(gruppo));
     $("dp-storico").textContent = storico.length + " · " + euro(sum(storico));
     $("dp-n").textContent = aperte.length; $("dp-tot").textContent = euro(sum(aperte)); $("dp-np").textContent = daPagare.filter((x) => x.stato === "pagata_in_parte").length; $("dp-nu").textContent = daPagare.filter((x) => x.stato === "senza_metodo").length;
     const l = $("dpg-lista"); l.replaceChildren(); const per = new Map(); vis.forEach((x) => { if (!per.has(x.fornitore)) per.set(x.fornitore, []); per.get(x.fornitore).push(x); });
@@ -18,6 +20,7 @@
       banca_da_collegare: ["Attesa riscontro banca", "info"],
       cassa_da_verificare: ["Cassa da confermare", "giallo"],
       misto_da_decidere: ["Misto da decidere", "giallo"],
+      saldo_cumulativo_documentato: ["Saldo documentato per il gruppo · riparto aperto · nessuna nuova uscita", "info"],
       storico_pagata_da_verificare: ["Storico indica pagata · prova da verificare", "giallo"],
       pagata_in_parte: ["Pagata in parte", "info"],
       senza_metodo: ["Metodo da impostare in scheda", "giallo"],
