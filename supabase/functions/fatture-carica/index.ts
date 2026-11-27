@@ -20,15 +20,16 @@ async function ammesso(auth: string): Promise<boolean> {
 }
 
 type Categoria = "fatture" | "corrispettivi" | "altri";
-type Analisi = { categoria: "fatture"; ammessi: number; scartati: number } | { categoria: "corrispettivi" | "altri" };
+type Analisi = { categoria: "fatture" | "corrispettivi"; ammessi: number; scartati: number } | { categoria: "altri" };
 
 async function analizza(base64: string): Promise<Analisi> {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/analizza_xml_importazione`, { method: "POST", headers: json,
     body: JSON.stringify({ p_base64: base64 }) });
   if (!r.ok) throw new Error("Impossibile riconoscere il tipo di XML. Riprova.");
   const esito = await r.json();
-  if (esito?.categoria === "corrispettivi" || esito?.categoria === "altri") return esito;
-  if (esito?.categoria === "fatture" && Number.isInteger(esito.ammessi) && Number.isInteger(esito.scartati)) return esito;
+  if (esito?.categoria === "altri") return esito;
+  if ((esito?.categoria === "fatture" || esito?.categoria === "corrispettivi")
+      && Number.isInteger(esito.ammessi) && Number.isInteger(esito.scartati)) return esito;
   throw new Error("Risposta inattesa durante il riconoscimento dell’XML");
 }
 
@@ -60,9 +61,10 @@ async function leggi(nome: string, base64: string) {
   const daLeggere = xml && firmato ? encodeBase64(xml) : base64;
   const analisi: Analisi = xml ? await analizza(daLeggere) : { categoria: "altri" };
   const { categoria } = analisi;
-  if (analisi.categoria === "fatture" && analisi.ammessi === 0) {
+  if (analisi.categoria !== "altri" && analisi.ammessi === 0) {
+    const data = categoria === "corrispettivi" ? "Data chiusura" : "Data documento";
     return { nome, categoria, esito: "fuori_periodo", archiviato: false,
-      motivo: "Data documento fuori dal 2026, assente o non valida", scartate_periodo: analisi.scartati };
+      motivo: data + " fuori dal 2026, assente o non valida", scartate_periodo: analisi.scartati };
   }
   await conserva(nome, originale, firmato, categoria);
   const archiviato = { nome, archiviato: true, categoria };

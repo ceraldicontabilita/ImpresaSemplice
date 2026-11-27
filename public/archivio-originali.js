@@ -82,7 +82,7 @@
     $("campo-fornitore").hidden = !certificazione;
     $("fornitore").required = certificazione;
     $("file").accept = estensioni[tipo].map((ext) => "." + ext).join(",");
-    $("formati").textContent = (tipo === "auto" || tipo === "fatture" ? "Importazione fatture con data documento del 2026. " : "") +
+    $("formati").textContent = (tipo === "auto" || tipo === "fatture" || tipo === "altri" ? "Importazione XML del 2026 per fatture e corrispettivi. " : "") +
       estensioni[tipo].join(", ").toUpperCase() + " · fino a 20 MB per file";
   }
 
@@ -186,7 +186,10 @@
     const {data, error} = await db.functions.invoke("fatture-carica", {body: {file: [{nome: file.name, base64: btoa(grezzo)}]}});
     if (error) throw new Error("importazione non riuscita. Riprova.");
     const esito = data?.esiti?.[0];
-    if (esito?.esito === "fuori_periodo") return {categoria: null, testo: "fattura scartata. " + esito.motivo};
+    if (esito?.esito === "fuori_periodo") {
+      const scarto = esito.categoria === "corrispettivi" ? "corrispettivo scartato" : "fattura scartata";
+      return {categoria: null, testo: scarto + ". " + esito.motivo};
+    }
     if (!esito?.archiviato) throw new Error(esito?.motivo || "originale non archiviato");
     const categoria = esito.categoria || "fatture";
     const suffisso = esito.motivo ? `. ${esito.motivo}` : "";

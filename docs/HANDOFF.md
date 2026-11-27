@@ -1,3 +1,9 @@
+## 27/11/2026 — Filtro all’importazione dei corrispettivi del 2026
+
+I nuovi XML dei corrispettivi vengono importati solo per chiusure con data italiana dal 1° gennaio al 31 dicembre 2026. Il filtro legge `DataOraRilevazione` e usa il fuso Europe/Rome per il giorno di registrazione. I file fuori periodo o con data mancante o non valida vengono scartati prima di salvarli. La data di trasmissione rimane un dato del corrispettivo. I documenti già importati restano consultabili.
+
+La migrazione `20261127205241_limita_importazione_corrispettivi_al_2026` applica la regola nel lettore comune e nei corrispettivi elaborati direttamente. Verificate in una transazione annullata chiusure e trasmissioni in anni diversi, fusi orari, date non valide e importazioni duplicate.
+
 ## 27/11/2026 — Filtro all’importazione delle fatture del 2026
 
 Le nuove acquisizioni XML e P7M importano solo le fatture con data documento valida dal 1° gennaio al 31 dicembre 2026. La data proviene da `DatiGeneraliDocumento/Data` di ogni corpo. Gli originali con tutte le date fuori periodo, mancanti o non valide vengono scartati prima di registrarli o conservarli nell’Archivio originali. In un XML misto si conserva il file originale e si registrano i soli corpi del 2026, con l’indice originale e l’esito riportato nel caricamento. I corrispettivi seguono il lettore già in uso. Il filtro è prospettico e lascia in archivio i documenti precedenti già presenti.
