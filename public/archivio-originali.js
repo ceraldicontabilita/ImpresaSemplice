@@ -82,7 +82,7 @@
     $("campo-fornitore").hidden = !certificazione;
     $("fornitore").required = certificazione;
     $("file").accept = estensioni[tipo].map((ext) => "." + ext).join(",");
-    $("formati").textContent = (tipo === "auto" ? "Fatture e corrispettivi XML riconosciuti dal contenuto. " : "") +
+    $("formati").textContent = (tipo === "auto" || tipo === "fatture" ? "Importazione fatture con data documento del 2026. " : "") +
       estensioni[tipo].join(", ").toUpperCase() + " · fino a 20 MB per file";
   }
 
@@ -186,13 +186,14 @@
     const {data, error} = await db.functions.invoke("fatture-carica", {body: {file: [{nome: file.name, base64: btoa(grezzo)}]}});
     if (error) throw new Error("importazione non riuscita. Riprova.");
     const esito = data?.esiti?.[0];
+    if (esito?.esito === "fuori_periodo") return {categoria: null, testo: "fattura scartata. " + esito.motivo};
     if (!esito?.archiviato) throw new Error(esito?.motivo || "originale non archiviato");
     const categoria = esito.categoria || "fatture";
     const suffisso = esito.motivo ? `. ${esito.motivo}` : "";
     if (esito.esito === "letto") return {categoria, testo: "originale archiviato. " +
       (categoria === "corrispettivi" ? "Corrispettivo registrato" : "Fattura importata") + suffisso};
     if (esito.esito === "gia_presente") return {categoria, testo: "originale in archivio. " +
-      (categoria === "corrispettivi" ? "Corrispettivo già registrato" : "Fattura già registrata")};
+      (categoria === "corrispettivi" ? "Corrispettivo già registrato" : "Fattura già registrata") + suffisso};
     return {categoria, testo: "originale archiviato" + (suffisso || ". Registrazione da verificare")};
   }
 
@@ -228,7 +229,7 @@
         messaggio(`Caricamento ${esiti.length + 1} di ${file.length}…`);
         try {
           const esito = await caricaFile(f, categoria, fornitore);
-          caricate.add(esito.categoria);
+          if (esito.categoria) caricate.add(esito.categoria);
           esiti.push(f.name + " · " + esito.testo);
         }
         catch (errore) { esiti.push(f.name + " · " + (errore.message || "caricamento non riuscito")); }
