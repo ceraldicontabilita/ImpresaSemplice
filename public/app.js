@@ -6947,7 +6947,8 @@
         const t = el("span", {});
         if (x.storica) t.append(etichettaGC("storica", "info"));
         if (x.avviso_commercialista) t.append(etichettaGC("al commercialista entro il " + data(x.scadenza_integrazione), "giallo"));
-        if (x.paypal_id) t.append(etichettaGC("pagata con PayPal", "info"));
+        if (x.canale_prova) t.append(etichettaGC(x.canale_prova, "info"));
+        else if (x.paypal_id) t.append(etichettaGC("pagata con PayPal", "info"));
         else if (x.movimento_id) t.append(etichettaGC("pagata in banca", "info"));
         else if (x.avviso_pagamento) t.append(etichettaGC("pagamento da agganciare", "giallo"));
         if (x.anomalia) t.append(etichettaGC(x.anomalia, "rosso"));
@@ -6956,7 +6957,7 @@
       { t: "Totale", n: true, v: (x) => el("b", {}, importoValuta(x.totale, x.valuta)) },
     ], righe, {
       classe: (x) => x.anomalia ? "rosso" : x.avviso_commercialista ? "giallo" : "",
-      dettaglio: (x, det) => {
+      dettaglio: async (x, det) => {
       const tb = el("table", { style: "width:100%" }); det.replaceChildren(tb);
       [["Partita IVA estera", x.id_iva], ["Totale", importoValuta(x.totale, x.valuta)],
        ["Imponibile", x.imponibile === null ? "non letto" : importoValuta(x.imponibile, x.valuta)],
@@ -6964,14 +6965,34 @@
        ["Proposta per il commercialista", x.tipo_proposto],
        ["Ricevuta il", x.data_ricezione ? data(x.data_ricezione) + " (" + x.fonte_ricezione + ")" : "non nota: si conta dalla data della fattura"],
        ["Da trasmettere entro", data(x.scadenza_integrazione)],
-       ["Pagamento", x.pagamento || "non trovato"]].forEach(([k, v]) => { const r = el("tr"); r.append(el("td", {}, k), el("td", { style: "overflow-wrap:anywhere" }, v || "")); tb.append(r); });
+       ["Pagamento", x.pagamento || "Da verificare"],
+       ["Riferimento ordine", x.ordine_fornitore],
+       ["Transazione", x.paypal_id || x.movimento_sumup_codice || (x.movimento_id ? "Movimento banca " + x.movimento_id : "")],
+       ["Data addebito", (x.data_carta || x.data_sumup || x.data_paypal || x.data_pagamento) ? data(x.data_carta || x.data_sumup || x.data_paypal || x.data_pagamento) : ""],
+       ["Periodo del resoconto", x.periodo_commissioni_dal && x.periodo_commissioni_al ? data(x.periodo_commissioni_dal) + " – " + data(x.periodo_commissioni_al) : ""]].filter(([, v]) => v !== null && v !== undefined && v !== "").forEach(([k, v]) => { const r = el("tr"); r.append(el("td", {}, k), el("td", { style: "overflow-wrap:anywhere" }, v || "")); tb.append(r); });
       if (x.avviso_commercialista) det.append(el("p", { class: "muted" }, "Avviso per il commercialista: " + x.avviso_commercialista));
+      const linkProva = (url, testo) => det.append(el("p", {}, el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, testo)));
+      if (x.drive_prova_pagamento) linkProva("https://drive.google.com/open?id=" + encodeURIComponent(x.drive_prova_pagamento), "Apri estratto o resoconto");
+      const gmail = "https://mail.google.com/mail/u/" + (x.gmail_casella ? "?authuser=" + encodeURIComponent(x.gmail_casella) : "0/") + "#";
+      if (x.gmail_messaggio) linkProva(gmail + "all/" + encodeURIComponent(x.gmail_messaggio), "Apri comunicazione originale");
+      const termini = [x.ordine_fornitore, x.numero].filter(Boolean).map((s) => '"' + String(s).replace(/["{}]/g, " ").trim() + '"');
+      if (termini.length) linkProva(gmail + "search/" + encodeURIComponent("{" + termini.join(" ") + "}"), "Cerca numero fattura o ordine in Gmail");
+      if (x.fornitore) linkProva(gmail + "search/" + encodeURIComponent('"' + String(x.fornitore).replace(/["{}]/g, " ").trim() + '"'), "Cerca la corrispondenza del fornitore");
       if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri originale su Drive ›"));
+      if (x.paypal_id) {
+        const prova = el("p", { class: "muted" }, "Ricerca estratto PayPal…");
+        det.append(prova);
+        const { data: pagamento, error } = await db.from("paypal_elenco").select("drive_id").eq("transaction_id", x.paypal_id).maybeSingle();
+        if (error) prova.textContent = "Lettura dell’estratto PayPal non riuscita.";
+        else if (!pagamento || !pagamento.drive_id) prova.textContent = "Estratto PDF PayPal da reperire.";
+        else prova.replaceChildren(el("a", { href: "https://drive.google.com/open?id=" + encodeURIComponent(pagamento.drive_id), target: "_blank", rel: "noopener noreferrer" }, "Apri estratto PayPal"));
+      }
       },
     }));
   }
   $("fe-anno").addEventListener("change", disegnaEstere);
   $("fe-filtro").addEventListener("change", disegnaEstere);
+
 
   // ── Tributi: dovuto (770), pagato con quietanza, residuo e stato per codice e periodo ──
   // Una sola fonte: la vista tributi_dovuto_versato (migrazione 0033). La pagina legge e basta.
