@@ -1,6 +1,8 @@
-## 27/11/2026 — Date valuta dagli originali Banco BPM
+## 27/11/2026 — Riconciliazione delle fatture ordinarie
 
-I tre estratti trimestrali 2026 contengono 1.953 movimenti. Il lettore del PDF separava alcune date valuta dalla riga, poi utilizzava la data di disponibilità. La correzione ricongiunge la data alla riga per posizione delle colonne e altezza. Verifica sui tre PDF: 616, 844 e 493 movimenti con importo, data contabile e valuta corrispondenti. La migrazione `20261127040059` ha rettificato 25 valute del secondo trimestre e 16 del terzo. Gli originali online confermano le 41 valute. I controlli sul database confermano importi, saldi, Prima Nota e collegamenti invariati.
+Controllate le 44 posizioni ordinarie iniziali (21.826,97 €) contro documenti, estratti, prime note, carte e prospetti del titolare. Gli originali XML delle note di credito hanno consentito di applicare cinque compensazioni documentate (ID 7–11) per 236,47 €: SIRO 4/132, Scaramuzza R1-267 e R1-268, BIG FOOD R1039882, Rondinella 4. Nessuna nuova uscita. Per Rondinella la nota cita l’unica fattura 1114 e la data di riferimento differisce di un giorno.
+
+Migrazione `20261127040401_fatture_saldo_gruppo_documentato`: due fatture Vandemoortele risultano saldate dal gruppo MBVT69155033. Al movimento e alla distinta già documentati è collegato anche il PDF della conferma inviata il 20/11 (collegamenti 15389 e 15390). Dei 5.047,28 € di banca, 4.800,12 € sono già attribuiti. Sul gruppo residuo di 1.002,16 € restano da ripartire tra le due fatture 247,16 € di banca e 755 € di nota di credito. Le pagine mostrano lo stato di gruppo in sola lettura e lo escludono dai residui ordinari e dalle proposte automatiche. Dopo il controllo restano 37 residui ordinari per 20.588,34 €, 2 quote di gruppo per 1.002,16 € e, fuori dal perimetro delle 44, 27 fatture segnalate pagate nel backup per 3.202,10 €.
 
 ## 27/11/2026 — Coerenza POS e registri Numia e SumUp
 
