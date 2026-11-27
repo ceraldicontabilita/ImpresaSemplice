@@ -1,3 +1,9 @@
+## 27/11/2026 — Ritenute 1040, scadenza e quietanze
+
+La vista `ritenute_mese` usa la scadenza del prospetto Tributi o la regola 1040 già in uso e ne indica la fonte. Il versamento senza quietanza resta da verificare e la differenza rimane nulla. In Ritenute sono visibili i protocolli abbinati. Il pacchetto mensile riporta la stessa situazione. Nessun pagamento inserito.
+
+Migrazione applicata `20261127030831_ritenute_scadenza_e_quietanze`. Su 23 mesi, 21 importi e 21 esiti con quietanza sono rimasti invariati. Due mesi da verificare. Per ottobre 2026 la scadenza calcolata è il 16 novembre, ritenuta 210,00 euro. La build del sito include anche il comparatore prezzi multi-fornitore già presente nei sorgenti di main. Il test isolato di Ritenute e il controllo di allineamento della build sono superati.
+
 - **26/11/2026 — Prezzi €/kg Acquaviva: errore unità collo dimostrato, correzione dati sospesa.** Confrontati XML fatture e listino Acquaviva: “CIAMBELLA MINI ZUCCHERATA g. 22/25” ha prezzo fattura €39,94 per collo; il listino indica 120 pezzi da 22 g, prezzo unitario €0,333. Il calcolo corrente interpreta il costo del collo come costo di un pezzo (circa €1.815,45/kg invece di circa €15,13/kg nominali). Riscontro: cornetto integrale 65 g, collo da 62 pezzi e prezzo €29,552, circa €0,477/pezzo. La riga fattura canonica non conserva il codice XML né i pezzi per collo; la conversione automatica resta ambigua. Nessun dato, conversione o codice è stato modificato. Prossimo passo: abbinamento fornitore+codice articolo XML e quantità per confezione provata da fonte; prezzo da verificare dove manca prova.
 # Passaggio di consegne (unico)
 
