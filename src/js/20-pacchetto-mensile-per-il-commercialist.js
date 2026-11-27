@@ -42,7 +42,11 @@
       { k: "estere", file: "05_fatture_estere.csv", titolo: "Fatture estere arrivate nel mese", righe: fe.data || [], nota: "Lette dalla posta elettronica (data della mail) o dal nome del file; la colonna «Come» dice quale.",
         col: [["Ricevuta il", (x) => d(x.data_ricezione)], ["Come", (x) => x.fonte_ricezione], ["Fornitore", (x) => x.fornitore], ["Paese", (x) => x.paese], ["Numero", (x) => x.numero], ["Data fattura", (x) => d(x.data)], ["Valuta", (x) => x.valuta], ["Totale", (x) => Number(x.totale)], ["Pagamento", (x) => x.pagamento]],
         azione: (x) => (x.drive_id ? el("a", { class: "btn small sec", href: pkUrlDrive(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri") : "") },
-      { k: "ritenute", file: "06_ritenute_da_pagare.csv", titolo: "Ritenute da pagare", righe: rf.data || [], nota: ritM ? "F24 del mese: dovuto " + euro(ritM.dovuto_f24) + ", versato " + euro(ritM.versato_f24) + (ritM.scadenza ? ", scadenza " + d(ritM.scadenza) : "") + (ritM.stato_f24 ? " (" + ritM.stato_f24 + ")" : "") + ". Qui sotto le fatture con ritenuta pagate nel mese." : "Fatture con ritenuta pagate nel mese: la ritenuta si versa con l'F24 entro il 16 del mese dopo.",
+      { k: "ritenute", file: "06_ritenute_da_pagare.csv", titolo: "Ritenute del mese", righe: rf.data || [], nota: ritM
+        ? "Dovuto nel modello o nel 770: " + euro(ritM.dovuto_f24) + " · " + ritM.esito
+          + (ritM.versato_f24 != null ? " · importo con quietanza " + euro(ritM.versato_f24) : " · nessuna quietanza abbinata")
+          + (ritM.scadenza ? " · scadenza " + d(ritM.scadenza) + " (" + ritM.fonte_scadenza + ")" : "")
+        : "Nessuna ritenuta raggruppata nel mese di pagamento selezionato.",
         col: [["Fattura", (x) => x.numero], ["Data", (x) => d(x.data)], ["Fornitore", (x) => x.fornitore], ["Imponibile", (x) => Number(x.imponibile)], ["Ritenuta", (x) => Number(x.ritenuta)], ["Netto da pagare", (x) => Number(x.netto_da_pagare)], ["Pagata il", (x) => d(x.pagata_il)]] },
       { k: "f24", file: "07_f24_pagati.csv", titolo: "F24 pagati nel mese", righe: f2.data || [], nota: "Deleghe versate nel mese, con il PDF originale.",
         col: [["Versato il", (x) => d(x.data_versamento)], ["Protocollo", (x) => x.protocollo], ["Modello", (x) => x.modello], ["Saldo", (x) => Number(x.saldo)], ["Totale debito", (x) => Number(x.totale_debito)], ["Totale credito", (x) => Number(x.totale_credito)], ["Righe", (x) => x.righe], ["Link PDF", (x) => (x.drive_id ? pkUrlDrive(x.drive_id, true) : "")]],
