@@ -210,6 +210,7 @@
       link.addEventListener("click", () => { coVista = "domande"; });
       return el("span", {}, link, " · " + x.cedolini_controllati + " cedolini controllati");
     }
+    if (x.stato_trattenuta === "conducente_discordante") return "Conducente dichiarato diverso dall’assegnatario. Verifica prima della trattenuta.";
     if (x.stato_trattenuta === "veicolo_personale") return "Veicolo personale";
     if (x.stato_trattenuta === "cedolini_da_trovare") return "Cedolini del periodo da trovare";
     if (x.stato_trattenuta === "conducente_da_verificare") return "Conducente da verificare nell’anagrafica paghe";
@@ -219,8 +220,11 @@
     const assegnati = vbAssegnati(x);
     return el("div", { class: "fp-dett" },
       el("p", {}, [x.ente, x.articolo ? "Articolo " + x.articolo : "", x.data_notifica ? "Notificato il " + data(x.data_notifica) : "Data di notifica da trovare"].filter(Boolean).join(" · ")),
-      el("p", {}, "Conducente alla data · ", x.conducente || (assegnati.length > 1 ? "Assegnazioni sovrapposte: " + assegnati.join(", ") : "Assegnazione da verificare"),
+      el("p", {}, "Assegnazione alla data · ", x.conducente || (assegnati.length > 1 ? "Assegnazioni sovrapposte: " + assegnati.join(", ") : "Assegnazione da verificare"),
         x.targa ? el("a", { class: "btn small sec", href: "#/s8/auto-e-conducenti/" + encodeURIComponent(x.targa) }, "Assegnazioni " + x.targa) : ""),
+      x.conducente_dichiarato ? el("p", {}, "Conducente dichiarato nel modulo firmato · " + x.conducente_dichiarato,
+        x.data_dichiarazione_conducente ? " · " + data(x.data_dichiarazione_conducente) + " " : " ",
+        skOriginale(x, "Apri modulo e verbale")) : "",
       el("p", {}, "Pagamento · " + vbStato(x), x.importo_5gg != null ? " · importo a 5 giorni " + euro(x.importo_5gg) : "",
         x.importo_60gg != null ? " · importo a 60 giorni " + euro(x.importo_60gg) : ""),
       vbProve(x).length ? el("ul", {}, ...vbProve(x).map((p) => el("li", {}, data(p.data) + " · " + euro(p.importo) + " ", skOriginale(p, "Apri prova di pagamento")))) : "",
@@ -263,7 +267,7 @@
     const vai = () => {
       vbFiltro = se.value; vbCerca = ce.value; out.replaceChildren();
       const q = vbCerca.trim().toLowerCase(), trova = (...v) => v.join(" ").toLowerCase().includes(q);
-      const cerca = vbRighe.filter((x) => trova(x.numero, x.targa, x.conducente));
+      const cerca = vbRighe.filter((x) => trova(x.numero, x.targa, x.conducente, x.conducente_dichiarato));
       const r = filtri[vbFiltro] ? cerca.filter(filtri[vbFiltro][1]) : cerca;
       out.append(cifreGC([["Verbali", String(cerca.length)],
         ...["urgente", "senza", "trattenuta"].map((k) => [filtri[k][0], String(cerca.filter(filtri[k][1]).length)])]));
@@ -271,7 +275,7 @@
         { t: "Verbale", forte: true, v: (x) => x.numero },
         { t: "Targa", v: (x) => x.targa || "" },
         { t: "Violazione", v: (x) => x.data_violazione ? data(x.data_violazione) : "" },
-        { t: "Conducente alla data", v: (x) => x.conducente || (vbAssegnati(x).length > 1 ? "Assegnazioni sovrapposte" : "Da verificare") },
+        { t: "Conducente", v: (x) => x.conducente_dichiarato || x.conducente || (vbAssegnati(x).length > 1 ? "Assegnazioni sovrapposte" : "Da verificare") },
         { t: "Pagamento", v: (x) => etichettaGC(vbStato(x), vbPagato(x) ? "fatto" : x.alert_5_giorni === true ? "rosso" : "giallo") },
         { t: "Documenti", az: true, v: (x, mostra) => el("div", {}, skOriginale(x, "Apri verbale"), pulsanteGC("Verifiche", mostra, "ghost")) },
       ], r, { dettaglio: (x, td) => td.replaceChildren(vbDettaglio(x)) }));
