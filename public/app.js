@@ -3800,54 +3800,129 @@
   }
 
   // VERBALI DEI NOLEGGI
-  let vbRighe = [], vbEsito = "", vbCerca = "", vbMotivo = {}, vbCond = {}, vbVecchi = [];
-  async function caricaVerbali() {
-    avviso(""); const r = await tutteLePagine(() => db.from("verbali_elenco").select("*").order("data_violazione", { ascending: false, nullsFirst: false }));
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } vbRighe = r.data || [];
-    const m = await db.from("verbali_senza_pagamento").select("numero,motivo,veicolo_personale"); vbMotivo = {}; (m.data || []).forEach((x) => { vbMotivo[x.numero] = x; });
-    const cd = await db.from("verbali_conducente").select("numero,conducente"); vbCond = {}; (cd.data || []).forEach((x) => { if (x.conducente) vbCond[x.numero] = x.conducente; });
-    const vg = await db.from("verbali_altri").select("*").order("pagato_il", { ascending: false, nullsFirst: false }); vbVecchi = vg.error ? [] : (vg.data || []);
-    const kp = chiavePratica("verbali-dei-noleggi"); if (kp) vbPratica(kp); else disegnaVerbali();
+
+  let vbRighe = [], vbVecchi = [], vbRicevute = [], vbFiltro = "", vbCerca = "";
+  const vbLink = (n) => "#/s8/verbali-dei-noleggi/" + encodeURIComponent(n);
+  const vbProve = (x) => Array.isArray(x.prove_pagamento) ? x.prove_pagamento : [];
+  const vbAssegnati = (x) => Array.isArray(x.assegnati) ? x.assegnati : [];
+  const vbPagato = (x) => x.saldo_5gg === true || x.saldo_60gg === true;
+  function vbStato(x) {
+    if (x.saldo_5gg === true) return "Pagato entro 5 giorni";
+    if (x.saldo_60gg === true) return "Pagato entro 60 giorni";
+    if (x.alert_5_giorni === true) return "Controlla nei primi 5 giorni";
+    return vbProve(x).length ? "Importo e termine da verificare" : "Prova di pagamento da trovare";
   }
-  // #/s8/verbali-dei-noleggi/<codice>: numero del verbale (o targa). Solo lettura.
-  function vbPratica(k) {
-    const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() || String(x.numero || "").toLowerCase().includes(k.toLowerCase()) };
-    if (!vbRighe.some(att.trova)) { disegnaVerbali(); nessunaPratica(k); return; }
-    vbEsito = ""; vbCerca = k;
+  async function caricaVerbali() {
+    avviso(""); $("vb-corpo").textContent = "Carico verbali e ricevute…";
+    const [r, v, p] = await Promise.all([
+      tutteLePagine(() => db.from("verbali_iter_operativo").select("*").order("data_violazione", { ascending: false, nullsFirst: false }).order("numero")),
+      tutteLePagine(() => db.from("verbali_altri").select("*").order("numero")),
+      tutteLePagine(() => db.from("verbali_ricevute_operativo").select("*").order("data_pagamento", { ascending: false, nullsFirst: false }).order("documento_id")),
+    ]);
+    const errore = r.error || v.error || p.error;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); $("vb-corpo").textContent = ""; return; }
+    vbRighe = r.data || []; vbRicevute = p.data || [];
+    const letti = new Set(vbRighe.map((x) => String(x.numero)));
+    vbVecchi = (v.data || []).filter((x) => !letti.has(String(x.numero)));
+    const k = chiavePratica("verbali-dei-noleggi");
+    if (!k) { vbFiltro = ""; vbCerca = ""; disegnaVerbali(); return; }
+    const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() };
+    vbFiltro = ""; vbCerca = k;
     if (!conPratica(att, disegnaVerbali)) { vbCerca = ""; disegnaVerbali(); nessunaPratica(k); }
   }
-  const vbTag = (e) => etichettaGC(e.startsWith("ok") ? "pagato" : e.startsWith("ritardo") ? "differenza da pagare" : e === "nessun pagamento trovato" ? "nessun pagamento trovato" : e, e.startsWith("ok") ? "fatto" : e.startsWith("ritardo") ? "rosso" : "giallo");
+  function vbDettaglio(x) {
+    const assegnati = vbAssegnati(x);
+    const pec = typeof x.pec_comunicazione === "string" && /^<[^<>\s]+@[^<>\s]+>$/.test(x.pec_comunicazione)
+      ? el("a", { class: "btn small sec", target: "_blank", rel: "noopener",
+        href: "https://mail.google.com/mail/u/?authuser=ceraldigroupsrl%40gmail.com#search/" + encodeURIComponent("rfc822msgid:" + x.pec_comunicazione.slice(1,-1)) }, "Apri ricevuta PEC di consegna")
+      : "";
+    const trattenuta = x.veicolo_personale === true ? "Veicolo personale" : x.verifica_trattenuta === true
+      ? "Pagamento documentato. Verificare i cedolini e chiedere al titolare se disporre la trattenuta."
+      : "In attesa di pagamento documentato e conducente identificato.";
+    return el("div", { class: "fp-dett" },
+      el("p", {}, [x.ente, x.articolo ? "Articolo " + x.articolo : "", x.data_notifica ? "Notificato il " + data(x.data_notifica) : "Data di notifica da trovare"].filter(Boolean).join(" · ")),
+      el("p", {}, "Conducente alla data · ", x.conducente || (assegnati.length > 1 ? "Assegnazioni sovrapposte: " + assegnati.join(", ") : "Assegnazione da verificare"),
+        x.targa ? el("a", { class: "btn small sec", href: "#/s8/auto-e-conducenti/" + encodeURIComponent(x.targa) }, "Assegnazioni " + x.targa) : ""),
+      el("p", {}, "Pagamento · " + vbStato(x), x.importo_5gg != null ? " · importo a 5 giorni " + euro(x.importo_5gg) : "",
+        x.importo_60gg != null ? " · importo a 60 giorni " + euro(x.importo_60gg) : ""),
+      vbProve(x).length ? el("ul", {}, ...vbProve(x).map((p) => el("li", {}, data(p.data) + " · " + euro(p.importo) + " ", skOriginale(p, "Apri prova di pagamento")))) : "",
+      el("p", {}, "Sanzione accessoria · " + (x.sanzione_citata === true ? "Riferimento nel verbale, da verificare" : "Da verificare nel verbale")),
+      el("p", {}, "Comunicazione punti · ", pec || (x.punti_citati === true ? "Riferimento nel verbale. Ricevuta di consegna da trovare" : "Obbligo e comunicazione da verificare")),
+      el("p", {}, "Trattenuta in busta · ", x.cedolino_riferimento
+        ? el("span", {}, "Riferimento trovato. ", skOriginale({ drive_id: x.cedolino_riferimento }, "Verifica cedolino")) : trattenuta)
+    );
+  }
+  function vbRaggruppaRicevute(righe) {
+    const gruppi = new Map();
+    for (const x of righe) {
+      const codice = String(x.codice_avviso || "").replace(/\s/g, "");
+      const chiave = /^\d{15,25}$/.test(codice) ? "avviso:" + codice : "documento:" + x.documento_id;
+      if (!gruppi.has(chiave)) gruppi.set(chiave, []);
+      gruppi.get(chiave).push(x);
+    }
+    return [...gruppi.values()].map((fonti) => {
+      const eseguite = fonti.filter((x) => /^eseguit[oa]$/i.test(x.esito || ""));
+      const scelta = eseguite[0] || fonti[0];
+      const importi = new Set(eseguite.map((x) => x.importo_totale).filter((v) => v != null).map(Number));
+      return { ...scelta, fontiRicevute: fonti, discordanti: importi.size > 1 };
+    });
+  }
   function disegnaVerbali() {
     const box = $("vb-corpo"); box.replaceChildren();
-    const esiti = [...new Set(vbRighe.map((x) => x.esito))].sort(), se = el("select", { "aria-label": "Esito" }, ...skOpzioni(esiti, "Tutti gli esiti")), ce = el("input", { type: "search", placeholder: "Numero o targa", autocomplete: "off", "aria-label": "Cerca" });
-    se.value = vbEsito; ce.value = vbCerca; box.append(skFiltro(["Esito", se], ["Cerca", ce]));
+    const filtri = {
+      urgente: ["Controllo nei primi 5 giorni", (x) => x.alert_5_giorni === true],
+      pagato: ["Pagamento documentato nei termini", vbPagato],
+      senza: ["Prova di pagamento da trovare", (x) => !vbProve(x).length],
+      trattenuta: ["Trattenuta da verificare", (x) => x.verifica_trattenuta === true],
+    };
+    const se = el("select", { "aria-label": "Controllo" }, el("option", { value: "" }, "Tutti i controlli"),
+      ...Object.entries(filtri).map(([k,[nome]]) => el("option", { value: k }, nome)));
+    const ce = el("input", { type: "search", placeholder: "Numero, targa o conducente", autocomplete: "off", "aria-label": "Cerca" });
+    se.value = vbFiltro; ce.value = vbCerca; box.append(skFiltro(["Controllo", se], ["Cerca", ce]));
     const out = el("div", {}); box.append(out);
-    const vai = () => { vbEsito = se.value; vbCerca = ce.value; out.replaceChildren(); const q = vbCerca.trim().toLowerCase();
-      const r = vbRighe.filter((x) => (!vbEsito || x.esito === vbEsito) && (!q || ((x.numero || "") + " " + (x.targa || "")).toLowerCase().includes(q)));
-      const aperti = r.filter((x) => !x.esito.startsWith("ok"));
-      out.append(cifreGC([["Verbali", String(r.length)], ["Da controllare", String(aperti.length)], ["Importo a 5 giorni dei da controllare", euro(aperti.reduce((t, x) => t + Number(x.importo_5gg || 0), 0))], ["Differenze da pagare", euro(r.reduce((t, x) => t + Math.max(Number(x.differenza || 0), 0), 0))], ["Su veicoli personali", String(r.filter((x) => vbMotivo[x.numero] && vbMotivo[x.numero].veicolo_personale).length)]]));
+    const vai = () => {
+      vbFiltro = se.value; vbCerca = ce.value; out.replaceChildren();
+      const q = vbCerca.trim().toLowerCase(), trova = (...v) => v.join(" ").toLowerCase().includes(q);
+      const cerca = vbRighe.filter((x) => trova(x.numero, x.targa, x.conducente));
+      const r = filtri[vbFiltro] ? cerca.filter(filtri[vbFiltro][1]) : cerca;
+      out.append(cifreGC([["Verbali", String(cerca.length)],
+        ...["urgente", "senza", "trattenuta"].map((k) => [filtri[k][0], String(cerca.filter(filtri[k][1]).length)])]));
       out.append(tabellaGC([
         { t: "Verbale", forte: true, v: (x) => x.numero },
         { t: "Targa", v: (x) => x.targa || "" },
-        { t: "Violazione", v: (x) => (x.data_violazione ? data(x.data_violazione) : "") },
-        { t: "5 giorni", n: true, v: (x) => (x.importo_5gg === null ? "" : euro(x.importo_5gg)) },
-        { t: "60 giorni", n: true, v: (x) => (x.importo_60gg === null ? "" : euro(x.importo_60gg)) },
-        { t: "Pagato", n: true, v: (x) => (Number(x.pagato || 0) ? euro(x.pagato) : "") },
-        { t: "Conducente", v: (x) => vbCond[x.numero] || "" },
-        { t: "Esito", v: (x) => vbTag(x.esito) },
-        { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri verbale") },
-      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.ente ? "Ente: " + x.ente : "", x.articolo ? "articolo " + x.articolo : "", x.intestatario ? "intestatario " + x.intestatario : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
-        el("p", {}, "Notificato " + (x.data_notifica ? data(x.data_notifica) : "—") + " · a ruolo " + (x.importo_ruolo === null ? "—" : euro(x.importo_ruolo)) + " · pagamenti trovati: " + (x.n_pagamenti || 0) + (x.prima_data ? " (dal " + data(x.prima_data) + " al " + data(x.ultima_data) + ", " + x.giorni + " giorni dalla notifica)" : "") + (x.differenza && Number(x.differenza) ? " · differenza " + euro(x.differenza) : "") + "."), vbMotivo[x.numero] ? el("p", {}, "Perché non c'è pagamento: " + vbMotivo[x.numero].motivo + ". «Nessun pagamento trovato» non vuol dire «non pagato».") : "", vbCond[x.numero] ? el("p", {}, "Conducente in quella data: " + vbCond[x.numero] + " (periodi scritti in Auto e conducenti).") : "")); } }));
-      if (vbVecchi.length && !vbEsito && !q) {
-        out.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Altri verbali (" + vbVecchi.length + ")"));
-        out.append(el("p", { class: "muted" }, "Numeri di verbale che risultano dai documenti (ricevute di bonifico, avvisi PagoPA) o dal file del vecchio gestionale, ma senza il documento del verbale. Il pagamento è «provato» solo da una ricevuta letta; «in banca» vuol dire che c'è anche un movimento con lo stesso importo e la stessa data. «Nessun pagamento» non vuol dire «non pagato»."));
+        { t: "Violazione", v: (x) => x.data_violazione ? data(x.data_violazione) : "" },
+        { t: "Conducente alla data", v: (x) => x.conducente || (vbAssegnati(x).length > 1 ? "Assegnazioni sovrapposte" : "Da verificare") },
+        { t: "Pagamento", v: (x) => etichettaGC(vbStato(x), vbPagato(x) ? "fatto" : x.alert_5_giorni === true ? "rosso" : "giallo") },
+        { t: "Documenti", az: true, v: (x, mostra) => el("div", {}, skOriginale(x, "Apri verbale"), pulsanteGC("Verifiche", mostra, "ghost")) },
+      ], r, { dettaglio: (x, td) => td.replaceChildren(vbDettaglio(x)) }));
+      if (vbFiltro) return;
+      const altri = vbVecchi.filter((x) => trova(x.numero, x.targa, x.driver_nel_file));
+      if (altri.length) {
+        out.append(el("h3", {}, "Verbali senza originale collegato (" + altri.length + ")"));
         out.append(tabellaGC([
-          { t: "Verbale", forte: true, v: (x) => x.numero }, { t: "Targa", v: (x) => (x.targa || "") + (x.veicolo_personale ? " (personale)" : "") },
-          { t: "Infrazione", v: (x) => (x.data_infrazione ? data(x.data_infrazione) : "") },
-          { t: "Pagato", n: true, v: (x) => (x.pagato_il ? data(x.pagato_il) + " · " + euro(x.importo_pagato) : "—") },
-          { t: "Prova", v: (x) => (x.prova ? etichettaGC(x.prova.startsWith("solo") ? "non provato" : x.movimento_in_banca ? "ricevuta + banca" : "ricevuta letta", x.prova.startsWith("solo") ? "rosso" : "fatto") : etichettaGC("nessun pagamento", "giallo")) },
-        ], vbVecchi, { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, "Documenti: " + (x.documenti || "nessuno") + " (" + x.n_documenti + ")." + (x.nel_vecchio_gestionale ? " Presente anche nel vecchio gestionale" + (x.driver_nel_file ? " (driver " + x.driver_nel_file + ")" : "") + "." : "") + (x.prova ? " Prova: " + x.prova + "." : "") + (x.situazione ? " Situazione: " + x.situazione + "." : "")))); } }));
-      } };
+          { t: "Verbale", forte: true, v: (x) => x.numero },
+          { t: "Targa", v: (x) => x.targa || "" },
+          { t: "Infrazione", v: (x) => x.data_infrazione ? data(x.data_infrazione) : "" },
+          { t: "Fonte", v: (x) => x.prova || (x.nel_vecchio_gestionale ? "Vecchio gestionale" : "Documento collegato") },
+        ], altri, { dettaglio: (x, td) => td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, x.situazione || "Originale da trovare"), el("p", {}, x.documenti || ""))) }));
+      }
+      const ricevute = vbRicevute.filter((x) => trova(x.numero_verbale, x.targa, x.codice_avviso, x.oggetto));
+      if (ricevute.length) {
+        const gruppi = vbRaggruppaRicevute(ricevute);
+        out.append(el("h3", {}, "Pagamenti e ricevute delle sanzioni stradali (" + gruppi.length + ")"));
+        out.append(tabellaGC([
+          { t: "Data", v: (x) => x.data_pagamento ? data(x.data_pagamento) : "" },
+          { t: "Importo", n: true, v: (x) => x.discordanti || x.importo_totale == null ? "" : euro(x.importo_totale) },
+          { t: "Esito della ricevuta", v: (x) => x.discordanti ? "Importi discordanti" : x.esito || "Da verificare" },
+          { t: "Verbale", v: (x) => x.numero_verbale ? el("a", { href: vbLink(x.numero_verbale) }, x.numero_verbale) : "Da collegare" },
+          { t: "Ricevute", az: true, v: (x, mostra) => x.fontiRicevute.length > 1
+            ? pulsanteGC("Documenti (" + x.fontiRicevute.length + ")", mostra, "ghost")
+            : skOriginale(x, "Apri ricevuta") },
+        ], gruppi, { dettaglio: (x, td) => td.replaceChildren(el("ul", {}, ...x.fontiRicevute.map((p) =>
+          el("li", {}, [p.data_pagamento ? data(p.data_pagamento) : "", p.esito, p.importo_totale == null ? "" : euro(p.importo_totale)].filter(Boolean).join(" · "), " ", skOriginale(p, "Apri ricevuta"))
+        ))) }));
+      }
+    };
     se.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
@@ -4113,18 +4188,63 @@
     }
     return altri.sort((a, b) => (avDataAtto(b) || "").localeCompare(avDataAtto(a) || ""));
   }
-  const AV_L = lettureLazy({ riscossione: ["ris"], rateizzi: ["rz", "rate"], atti: ["atti"], locali: ["loc"] }, {
+
+  let avLegami = [], avLettere = [], avVersamenti = [], avScadenzeF24 = [], avDebiti = [], avStrada = new Set();
+  const avHref = (id) => "#/s5/avvisi/" + encodeURIComponent(id);
+  const avLettereDi = (protocollo) => avLettere.filter((x) => x.protocollo === protocollo);
+  function avDocumentiPiano(protocollo) {
+    const fonti = avLettereDi(protocollo);
+    return el("div", {}, ...fonti.map((x) => skOriginale(x, fonti.length === 1 ? "Lettera di accoglimento" : "Lettera" + (x.importo_lettera ? " · " + euro(String(x.importo_lettera).replace(",", ".")) : ""))));
+  }
+  function avDebitiPiano(protocollo) {
+    return el("div", {}, ...avLegami.filter((x) => x.protocollo === protocollo).map((x) =>
+      el("p", {}, avRis.some((r) => r.numero_atto === x.numero_cartella) ? el("a", { href: avHref(x.numero_cartella) }, x.numero_cartella) : x.numero_cartella + " · originale da trovare",
+        x.importo_cartella != null ? " · importo originario " + euro(x.importo_cartella) : "")
+    ));
+  }
+  function avControlloCartella(x) {
+    const raw = String(x.numero_atto || "").replace(/[ .\/-]/g, "");
+    const numero = avNumeroCartella(raw) || (/^\d{17}$/.test(raw) ? raw + "000" : "");
+    if (!numero || (!["cartella_pagamento", "avviso_addebito_inps", "scheda_avviso_cartella_inps"].includes(x.sottotipo) && !avDaPortale(x.sottotipo))) return "";
+    const debito = avDebiti.find((d) => d.numero_cartella === numero);
+    const legami = avLegami.filter((l) => l.numero_cartella === numero);
+    return el("div", {},
+      debito?.residuo_portale != null && debito.data_portale ? el("p", {}, "Residuo da prospetto · " + euro(debito.residuo_portale) + " al " + data(debito.data_portale)) : "",
+      legami.length ? el("ul", {}, ...legami.map((l) => {
+        const piano = avRz.find((p) => p.protocollo === l.protocollo);
+        return el("li", {}, el("a", { href: avHref(l.protocollo) }, "Piano " + l.protocollo),
+          piano ? " · " + piano.n_rate + " rate previste · " + piano.rate_pagate + " con prova collegata" : " · prospetto da verificare");
+      })) : el("p", {}, debito?.rateizzata === true ? "Il portale indica una rateizzazione. Piano da collegare." : "Nessun piano di rate collegato.")
+    );
+  }
+  const AV_L = lettureLazy({
+    riscossione: ["ris", "legami", "debiti", "rz"], rateizzi: ["rz", "rate", "lettere", "legami", "ris"],
+    atti: ["atti", "versamenti", "scadenzeF24", "ris"], locali: ["loc", "strada"],
+  }, {
     ris: () => tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
-    atti: () => db.from("atti_riscossione").select("*").order("primo_versamento").limit(500),
+    atti: () => tutteLePagine(() => db.from("atti_riscossione").select("*").order("primo_versamento").order("codice_atto")),
     loc: () => tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
-    rz: () => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).limit(200),
+    rz: () => tutteLePagine(() => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).order("protocollo")),
     rate: () => tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n")),
-  }, { ris: (d) => { avRis = avRaggruppaCartelle(d); }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; }, rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; } });
+    legami: () => tutteLePagine(() => db.from("riscossione_legami_cartella_operativo").select("*").order("protocollo").order("numero_cartella")),
+    lettere: () => tutteLePagine(() => db.from("riscossione_lettere_operativo").select("*").order("protocollo").order("documento_id")),
+    versamenti: () => tutteLePagine(() => db.from("riscossione_versamenti_operativo").select("*").order("codice_atto").order("data_versamento").order("documento_id")),
+    scadenzeF24: () => tutteLePagine(() => db.from("riscossione_scadenze_f24_operativo").select("*").order("codice_atto").order("n")),
+    debiti: () => tutteLePagine(() => db.from("cartelle_stato").select("numero_cartella,residuo_portale,data_portale,rateizzata").order("numero_cartella")),
+    strada: () => tutteLePagine(() => db.from("verbali_ricevute_operativo").select("documento_id").order("documento_id")),
+  }, {
+    ris: (d) => { avRis = avRaggruppaCartelle(d.filter((x) => x.sottotipo !== "rateizzazione_accoglimento")); }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; },
+    rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; }, legami: (d) => { avLegami = d; },
+    lettere: (d) => { avLettere = d; }, versamenti: (d) => { avVersamenti = d; }, debiti: (d) => { avDebiti = d; },
+    scadenzeF24: (d) => { avScadenzeF24 = d; },
+    strada: (d) => { avStrada = new Set(d.filter((x) => x.documento_id).map((x) => x.documento_id)); },
+  });
   const avMostra = async () => { if (await AV_L.assicura(avVista)) disegnaCartelle(); };
   async function caricaCartelle() {
     avviso(""); AV_L.azzera(); avRis = []; avAtti = []; avLoc = []; avRz = []; avRate = [];
+    avLegami = []; avLettere = []; avVersamenti = []; avScadenzeF24 = []; avDebiti = []; avStrada = new Set();
     const kp = chiavePratica("avvisi");
-    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti"])) avPratica(kp); } else await avMostra();
+    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti", "legami", "lettere", "versamenti", "scadenzeF24", "debiti"])) avPratica(kp); } else await avMostra();
   }
   // #/s5/avvisi/<codice>: rateizzazione (protocollo o cartella), cartella o avviso (numero atto, codice rateizzazione), atto pagato con F24 (codice atto)
   function avPratica(k) {
@@ -4133,9 +4253,11 @@
     const esatta = numero && avRis.some(stessaCartella);
     const att = { chiave: k };
     const stessaPratica = (x) => avDocumenti(x).some((d) => corrispondePratica(d, att));
-    if (!esatta && avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
-    else if (esatta || avRis.some(stessaPratica)) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
-    else if (avAtti.some((x) => corrispondePratica(x, att))) avVista = "atti";
+    if (!esatta && (avRz.some((x) => x.protocollo === k) || avLettere.some((x) => x.protocollo === k))) avVista = "rateizzi";
+    else if (esatta) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
+    else if (avAtti.some((x) => x.codice_atto === k)) avVista = "atti";
+    else if (avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
+    else if (avRis.some(stessaPratica)) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
     else { disegnaCartelle(); nessunaPratica(k); return; }
     const pratica = avVista === "riscossione" ? { ...att, trova: esatta ? stessaCartella : stessaPratica } : att;
     if (!conPratica(pratica, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
@@ -4172,6 +4294,7 @@
         el("p", {}, [x.famiglia, x.ente_emittente ? "emesso da " + x.ente_emittente : "", x.ente_creditore ? "creditore " + x.ente_creditore : "", x.anno ? "anno " + x.anno : ""].filter(Boolean).join(" · ")),
         el("p", {}, [x.intestatario ? "Intestatario " + x.intestatario : "", x.codice_rateizzazione ? "rateizzazione " + x.codice_rateizzazione : "", x.numero_rate ? x.numero_rate + " rate" : "", x.data_notifica ? "notificato il " + data(x.data_notifica) : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
         x.campi_mancanti && x.campi_mancanti.length ? el("p", { class: "muted" }, "Dati non trovati nel documento: " + x.campi_mancanti.join(", ") + ".") : "", x.note_lettura ? el("p", { class: "muted" }, x.note_lettura) : "",
+        avControlloCartella(x),
         avDocumenti(x).length > 1 ? el("ul", {}, ...avDocumenti(x).map((d) =>
           el("li", {}, (AV_DOCUMENTI_PORTALE[d.sottotipo] || avNome(d.sottotipo)) + (avDataAtto(d) ? " · " + data(avDataAtto(d)) : "") + " ", avApriDocumento(d))
         )) : "")); } }));
@@ -4183,15 +4306,24 @@
     const scadute = avRz.reduce((t, x) => t + Number(x.rate_scadute_da_associare || 0), 0), pagate = avRz.reduce((t, x) => t + Number(x.rate_pagate || 0), 0);
     box.append(cifreGC([["Piani letti", String(avRz.length)], ["Rate pagate collegate", String(pagate)], ["Rate scadute senza pagamento collegato", String(scadute)]]));
     box.append(el("p", { class: "muted" }, "Le rate si leggono dalla lettera di accoglimento (Equitalia / Agenzia delle entrate-Riscossione). Una rata diventa «pagata» solo dopo aver visto il pagamento: movimento di banca, F24 o ricevuta del bollettino. Il piano non si carica se le cifre non quadrano."));
-    if (!avRz.length) { box.append(el("p", { class: "muted" }, "Nessun piano di rateizzazione letto.")); return; }
+    const daVerificare = [...new Set(avLettere.map((x) => x.protocollo))].filter((p) => p && !avRz.some((x) => x.protocollo === p));
+    if (daVerificare.length) {
+      box.append(el("h3", {}, "Prospetti da verificare"), tabellaGC([
+        { t: "Protocollo", forte: true, v: (x) => x.protocollo },
+        { t: "Cartelle", v: (x) => avDebitiPiano(x.protocollo) },
+        { t: "Lettere", az: true, v: (x) => avDocumentiPiano(x.protocollo) },
+        { t: "Controllo", v: (x) => avLettereDi(x.protocollo).length > 1 ? "Versioni diverse da confrontare" : "Importi delle rate da verificare" },
+      ], daVerificare.map((protocollo) => ({ protocollo }))));
+    }
+    if (!avRz.length) return;
     box.append(tabellaGC([
       { t: "Protocollo", forte: true, v: (x) => x.protocollo },
       { t: "Istanza del", v: (x) => (x.data_istanza ? data(x.data_istanza) : "") },
-      { t: "Cartella", v: (x) => lista(x.cartelle).join(", ") + (x.ente_creditore ? " (" + x.ente_creditore + ")" : "") },
+      { t: "Cartelle collegate", v: (x) => avDebitiPiano(x.protocollo) },
       { t: "Importo rateizzato", n: true, v: (x) => euro(x.importo_rateizzato) },
       { t: "Rate", n: true, v: (x) => x.n_rate + " (" + data(x.prima_scadenza) + " – " + data(x.ultima_scadenza) + ")" },
       { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
-      { t: "Originali", az: true, v: (x) => el("span", {}, ...lista(x.drive_piano).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
+      { t: "Lettera", az: true, v: (x) => avDocumentiPiano(x.protocollo) },
     ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const rr = avRate.filter((y) => y.protocollo === x.protocollo), out = el("div", {});
       const pannello = el("div", {}), pagBox = el("div", {}), f24Prot = {};
       // rate pagate: data, importo e F24 collegato (solo lettura); se non c'è nulla lo dice
@@ -4240,16 +4372,53 @@
       { t: "Ultimo", v: (x) => (x.ultimo_versamento ? data(x.ultimo_versamento) : "") },
       { t: "Imposta (9001)", n: true, v: (x) => euro(x.imposta_9001) },
       { t: "Sanz. e int. (9002)", n: true, v: (x) => (x.sanzioni_interessi_9002 === null ? "" : euro(x.sanzioni_interessi_9002)) },
-      { t: "Stato", v: (x) => (x.da_confermare ? etichettaGC("da confermare", "giallo") : etichettaGC("confermato", "fatto")) },
-    ], avAtti, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.evidenza || "Nessuna spiegazione scritta per questo atto."), x.da_associare ? el("p", { class: "muted" }, "Manca l'avviso originale collegato a questo codice atto.") : "")); } }));
+      { t: "Origine e versamenti", v: (x, mostra) => pulsanteGC("Verifiche", mostra, "ghost") },
+
+    ], avAtti, { dettaglio: (x, td) => {
+      const debiti = avRis.filter((d) => d.numero_atto === x.codice_atto && ["comunicazione_irregolarita","comunicazione_54bis_iva"].includes(d.sottotipo));
+      const scadenze = avScadenzeF24.filter((r) => r.codice_atto === x.codice_atto);
+      const perData = new Map();
+      for (const v of avVersamenti.filter((r) => r.codice_atto === x.codice_atto)) {
+        if (!perData.has(v.data_versamento)) perData.set(v.data_versamento, []);
+        perData.get(v.data_versamento).push(v);
+      }
+      td.replaceChildren(el("div", { class: "fp-dett" },
+        x.evidenza ? el("p", {}, x.evidenza) : "",
+        debiti.length ? el("div", {}, ...debiti.map((d) => el("p", {}, "Avviso di origine ",
+          skOriginale(d, "Apri avviso dell’Agenzia"), d.importo_totale == null ? "" : " · importo originario " + euro(d.importo_totale)
+        ))) : el("p", {}, "Avviso di origine da collegare al codice atto."),
+        scadenze.length ? el("div", {}, el("h3", {}, "Scadenze dal prospetto"),
+          skOriginale({ drive_id: scadenze[0].piano_drive_id }, "Apri prospetto delle rate"),
+          tabellaGC([
+            { t: "Rata", v: (r) => r.n },
+            { t: "Scadenza", v: (r) => data(r.scadenza) },
+            { t: "Capitale", n: true, v: (r) => euro(r.capitale) },
+            { t: "Interessi", n: true, v: (r) => euro(r.interessi) },
+            { t: "Versamento corrispondente", v: (r) => r.data_versamento ? data(r.data_versamento) : "Prova da trovare" },
+            { t: "Fonte", az: true, v: (r) => skOriginale(r, "Apri fonte F24") },
+          ], scadenze)
+        ) : el("p", {}, "Prospetto delle scadenze da trovare."),
+        perData.size ? el("div", {}, el("h3", {}, "Versamenti e quietanze collegati"),
+          el("ul", {}, ...[...perData].map(([giorno, prove]) => el("li", {},
+            giorno ? data(giorno) : "Data da verificare",
+            el("ul", {}, ...prove.map((p) => el("li", {},
+              [p.fonte, p.imposta_9001 == null ? "" : "9001 " + euro(p.imposta_9001), p.sanzioni_9002 == null ? "" : "9002 " + euro(p.sanzioni_9002)].filter(Boolean).join(" · "), " ",
+              skOriginale(p, "Apri fonte F24")
+            )))
+          )))) : el("p", {}, "Fonti dei versamenti da trovare.")
+      ));
+    } }));
   }
   function avLocali(box) {
-    const fam = [...new Set(avLoc.map((x) => x.famiglia))].sort(), anni = [...new Set(avLoc.map((x) => x.anno).filter(Boolean))].sort().reverse().map(String);
+    const fiscali = avLoc.filter((x) => !avStrada.has(x.documento_id));
+    const fam = [...new Set(fiscali.map((x) => x.famiglia))].sort(), anni = [...new Set(fiscali.map((x) => x.anno).filter(Boolean))].sort().reverse().map(String);
     const sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), sa = el("select", { "aria-label": "Anno" }, ...skOpzioni(anni, "Tutti gli anni")), ce = el("input", { type: "search", placeholder: "Oggetto, numero o codice avviso", autocomplete: "off", "aria-label": "Cerca" });
     sf.value = avFam; sa.value = avAnno; ce.value = avCerca; box.append(skFiltro(["Famiglia", sf], ["Anno", sa], ["Cerca", ce]));
-    const out = el("div", {}); box.append(out);
+    const out = el("div", {});
+    if (avStrada.size) box.append(el("p", {}, el("a", { href: "#/s8/verbali-dei-noleggi" }, "Vai alle ricevute delle sanzioni stradali")));
+    box.append(out);
     const vai = () => { avFam = sf.value; avAnno = sa.value; avCerca = ce.value; out.replaceChildren(); const q = avCerca.trim().toLowerCase();
-      const r = avLoc.filter((x) => (!avFam || x.famiglia === avFam) && (!avAnno || String(x.anno) === avAnno) && (!q || ((x.oggetto || "") + " " + (x.numero_atto || "") + " " + (x.codice_avviso || "")).toLowerCase().includes(q)));
+      const r = fiscali.filter((x) => (!avFam || x.famiglia === avFam) && (!avAnno || String(x.anno) === avAnno) && (!q || ((x.oggetto || "") + " " + (x.numero_atto || "") + " " + (x.codice_avviso || "")).toLowerCase().includes(q)));
       out.append(cifreGC([["Documenti letti", String(r.length)], ["Importo dei documenti con cifra", euro(r.reduce((t, x) => t + Number(x.importo_totale || 0), 0))], ["Da completare", String(r.filter((x) => !x.completo).length)]]));
       out.append(el("p", { class: "muted" }, r.length > 300 ? "Mostro i primi 300 documenti: restringi con i filtri." : "Tutti i documenti scelti."));
       out.append(tabellaGC([
