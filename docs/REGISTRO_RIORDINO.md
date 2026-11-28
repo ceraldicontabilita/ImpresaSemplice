@@ -2146,3 +2146,12 @@ La migrazione `20261127205241_limita_importazione_corrispettivi_al_2026` applica
 Rimosse dai registri operativi 5.732 fatture, 55 voci del registro fatture emesse, 23 voci del registro fatture estere, 1.081 corrispettivi e 91 registrazioni di Prima Nota anteriori al 2026. Le evidenze documentali, le fonti bancarie e lo storico del personale e del fisco restano disponibili. Una registrazione di Prima Nota con data del 2026 e 61 righe di preventivi sono state conservate scollegando la fattura storica. I collegamenti bancari rimossi, le prove delle registrazioni archiviate e i dettagli fiscali delle fatture e dei corrispettivi sono compresi nella copia di recupero.
 
 La migrazione `20261127210858_rimuove_registri_contabili_fino_al_2025_con_copia` conserva 66.954 record originali in `privato.recupero_contabile_20261127`, inaccessibile agli utenti del gestionale. La copia comprende la riga precedente alle modifiche, il nome della tabella originaria e l’azione eseguita. I controlli hanno confermato 1.020 righe nel libro cassa e 2.032 nel libro banca, tutte del 2026, con saldo banca del 2026 identico prima e dopo la pulizia. La selezione mesi di cassa e banca è limitata al 2026. La migrazione `20261127211250_rimuove_fattura_estera_storica_senza_data_documento` completa la pulizia con una fattura estera senza data documento, ricondotta al 2019 dalla ricezione e dall’anno del fascicolo.
+
+## 28/11/2026 — Dashboard operativa 2026
+
+La dashboard mostra il numero di fatture ricevute e chiusure di cassa del 2026. I totali di Cassa e Banca provengono dagli stessi libri della Prima Nota, con entrate, uscite e numero di righe dello stesso periodo. Gli stati pagamento sono circoscritti alle fatture del 2026. L'archivio documentale e le categorie fiscali e del personale restano consultabili nei rispettivi pannelli.
+
+La migrazione `20261128010222_allinea_dashboard_ai_libri_del_2026` aggiorna la lettura. Verifica con un ruolo ammesso nel gestionale: 1.020 righe di cassa, 2.032 di banca, 1.200 fatture ricevute e 266 chiusure del 2026.
+
+L’avviso «Documenti scartati dalla lettura» sommava 8.826 copie già acquisite, cinque file tecnici SdI/PEC e 113 versioni di cedolini già guardate. La migrazione `20261128010439_corregge_avvisi_lettura_documenti` usa una coda comune al conteggio e al dettaglio, senza modificare gli esiti archiviati. Rimangono 114 documenti letti senza categoria e non ancora guardati. Il pulsante Apri mostra i file, il motivo e il collegamento alla rispettiva scheda di protocollo.
+
