@@ -162,7 +162,7 @@
 
   // VERBALI DEI NOLEGGI
 
-  let vbRighe = [], vbVecchi = [], vbRicevute = [], vbFiltro = "", vbCerca = "";
+  let vbRighe = [], vbVecchi = [], vbRicevute = [], vbPecSospese = [], vbFiltro = "", vbCerca = "";
   const vbLink = (n) => "#/s8/verbali-dei-noleggi/" + encodeURIComponent(n);
   const vbProve = (x) => Array.isArray(x.prove_pagamento) ? x.prove_pagamento : [];
   const vbAssegnati = (x) => Array.isArray(x.assegnati) ? x.assegnati : [];
@@ -175,14 +175,15 @@
   }
   async function caricaVerbali() {
     avviso(""); $("vb-corpo").textContent = "Carico verbali e ricevute…";
-    const [r, v, p] = await Promise.all([
-      tutteLePagine(() => db.from("verbali_iter_operativo").select("*").order("data_violazione", { ascending: false, nullsFirst: false }).order("numero")),
+    const [r, v, p, pec] = await Promise.all([
+      tutteLePagine(() => db.from("verbali_adempimenti_operativo").select("*").order("data_violazione", { ascending: false, nullsFirst: false }).order("numero")),
       tutteLePagine(() => db.from("verbali_altri").select("*").order("numero")),
       tutteLePagine(() => db.from("verbali_ricevute_operativo").select("*").order("data_pagamento", { ascending: false, nullsFirst: false }).order("documento_id")),
+      tutteLePagine(() => db.from("verbali_pec_adempimenti").select("*").is("numero_collegato", null).in("stato", ["consegnata", "protocollata"]).order("data", { ascending: false }).order("message_id")),
     ]);
-    const errore = r.error || v.error || p.error;
+    const errore = r.error || v.error || p.error || pec.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); $("vb-corpo").textContent = ""; return; }
-    vbRighe = r.data || []; vbRicevute = p.data || [];
+    vbRighe = r.data || []; vbRicevute = p.data || []; vbPecSospese = pec.data || [];
     const letti = new Set(vbRighe.map((x) => String(x.numero)));
     vbVecchi = (v.data || []).filter((x) => !letti.has(String(x.numero)));
     const k = chiavePratica("verbali-dei-noleggi");
@@ -191,26 +192,47 @@
     vbFiltro = ""; vbCerca = k;
     if (!conPratica(att, disegnaVerbali)) { vbCerca = ""; disegnaVerbali(); nessunaPratica(k); }
   }
+  const VB_PUNTI = {
+    protocollata: "Protocollata dall’ente", consegnata: "PEC consegnata", accettata: "Accettata dal gestore PEC, consegna da verificare",
+    ricevuta_da_trovare: "Obbligo citato nel verbale. Ricevuta da trovare", obbligo_da_verificare: "Obbligo e comunicazione da verificare",
+  };
+  function vbApriPec(id, label) {
+    if (typeof id !== "string" || !/^<[^<>\s]+@[^<>\s]+>$/.test(id)) return "";
+    return el("a", { class: "btn small sec", target: "_blank", rel: "noopener",
+      href: "https://mail.google.com/mail/u/?authuser=ceraldigroupsrl%40gmail.com#search/" + encodeURIComponent("rfc822msgid:" + id.slice(1, -1)) }, label);
+  }
+  function vbTrattenuta(x) {
+    if (x.stato_trattenuta === "riscontro_cedolino") return el("span", {}, "Riferimento trovato nel cedolino. ",
+      skOriginale({ drive_id: x.prova_cedolino_drive }, "Apri cedolino"));
+    if (x.stato_trattenuta === "proposta") {
+      const domanda = x.stato_promemoria === "chiuso" ? "Promemoria chiuso" : "Domanda al titolare" + (x.promemoria_id ? " n. " + x.promemoria_id : "");
+      const link = el("a", { href: "#/s9/controlli-e-consulente" }, domanda);
+      link.addEventListener("click", () => { coVista = "domande"; });
+      return el("span", {}, link, " · " + x.cedolini_controllati + " cedolini controllati");
+    }
+    if (x.stato_trattenuta === "conducente_discordante") return "Conducente dichiarato diverso dall’assegnatario. Verifica prima della trattenuta.";
+    if (x.stato_trattenuta === "veicolo_personale") return "Veicolo personale";
+    if (x.stato_trattenuta === "cedolini_da_trovare") return "Cedolini del periodo da trovare";
+    if (x.stato_trattenuta === "conducente_da_verificare") return "Conducente da verificare nell’anagrafica paghe";
+    return "Pagamento da verificare";
+  }
   function vbDettaglio(x) {
     const assegnati = vbAssegnati(x);
-    const pec = typeof x.pec_comunicazione === "string" && /^<[^<>\s]+@[^<>\s]+>$/.test(x.pec_comunicazione)
-      ? el("a", { class: "btn small sec", target: "_blank", rel: "noopener",
-        href: "https://mail.google.com/mail/u/?authuser=ceraldigroupsrl%40gmail.com#search/" + encodeURIComponent("rfc822msgid:" + x.pec_comunicazione.slice(1,-1)) }, "Apri ricevuta PEC di consegna")
-      : "";
-    const trattenuta = x.veicolo_personale === true ? "Veicolo personale" : x.verifica_trattenuta === true
-      ? "Pagamento documentato. Verificare i cedolini e chiedere al titolare se disporre la trattenuta."
-      : "In attesa di pagamento documentato e conducente identificato.";
     return el("div", { class: "fp-dett" },
       el("p", {}, [x.ente, x.articolo ? "Articolo " + x.articolo : "", x.data_notifica ? "Notificato il " + data(x.data_notifica) : "Data di notifica da trovare"].filter(Boolean).join(" · ")),
-      el("p", {}, "Conducente alla data · ", x.conducente || (assegnati.length > 1 ? "Assegnazioni sovrapposte: " + assegnati.join(", ") : "Assegnazione da verificare"),
+      el("p", {}, "Assegnazione alla data · ", x.conducente || (assegnati.length > 1 ? "Assegnazioni sovrapposte: " + assegnati.join(", ") : "Assegnazione da verificare"),
         x.targa ? el("a", { class: "btn small sec", href: "#/s8/auto-e-conducenti/" + encodeURIComponent(x.targa) }, "Assegnazioni " + x.targa) : ""),
+      x.conducente_dichiarato ? el("p", {}, "Conducente dichiarato nel modulo firmato · " + x.conducente_dichiarato,
+        x.data_dichiarazione_conducente ? " · " + data(x.data_dichiarazione_conducente) + " " : " ",
+        skOriginale(x, "Apri modulo e verbale")) : "",
       el("p", {}, "Pagamento · " + vbStato(x), x.importo_5gg != null ? " · importo a 5 giorni " + euro(x.importo_5gg) : "",
         x.importo_60gg != null ? " · importo a 60 giorni " + euro(x.importo_60gg) : ""),
       vbProve(x).length ? el("ul", {}, ...vbProve(x).map((p) => el("li", {}, data(p.data) + " · " + euro(p.importo) + " ", skOriginale(p, "Apri prova di pagamento")))) : "",
-      el("p", {}, "Sanzione accessoria · " + (x.sanzione_citata === true ? "Riferimento nel verbale, da verificare" : "Da verificare nel verbale")),
-      el("p", {}, "Comunicazione punti · ", pec || (x.punti_citati === true ? "Riferimento nel verbale. Ricevuta di consegna da trovare" : "Obbligo e comunicazione da verificare")),
-      el("p", {}, "Trattenuta in busta · ", x.cedolino_riferimento
-        ? el("span", {}, "Riferimento trovato. ", skOriginale({ drive_id: x.cedolino_riferimento }, "Verifica cedolino")) : trattenuta)
+      el("p", {}, "Sanzione accessoria · " + (x.sanzione_riferimento ? "Riferimento da verificare nel verbale" : "Da verificare nel verbale")),
+      x.sanzione_riferimento ? el("blockquote", {}, x.sanzione_riferimento) : "",
+      el("p", {}, "Comunicazione punti · " + (VB_PUNTI[x.stato_punti] || VB_PUNTI.obbligo_da_verificare),
+        x.punti_data ? " · " + data(x.punti_data) + " " : " ", vbApriPec(x.punti_message_id, "Apri evidenza PEC")),
+      el("p", {}, "Trattenuta in busta · ", vbTrattenuta(x))
     );
   }
   function vbRaggruppaRicevute(righe) {
@@ -234,7 +256,8 @@
       urgente: ["Controllo nei primi 5 giorni", (x) => x.alert_5_giorni === true],
       pagato: ["Pagamento documentato nei termini", vbPagato],
       senza: ["Prova di pagamento da trovare", (x) => !vbProve(x).length],
-      trattenuta: ["Trattenuta da verificare", (x) => x.verifica_trattenuta === true],
+      trattenuta: ["Domande sulla trattenuta", (x) => x.stato_trattenuta === "proposta" && x.stato_promemoria === "aperto"],
+      punti: ["Comunicazione punti da verificare", (x) => x.stato_punti === "ricevuta_da_trovare" || x.stato_punti === "accettata"],
     };
     const se = el("select", { "aria-label": "Controllo" }, el("option", { value: "" }, "Tutti i controlli"),
       ...Object.entries(filtri).map(([k,[nome]]) => el("option", { value: k }, nome)));
@@ -244,7 +267,7 @@
     const vai = () => {
       vbFiltro = se.value; vbCerca = ce.value; out.replaceChildren();
       const q = vbCerca.trim().toLowerCase(), trova = (...v) => v.join(" ").toLowerCase().includes(q);
-      const cerca = vbRighe.filter((x) => trova(x.numero, x.targa, x.conducente));
+      const cerca = vbRighe.filter((x) => trova(x.numero, x.targa, x.conducente, x.conducente_dichiarato));
       const r = filtri[vbFiltro] ? cerca.filter(filtri[vbFiltro][1]) : cerca;
       out.append(cifreGC([["Verbali", String(cerca.length)],
         ...["urgente", "senza", "trattenuta"].map((k) => [filtri[k][0], String(cerca.filter(filtri[k][1]).length)])]));
@@ -252,11 +275,21 @@
         { t: "Verbale", forte: true, v: (x) => x.numero },
         { t: "Targa", v: (x) => x.targa || "" },
         { t: "Violazione", v: (x) => x.data_violazione ? data(x.data_violazione) : "" },
-        { t: "Conducente alla data", v: (x) => x.conducente || (vbAssegnati(x).length > 1 ? "Assegnazioni sovrapposte" : "Da verificare") },
+        { t: "Conducente", v: (x) => x.conducente_dichiarato || x.conducente || (vbAssegnati(x).length > 1 ? "Assegnazioni sovrapposte" : "Da verificare") },
         { t: "Pagamento", v: (x) => etichettaGC(vbStato(x), vbPagato(x) ? "fatto" : x.alert_5_giorni === true ? "rosso" : "giallo") },
         { t: "Documenti", az: true, v: (x, mostra) => el("div", {}, skOriginale(x, "Apri verbale"), pulsanteGC("Verifiche", mostra, "ghost")) },
       ], r, { dettaglio: (x, td) => td.replaceChildren(vbDettaglio(x)) }));
       if (vbFiltro) return;
+      const pecSospese = vbPecSospese.filter((x) => trova(x.numero_citato, x.oggetto));
+      if (pecSospese.length) {
+        out.append(el("h3", {}, "PEC punti da collegare al verbale (" + pecSospese.length + ")"),
+          tabellaGC([
+            { t: "Data", v: (x) => x.data ? data(x.data) : "" },
+            { t: "Numero citato", forte: true, v: (x) => x.numero_citato || "Da identificare" },
+            { t: "Oggetto", v: (x) => x.oggetto },
+            { t: "Evidenza", az: true, v: (x) => vbApriPec(x.message_id, "Apri ricevuta PEC") },
+          ], pecSospese));
+      }
       const altri = vbVecchi.filter((x) => trova(x.numero, x.targa, x.driver_nel_file));
       if (altri.length) {
         out.append(el("h3", {}, "Verbali senza originale collegato (" + altri.length + ")"));
@@ -1410,7 +1443,11 @@
     box.append(cifreGC([["Domande aperte", String(coDomande.length)]]));
     if (!coDomande.length) { box.append(el("p", { class: "muted" }, "Nessuna domanda aperta.")); return; }
     box.append(tabellaGC([{ t: "Argomento", forte: true, v: (x) => x.argomento }, { t: "Da riproporre il", v: (x) => (x.da_riproporre_il ? data(x.da_riproporre_il) : "") }],
-      coDomande, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "")); } }));
+      coDomande, { dettaglio: (x, td) => {
+        const numero = /^Trattenuta verbale ([A-Za-z0-9/-]+)$/.exec(x.argomento || "")?.[1];
+        td.replaceChildren(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "",
+          numero ? el("p", {}, el("a", { href: vbLink(numero) }, "Apri fascicolo del verbale")) : ""));
+      } }));
   }
 
   /* CARNET E ASSEGNI (19/11/2026): carnet, registro, prima nota provvisoria; ciclo di vita completo con storico */
