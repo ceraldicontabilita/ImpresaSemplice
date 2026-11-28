@@ -4,6 +4,8 @@ La migrazione `20261128040226_collega_cartelle_rate_versamenti_e_verbali` colleg
 
 Per l’atto F24 48229860910 è stato recuperato su Drive l’avviso dell’Agenzia delle Entrate, già acquisito nell’archivio con identica impronta. Il PDF contiene il prospetto di sette rate per €11.661,91 di capitale. La rata 4 del 30/04/2012 corrisponde alla fonte F24 del 03/05/2012 per codice atto e importi. Le altre rate restano con prova da trovare. Migrazione `20261128040723_recupera_avviso_originario_e_scadenze_f24`.
 
+I fascicoli IVA 2012 e 2013 recuperati da Drive contengono i prospetti dell’Agenzia delle Entrate. Sono state confrontate tutte le 40 scadenze: 20 documenti F24 abbinati per IVA 2012, 18 per IVA 2013. Per le rate 19 e 20 del 2013 gli interessi nei versamenti differiscono dal prospetto, quindi l’abbinamento resta da verificare. Il fascicolo 2012 include la stampa dell’avviso d’origine, quello 2013 include il prospetto e i modelli F24, con l’avviso da trovare. Migrazione `20261128041137_collega_i_prospetti_iva_f24_2012_e_2013`.
+
 Le 90 fonti stradali prima in Tributi locali si leggono in Verbali dei noleggi, raggruppate per codice avviso quando disponibile. Il fascicolo espone la prova di pagamento, la targa e l’assegnazione alla data, le citazioni da verificare su punti e sanzioni accessorie, la ricevuta PEC di consegna quando identificata e la verifica del cedolino. L’alert dei primi cinque giorni si apre se la notifica e l’importo ridotto sono documentati e manca prova sufficiente. Il controllo ha trovato 75 verbali, una PEC di consegna collegata e 25 casi da verificare per la trattenuta. La verifica non iscrive addebiti in busta. Le fonti sono consultabili dall’archivio autorizzato.
 
 ## 28/11/2026 — Cartelle e avvisi senza righe ripetute

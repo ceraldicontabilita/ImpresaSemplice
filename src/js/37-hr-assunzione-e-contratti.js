@@ -749,6 +749,7 @@
           skOriginale(d, "Apri avviso dell’Agenzia"), d.importo_totale == null ? "" : " · importo originario " + euro(d.importo_totale)
         ))) : el("p", {}, "Avviso di origine da collegare al codice atto."),
         scadenze.length ? el("div", {}, el("h3", {}, "Scadenze dal prospetto"),
+          skOriginale({ drive_id: scadenze[0].piano_drive_id }, "Apri prospetto delle rate"),
           tabellaGC([
             { t: "Rata", v: (r) => r.n },
             { t: "Scadenza", v: (r) => data(r.scadenza) },
