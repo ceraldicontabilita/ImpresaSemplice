@@ -550,7 +550,7 @@
     return altri.sort((a, b) => (avDataAtto(b) || "").localeCompare(avDataAtto(a) || ""));
   }
 
-  let avLegami = [], avLettere = [], avVersamenti = [], avDebiti = [], avStrada = new Set();
+  let avLegami = [], avLettere = [], avVersamenti = [], avScadenzeF24 = [], avDebiti = [], avStrada = new Set();
   const avHref = (id) => "#/s5/avvisi/" + encodeURIComponent(id);
   const avLettereDi = (protocollo) => avLettere.filter((x) => x.protocollo === protocollo);
   function avDocumentiPiano(protocollo) {
@@ -580,7 +580,7 @@
   }
   const AV_L = lettureLazy({
     riscossione: ["ris", "legami", "debiti", "rz"], rateizzi: ["rz", "rate", "lettere", "legami", "ris"],
-    atti: ["atti", "versamenti", "ris"], locali: ["loc", "strada"],
+    atti: ["atti", "versamenti", "scadenzeF24", "ris"], locali: ["loc", "strada"],
   }, {
     ris: () => tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
     atti: () => tutteLePagine(() => db.from("atti_riscossione").select("*").order("primo_versamento").order("codice_atto")),
@@ -590,20 +590,22 @@
     legami: () => tutteLePagine(() => db.from("riscossione_legami_cartella_operativo").select("*").order("protocollo").order("numero_cartella")),
     lettere: () => tutteLePagine(() => db.from("riscossione_lettere_operativo").select("*").order("protocollo").order("documento_id")),
     versamenti: () => tutteLePagine(() => db.from("riscossione_versamenti_operativo").select("*").order("codice_atto").order("data_versamento").order("documento_id")),
+    scadenzeF24: () => tutteLePagine(() => db.from("riscossione_scadenze_f24_operativo").select("*").order("codice_atto").order("n")),
     debiti: () => tutteLePagine(() => db.from("cartelle_stato").select("numero_cartella,residuo_portale,data_portale,rateizzata").order("numero_cartella")),
     strada: () => tutteLePagine(() => db.from("verbali_ricevute_operativo").select("documento_id").order("documento_id")),
   }, {
     ris: (d) => { avRis = avRaggruppaCartelle(d.filter((x) => x.sottotipo !== "rateizzazione_accoglimento")); }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; },
     rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; }, legami: (d) => { avLegami = d; },
     lettere: (d) => { avLettere = d; }, versamenti: (d) => { avVersamenti = d; }, debiti: (d) => { avDebiti = d; },
+    scadenzeF24: (d) => { avScadenzeF24 = d; },
     strada: (d) => { avStrada = new Set(d.filter((x) => x.documento_id).map((x) => x.documento_id)); },
   });
   const avMostra = async () => { if (await AV_L.assicura(avVista)) disegnaCartelle(); };
   async function caricaCartelle() {
     avviso(""); AV_L.azzera(); avRis = []; avAtti = []; avLoc = []; avRz = []; avRate = [];
-    avLegami = []; avLettere = []; avVersamenti = []; avDebiti = []; avStrada = new Set();
+    avLegami = []; avLettere = []; avVersamenti = []; avScadenzeF24 = []; avDebiti = []; avStrada = new Set();
     const kp = chiavePratica("avvisi");
-    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti", "legami", "lettere", "versamenti", "debiti"])) avPratica(kp); } else await avMostra();
+    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti", "legami", "lettere", "versamenti", "scadenzeF24", "debiti"])) avPratica(kp); } else await avMostra();
   }
   // #/s5/avvisi/<codice>: rateizzazione (protocollo o cartella), cartella o avviso (numero atto, codice rateizzazione), atto pagato con F24 (codice atto)
   function avPratica(k) {
@@ -735,6 +737,7 @@
 
     ], avAtti, { dettaglio: (x, td) => {
       const debiti = avRis.filter((d) => d.numero_atto === x.codice_atto && ["comunicazione_irregolarita","comunicazione_54bis_iva"].includes(d.sottotipo));
+      const scadenze = avScadenzeF24.filter((r) => r.codice_atto === x.codice_atto);
       const perData = new Map();
       for (const v of avVersamenti.filter((r) => r.codice_atto === x.codice_atto)) {
         if (!perData.has(v.data_versamento)) perData.set(v.data_versamento, []);
@@ -742,7 +745,19 @@
       }
       td.replaceChildren(el("div", { class: "fp-dett" },
         x.evidenza ? el("p", {}, x.evidenza) : "",
-        debiti.length ? el("p", {}, "Avviso di origine ", ...debiti.map((d) => avApriDocumento(d))) : el("p", {}, "Avviso di origine da collegare al codice atto."),
+        debiti.length ? el("div", {}, ...debiti.map((d) => el("p", {}, "Avviso di origine ",
+          skOriginale(d, "Apri avviso dell’Agenzia"), d.importo_totale == null ? "" : " · importo originario " + euro(d.importo_totale)
+        ))) : el("p", {}, "Avviso di origine da collegare al codice atto."),
+        scadenze.length ? el("div", {}, el("h3", {}, "Scadenze dal prospetto"),
+          tabellaGC([
+            { t: "Rata", v: (r) => r.n },
+            { t: "Scadenza", v: (r) => data(r.scadenza) },
+            { t: "Capitale", n: true, v: (r) => euro(r.capitale) },
+            { t: "Interessi", n: true, v: (r) => euro(r.interessi) },
+            { t: "Versamento corrispondente", v: (r) => r.data_versamento ? data(r.data_versamento) : "Prova da trovare" },
+            { t: "Fonte", az: true, v: (r) => skOriginale(r, "Apri fonte F24") },
+          ], scadenze)
+        ) : el("p", {}, "Prospetto delle scadenze da trovare."),
         perData.size ? el("div", {}, el("h3", {}, "Versamenti e quietanze collegati"),
           el("ul", {}, ...[...perData].map(([giorno, prove]) => el("li", {},
             giorno ? data(giorno) : "Data da verificare",
