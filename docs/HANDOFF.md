@@ -1,3 +1,9 @@
+## 28/11/2026 — Cartelle e avvisi senza righe ripetute
+
+La pagina Cartelle e avvisi raggruppa l’atto di pagamento e i prospetti del portale AdER con lo stesso numero di cartella a 20 cifre e senza codici fiscali discordanti. La riga apre prioritariamente l’atto di pagamento. Il pulsante Tutti apre l’elenco dei documenti collegati, con la data delle consultazioni e link distinti per l’atto e per i prospetti scaricati. I filtri considerano anche i documenti collegati. Notifiche, ricevute di pagamento, rateizzi e atti con numero mancante o intestatari discordanti conservano le rispettive righe.
+
+Verifica del 28/11/2026 sui 392 documenti della vista: 256 righe in elenco. La cartella segnalata dal titolare passa da sette righe a una. Il link principale corrisponde al PDF firmato allegato alla PEC di notifica del 01/04/2024. I sei prospetti restano consultabili nella pratica. La correzione riguarda la consultazione, senza cancellazioni dall’archivio.
+
 ## 28/11/2026 — Dashboard operativa 2026
 
 La dashboard mostra il numero di fatture ricevute e chiusure di cassa del 2026. I totali di Cassa e Banca provengono dagli stessi libri della Prima Nota, con entrate, uscite e numero di righe dello stesso periodo. Gli stati pagamento sono circoscritti alle fatture del 2026. L'archivio documentale e le categorie fiscali e del personale restano consultabili nei rispettivi pannelli.

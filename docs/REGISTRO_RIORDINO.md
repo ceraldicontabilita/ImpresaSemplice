@@ -2155,3 +2155,8 @@ La migrazione `20261128010222_allinea_dashboard_ai_libri_del_2026` aggiorna la l
 
 L’avviso «Documenti scartati dalla lettura» sommava 8.826 copie già acquisite, cinque file tecnici SdI/PEC e 113 versioni di cedolini già guardate. La migrazione `20261128010439_corregge_avvisi_lettura_documenti` usa una coda comune al conteggio e al dettaglio, senza modificare gli esiti archiviati. Rimangono 114 documenti letti senza categoria e non ancora guardati. Il pulsante Apri mostra i file, il motivo e il collegamento alla rispettiva scheda di protocollo.
 
+## 28/11/2026 — Cartelle e avvisi senza righe ripetute
+
+La pagina Cartelle e avvisi raggruppa l’atto di pagamento e i prospetti del portale AdER con lo stesso numero di cartella a 20 cifre e senza codici fiscali discordanti. La riga apre prioritariamente l’atto di pagamento. Il pulsante Tutti apre l’elenco dei documenti collegati, con la data delle consultazioni e link distinti per l’atto e per i prospetti scaricati. I filtri considerano anche i documenti collegati. Notifiche, ricevute di pagamento, rateizzi e atti con numero mancante o intestatari discordanti conservano le rispettive righe.
+
+Verifica del 28/11/2026 sui 392 documenti della vista: 256 righe in elenco. La cartella segnalata dal titolare passa da sette righe a una. Il link principale corrisponde al PDF firmato allegato alla PEC di notifica del 01/04/2024. I sei prospetti restano consultabili nella pratica. La correzione riguarda la consultazione, senza cancellazioni dall’archivio.

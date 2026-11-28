@@ -4073,13 +4073,53 @@
   const AV_VISTE = [["riscossione", "Cartelle e avvisi"], ["rateizzi", "Rateizzi"], ["atti", "Atti pagati con F24"], ["locali", "Tributi locali"]];
   let avVista = "riscossione", avRis = [], avAtti = [], avLoc = [], avRz = [], avRate = [], avFam = "", avTipo = "", avCerca = "", avAnno = "";
   const avNome = (s) => (s || "senza tipo").replace(/_/g, " ");
+
+  const AV_DOCUMENTI_PORTALE = {
+    dettaglio_cartella: "Dettaglio della cartella",
+    situazione_debitoria_portale: "Situazione debitoria",
+    dettaglio_importi_portale: "Dettaglio degli importi",
+  };
+  const avDaPortale = (tipo) => Object.hasOwn(AV_DOCUMENTI_PORTALE, tipo);
+  const avDocumenti = (x) => Array.isArray(x.documentiCartella) ? x.documentiCartella : [x];
+  const avNumeroCartella = (numero) => {
+    const cifre = String(numero || "").trim().replace(/[ .\/-]/g, "");
+    return /^\d{20}$/.test(cifre) ? cifre : "";
+  };
+  const avDataAtto = (x) => x.sottotipo === "cartella_pagamento" ? x.data_notifica || x.data_atto : x.data_atto || x.data_notifica;
+  const avApriDocumento = (x) => skOriginale(x, x.sottotipo === "cartella_pagamento" ? "Apri cartella" : avDaPortale(x.sottotipo) ? "Apri dettaglio scaricato" : "Apri documento");
+
+  function avRaggruppaCartelle(righe) {
+    const cartelle = new Map(), altri = [];
+    for (const x of righe) {
+      const numero = avNumeroCartella(x.numero_atto);
+      if (!numero || (x.sottotipo !== "cartella_pagamento" && !avDaPortale(x.sottotipo))) {
+        altri.push(x);
+        continue;
+      }
+      if (!cartelle.has(numero)) cartelle.set(numero, []);
+      cartelle.get(numero).push(x);
+    }
+    for (const [numero, documenti] of cartelle) {
+      const intestatari = new Set(documenti.map((x) => x.codice_fiscale?.trim().toUpperCase()).filter(Boolean));
+      if (intestatari.size > 1) {
+        altri.push(...documenti);
+        continue;
+      }
+      const atti = documenti.filter((x) => x.sottotipo === "cartella_pagamento");
+      const principale = atti.find((x) => x.drive_id && x.completo) || atti.find((x) => x.drive_id) || atti[0] || documenti[0];
+      const notifiche = new Set(documenti.map((x) => x.data_notifica).filter(Boolean));
+      const notifica = principale.data_notifica || (notifiche.size === 1 ? [...notifiche][0] : null);
+      altri.push({ ...principale, numero_atto: numero, data_notifica: notifica, documentiCartella: documenti });
+    }
+    return altri.sort((a, b) => (avDataAtto(b) || "").localeCompare(avDataAtto(a) || ""));
+  }
   const AV_L = lettureLazy({ riscossione: ["ris"], rateizzi: ["rz", "rate"], atti: ["atti"], locali: ["loc"] }, {
     ris: () => tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
     atti: () => db.from("atti_riscossione").select("*").order("primo_versamento").limit(500),
     loc: () => tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
     rz: () => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).limit(200),
     rate: () => tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n")),
-  }, { ris: (d) => { avRis = d; }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; }, rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; } });
+  }, { ris: (d) => { avRis = avRaggruppaCartelle(d); }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; }, rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; } });
   const avMostra = async () => { if (await AV_L.assicura(avVista)) disegnaCartelle(); };
   async function caricaCartelle() {
     avviso(""); AV_L.azzera(); avRis = []; avAtti = []; avLoc = []; avRz = []; avRate = [];
@@ -4088,37 +4128,53 @@
   }
   // #/s5/avvisi/<codice>: rateizzazione (protocollo o cartella), cartella o avviso (numero atto, codice rateizzazione), atto pagato con F24 (codice atto)
   function avPratica(k) {
+    const numero = avNumeroCartella(k);
+    const stessaCartella = (x) => Array.isArray(x.documentiCartella) && x.numero_atto === numero;
+    const esatta = numero && avRis.some(stessaCartella);
     const att = { chiave: k };
-    if (avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
-    else if (avRis.some((x) => corrispondePratica(x, att))) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
+    const stessaPratica = (x) => avDocumenti(x).some((d) => corrispondePratica(d, att));
+    if (!esatta && avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
+    else if (esatta || avRis.some(stessaPratica)) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
     else if (avAtti.some((x) => corrispondePratica(x, att))) avVista = "atti";
     else { disegnaCartelle(); nessunaPratica(k); return; }
-    if (!conPratica(att, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
+    const pratica = avVista === "riscossione" ? { ...att, trova: esatta ? stessaCartella : stessaPratica } : att;
+    if (!conPratica(pratica, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
   }
   function disegnaCartelle() { skTabs("av-tabs", AV_VISTE, avVista, (k) => { avVista = k; avFam = ""; avTipo = ""; avCerca = ""; avAnno = ""; }, avMostra); const box = $("av-corpo"); box.replaceChildren(); ({ riscossione: avRiscossione, rateizzi: avRateizzi, atti: avAttiF24, locali: avLocali })[avVista](box); }
   function avRiscossione(box) {
-    const fam = [...new Set(avRis.map((x) => x.famiglia))].sort(), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), st = el("select", { "aria-label": "Tipo di documento" }), ce = el("input", { type: "search", placeholder: "Numero atto o intestatario", autocomplete: "off", "aria-label": "Cerca" });
-    const riempiTipi = () => { const tipi = [...new Set(avRis.filter((x) => !sf.value || x.famiglia === sf.value).map((x) => x.sottotipo))].sort(); st.replaceChildren(el("option", { value: "" }, "Tutti i tipi"), ...tipi.map((t) => el("option", { value: t || "" }, avNome(t)))); if (tipi.includes(avTipo)) st.value = avTipo; else avTipo = ""; };
+    const documenti = avRis.flatMap(avDocumenti);
+    const fam = [...new Set(documenti.map((x) => x.famiglia))].sort(), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), st = el("select", { "aria-label": "Tipo di documento" }), ce = el("input", { type: "search", placeholder: "Numero atto o intestatario", autocomplete: "off", "aria-label": "Cerca" });
+    const riempiTipi = () => { const tipi = [...new Set(documenti.filter((x) => !sf.value || x.famiglia === sf.value).map((x) => x.sottotipo))].sort(); st.replaceChildren(el("option", { value: "" }, "Tutti i tipi"), ...tipi.map((t) => el("option", { value: t || "" }, avNome(t)))); if (tipi.includes(avTipo)) st.value = avTipo; else avTipo = ""; };
     sf.value = avFam; riempiTipi(); box.append(skFiltro(["Famiglia", sf], ["Tipo", st], ["Cerca", ce])); ce.value = avCerca;
     const out = el("div", {}); box.append(out);
     const vai = () => { avFam = sf.value; avTipo = st.value; avCerca = ce.value; out.replaceChildren(); const q = avCerca.trim().toLowerCase();
-      const r = avRis.filter((x) => (!avFam || x.famiglia === avFam) && (!avTipo || (x.sottotipo || "") === avTipo) && (!q || ((x.numero_atto || "") + " " + (x.intestatario || "") + " " + (x.codice_rateizzazione || "")).toLowerCase().includes(q)));
+      const numero = avNumeroCartella(q);
+      const r = avRis.filter((x) => avDocumenti(x).some((d) =>
+        (!avFam || d.famiglia === avFam) && (!avTipo || d.sottotipo === avTipo) &&
+        (!q || (numero && x.numero_atto === numero) || [d.numero_atto, d.intestatario, d.codice_rateizzazione].join(" ").toLowerCase().includes(q))
+      ));
       const conScad = r.filter((x) => x.scadenza && x.scadenza >= new Date().toISOString().slice(0, 10));
-      out.append(cifreGC([["Documenti letti", String(r.length)], ["Con scadenza futura", String(conScad.length)], ["Da completare (dati mancanti)", String(r.filter((x) => !x.completo).length)]]));
-      out.append(el("p", { class: "muted" }, r.length > 300 ? "Mostro i primi 300 documenti: restringi con i filtri." : "Tutti i documenti scelti."));
+      out.append(cifreGC([["Pratiche e documenti", String(r.length)], ["Con scadenza futura", String(conScad.length)], ["Da completare (dati mancanti)", String(r.filter((x) => !x.completo).length)]]));
+      if (r.length > 300) out.append(el("p", { class: "muted" }, "Mostro le prime 300 righe. Restringi la ricerca con i filtri."));
       out.append(tabellaGC([
-        { t: "Data atto", v: (x) => (x.data_atto ? data(x.data_atto) : x.data_notifica ? data(x.data_notifica) : "") },
+        { t: "Data / notifica", v: (x) => avDataAtto(x) ? data(avDataAtto(x)) : "" },
         { t: "Tipo", forte: true, v: (x) => avNome(x.sottotipo) },
         { t: "Numero atto", v: (x) => x.numero_atto || "" },
         { t: "Importo", n: true, v: (x) => (x.importo_totale === null ? "" : euro(x.importo_totale)) },
         { t: "Residuo", n: true, v: (x) => (x.importo_residuo === null ? "" : euro(x.importo_residuo)) },
         { t: "Scadenza", v: (x) => (x.scadenza ? data(x.scadenza) : "") },
         { t: "Lettura", v: (x) => (x.completo ? "" : etichettaGC("incompleta", "giallo")) },
-        { t: "Originale", az: true, v: (x) => skOriginale(x) },
+        { t: "Documenti", az: true, v: (x, mostra) => el("div", {},
+          avApriDocumento(x),
+          avDocumenti(x).length > 1 ? pulsanteGC("Tutti (" + avDocumenti(x).length + ")", mostra, "ghost") : "",
+        ) },
       ], r.slice(0, 300), { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" },
         el("p", {}, [x.famiglia, x.ente_emittente ? "emesso da " + x.ente_emittente : "", x.ente_creditore ? "creditore " + x.ente_creditore : "", x.anno ? "anno " + x.anno : ""].filter(Boolean).join(" · ")),
         el("p", {}, [x.intestatario ? "Intestatario " + x.intestatario : "", x.codice_rateizzazione ? "rateizzazione " + x.codice_rateizzazione : "", x.numero_rate ? x.numero_rate + " rate" : "", x.data_notifica ? "notificato il " + data(x.data_notifica) : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
-        x.campi_mancanti && x.campi_mancanti.length ? el("p", { class: "muted" }, "Dati non trovati nel documento: " + x.campi_mancanti.join(", ") + ".") : "", x.note_lettura ? el("p", { class: "muted" }, x.note_lettura) : "")); } }));
+        x.campi_mancanti && x.campi_mancanti.length ? el("p", { class: "muted" }, "Dati non trovati nel documento: " + x.campi_mancanti.join(", ") + ".") : "", x.note_lettura ? el("p", { class: "muted" }, x.note_lettura) : "",
+        avDocumenti(x).length > 1 ? el("ul", {}, ...avDocumenti(x).map((d) =>
+          el("li", {}, (AV_DOCUMENTI_PORTALE[d.sottotipo] || avNome(d.sottotipo)) + (avDataAtto(d) ? " · " + data(avDataAtto(d)) : "") + " ", avApriDocumento(d))
+        )) : "")); } }));
     };
     sf.addEventListener("change", () => { avTipo = ""; riempiTipi(); vai(); }); st.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
