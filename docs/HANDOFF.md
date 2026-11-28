@@ -1,3 +1,7 @@
+## 28/11/2026 — Lettura automatica dei nuovi verbali
+
+Il lavoro `leggi-verbali-nuovi` esegue ogni dieci minuti il lettore esistente sui documenti con testo acquisito di recente e non ancora letti dal motore verbali. Conserva le letture storiche. I nuovi verbali riconosciuti alimentano il fascicolo, l’assegnazione alla data e il controllo dei primi cinque giorni. Il controllo del pagamento usa quietanze e ricevute eseguite collegate al numero del verbale e tiene fuori le distinte stipendi. La migrazione `20261128041813_programma_lettura_incrementale_verbali` contiene il programma di lettura e l’aggiornamento dei controlli.
+
 ## 28/11/2026 — Controlli di cartelle, rate, F24 e verbali
 
 La migrazione `20261128040226_collega_cartelle_rate_versamenti_e_verbali` collega le rate al debito per numero di cartella letto nella lettera. Applica il controllo a tutto l’elenco e alle nuove lettere che seguono il tracciato riconosciuto. La lettera del piano 396164 è presentata una volta sola: stesso testo in due PDF. Le rate dei piani 313922, 325328 e 812706 sono state caricate dopo controllo al centesimo. Sono 198 rate previste in quattro piani, comprese le 72 già presenti. Per il piano 304739 restano da verificare le componenti di alcune rate e per 904285 due lettere con importi differenti. Nessuna rata è stata dichiarata pagata in base al prospetto. I 18 atti F24 mostrano le 104 fonti per data, con la distinzione fra copia per chi versa e quietanza. L’avviso originario si collega soltanto per codice atto documentato.
