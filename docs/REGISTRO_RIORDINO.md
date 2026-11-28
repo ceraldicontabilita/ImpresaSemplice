@@ -2174,3 +2174,9 @@ I fascicoli IVA 2012 e 2013 recuperati da Drive contengono i prospetti dell’Ag
 ## 28/11/2026 — Lettura automatica dei nuovi verbali
 
 Il lavoro `leggi-verbali-nuovi` esegue ogni dieci minuti il lettore esistente sui documenti con testo acquisito di recente e non ancora letti dal motore verbali. Conserva le letture storiche. I nuovi verbali riconosciuti alimentano il fascicolo, l’assegnazione alla data e il controllo dei primi cinque giorni. Il controllo del pagamento usa quietanze e ricevute eseguite collegate al numero del verbale e tiene fuori le distinte stipendi. La migrazione `20261128041813_programma_lettura_incrementale_verbali` contiene il programma di lettura e l’aggiornamento dei controlli.
+
+## 28/11/2026 — PEC punti e domande sulle trattenute
+
+Il fascicolo del verbale distingue protocollo dell’ente, consegna PEC, accettazione e ricevuta ancora da trovare. Il collegamento richiede un solo numero di verbale riconoscibile. Le ricevute del Comune di Mondragone e del verbale SCV0006855529 si vedono in Noleggi fra le PEC da collegare, perché il verbale non è nel registro. La comunicazione di S22280043251 risulta protocollata a Cellole. Le citazioni di sanzioni accessorie conservano un estratto, senza interpretare le caselle OCR.
+
+Il controllo buste risolve il nome completo sull’identità dei cedolini anche con nome e cognome invertiti, poi usa il dipendente identificato e cerca una riga di trattenuta con il numero del verbale. Con pagamento documentato, targa e assegnazione univoci e cedolini consultati, un solo promemoria chiede al titolare se proporre il recupero. Il cron ogni dieci minuti crea le nuove domande e chiude quelle per cui arriva la prova in busta. Le decisioni in busta e le comunicazioni al consulente seguono l’autorizzazione del titolare. Prima esecuzione: 25 promemoria aperti. Migrazione `20261128050910_collega_pec_punti_e_promemoria_trattenute_verbali`.
