@@ -79,6 +79,31 @@
       </div>
       <input id="f24-cerca" type="search" placeholder="Cerca codice tributo o protocollo" aria-label="Cerca">
       <div id="f24-lista"></div>
+      <details id="f24-controllo-ravvedimento" class="card">
+        <summary>Controllo versamenti e ravvedimento</summary>
+        <div class="row">
+          <input id="f24-controllo-cerca" type="search" aria-label="Cerca per codice tributo o protocollo" placeholder="Codice tributo o protocollo">
+          <select id="f24-controllo-esito" aria-label="Esito del controllo">
+            <option value="">Tutti gli esiti</option>
+            <option value="ravvedimento">Ravvedimenti e accessori</option>
+            <option value="ritardo">Versamenti oltre scadenza</option>
+            <option value="verifica">Da verificare</option>
+          </select>
+        </div>
+        <div id="f24-controllo-righe" aria-live="polite"></div>
+        <details>
+          <summary>Stima il ravvedimento prima di versare</summary>
+          <form id="f24-controllo-stima" class="row">
+            <label>Tributo da versare (€) <input name="capitale" type="number" min="0.01" step="0.01" required></label>
+            <label>Scadenza effettiva <input name="scadenza" type="date" required></label>
+            <label>Data prevista per completare il versamento <input name="versamento" type="date" required></label>
+            <label>Termine dichiarazione, se applicabile <input name="dichiarazione" type="date"></label>
+            <button type="submit" class="btn small">Calcola</button>
+          </form>
+          <div id="f24-stima-esito" aria-live="polite"></div>
+          <p class="muted">Stima ordinaria per tributo, sanzione e interessi versati lo stesso giorno.</p>
+        </details>
+      </details>
       <div id="f24-soli"></div>
       <p class="muted">Da quietanze dell'Agenzia e copie di sportello lette da Drive. Un versamento entra solo se i tributi a debito meno i crediti fanno il saldo, al centesimo.</p>
     </div>
@@ -1177,6 +1202,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=63c7d4dd"></script>
+<script src="app.js?v=b587028e"></script>
 </body>
 </html>
