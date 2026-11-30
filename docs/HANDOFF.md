@@ -1,3 +1,9 @@
+## 30/11/2026 — IRAP 2024, scadenza e accessori
+
+Il codice 3800 del 2024 (€ 5.164,00) è il saldo dichiarato in IR26. Lo scadenzario AdE indica il 30/06/2025 come termine ordinario. La dichiarazione IRAP della società riporta i dati ISA, quindi per il saldo e il primo acconto 2025 il controllo usa la proroga al 21/07/2025 senza maggiorazione (art. 13 DL 84/2025).
+
+Le due quietanze del 21/10/2026 coincidono con le due deleghe dello stesso PDF del commercialista. La riga 3800 ha 457 giorni di ritardo e mostra € 184,43 di sanzione 8907 e € 122,82 di interessi 1993. Il confronto ordinario produce € 161,38 e € 112,67. La differenza è da spiegare con il prospetto di calcolo dello studio. Il secondo acconto rimane nel suo protocollo. Migrazione `20261130161529_collega_saldo_irap_2024_proroga_isa_e_quietanze.sql`.
+
 ## 28/11/2026 — Versamenti F24 e controllo del ravvedimento
 
 Il controllo F24 legge le righe senza duplicare la registrazione del versamento: 742 F24 e 2.796 righe al primo controllo. Distingue quietanza, riscontro del Cassetto, copia storica, crediti e accessori. Gli accessori si associano per codice, riferimento, sezione ed ente, anche tra i moduli della stessa quietanza. Una sanzione comune ai tributi del gruppo si confronta una volta. I versamenti con date, capitali o codici incerti restano da verificare. Il codice 8966 indica una sanzione unica da verificare con il prospetto.
