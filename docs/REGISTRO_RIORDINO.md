@@ -2190,3 +2190,9 @@ Il controllo F24 legge le righe senza duplicare la registrazione del versamento:
 La pagina F24 espone la scadenza originaria dove nota, la fonte, i giorni, il termine dichiarativo ordinario e il confronto fra importi dovuti e documentati. La simulazione ordinaria applica le riduzioni prima o dopo il 01/09/2024 e calcola gli interessi per anno, con divisore 365 (Risoluzione AdE 296/E del 2008). Il calcolo rimane leggibile per i nuovi F24 acquisiti dal lettore già attivo. Il controllo non registra nuovi movimenti o versamenti. Migrazione `20261128060805_controlla_versamenti_e_ravvedimento_f24.sql`.
 
 Le quietanze del 22/07/2026 protocollo 26072212145126820 confermano 0,32 € di interessi per 1001 e 0,02 € per 1012. La riga 8947 comune, in un altro modulo dello stesso protocollo, indica 6,75 € di sanzione, a fronte di 6,53 € attesi nel calcolo ordinario. Il versamento 1040 di giugno è documentato. La ripartizione degli accessori richiede una verifica di 0,06 € per interessi.
+
+## 30/11/2026 — IRAP 2024, scadenza e accessori
+
+Il codice 3800 del 2024 (€ 5.164,00) è il saldo dichiarato in IR26. Lo scadenzario AdE indica il 30/06/2025 come termine ordinario. La dichiarazione IRAP della società riporta i dati ISA, quindi per il saldo e il primo acconto 2025 il controllo usa la proroga al 21/07/2025 senza maggiorazione (art. 13 DL 84/2025).
+
+Le due quietanze del 21/10/2026 coincidono con le due deleghe dello stesso PDF del commercialista. La riga 3800 ha 457 giorni di ritardo e mostra € 184,43 di sanzione 8907 e € 122,82 di interessi 1993. Il confronto ordinario produce € 161,38 e € 112,67. La differenza è da spiegare con il prospetto di calcolo dello studio. Il secondo acconto rimane nel suo protocollo. Migrazione `20261130161529_collega_saldo_irap_2024_proroga_isa_e_quietanze.sql`.
