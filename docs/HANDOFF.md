@@ -1,10 +1,21 @@
 ## 01/12/2026 — Verifica Produzione, Magazzino, Lavagna e Menu
 
 - La ricevuta del lotto separa gli scarichi riusciti dagli ingredienti rimasti senza scarico. L’anteprima mostra i lotti più vecchi esclusi dal periodo già previsto e legge le conversioni documentate delle forniture. La referenza di fior di latte di Laricogar del 30/11 è stata collegata alla riga XML effettiva. Le produzioni storiche conservano i movimenti registrati.
+
 - In Magazzino si invia il prodotto canonico alla Lavagna. La richiesta rimane aperta se il tablet non riesce a scaricare. Menu Lotti riordinato in quattro gruppi, con Richieste e Confronto prezzi dentro Ordini.
+
 - Collegati 10 prodotti in vendita alle schede ricetta univoche, lasciando intatti i listini. Babà ha una scheda nascosta con allergeni già confermati e richiede un riscontro prima di trasferire il legame al prodotto in vendita. Il controllo degli allergeni è un passaggio esplicito.
+
 - La stima nutrizionale ricalcola con il nome canonico. Sul database le righe pesate con un valore di riferimento sono passate da 729 a 881. Il file nutrizionale esterno richiede un’importazione per singola referenza e fonte. I risultati parziali restano stime interne.
-- Fatture e chiusure RT condividono la pagina Importa, con XML, P7M e ZIP. Il collegamento agli estratti apre il percorso di caricamento BPM. La scomposizione dei tempi lato server resta da misurare su import reali.
+
+- Fatture e chiusure RT condividono la pagina Importa, con XML, P7M e ZIP. Il collegamento agli estratti apre il percorso di caricamento BPM. Sulle 98 chiamate delle ultime 24 ore la mediana dell’importatore era 1,6 s e il massimo 30,4 s. La scrittura fattura/RT è la fase osservata più lenta al 95° percentile (1,15 s per documento).
+
+## 01/12/2026 — Allergeni dei prodotti Menu con fonti documentate
+
+- Aggiornate 244 schede. Le dichiarazioni complete verificano altri 63 prodotti, di cui 35 senza allergeni dichiarati negli ingredienti. Per 17 di questi restano esplicite le possibili tracce.
+- Le indicazioni Dammann hanno aggiunto possibili tracce di arachidi e frutta a guscio a 29 tè e tisane, conservando le conferme precedenti. Per altre 169 schede, comprese 126 ricette, i riscontri parziali restano da verificare.
+- La scheda conserva la fonte del produttore o del distributore, la descrizione Qromo oppure il riscontro tra ricettario master e ingredienti attuali. La carta dei clienti legge gli allergeni confermati e le relative tracce.
+- Red Bull Energy Drink è stata riallineata alle informazioni attuali sulla composizione. Nei biscotti di pasta frolla alle mandorle sono registrati i riscontri dalla ricetta. Migrazioni `20261201120719_allergeni_menu_fonti_documentate.sql` e `20261201121141_allergeni_birre_e_tracce_dammann.sql`.
 
 ## 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
 
