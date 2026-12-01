@@ -1,3 +1,9 @@
+## 01/12/2026 — Etichetta compatta e modifica ricetta
+
+- Anteprima, stampa dal browser e stampa Epson presentano in alto nome, lotto, date, conservazione e quantità. Ingredienti e allergeni hanno blocchi distinti. Le origini degli scarichi e le fatture sono consultabili a video sotto l’etichetta.
+- **Modifica ricetta** è in cima alla scheda operativa e nella pagina **Etichette**. L’editor riusa il salvataggio con controllo versione e permette di cambiare nome, quantità, unità e collegamento al magazzino. Il dialogo è esterno alle viste che si nascondono durante la navigazione.
+- La stampa dei lotti con ingredienti registrati usa le righe della produzione. Le modifiche all’anagrafica si applicano alle produzioni successive.
+
 ## 01/12/2026 — Contrasto dei comandi, etichette e fatture dei lotti
 
 - **Ricettario e comandi del gestionale.** Il passaggio del mouse sostituiva lo sfondo chiaro di alcune schede con il verde scuro dei pulsanti principali. L’evidenziazione mantiene i colori della scheda e il collaudo Chromium verifica lo sfondo al passaggio del mouse.

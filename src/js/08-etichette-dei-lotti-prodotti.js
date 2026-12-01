@@ -58,22 +58,26 @@
       all = all.replace("nessun allergene dichiarato", "allergeni da verificare");
       all += " · Verificare le schede degli ingredienti senza tracciabilità completa";
     }
-    const origini = etOrig.get(x.id) || [];
+    const ingredienti = [...new Map(ing.map((i) => String(i.testo || "").trim()).filter(Boolean)
+      .map((testo) => [norm2(testo), testo])).values()];
     return {
       titolo: prNomeLotto(x),
-      righe: [[(incomplete ? "Ingredienti da verificare: " : "Ingredienti: "), ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
-        ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
-        ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
-        ["Quantità: ", prNum(x.quantita) + " " + prUnita(x.unita) + "   Conservazione: " + prConservazione(x)]],
-      piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " · " + prNum(o.quantita) + " " + (o.unita || "") + " · " + (o.lotto_fornitore || "lotto fornitore non indicato") + " · " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
+      lotto: x.lotto_codice,
+      righe: [["Prodotto il", data(x.data_produzione)],
+        ["Da consumarsi entro", x.scadenza ? data(x.scadenza) : "scadenza da definire"],
+        ["Conservazione", prConservazione(x)],
+        ["Quantità", prNum(x.quantita) + " " + prUnita(x.unita)]],
+      dichiarazioni: [[incomplete ? "Ingredienti da verificare" : "Ingredienti", ingredienti.join(", ") || "Da indicare"], ["Allergeni", all]],
       mancanti: sch.mancanti || [],
       daConfermare: sch.da_confermare || [],
     };
   }
   function costruisciEtichetta(x) {
     const d = datiEtichetta(x); const L = el("div", { class: "et-label" });
-    L.append(el("h4", {}, d.titolo));
-    d.righe.forEach(([k, v]) => L.append(el("div", {}, [el("b", {}, k), v])));
-    d.piccole.forEach((t) => L.append(el("div", { style: "font-size:9px" }, t)));
+    L.append(el("h4", {}, d.titolo), el("p", { class: "et-lotto" }, "Lotto ", el("b", {}, d.lotto)));
+    L.append(el("dl", { class: "et-dati" }, d.righe.map(([k, v]) =>
+      el("div", {}, el("dt", {}, k), el("dd", {}, v)))));
+    d.dichiarazioni.forEach(([k, v]) => L.append(el("div", { class: "et-dichiarazione" }, el("b", {}, k), el("p", {}, v))));
+    L.append(el("footer", {}, TESTO_PRODUTTORE));
     return L;
   }

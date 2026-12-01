@@ -1283,23 +1283,27 @@
       all = all.replace("nessun allergene dichiarato", "allergeni da verificare");
       all += " · Verificare le schede degli ingredienti senza tracciabilità completa";
     }
-    const origini = etOrig.get(x.id) || [];
+    const ingredienti = [...new Map(ing.map((i) => String(i.testo || "").trim()).filter(Boolean)
+      .map((testo) => [norm2(testo), testo])).values()];
     return {
       titolo: prNomeLotto(x),
-      righe: [[(incomplete ? "Ingredienti da verificare: " : "Ingredienti: "), ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
-        ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
-        ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
-        ["Quantità: ", prNum(x.quantita) + " " + prUnita(x.unita) + "   Conservazione: " + prConservazione(x)]],
-      piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " · " + prNum(o.quantita) + " " + (o.unita || "") + " · " + (o.lotto_fornitore || "lotto fornitore non indicato") + " · " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
+      lotto: x.lotto_codice,
+      righe: [["Prodotto il", data(x.data_produzione)],
+        ["Da consumarsi entro", x.scadenza ? data(x.scadenza) : "scadenza da definire"],
+        ["Conservazione", prConservazione(x)],
+        ["Quantità", prNum(x.quantita) + " " + prUnita(x.unita)]],
+      dichiarazioni: [[incomplete ? "Ingredienti da verificare" : "Ingredienti", ingredienti.join(", ") || "Da indicare"], ["Allergeni", all]],
       mancanti: sch.mancanti || [],
       daConfermare: sch.da_confermare || [],
     };
   }
   function costruisciEtichetta(x) {
     const d = datiEtichetta(x); const L = el("div", { class: "et-label" });
-    L.append(el("h4", {}, d.titolo));
-    d.righe.forEach(([k, v]) => L.append(el("div", {}, [el("b", {}, k), v])));
-    d.piccole.forEach((t) => L.append(el("div", { style: "font-size:9px" }, t)));
+    L.append(el("h4", {}, d.titolo), el("p", { class: "et-lotto" }, "Lotto ", el("b", {}, d.lotto)));
+    L.append(el("dl", { class: "et-dati" }, d.righe.map(([k, v]) =>
+      el("div", {}, el("dt", {}, k), el("dd", {}, v)))));
+    d.dichiarazioni.forEach(([k, v]) => L.append(el("div", { class: "et-dichiarazione" }, el("b", {}, k), el("p", {}, v))));
+    L.append(el("footer", {}, TESTO_PRODUTTORE));
     return L;
   }
   // ── Stampa diretta sulla Epson TM-T20III di rete (ePOS-Print XML), come nel vecchio gestionale ──
@@ -1310,13 +1314,31 @@
     const d = datiEtichetta(x), W = EPOS_LARGHEZZA, P = 10, maxW = W - 2 * P;
     const prova = document.createElement("canvas"); prova.width = W; prova.height = 10; const c0 = prova.getContext("2d");
     const blocchi = [];
-    c0.font = "bold 32px Arial"; righeCanvas(c0, d.titolo, maxW).forEach((t) => blocchi.push({ t, f: "bold 32px Arial", h: 38 }));
-    d.righe.forEach(([k, v]) => { c0.font = "bold 22px Arial"; righeCanvas(c0, k + v, maxW).forEach((t, i) => blocchi.push({ t, f: i === 0 ? "bold 22px Arial" : "22px Arial", h: 27 })); });
-    c0.font = "18px Arial"; d.piccole.forEach((txt) => righeCanvas(c0, txt, maxW).forEach((t) => blocchi.push({ t, f: "18px Arial", h: 22 })));
+    const aggiungi = (testo, f, h) => {
+      c0.font = f;
+      righeCanvas(c0, testo, maxW).forEach((t) => blocchi.push({ t, f, h }));
+    };
+    const linea = () => blocchi.push({ linea: true, h: 14 });
+    aggiungi(d.titolo, "bold 36px Arial", 44);
+    aggiungi("Lotto " + d.lotto, "bold 27px Arial", 34);
+    linea();
+    d.righe.forEach(([k, v]) => aggiungi(k + ": " + v, "23px Arial", 29));
+    for (const [k, v] of d.dichiarazioni) {
+      linea();
+      aggiungi(k, "bold 24px Arial", 30);
+      aggiungi(v, "23px Arial", 29);
+    }
+    linea();
+    aggiungi(TESTO_PRODUTTORE, "20px Arial", 25);
     const H = blocchi.reduce((a, b) => a + b.h, 0) + 2 * P;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); c.fillStyle = "#000"; c.textBaseline = "top";
-    let y = P; blocchi.forEach((b) => { c.font = b.f; c.fillText(b.t, P, y); y += b.h; });
+    let y = P;
+    for (const b of blocchi) {
+      if (b.linea) c.fillRect(P, y + 5, maxW, 2);
+      else { c.font = b.f; c.fillText(b.t, P, y); }
+      y += b.h;
+    }
     return { cv, c, W, H };
   }
   function rasterizza(data, w, h, soglia) { const per = Math.ceil(w / 8), out = new Uint8Array(per * h); for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; const lum = data[i + 3] === 0 ? 255 : 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; if (lum < (soglia || 160)) out[y * per + (xx >> 3)] |= 0x80 >> (xx & 7); } return out; }
@@ -1361,14 +1383,17 @@
       r.open = aperte.has(x.lotto_codice) || (!!q && q === norm2(x.lotto_codice));
       const t = el("summary", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "") + " · " + prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + " · " + x.destinazione + " ");
       t.append(el("span", { class: "tag " + (volte.length ? "info" : "giallo") }, volte.length ? "Stampata " + volte.reduce((a, v) => a + v.copie, 0) + " copie in " + volte.length + (volte.length === 1 ? " volta" : " volte") : "Mai stampata")); r.append(t);
-      const anteprima = el("div", { style: "border:1px dashed var(--line);padding:6px;margin:6px 0;background:#fff;color:#000;font:12px/1.3 Arial,sans-serif" });
-      anteprima.append(costruisciEtichetta(x).cloneNode(true)); r.append(anteprima);
+      r.append(el("div", { class: "et-anteprima" }, costruisciEtichetta(x)));
       const { mancanti, daConfermare } = datiEtichetta(x);
       if (mancanti.length) r.append(el("p", { class: "msg" }, "Schede tecniche mancanti · " + mancanti.join(", ")));
       if (daConfermare.length) r.append(el("p", { class: "msg" }, "Schede tecniche da confermare · " + daConfermare.join(", ")));
       const fatture = [...new Map(lista(etOrig.get(x.id)).filter((o) => o.fattura_id).map((o) => [o.fattura_id, o])).values()];
       if (fatture.length) r.append(el("div", { class: "row" }, el("span", { class: "muted" }, "Fatture utilizzate"),
         ...fatture.map((o) => pulsanteGC(o.fattura || "Apri fattura", () => apriFatturaDelLotto(o.fattura_id), "small sec"))));
+      const origini = lista(etOrig.get(x.id));
+      if (origini.length) r.append(el("details", { class: "et-origini" }, el("summary", {}, "Materie prime e lotti fornitore"), el("ul", {},
+        origini.map((o) => el("li", {}, [o.descrizione, prNum(o.quantita) + " " + (o.unita || ""), o.fornitore,
+          o.lotto_fornitore ? "lotto " + o.lotto_fornitore : "lotto fornitore da verificare", o.fattura ? "fattura " + o.fattura : ""].filter(Boolean).join(" · "))))));
       const f = el("div", { class: "row" });
       const copie = el("input", { type: "number", min: "1", max: "100", value: "1", inputmode: "numeric", "aria-label": "Copie" });
       const b = el("button", { type: "button", class: "btn small" }, volte.length ? "Ristampa" : "Stampa");
@@ -1393,7 +1418,7 @@
         const w = Number($("et-w").value), h = Number($("et-h").value);
         memoLocale.set("et_w", $("et-w").value); memoLocale.set("et_h", $("et-h").value);
         const stile = document.getElementById("et-pagina") || document.head.appendChild(el("style", { id: "et-pagina" }));
-        stile.textContent = w > 0 && h > 0 ? "@media print{@page{size:" + w + "mm " + h + "mm;margin:0} #et-stampa .et-label{width:" + w + "mm;height:" + h + "mm}}" : "";
+        stile.textContent = w > 0 && h > 0 ? "@media print{@page{size:" + w + "mm " + h + "mm;margin:0} #et-stampa .et-label{width:" + w + "mm}}" : "";
         for (let i = 0; i < n; i++) box.append(costruisciEtichetta(x));
         document.body.classList.add("stampa-etichetta");
         const fine = () => { document.body.classList.remove("stampa-etichetta"); box.replaceChildren(); window.removeEventListener("afterprint", fine); };
@@ -1405,6 +1430,7 @@
       browser.addEventListener("click", () => stampa(false));
       f.append(copie, b);
       if ($("et-modo").value === "epson") f.append(browser);
+      if (x.ricetta_id) f.append(pulsanteGC("Modifica ricetta", () => apriRicettaDaId(x.ricetta_id, true), "small sec"));
       r.append(f);
       if (volte.length) r.append(el("div", { class: "m" }, "Ultima stampa: " + new Date(volte.map((v) => v.stampata_il).sort().pop()).toLocaleString("it-IT")));
       l.append(r);
@@ -8928,34 +8954,37 @@
   }
   async function editorSchedaRicetta(r) {
     const dlg = $("ri-variante"), corpo = $("ri-variante-corpo");
-    $("ri-variante-titolo").textContent = "Modifica nome e ingredienti";
-    corpo.replaceChildren(el("p", { class: "muted" }, "Caricamento…"));
+    $("ri-variante-titolo").textContent = "Modifica ricetta";
+    const attesa = el("p", { class: "muted" }, "Caricamento…");
+    corpo.replaceChildren(attesa);
     if (!dlg.open) dlg.showModal();
     const [righe, nomi] = await Promise.all([
       db.from("ricette_ingredienti").select("id,testo,quantita,unita,nome_nostro_id").eq("ricetta_id", r.id).order("ordine"),
       tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"))
     ]);
-    if (!dlg.open) return;
+    if (!dlg.open || !attesa.isConnected) return;
     if (righe.error || nomi.error) { corpo.replaceChildren(el("p", { class: "msg" }, "Lettura degli ingredienti non riuscita.")); return; }
     const canonici = new Map((nomi.data || []).map((i) => [testoCercaRicetta(i.nome), i]));
     const perId = new Map([...canonici.values()].map((i) => [i.id, i.nome]));
     const datalist = el("datalist", { id: "ri-modifica-canonici" }, [...canonici.values()].map((i) => el("option", { value: i.nome })));
-    const nome = el("input", { type: "text", required: "", maxlength: "120" });
+    const unitaComuni = el("datalist", { id: "ri-unita-comuni" },
+      ["g", "kg", "ml", "l", "pz"].map((u) => el("option", { value: u })));
+    const nome = el("input", { type: "text", required: "", minlength: "2", maxlength: "120", autocomplete: "off" });
     nome.value = titoloRicetta(r);
     const campi = [];
     const elenco = el("div", {});
     if (r.base_id) elenco.append(el("p", { class: "muted" }, "Gli ingredienti della base si modificano nella sua scheda."));
     for (const i of lista(righe.data)) {
       const q = el("input", { type: "number", min: "0.001", step: "any", inputmode: "decimal" });
-      const u = el("input", { type: "text", maxlength: "20" });
-      const c = el("input", { list: datalist.id, type: "text", placeholder: "Cerca nel magazzino" });
+      const u = el("input", { list: unitaComuni.id, type: "text", maxlength: "20", autocomplete: "off" });
+      const c = el("input", { list: datalist.id, type: "text", placeholder: "Cerca nel magazzino", autocomplete: "off" });
       q.value = i.quantita ?? ""; u.value = i.unita ?? ""; c.value = perId.get(i.nome_nostro_id) || "";
       campi.push({ i, q, u, c });
-      elenco.append(el("fieldset", {}, el("legend", {}, i.testo), el("div", { class: "row" },
-        el("label", {}, "Nome canonico", c), el("label", {}, "Quantità", q), el("label", {}, "Unità", u))));
+      elenco.append(el("fieldset", {}, el("legend", {}, i.testo), el("div", { class: "ri-edit-campi" },
+        el("label", {}, "Quantità", q), el("label", {}, "Unità", u), el("label", {}, "Ingrediente di magazzino", c))));
     }
     const stato = el("p", { role: "status", class: "muted" });
-    corpo.replaceChildren(el("label", {}, "Nome della ricetta", nome), datalist, elenco, pulsanteGC("Salva modifiche", async (b) => {
+    const salva = pulsanteGC("Salva modifiche", async (b) => {
       if (!nome.reportValidity()) return;
       const modifiche = [];
       for (const { i, q, u, c } of campi) {
@@ -8972,13 +9001,19 @@
       dlg.close();
       await caricaRicette();
       await apriRicettaDaId(r.id);
-    }), stato);
+      avviso("Ricetta aggiornata.", true);
+    });
+    corpo.replaceChildren(el("label", {}, "Nome della ricetta", nome), datalist, unitaComuni, elenco,
+      el("div", { class: "ri-edit-azioni" }, stato, salva));
     nome.focus();
   }
-  async function apriRicettaDaId(id) {
+  const ricettaModificabile = (r) => Boolean(!r.nascosta && r.catalogo && !r.catalogo.consultazione);
+  async function apriRicettaDaId(id, modifica = false) {
     const { data: d, error } = await db.from("ricette_elenco").select("*").eq("id", id).maybeSingle();
     if (error || !d) { avviso("Ricetta non trovata."); return; }
     apriRicetta(d);
+    if (modifica && ricettaModificabile(d)) await editorSchedaRicetta(d);
+    else if (modifica) avviso("Questa ricetta è disponibile in consultazione.");
   }
   const categorieAllergeniRicette = {glutine:"Cereali con glutine",crostacei:"Crostacei",uova:"Uova",pesce:"Pesce",
     arachidi:"Arachidi",soia:"Soia",latte:"Latte",frutta_guscio:"Frutta a guscio",sedano:"Sedano",senape:"Senape",
@@ -9043,13 +9078,15 @@
   function apriRicetta(r) {
     mostra("v-ricetta"); avviso("");
     const consultazione = r.nascosta || r.catalogo?.consultazione;
-    const t = $("rr-testa"); t.dataset.ricetta = r.id; t.replaceChildren(el("h1", {}, titoloRicetta(r))); if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
-    t.append(el("p", { class: "muted" }, [r.base_nome ? "Variante di " + r.base_nome + (r.extra_per === "pezzo" ? ": qui solo gli extra per pezzo" : "") : "", r.porzioni ? r.porzioni + " pezzi per dose" : "", r.peso_pezzo_g ? num(r.peso_pezzo_g) + " g a pezzo" : ""].filter(Boolean).join(" · ")));
+    const t = $("rr-testa"); t.dataset.ricetta = r.id; t.replaceChildren(el("h1", {}, titoloRicetta(r)));
     if (!consultazione) {
-      t.append(pulsanteGC("Produci questa ricetta", () => produciRicetta(r)));
-      if (r.catalogo) t.append(pulsanteGC("Modifica nome e ingredienti", () => editorSchedaRicetta(r), "small sec"));
+      const azioni = el("div", { class: "row ricetta-azioni" }, pulsanteGC("Produci questa ricetta", () => produciRicetta(r)));
+      if (ricettaModificabile(r)) azioni.append(pulsanteGC("Modifica ricetta", () => editorSchedaRicetta(r), "small sec"));
+      t.append(azioni);
     }
     else t.append(el("p", { class: "muted" }, "Scheda di consultazione"));
+    if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
+    t.append(el("p", { class: "muted" }, [r.base_nome ? "Variante di " + r.base_nome + (r.extra_per === "pezzo" ? ": qui solo gli extra per pezzo" : "") : "", r.porzioni ? r.porzioni + " pezzi per dose" : "", r.peso_pezzo_g ? num(r.peso_pezzo_g) + " g a pezzo" : ""].filter(Boolean).join(" · ")));
     t.append(sezionePreparazioneRicetta(r));
     if (r.catalogo?.card && !r.nascosta) t.append(sezioneVariantiRicetta(r));
     if (r.catalogo?.padre) t.append(pulsanteGC("Torna alla ricetta principale", () => apriRicettaDaId(r.catalogo.padre), "small sec"));

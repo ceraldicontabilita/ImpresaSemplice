@@ -142,14 +142,23 @@
   table.al th{background:var(--card);position:sticky;top:0;font-size:.7rem}
   table.al td:first-child,table.al th:first-child{text-align:left;min-width:150px;position:sticky;left:0;background:var(--card);font-weight:700}
   #et-stampa{display:none}
+  .et-anteprima{width:min(100%,80mm);margin:10px 0;background:#fff;border:1px dashed var(--line);border-radius:4px}
+  .et-label{box-sizing:border-box;padding:3mm;color:#000;font:11px/1.35 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
+  .et-label h4{margin:0 0 .6mm;font-size:17px;line-height:1.15}
+  .et-label .et-lotto{margin:0 0 2mm;font-size:13px}
+  .et-dati{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.3mm 2mm;border-block:1px solid #222;margin:0;padding:2mm 0}
+  .et-label dt{font-size:10px;font-weight:700}
+  .et-label dd,.et-label p{margin:0}
+  .et-dichiarazione{margin-top:2mm}
+  .et-label footer{margin-top:2mm;border-top:1px solid #222;padding-top:1.5mm;font-size:10px}
+  .et-origini{margin:6px 0}
   @media print{
     @page{margin:6mm}
     body.stampa-etichetta > :not(#et-stampa){display:none!important}
     body.stampa-etichetta{margin:0!important;padding:0!important;min-height:0}
     body.stampa-etichetta #et-stampa{display:block}
-    #et-stampa .et-label{box-sizing:border-box;page-break-after:always;break-after:page;overflow:hidden;font:11px/1.25 Arial,Helvetica,sans-serif;color:#000;padding:2mm}
+    #et-stampa .et-label{page-break-after:always;break-after:page}
     #et-stampa .et-label:last-child{page-break-after:auto;break-after:auto}
-    #et-stampa .et-label h4{margin:0 0 1mm;font-size:14px}
     #et-stampa .et-label b{font-weight:700}
     body.stampa-libro main > *:not(#v-elenco),body.stampa-libro header,body.stampa-libro #prezzi-fab,body.stampa-libro #prezzi-pannello{display:none!important}
     body.stampa-libro #v-elenco > *:not(#p-allergeni){display:none!important}
@@ -157,6 +166,13 @@
     body.stampa-libro #p-allergeni{border:0;padding:0}
     body.stampa-libro .tw{max-height:none;overflow:visible;border:0}
   }
+  .ri-edit-campi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:8px}
+  .ri-edit-campi label{min-width:0}
+  .ri-edit-campi input{width:100%;min-width:0;box-sizing:border-box}
+  .ri-edit-azioni{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);margin-top:8px;padding:8px 0}
+  .ri-edit-azioni p:empty{display:none}
+  .ricetta-azioni{margin:8px 0}
+  @media(max-width:520px){.ri-edit-campi{grid-template-columns:repeat(2,minmax(0,1fr))}.ri-edit-campi label:last-child{grid-column:1/-1}}
   .tabs.sez{margin-bottom:2px}
   .tabs#schede button{font-weight:600;font-size:.88rem;min-height:40px}
   .vuota h1{margin-top:0}

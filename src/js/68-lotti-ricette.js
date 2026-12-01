@@ -176,34 +176,37 @@
   }
   async function editorSchedaRicetta(r) {
     const dlg = $("ri-variante"), corpo = $("ri-variante-corpo");
-    $("ri-variante-titolo").textContent = "Modifica nome e ingredienti";
-    corpo.replaceChildren(el("p", { class: "muted" }, "Caricamento…"));
+    $("ri-variante-titolo").textContent = "Modifica ricetta";
+    const attesa = el("p", { class: "muted" }, "Caricamento…");
+    corpo.replaceChildren(attesa);
     if (!dlg.open) dlg.showModal();
     const [righe, nomi] = await Promise.all([
       db.from("ricette_ingredienti").select("id,testo,quantita,unita,nome_nostro_id").eq("ricetta_id", r.id).order("ordine"),
       tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"))
     ]);
-    if (!dlg.open) return;
+    if (!dlg.open || !attesa.isConnected) return;
     if (righe.error || nomi.error) { corpo.replaceChildren(el("p", { class: "msg" }, "Lettura degli ingredienti non riuscita.")); return; }
     const canonici = new Map((nomi.data || []).map((i) => [testoCercaRicetta(i.nome), i]));
     const perId = new Map([...canonici.values()].map((i) => [i.id, i.nome]));
     const datalist = el("datalist", { id: "ri-modifica-canonici" }, [...canonici.values()].map((i) => el("option", { value: i.nome })));
-    const nome = el("input", { type: "text", required: "", maxlength: "120" });
+    const unitaComuni = el("datalist", { id: "ri-unita-comuni" },
+      ["g", "kg", "ml", "l", "pz"].map((u) => el("option", { value: u })));
+    const nome = el("input", { type: "text", required: "", minlength: "2", maxlength: "120", autocomplete: "off" });
     nome.value = titoloRicetta(r);
     const campi = [];
     const elenco = el("div", {});
     if (r.base_id) elenco.append(el("p", { class: "muted" }, "Gli ingredienti della base si modificano nella sua scheda."));
     for (const i of lista(righe.data)) {
       const q = el("input", { type: "number", min: "0.001", step: "any", inputmode: "decimal" });
-      const u = el("input", { type: "text", maxlength: "20" });
-      const c = el("input", { list: datalist.id, type: "text", placeholder: "Cerca nel magazzino" });
+      const u = el("input", { list: unitaComuni.id, type: "text", maxlength: "20", autocomplete: "off" });
+      const c = el("input", { list: datalist.id, type: "text", placeholder: "Cerca nel magazzino", autocomplete: "off" });
       q.value = i.quantita ?? ""; u.value = i.unita ?? ""; c.value = perId.get(i.nome_nostro_id) || "";
       campi.push({ i, q, u, c });
-      elenco.append(el("fieldset", {}, el("legend", {}, i.testo), el("div", { class: "row" },
-        el("label", {}, "Nome canonico", c), el("label", {}, "Quantità", q), el("label", {}, "Unità", u))));
+      elenco.append(el("fieldset", {}, el("legend", {}, i.testo), el("div", { class: "ri-edit-campi" },
+        el("label", {}, "Quantità", q), el("label", {}, "Unità", u), el("label", {}, "Ingrediente di magazzino", c))));
     }
     const stato = el("p", { role: "status", class: "muted" });
-    corpo.replaceChildren(el("label", {}, "Nome della ricetta", nome), datalist, elenco, pulsanteGC("Salva modifiche", async (b) => {
+    const salva = pulsanteGC("Salva modifiche", async (b) => {
       if (!nome.reportValidity()) return;
       const modifiche = [];
       for (const { i, q, u, c } of campi) {
@@ -220,13 +223,19 @@
       dlg.close();
       await caricaRicette();
       await apriRicettaDaId(r.id);
-    }), stato);
+      avviso("Ricetta aggiornata.", true);
+    });
+    corpo.replaceChildren(el("label", {}, "Nome della ricetta", nome), datalist, unitaComuni, elenco,
+      el("div", { class: "ri-edit-azioni" }, stato, salva));
     nome.focus();
   }
-  async function apriRicettaDaId(id) {
+  const ricettaModificabile = (r) => Boolean(!r.nascosta && r.catalogo && !r.catalogo.consultazione);
+  async function apriRicettaDaId(id, modifica = false) {
     const { data: d, error } = await db.from("ricette_elenco").select("*").eq("id", id).maybeSingle();
     if (error || !d) { avviso("Ricetta non trovata."); return; }
     apriRicetta(d);
+    if (modifica && ricettaModificabile(d)) await editorSchedaRicetta(d);
+    else if (modifica) avviso("Questa ricetta è disponibile in consultazione.");
   }
   const categorieAllergeniRicette = {glutine:"Cereali con glutine",crostacei:"Crostacei",uova:"Uova",pesce:"Pesce",
     arachidi:"Arachidi",soia:"Soia",latte:"Latte",frutta_guscio:"Frutta a guscio",sedano:"Sedano",senape:"Senape",
@@ -291,13 +300,15 @@
   function apriRicetta(r) {
     mostra("v-ricetta"); avviso("");
     const consultazione = r.nascosta || r.catalogo?.consultazione;
-    const t = $("rr-testa"); t.dataset.ricetta = r.id; t.replaceChildren(el("h1", {}, titoloRicetta(r))); if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
-    t.append(el("p", { class: "muted" }, [r.base_nome ? "Variante di " + r.base_nome + (r.extra_per === "pezzo" ? ": qui solo gli extra per pezzo" : "") : "", r.porzioni ? r.porzioni + " pezzi per dose" : "", r.peso_pezzo_g ? num(r.peso_pezzo_g) + " g a pezzo" : ""].filter(Boolean).join(" · ")));
+    const t = $("rr-testa"); t.dataset.ricetta = r.id; t.replaceChildren(el("h1", {}, titoloRicetta(r)));
     if (!consultazione) {
-      t.append(pulsanteGC("Produci questa ricetta", () => produciRicetta(r)));
-      if (r.catalogo) t.append(pulsanteGC("Modifica nome e ingredienti", () => editorSchedaRicetta(r), "small sec"));
+      const azioni = el("div", { class: "row ricetta-azioni" }, pulsanteGC("Produci questa ricetta", () => produciRicetta(r)));
+      if (ricettaModificabile(r)) azioni.append(pulsanteGC("Modifica ricetta", () => editorSchedaRicetta(r), "small sec"));
+      t.append(azioni);
     }
     else t.append(el("p", { class: "muted" }, "Scheda di consultazione"));
+    if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
+    t.append(el("p", { class: "muted" }, [r.base_nome ? "Variante di " + r.base_nome + (r.extra_per === "pezzo" ? ": qui solo gli extra per pezzo" : "") : "", r.porzioni ? r.porzioni + " pezzi per dose" : "", r.peso_pezzo_g ? num(r.peso_pezzo_g) + " g a pezzo" : ""].filter(Boolean).join(" · ")));
     t.append(sezionePreparazioneRicetta(r));
     if (r.catalogo?.card && !r.nascosta) t.append(sezioneVariantiRicetta(r));
     if (r.catalogo?.padre) t.append(pulsanteGC("Torna alla ricetta principale", () => apriRicettaDaId(r.catalogo.padre), "small sec"));
