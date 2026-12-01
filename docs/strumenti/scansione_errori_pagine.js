@@ -115,8 +115,9 @@ function registra(tipo, dettaglio) {
       try {
         // Ripristina l'area e usa il collegamento reale del menu: così funziona anche dopo l'apertura di un dettaglio.
         await page.locator('#toplinks a[href="' + voce.areaHref + '"]').click();
-        const link = page.locator('#menu-lat a[href="' + hash + '"]');
-        const gruppo = page.locator('#menu-lat details:not([open])').filter({ has: link });
+        const selettore = 'a[href="' + hash + '"]';
+        const link = page.locator('#menu-lat ' + selettore);
+        const gruppo = page.locator('#menu-lat details:not([open])').filter({ has: page.locator(selettore) });
         if (await gruppo.count()) await gruppo.locator('summary').click();
         await link.click();
         if (!(await link.isVisible())) throw new Error('Il gruppo della pagina attiva deve restare aperto');
