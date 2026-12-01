@@ -8,7 +8,11 @@ Secondo intervento: Magazzino con riepilogo e schede affiancati su desktop ampio
 
 **Verifica visiva:** anteprima separata con lo stub di collaudo del repository, non account reale. Visitate le 96 voci navigabili delle cinque aree al viewport disponibile (1363 px): titoli coerenti e nessuno scorrimento orizzontale nel giro DOM. Screenshot esaminati per Produzione, Ricettario, Vetrina Menu, Anagrafica HR, Strutture B&B e Magazzino. Quest'ultimo inizialmente comprimeva il nome canonico con testi lunghi: dopo la correzione, prima riga dati a 185,5 px sotto la barra, contro 369 iniziali. I NaN/Invalid Date dello stub generico non costituiscono dati aziendali. Il primo ciclo CI ha provato dati pieni/vuoti/errore, fluidità 390/1280 e portali esterni; non è una prova dello schermo autenticato.
 
-**Resta aperto:** questa è l'implementazione della base visiva, non la riprogettazione completa di ogni flusso. Il giro sulle pagine segnala ancora spazio da ridurre in alcune viste di contabilità, tributi, HR, Ordini/Scorte e Carta/QR; misure indicative a 1363 px con testi finti, da confermare sui viewport prescritti e sui dati reali. Completare verifica a 768/840/1024/1600, revisione mobile e portali esterni (non ridisegnati in questo intervento). Non dichiarare tutte le pagine “a posto”. Conservare i precedenti punti funzionali aperti e il riallineamento migrazioni.
+Su mobile rimossa la navigazione orizzontale duplicata (rimane il menu completo), riepilogo Magazzino dopo i dati: prima riga a 223 px. Griglia QR ospiti resa comprimibile per testi lunghi. Giro DOM aggiuntivo: 108 schermate a 390/768/840/1024/1280/1600 (648 combinazioni), titoli coerenti; le segnalazioni transitorie delle tabelle Carnet a 768 scompaiono dopo la conversione in schede. Necessaria conferma finale delle anomalie a caricamento stabilizzato.
+
+**Resta aperto:** questa è l'implementazione della base visiva, non la riprogettazione completa di ogni flusso. Il giro sulle pagine segnala ancora spazio da ridurre in alcune viste di contabilità, tributi, HR, Ordini/Scorte e Carta/QR; misure indicative a 1363 px con testi finti, da confermare sui viewport prescritti e sui dati reali. Completare revisione dettagliata mobile e portali esterni (non ridisegnati in questo intervento). Non dichiarare tutte le pagine “a posto”. Conservare i precedenti punti funzionali aperti e il riallineamento migrazioni.
+
+
 
 ## 01/12/2026 — Valori nutrizionali Ceraldi nel motore Lotti
 
