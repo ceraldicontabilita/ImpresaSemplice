@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=a26a7189">
+<link rel="stylesheet" href="stile.css?v=b78861e1">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -228,10 +228,6 @@
         <select id="ri-filtro" aria-label="Filtra ricettario"><option value="tutte">Tutte</option><option value="rosticceria">Rosticceria</option><option value="pasticceria">Pasticceria</option><option value="gelateria">Gelateria</option><option value="menu">Nel Menu</option><option value="semi">Basi e preparazioni interne</option><option value="varianti">Con varianti</option></select>
         <span id="ri-numero" class="muted" aria-live="polite"></span>
       </div>
-      <dialog id="ri-variante" aria-labelledby="ri-variante-titolo">
-        <div class="row"><h2 id="ri-variante-titolo">Nuova variante</h2><button id="ri-variante-chiudi" type="button" class="sec">Chiudi</button></div>
-        <div id="ri-variante-corpo"></div>
-      </dialog>
       <div id="ri-lista"></div>
     </div>
     <div id="p-fatture">
@@ -1229,10 +1225,14 @@
   <a href="#" id="bb-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg>Menu</a>
   <a href="#" id="bb-prezzi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10"/></svg>Prezzi</a>
 </nav>
+<dialog id="ri-variante" aria-labelledby="ri-variante-titolo">
+  <div class="row"><h2 id="ri-variante-titolo">Nuova variante</h2><button id="ri-variante-chiudi" type="button" class="sec">Chiudi</button></div>
+  <div id="ri-variante-corpo"></div>
+</dialog>
 <div id="et-stampa" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=c527ed06"></script>
+<script src="app.js?v=7fc3a213"></script>
 </body>
 </html>

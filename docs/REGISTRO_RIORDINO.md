@@ -2244,3 +2244,7 @@ Impedito il filtro per indirizzo email inserito dal completamento automatico e a
 | Sistema | La scheda Operazioni automatiche superava il tempo di risposta. | Una lettura del registro dei job per ottenere esiti e contatori. |
 
 Verificate dal vivo 108 destinazioni dei cinque menu. Per le azioni che scrivono dati si usa la suite con dati finti. Il test di stampa verifica la finestra e il formato, mentre la stampante fisica va verificata dalla rete di lavoro.
+
+### 01/12/2026 — Stampa più leggibile e accesso alla modifica ricetta
+
+Etichetta compatta con ingredienti senza duplicati, dati del lotto in evidenza e tracciabilità delle materie prime consultabile a schermo. L’editor è raggiungibile da Ricettario ed Etichette. La prova Chromium copre l’anteprima, la stampa dal browser, il contenuto inviato alla Epson simulata e il salvataggio dell’ingrediente.
