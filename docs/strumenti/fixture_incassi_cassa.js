@@ -20,6 +20,7 @@
  c.from=t=>{if(dati(t)===undefined)return from(t);const fs=[];let limite=null,inizio=0,fine=null;
  const q={then:(r,e)=>{let righe=dati(t).filter(x=>fs.every(f=>f(x)));if(fine!==null)righe=righe.slice(inizio,fine+1);if(limite!==null)righe=righe.slice(0,limite);return Promise.resolve({data:righe,error:null}).then(r,e);}};
  q.select=q.order=()=>q;q.limit=n=>{limite=n;return q;};q.range=(a,b)=>{inizio=a;fine=b;return q;};
+ q.in=(k,vs)=>{fs.push(x=>vs.some(v=>String(x[k])===String(v)));return q;};
  q.eq=(k,v)=>{fs.push(x=>String(x[k])===String(v));return q;};q.is=(k,v)=>{fs.push(x=>x[k]===v);return q;};q.gt=(k,v)=>{fs.push(x=>x[k]>v);return q;};q.gte=(k,v)=>{fs.push(x=>x[k]>=v);return q;};q.lt=(k,v)=>{fs.push(x=>x[k]<v);return q;};q.lte=(k,v)=>{fs.push(x=>x[k]<=v);return q;};return q;};
  c.rpc=async(n,a)=>{if(!['incasso_menu_data','incasso_collega','incasso_scollega','cassa_riporto_imposta'].includes(n))return rpc(n,a);rpcLog.push({n,a});
  const errore=message=>({data:null,error:{message}});

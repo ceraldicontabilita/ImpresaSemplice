@@ -41,7 +41,7 @@ function inventarioConfigurato() {
       });
     }
   }
-  const numeroSchedeAtteso = 126;
+  const numeroSchedeAtteso = 127;
   if (voci.length !== numeroSchedeAtteso) throw new Error('Configurazione menu: attese ' + numeroSchedeAtteso + ' schede, trovate ' + voci.length);
   return voci;
 }

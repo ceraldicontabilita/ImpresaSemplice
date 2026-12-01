@@ -250,3 +250,14 @@
  #v-elenco .hp-grid button.hp-c small {font-size:10px;}
  #v-elenco .hp-gw {overflow-y:hidden;}
 }
+
+@media screen {
+ #p-bancov .inv {grid-template-columns:minmax(0,1fr) minmax(0,auto);}
+ #p-bancov .inv>* {min-width:0;max-width:100%;}
+ #p-bancov .inv .a {white-space:normal;overflow-wrap:anywhere;}
+}
+@media screen and (max-width:600px) {
+ #p-bancov .inv {grid-template-columns:minmax(0,1fr);}
+ #p-bancov .inv .a {text-align:left;}
+ #p-bancov .inv>.row {grid-column:1!important;}
+}
