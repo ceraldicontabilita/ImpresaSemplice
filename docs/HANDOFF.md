@@ -1,3 +1,10 @@
+## 01/12/2026 — Allergeni dei prodotti Menu con fonti documentate
+
+- Aggiornate 244 schede. Le dichiarazioni complete verificano altri 63 prodotti, di cui 35 senza allergeni dichiarati negli ingredienti. Per 17 di questi restano esplicite le possibili tracce.
+- Le indicazioni Dammann hanno aggiunto possibili tracce di arachidi e frutta a guscio a 29 tè e tisane, conservando le conferme precedenti. Per altre 169 schede, comprese 126 ricette, i riscontri parziali restano da verificare.
+- La scheda conserva la fonte del produttore o del distributore, la descrizione Qromo oppure il riscontro tra ricettario master e ingredienti attuali. La carta dei clienti legge gli allergeni confermati e le relative tracce.
+- Red Bull Energy Drink è stata riallineata alle informazioni attuali sulla composizione. Nei biscotti di pasta frolla alle mandorle sono registrati i riscontri dalla ricetta. Migrazioni `20261201120719_allergeni_menu_fonti_documentate.sql` e `20261201121141_allergeni_birre_e_tracce_dammann.sql`.
+
 ## 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
 
 - Confrontati gli 11 PDF del 1° dicembre con il lotto Qromo: 775 righe commerciali su 472 schede. L'unico prezzo base da aggiornare è l'Espresso (Kimbo, Miscela Extreme), a € 1,30 al Banco e € 2,50 in Sala. Lo storico conserva il precedente prezzo Banco di € 1,20 e il riferimento alla pagina 1 del PDF Banco - Bar & Dolci. La riga Comunicazioni ha natura informativa.

@@ -2260,3 +2260,7 @@ Il Ricettario online coincide con le 149 schede attive di Ricettario_Ceraldi_sca
 ### 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
 
 Confrontate 775 righe commerciali degli 11 PDF Qromo con le 472 schede del lotto. Aggiornato il prezzo Banco dell'Espresso da € 1,20 a € 1,30. Il prezzo Sala resta € 2,50. Collegamenti completati per tutte le 143 ricette vendibili operative, con sette schede riusate e un nuovo prodotto con prezzo da definire. Le prove in transazione hanno verificato che le operazioni rieseguite non duplicano schede o storico.
+
+### 01/12/2026 — Riscontri sugli allergeni nel Menu
+
+Aggiornate 244 schede con fonti documentate. Registrate 63 dichiarazioni complete, 169 riscontri parziali e le tracce di 29 tè e tisane Dammann. Delle 35 nuove dichiarazioni senza allergeni negli ingredienti, 17 riportano possibili tracce. Le migrazioni sono state provate due volte in transazione annullata prima dell’applicazione.
