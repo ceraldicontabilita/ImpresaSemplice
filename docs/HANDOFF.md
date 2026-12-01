@@ -1,3 +1,9 @@
+## 01/12/2026 — Tablet più rapido e richieste in Lavagna
+
+Dopo il PIN il tablet riceve nello stesso passaggio i nomi canonici. La giacenza FIFO si calcola sul singolo prodotto selezionato. «amarena 1 kg» cerca Amarena e imposta 1 kg, senza sostituire il prodotto con un articolo simile.
+
+«Aggiungi alla lavagna» registra la richiesta e il nominativo dell’operatore anche con giacenza zero. «Preleva ora» usa il FIFO esistente; la richiesta si può evadere dalla Lavagna con «Prendi». Il test copre ricerca, quantità, ritentativo senza doppioni, Lavagna e prelievo. I dati del test sono simulati.
+
 ## 01/12/2026 — Alternativa in Ordini, prelievo al banco e DDT delle fatture
 
 - Ordini: quando il prezzo è bloccato si mostra il fornitore ordinabile con il prezzo storico minimo nella stessa unità di confronto, l’articolo esatto, l’unità di acquisto e la fattura. La scelta mette nel carrello solo l’alternativa esplicitamente selezionata e la sua quantità. Esempio: SAIMA 8,19 €/kg, Rondinella Market MANDOLPAN 15 kg a 3,52 €/kg (52,73 € per confezione).
