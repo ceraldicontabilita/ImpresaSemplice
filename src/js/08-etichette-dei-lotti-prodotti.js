@@ -13,7 +13,7 @@
     // Prima le produzioni; poi ingredienti e prodotti SOLO delle ricette che servono (tappa 2, 23/11/2026: prima si leggevano tutti i 1.821 ingredienti anche con zero produzioni).
     const lettura = ++etLettura;
     $("et-lista").replaceChildren(el("p", { class: "muted" }, "Caricamento etichette…"));
-    const produzioni = () => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo,esito,nome_nostro_id)").eq("stato", "registrata");
+    const produzioni = () => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,prodotto_registrato:web_dati->>product,conservazione_numero:web_dati->>storageEquipment,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo,esito,nome_nostro_id)").eq("stato", "registrata");
     const [ultime, scelta] = await Promise.all([
       produzioni().in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500),
       etDaArchivio == null ? Promise.resolve({data: []}) : produzioni().eq("id", etDaArchivio),
@@ -59,11 +59,11 @@
     }
     const origini = etOrig.get(x.id) || [];
     return {
-      titolo: (x.ricetta && x.ricetta.nome) || "Prodotto",
+      titolo: prNomeLotto(x),
       righe: [[(incomplete ? "Ingredienti da verificare: " : "Ingredienti: "), ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
         ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
         ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
-        ["Quantità: ", prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + "   Conservazione: " + x.modalita]],
+        ["Quantità: ", prNum(x.quantita) + " " + prUnita(x.unita) + "   Conservazione: " + prConservazione(x)]],
       piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " · " + prNum(o.quantita) + " " + (o.unita || "") + " · " + (o.lotto_fornitore || "lotto fornitore non indicato") + " · " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
       mancanti: sch.mancanti || [],
     };

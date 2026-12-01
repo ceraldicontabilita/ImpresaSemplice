@@ -8,10 +8,12 @@ const origine = window.supabase.createClient;
 window.supabase.createClient = () => {
   const client = origine();
   const ricetta = {id:"prova", nome:"Impasto prova", porzioni:24, dosi_base:1, ingredienti:1, righe:[{testo:"Burro",q:100,u:"g"}]};
+  const bagna = {id:"bagna", nome:"Bagna per dolci", ingredienti:1, catalogo:{card:true, unita:"l", procedure:[{testo:"Sciogliere lo zucchero.",tipo:"direct"}]}};
+  const variante = {id:"vaniglia", nome:"Bagna alla vaniglia", ingredienti:1, catalogo:{padre:"bagna", etichetta:"Vaniglia", unita:"l"}};
   const lettura = client.from;
   client.from = t => {
     const q = lettura(t);
-    if (["ricette","ricette_elenco"].includes(t)) q.then = (ok,ko) => Promise.resolve({data:[ricetta],error:null}).then(ok,ko);
+    if (["ricette","ricette_elenco"].includes(t)) q.then = (ok,ko) => Promise.resolve({data:[ricetta,bagna,variante],error:null}).then(ok,ko);
     return q;
   };
   const rpc = client.rpc;
@@ -37,7 +39,7 @@ window.supabase.createClient = () => {
       const errori = []; p.on("pageerror", e => errori.push(e.message));
       await p.route(/supabase-js|supabase\.min|@supabase/, r => r.fulfill({contentType:"application/javascript",body:stub+scenario}));
       await p.goto("http://localhost:8790/index.html#/s14/ricette");
-      await p.locator(".sc-ric").first().click();
+      await p.locator(".sc-ric").filter({hasText:"Impasto prova"}).click();
       await p.getByRole("button",{name:"Produci questa ricetta"}).click();
       await p.waitForFunction(() => document.getElementById("pr-q").value === "24");
       assert.equal(await p.locator("#pr-ricetta").inputValue(),"prova");
@@ -45,6 +47,7 @@ window.supabase.createClient = () => {
       await p.locator("#pr-misurate").fill("1");
       await p.locator("#pr-q").fill("2");
       await p.locator("#pr-dest").selectOption("riserve");
+      await p.locator("#pr-conservazione-numero").selectOption("3");
       await p.locator("#pr-calcola").click();
       const registra = p.getByRole("button",{name:"Registra produzione"});
       await registra.waitFor();
@@ -62,10 +65,24 @@ window.supabase.createClient = () => {
       assert.equal(chiamata.p_dosi_misurate,1);
       assert.equal(chiamata.p_impronta,"piano-90");
       assert.deepEqual(chiamata.p_scelte.burro,{quantita:90,lotto:"2"});
+      assert.equal(chiamata.p_scelte.__conservazione,"3");
       await p.getByText("Apri etichetta",{exact:true}).click();
       await p.waitForURL("**/s15/etichette");
       assert.equal(await p.locator("#et-cerca").inputValue(),"P-PROVA");
       assert.equal(await p.locator("#et-w").inputValue(),"80");
+      await p.goto("http://localhost:8790/index.html#/s14/ricette");
+      await p.locator(".sc-ric").filter({hasText:"Bagna per dolci"}).click();
+      assert.equal(await p.locator(".sc-ric").filter({hasText:"Bagna alla vaniglia"}).count(),0);
+      await p.getByText("Sciogliere lo zucchero.",{exact:true}).waitFor();
+      await p.getByRole("button",{name:"Produci Vaniglia"}).click();
+      await p.waitForFunction(() => document.getElementById("pr-q").previousElementSibling.textContent.includes("litri"));
+      assert.equal(await p.locator("#pr-ricetta").inputValue(),"vaniglia");
+      await p.locator("#pr-mod").selectOption("ambiente");
+      assert.equal(await p.locator("#pr-conservazione-numero").isVisible(),false);
+      await p.locator("#pr-q").fill("3");
+      await p.locator("#pr-resa-litri").fill("2");
+      await p.locator("#pr-calcola").click();
+      await p.getByText(/Anteprima · 3 l/).waitFor();
       assert.deepEqual(errori,[]);
       await p.close();
     }
