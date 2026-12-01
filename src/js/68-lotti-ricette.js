@@ -26,7 +26,10 @@
     return Boolean(r.prodotto_id && r.menu_visibilita !== "nascosto");
   }
   function disegnaRicette() {
-    const q = testoCercaRicetta($("ri-cerca").value.trim()), f = $("ri-filtro").value, l = $("ri-lista");
+    const cerca = $("ri-cerca"), f = $("ri-filtro").value, l = $("ri-lista");
+    // Il browser può riproporre l'indirizzo di accesso anche in un campo di ricerca.
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cerca.value.trim())) cerca.value = "";
+    const q = testoCercaRicetta(cerca.value.trim());
     l.replaceChildren();
     const vis = ricetteTutte.filter((r) => {
       const c = r.catalogo || {};
@@ -38,7 +41,15 @@
         (f === "semi" && (c.base || r.semilavorato)) || (f === "varianti" && (gruppo.length > 1 || lista(c.riferimenti).length)));
     });
     $("ri-numero").textContent = vis.length === ricetteTutte.length ? vis.length + " ricette" : vis.length + " di " + ricetteTutte.length + " ricette";
-    if (!vis.length) { l.append(el("p", { class: "muted" }, "Nessuna ricetta con questa ricerca.")); return; }
+    if (!vis.length) {
+      l.append(el("p", { class: "muted" }, "Nessuna ricetta con questi filtri."));
+      if (q) l.append(pulsanteGC("Svuota ricerca", () => {
+        cerca.value = "";
+        disegnaRicette();
+        cerca.focus();
+      }, "sec small"));
+      return;
+    }
     const griglia = el("div", { class: "gr-ric" });
     const continua = el("button", { type: "button", class: "sec" });
     let mostrate = 0;
