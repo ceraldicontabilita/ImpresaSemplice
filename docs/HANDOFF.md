@@ -1,3 +1,9 @@
+## 01/12/2026 — Descrizioni delle righe F24
+
+Il dettaglio della quietanza e il controllo del ravvedimento mostrano il tipo della voce e il nome associato al codice. La ricerca nel controllo accetta anche la descrizione. La colonna usa il catalogo `codici_tributo`, con precedenza alle diciture ufficiali e ricerca per sezione per distinguere i codici tributo dalle causali INPS e dalle voci INAIL.
+
+Verificate sul catalogo dell'Agenzia delle Entrate le descrizioni del 6494 (integrazione IVA ISA), 8904 e 1991 (sanzione e interessi IVA), 3800, 3812, 3813, 8907 e 1993 (IRAP). Migrazione `20261201041315_descrizioni_ufficiali_codici_f24_iva_irap.sql`.
+
 ## 30/11/2026 — IRAP 2024, scadenza e accessori
 
 Il codice 3800 del 2024 (€ 5.164,00) è il saldo dichiarato in IR26. Lo scadenzario AdE indica il 30/06/2025 come termine ordinario. La dichiarazione IRAP della società riporta i dati ISA, quindi per il saldo e il primo acconto 2025 il controllo usa la proroga al 21/07/2025 senza maggiorazione (art. 13 DL 84/2025).
