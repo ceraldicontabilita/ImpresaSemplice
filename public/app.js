@@ -7973,7 +7973,6 @@
       } finally { b.disabled=qta.disabled=nota.disabled=false; }
     });
   }
-
   // Lotti: richieste di prelievo sullo stesso nome canonico del magazzino.
   let lmNomi = [], lmSaldi = null, lmDaMagazzino = null;
   const lmTrovaNome = () => lmNomi.find((x) => norm2(x.nome) === norm2($("lm-nome").value.trim()));
