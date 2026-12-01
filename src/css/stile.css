@@ -170,6 +170,7 @@
   }
   .ri-edit-campi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:8px}
   .ri-edit-campi label{min-width:0}
+  .ri-ingrediente-azioni{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .ri-edit-campi input{width:100%;min-width:0;box-sizing:border-box}
   .ri-edit-azioni{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);margin-top:8px;padding:8px 0}
   .ri-edit-azioni p:empty{display:none}

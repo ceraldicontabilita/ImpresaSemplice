@@ -297,6 +297,29 @@
     }
     if (mancanti.length) area.append(el("p",{class:"muted"},el("b",{},"Ingredienti senza riscontro · "),mancanti.join(", ")));
   }
+  async function apriFattureIngrediente(i) {
+    const dialogo = $("ri-fatture"), corpo = $("ri-fatture-corpo");
+    const attesa = el("p", { role: "status", class: "muted" }, "Cerco le righe XML associate a " + i.nome + "…");
+    $("ri-fatture-titolo").textContent = "Fatture per " + i.nome;
+    corpo.replaceChildren(attesa);
+    if (!dialogo.open) dialogo.showModal();
+    const { data: righe, error } = await db.rpc("ricetta_fatture_ingrediente", { p_nome: i.nome_nostro_id });
+    if (!dialogo.open || !attesa.isConnected) return;
+    if (error || !righe?.length) {
+      attesa.textContent = error ? "Lettura non riuscita. Riprova." : "Nessuna riga XML dal 2026 associata a questo nome canonico.";
+      return;
+    }
+    corpo.replaceChildren(tabellaGC([
+      { t: "Fornitore", forte: true, v: (x) => x.fornitore },
+      { t: "Descrizione XML", v: (x) => x.descrizione },
+      { t: "Quantità in fattura", n: true, v: (x) => prNum(x.quantita) + (x.unita_misura ? " " + x.unita_misura : "") },
+      { t: "Fattura", az: true, v: (x) => pulsanteGC(x.numero + " · " + data(x.data_fattura), () => {
+        dialogo.close();
+        apriFatturaDelLotto(x.fattura_id);
+      }, "small sec") },
+    ], righe.slice(0, 15)));
+    if (righe.length > 15) corpo.append(el("p", { class: "muted" }, "Mostrate le 15 righe XML più recenti."));
+  }
   function apriRicetta(r) {
     mostra("v-ricetta"); avviso("");
     const consultazione = r.nascosta || r.catalogo?.consultazione;
@@ -343,9 +366,15 @@
       t.append(b);
     }
     const tb = $("rr-righe"); tb.replaceChildren();
-    const h = el("tr"); ["Ingrediente", "Nome nostro", "Quantità"].forEach((x, i) => h.append(el("th", i === 2 ? { class: "n" } : {}, x))); tb.append(h);
+    const h = el("tr"); ["Ingrediente", "Nome canonico", "Quantità"].forEach((x, i) => h.append(el("th", i === 2 ? { class: "n" } : {}, x))); tb.append(h);
     (r.righe || []).forEach((i) => {
-      const tr = el("tr"); tr.append(el("td", {}, i.testo), el("td", {}, i.nome || "—"), el("td", { class: "n" }, i.q === null ? "non scritta" : num(i.q) + " " + (i.u || "")));
+      const tr = el("tr"), canonico = el("td", {}, i.nome || "Da associare");
+      if (!consultazione && i.nome_nostro_id) {
+        const fatture = pulsanteGC("Fatture", () => apriFattureIngrediente(i), "small sec");
+        fatture.setAttribute("aria-label", "Fatture per " + i.nome);
+        canonico.replaceChildren(el("div", { class: "ri-ingrediente-azioni" }, el("span", {}, i.nome), fatture));
+      }
+      tr.append(el("td", {}, i.testo), canonico, el("td", { class: "n" }, i.q === null ? "non scritta" : num(i.q) + " " + (i.u || "")));
       tb.append(tr);
     });
     if (!(r.righe || []).length && !r.catalogo?.testo_ingredienti) tb.append(el("caption", { class: "muted" }, r.base_nome ? "Nessun extra: è la ricetta base." : "Nessun ingrediente scritto."));

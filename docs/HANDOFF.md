@@ -1,3 +1,9 @@
+## 01/12/2026 — Ingredienti collegati alle righe XML
+
+- Allineate 304 righe di ingredienti in 151 schede operative ai nomi canonici dell’elenco del titolare. I riferimenti storici dei lotti conservano lo scarico registrato. Sale, zucchero, latte, grana e lieviti confluiscono nei rispettivi nomi verificati. Il pangrattato integrale identifica l’ingrediente della ricetta, mentre la referenza di fattura già esclusa non è stata riammessa.
+- In Ricettario il pulsante «Fatture» accanto al nome canonico apre le righe XML ricevute dal 2026 con descrizione, fornitore e numero. La ricerca usa l’identità canonica condivisa, anche quando il testo dell’ingrediente o il fornitore differiscono.
+- Riso ha quattro referenze associate di tre fornitori. Il pepe nero Big Food è stato collegato alla fattura V1079624. Registrati i pesi unitari espliciti del pepe e del Grana Padano a cubetti. Lo scarico usa la precisione del registro dei movimenti e riporta il peso effettivo anche con confezioni frazionate.
+
 ## 01/12/2026 — Verifica Produzione, Magazzino, Lavagna e Menu
 
 - La ricevuta del lotto separa gli scarichi riusciti dagli ingredienti rimasti senza scarico. L’anteprima mostra i lotti più vecchi esclusi dal periodo già previsto e legge le conversioni documentate delle forniture. La referenza di fior di latte di Laricogar del 30/11 è stata collegata alla riga XML effettiva. Le produzioni storiche conservano i movimenti registrati.
