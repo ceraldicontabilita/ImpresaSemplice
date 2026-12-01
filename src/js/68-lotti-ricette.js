@@ -48,7 +48,7 @@
         const c = r.catalogo || {}, v = lista(variantiRicetta.get(r.id)).length + lista(c.riferimenti).length;
         const b = el("button", { type: "button", class: "sc-ric" });
         b.append(r.foto_url ? el("img", { src: r.foto_url, alt: "", loading: "lazy", decoding: "async" }) :
-          el("div", { class: "no-foto" }, (titoloRicetta(r) || "?")[0].toUpperCase()));
+          el("div", { class: "no-foto", "aria-hidden": "true" }, (titoloRicetta(r) || "?")[0].toUpperCase()));
         const t = el("div", { class: "sc-txt" }, el("b", {}, titoloRicetta(r)), el("span", { class: "m" },
           [repartiRicette[c.reparto], v ? v + (v === 1 ? " variante" : " varianti") : ""].filter(Boolean).join(" · ")));
         if (r.prodotto_id) t.append(el("span", { class: "m" }, "Banco " + (r.prezzo_banco == null ? "—" : euro(r.prezzo_banco)) +

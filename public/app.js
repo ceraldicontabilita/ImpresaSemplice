@@ -734,7 +734,9 @@
     return [modo, x.conservazione_numero].filter(Boolean).join(" ");
   }
   function suggerisciUnitaProduzione(r) {
-    $("pr-u").value = r?.catalogo?.unita === "l" || /^(bagna|sciroppo|succo|spremuta|brodo|bibita|limonata)\b/i.test(r?.nome || "") ? "l" : "pz";
+    const liquida = r?.catalogo?.unita === "l" || /^(bagna|sciroppo|succo|spremuta|brodo|bibita|limonata)\b/i.test(r?.nome || "");
+    const preparazioneSenzaPezzi = r && (r.semilavorato || r.catalogo?.ruolo === "laboratorio") && !(Number(r.porzioni) > 0);
+    $("pr-u").value = liquida ? "l" : preparazioneSenzaPezzi ? "kg" : "pz";
     $("pr-q").value = $("pr-u").value === "pz" && Number(r?.porzioni) > 0 ? r.porzioni : "";
     $("pr-misurate").value = "";
     $("pr-resa-litri").value = "";
@@ -8712,7 +8714,7 @@
         const c = r.catalogo || {}, v = lista(variantiRicetta.get(r.id)).length + lista(c.riferimenti).length;
         const b = el("button", { type: "button", class: "sc-ric" });
         b.append(r.foto_url ? el("img", { src: r.foto_url, alt: "", loading: "lazy", decoding: "async" }) :
-          el("div", { class: "no-foto" }, (titoloRicetta(r) || "?")[0].toUpperCase()));
+          el("div", { class: "no-foto", "aria-hidden": "true" }, (titoloRicetta(r) || "?")[0].toUpperCase()));
         const t = el("div", { class: "sc-txt" }, el("b", {}, titoloRicetta(r)), el("span", { class: "m" },
           [repartiRicette[c.reparto], v ? v + (v === 1 ? " variante" : " varianti") : ""].filter(Boolean).join(" · ")));
         if (r.prodotto_id) t.append(el("span", { class: "m" }, "Banco " + (r.prezzo_banco == null ? "—" : euro(r.prezzo_banco)) +

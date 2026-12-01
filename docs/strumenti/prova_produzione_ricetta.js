@@ -39,7 +39,7 @@ window.supabase.createClient = () => {
       const errori = []; p.on("pageerror", e => errori.push(e.message));
       await p.route(/supabase-js|supabase\.min|@supabase/, r => r.fulfill({contentType:"application/javascript",body:stub+scenario}));
       await p.goto("http://localhost:8790/index.html#/s14/ricette");
-      await p.getByRole("button",{name:/^Impasto prova/}).click();
+      await p.locator(".sc-ric").filter({hasText:"Impasto prova"}).click();
       await p.getByRole("button",{name:"Produci questa ricetta"}).click();
       await p.waitForFunction(() => document.getElementById("pr-q").value === "24");
       assert.equal(await p.locator("#pr-ricetta").inputValue(),"prova");

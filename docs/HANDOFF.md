@@ -4,7 +4,7 @@
 - Da una scheda si apre subito la preparazione, si aggiungono più ingredienti canonici a una nuova variante e si archivia una variante dal suo elenco. Il registro e le etichette leggono il nome memorizzato al momento della produzione.
 - La produzione propone litri per le bagne e altri liquidi conosciuti, chiede la resa misurata e conserva il numero di frigo o congelatore. Il calcolo della scadenza, i lotti e gli scarichi usano le regole del gestionale.
 - **Menu → Prodotti** usa i prezzi Banco e Sala già presenti, con filtri per categoria, canale e prodotti Qromo da revisionare. L'accesso resta quello di ImpresaSemplice.
-- Migrazioni in ordine: `20261201072725`, `20261201072726`, `20261201072727`, `20261201072729`, `20261201072757`. Il ripristino delle schede precedenti parte da `ricettario_backup`.
+- Migrazioni in ordine: `20261201072725`, `20261201072726`, `20261201072727`, `20261201072729`, `20261201072757`, `20261201072923`. Il ripristino delle schede precedenti parte da `ricettario_backup`.
 
 ## 01/12/2026 — Importazione diretta BPM e veicoli personali
 

@@ -10,7 +10,9 @@
     return [modo, x.conservazione_numero].filter(Boolean).join(" ");
   }
   function suggerisciUnitaProduzione(r) {
-    $("pr-u").value = r?.catalogo?.unita === "l" || /^(bagna|sciroppo|succo|spremuta|brodo|bibita|limonata)\b/i.test(r?.nome || "") ? "l" : "pz";
+    const liquida = r?.catalogo?.unita === "l" || /^(bagna|sciroppo|succo|spremuta|brodo|bibita|limonata)\b/i.test(r?.nome || "");
+    const preparazioneSenzaPezzi = r && (r.semilavorato || r.catalogo?.ruolo === "laboratorio") && !(Number(r.porzioni) > 0);
+    $("pr-u").value = liquida ? "l" : preparazioneSenzaPezzi ? "kg" : "pz";
     $("pr-q").value = $("pr-u").value === "pz" && Number(r?.porzioni) > 0 ? r.porzioni : "";
     $("pr-misurate").value = "";
     $("pr-resa-litri").value = "";
