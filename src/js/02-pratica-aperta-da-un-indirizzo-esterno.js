@@ -154,10 +154,24 @@
     else t.append(el("p", { class: "muted" }, "Originale su Drive: non disponibile."));
     t.append(el("p", { class: "muted" }, "File: " + f.nome_file));
 
-    const [r, i] = await Promise.all([
+    const ddt = el("div", { class: "muted" });
+    if (f.verso === "ricevuta") t.append(ddt);
+    const [r, i, d] = await Promise.all([
       db.from("fatture_righe").select("*").eq("fattura_id", f.id).order("numero_linea"),
       db.from("fatture_iva").select("*").eq("fattura_id", f.id).order("aliquota_iva"),
+      f.verso === "ricevuta" ? db.from("fatture").select("ddt_xml").eq("id", f.id).maybeSingle() : null,
     ]);
+    if (d && ddt.isConnected) {
+      const riferimenti = d.data?.ddt_xml;
+      if (Array.isArray(riferimenti) && riferimenti.length) {
+        const lista = el("ul", {});
+        riferimenti.forEach(x => lista.append(el("li", {},
+          x.numero + (x.data ? " del " + data(x.data) : "") + (x.righe?.length ? " · righe " + x.righe.join(", ") : ""))));
+        ddt.append(el("b", {}, "DDT indicati nella fattura"), lista);
+      } else {
+        ddt.textContent = Array.isArray(riferimenti) ? "L’XML non indica DDT." : "DDT dell’XML da verificare.";
+      }
+    }
     const err = r.error || i.error; if (err) avviso("Lettura non riuscita: " + err.message);
     tabella($("d-righe"), [["Descrizione"], ["Q.tà", 1], ["Prezzo", 1], ["Totale", 1], ["IVA", 1]],
       (r.data || []).map((x) => [x.descrizione || "", num(x.quantita) + (x.unita_misura ? " " + x.unita_misura : ""), num(x.prezzo_unitario, 4), x.prezzo_totale === null ? "" : euro(x.prezzo_totale), x.aliquota_iva === null ? (x.natura || "") : num(x.aliquota_iva) + "%"]));

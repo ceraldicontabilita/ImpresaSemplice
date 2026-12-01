@@ -1,3 +1,10 @@
+## 01/12/2026 — Alternativa in Ordini, prelievo al banco e DDT delle fatture
+
+- Ordini: quando il prezzo è bloccato si mostra il fornitore ordinabile con il prezzo storico minimo nella stessa unità di confronto, l’articolo esatto, l’unità di acquisto e la fattura. La scelta mette nel carrello solo l’alternativa esplicitamente selezionata e la sua quantità. Esempio: SAIMA 8,19 €/kg, Rondinella Market MANDOLPAN 15 kg a 3,52 €/kg (52,73 € per confezione).
+- Magazzino: «Preleva dal magazzino · Tablet» apre la vista da banco in magazzino.html?modo=prelievo. PIN personale, ricerca per nome canonico, quantità e conferma. Lo scarico usa il FIFO della Lavagna e registra l’operatore. Dopo il prelievo il tablet chiede il PIN al prossimo operatore.
+- Fatture: il lettore salva tutti i riferimenti DatiDDT per corpo (numero, data, righe) e li espone nel dettaglio della fattura. Un originale non esaminato resta da verificare. Un riferimento DDT non chiude automaticamente un pagamento. Kimbo: 0070015157 → 5010112501 del 06/05 e 0070014365 → 5010111918 del 29/04.
+- Controlli: ricostruzione locale del sito e sintassi. Le prove del flusso tablet usano un PIN e una giacenza simulati.
+
 ## 01/12/2026 — Rifinitura estesa delle pagine e dei portali
 
 Proseguimento della revisione grafica delle PR #402 e #403. Intervento su filtri condivisi, contabilità, HR, Lotti/Ordini, Menu e B&B, mantenendo identità salvia/crema e funzioni esistenti.

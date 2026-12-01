@@ -1,5 +1,5 @@
 // Magazzino · tablet condiviso (pagina pubblica magazzino.html). La lavagna dei prodotti da prendere si vede senza accesso; per prendere un prodotto l'operatore mette il PIN personale
-// (anagrafica dipendente): il PIN apre una sessione di 3 minuti. Azioni: lavagna · pin {pin} · prendi {token, voce}. Dopo 10 PIN sbagliati in 15 minuti l'accesso si blocca.
+// (anagrafica dipendente): il PIN apre una sessione di 3 minuti. Azioni: lavagna · pin · prendi · catalogo · preleva. Dopo 10 PIN sbagliati in 15 minuti l'accesso si blocca.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -24,6 +24,19 @@ Deno.serve(async (req: Request) => {
     if (c.azione === "lavagna") return risposta({ voci: await rpc("lavagna_elenco_tablet", {}) });
     if (c.azione === "pin") return risposta(await rpc("magazzino_pin_sessione", { p_pin: String(c.pin ?? "") }));
     if (c.azione === "prendi") return risposta(await rpc("lavagna_prendi", { p_token: String(c.token ?? ""), p_voce: Number(c.voce) }));
+    if (c.azione === "catalogo") {
+      const prodotti = await rpc("magazzino_tablet_catalogo", { p_token: String(c.token ?? "") });
+      return risposta({ esito: "ok", prodotti });
+    }
+    if (c.azione === "preleva") {
+      if (typeof c.quantita !== "number" || !Number.isFinite(c.quantita) || c.quantita <= 0) {
+        return risposta({ esito: "quantita_non_valida" }, 400);
+      }
+      return risposta(await rpc("magazzino_tablet_preleva", {
+        p_token: String(c.token ?? ""), p_nome: String(c.prodotto ?? ""), p_unita: String(c.unita ?? ""),
+        p_quantita: c.quantita, p_chiave: String(c.chiave ?? ""),
+      }));
+    }
     return risposta({ errore: "azione sconosciuta" }, 400);
   } catch (e) {
     const m = String((e as Error).message);
