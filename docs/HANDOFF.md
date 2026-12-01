@@ -1,3 +1,41 @@
+## 01/12/2026 — Verifica del passaggio di consegne e avvio della revisione grafica
+
+**Richiesta del titolare:** verificare il testo allegato in chat e aggiornare questo unico passaggio; migliorare prima la grafica complessiva, poi passare al codice. Questa verifica è sul repository e sul database operativo, non è un nuovo collaudo delle schermate autenticate o della stampante.
+
+### Riscontri aggiornati
+
+Riferimento del codice esaminato: `main` al commit `d4e5ce79d6a6df7566258c32be60fc54b25b018c`. Il testo allegato riprende la cronologia già presente qui: non va reincollato né interpretato come una lista interamente conclusa. I risultati storici restano datati; questa sessione ha ricontrollato i seguenti punti.
+
+| Punto | Verifica del 1° dicembre | Stato e limite |
+|---|---|---|
+| Fatture dal 2026, anche negli anni futuri | La funzione attiva `data_fattura_ammessa_importazione` restituisce false per 31/12/2025 e true per 01/01/2026, 01/01/2027 e 01/01/2030. Migrazione `20261201132234` presente su main e nel registro DB. | Confermato il criterio data; in questa sessione non sono stati importati documenti di prova. Regola RT separata. |
+| Ingredienti → nome canonico → fatture | `src/js/68-lotti-ricette.js` apre `ricetta_fatture_ingrediente` dal pulsante Fatture. Migrazione `20261201123704` presente su main e nel registro DB. Per Riso, limitando alle fatture ricevute dal 2026: 4 referenze, 3 fornitori. | Collegamento riscontrato in codice e dati; non dichiarare conclusa ogni associazione del dizionario. |
+| Piselli e confezioni | Nel DB la referenza “PISELLI BONDUELLE GR.580X12” ha 375 g per PZ e stato documentata. `src/js/05-produzione.js` gestisce “Conversione mancante”; la migrazione `20261201132348` verifica il cambio di unità della confezione. | Confermato. I test storici di scarico/ripristino non sono stati ripetuti. Le altre conversioni aperte restano da documentare. |
+| Ricette vendibili nel Menu | 143 ricette operative vendibili, 0 senza prodotto collegato. | Confermato il collegamento; non equivale a prezzo, allergeni o nutrizione completi. |
+| Listino Qromo | Lotto principale: 776 righe complessive e 472 schede associate; 158 schede nascoste. La precedente voce distingue 775 righe commerciali dalla riga informativa Comunicazioni. Espresso Kimbo: Banco 1,30 €, Sala 2,50 €. | Confermati conteggi e prezzo sul DB; non è stata ripetuta la lettura degli 11 PDF. |
+| Allergeni | Le migrazioni `20261201120719` e `20261201121141` sono presenti su main e nel registro DB. Nel perimetro delle 472 schede del lotto Qromo: 73 con `allergeni_confermati=true`, 399 non confermate, incluse le schede nascoste. | Lavoro parziale. Le 169 schede della voce precedente si riferiscono a un sottoinsieme del lavoro, non al totale del catalogo. Non tradurre “non confermato” in “nessun allergene”. |
+| Nutrizione, FIFO e stampa | Restano i limiti e le prove storiche già descritti nelle rispettive voci. | Nessuna nuova certificazione globale: non sono stati rieseguiti i collaudi completi, le importazioni nutrizionali o l'invio fisico Epson. |
+
+### Disallineamento da chiudere prima di ulteriori modifiche funzionali
+
+Nel registro del database risultano applicate tre versioni successive al main esaminato. Le letture dei percorsi canonici su main restituiscono 404:
+
+- `supabase/migrations/20261201141323_decisioni_canoniche_storico_origini_lotti.sql`;
+- `supabase/migrations/20261201141350_associa_referenze_xml_canonici_verificati.sql`;
+- `supabase/migrations/20261201141529_pulisce_denominazione_fornitore_etichette.sql`.
+
+Questo prova la presenza nel registro DB e l'assenza in quei percorsi su main, non l'assenza da eventuali rami di lavoro. Cercare il lavoro in corso, confrontare con gli statement applicati e salvare le versioni esatte senza rieseguirle. Nessuna modifica al database è stata fatta durante questa verifica.
+
+### Grafica: stato reale e prossimo lavoro
+
+- Emil Design Engineering e Taste Skill risultano installate nell'account; Figma è stato collegato. Il tentativo di salvare Impeccable è stato rifiutato dal controllo automatico: una copia locale non prova l'installazione persistente.
+- La chiamata di accesso Figma si è interrotta: **nessun file Figma o mockup verificato è stato creato e nessuna nuova grafica è stata applicata al gestionale in questa chat**.
+- Base visiva riscontrata in `src/css/stile.css`: Plus Jakarta Sans, sfondo crema `#faf7f0`, schede `#fffefb`, testo `#2a3329`, accento salvia `#3f5a4e`. La proposta deve partire da questa identità e dalle regole di densità già approvate.
+- Primo risultato da produrre: anteprima desktop e telefono di navigazione, Produzione, Ricettario, Magazzino e Menu; stessa gerarchia di titoli, ricerca, filtri, azione principale e stato. Seguire poi ERP, HR, Protocollo, Noleggi e B&B, riusando gli stessi componenti.
+- Produzione: quantità e conservazione subito visibili; ingredienti con nome canonico, disponibilità e conversioni da verificare; fatture e fornitori nel dettaglio espandibile. Ricettario: ricerca, reparto e scheda con azioni Modifica, Produci e Fatture. Menu: prezzi Banco/Sala, ricetta collegata e stato allergeni distinti.
+- Vincoli della proposta: massimo 189 px sopra i dati a 1600×900, barra alta esclusa; massimo 7 colonne; nessuno scorrimento laterale delle tabelle a 1280/1600; schede su telefono e filtri richiudibili; comandi tattili leggibili, focus e contrasto verificati; nessuna animazione che rallenti le operazioni frequenti.
+- Solo dopo la proposta grafica passare all'implementazione in `src/`, ricostruire `public/` e verificare 390, 768, 840, 1024, 1280 e 1600 px, stati pieni/vuoti/errore, dati reali e flussi principali. Fino ad allora il redesign resta **da fare**, non “completato”.
+
 ## 01/12/2026 — Fatture dei prossimi anni e percorso Importa → Lotti
 
 - Il 1° gennaio 2026 è la data minima delle fatture, anche negli anni successivi. La regola di importazione dei corrispettivi RT è distinta.
