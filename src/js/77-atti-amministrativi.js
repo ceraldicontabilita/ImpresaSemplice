@@ -26,7 +26,7 @@
     const tipoScelto = tipi.value;
     const categorie = [...new Set(atti.map((x) => x.tipo).filter(Boolean))].sort((a, b) => nomeAtto(a).localeCompare(nomeAtto(b), "it"));
     tipi.replaceChildren(el("option", { value: "" }, "Tutti i tipi"),
-      categorie.map((tipo) => el("option", { value: tipo }, nomeAtto(tipo))));
+      ...categorie.map((tipo) => el("option", { value: tipo }, nomeAtto(tipo))));
     if (categorie.includes(tipoScelto)) tipi.value = tipoScelto;
 
     const disegna = () => {

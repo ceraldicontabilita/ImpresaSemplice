@@ -132,6 +132,9 @@ function registra(tipo, dettaglio) {
         });
         if (!stato.pannelli.length) throw new Error('Nessun pannello visibile');
         if (!stato.testoVisibile) throw new Error('Pagina senza contenuto visibile');
+        if (hash === '#/s2/atti' && modo === 'pieno') {
+          await page.waitForFunction(() => document.querySelector('#at-tipo').options.length > 1, null, { timeout: 2500 });
+        }
 
         // La rotta corrente è stata aperta dal menu; non attiva azioni sulle righe.
       } catch (e) {
