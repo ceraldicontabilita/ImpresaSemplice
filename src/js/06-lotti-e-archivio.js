@@ -1,6 +1,11 @@
   // ── Lotti e archivio: ricerca dei lotti prodotti, scadenze e rintracciabilità (richiamo) ──
   let arProd = [], arOrig = [];
   const norm2 = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  async function apriFatturaDelLotto(id) {
+    const { data: fattura, error } = await db.from("fatture_elenco").select("*").eq("id", id).maybeSingle();
+    if (error || !fattura) { avviso("Fattura del lotto non disponibile."); return; }
+    await apri(fattura);
+  }
   async function caricaArchivio() {
     avviso("");
     const [pr, og] = await Promise.all([
@@ -78,7 +83,9 @@
           righe.append(el("li", {},
             el("div", {}, el("strong", {}, o.descrizione || "Ingrediente"), el("span", { class: "ar-fornitore" }, o.fornitore || "Fornitore non indicato")),
             campo("Quantità", [prNum(o.quantita), o.unita].filter(Boolean).join(" ")),
-            campo("Fattura", fattura || "Non indicata"),
+            campo("Fattura", o.fattura_id
+              ? pulsanteGC(fattura || "Apri fattura", () => apriFatturaDelLotto(o.fattura_id), "small sec")
+              : fattura || "Non indicata"),
             campo("Lotto fornitore", o.lotto_fornitore || "Lotto non rilevato nell’XML · da verificare su etichetta o DDT")));
         }
         pannello.append(righe);

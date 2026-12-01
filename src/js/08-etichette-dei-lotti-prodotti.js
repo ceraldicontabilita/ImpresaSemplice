@@ -22,11 +22,12 @@
     const erroreLotti = ultime.error || scelta.error;
     if (erroreLotti) { $("et-lista").replaceChildren(); avviso("Lettura non riuscita: " + erroreLotti.message); return; }
     const lotti = [...new Map([...lista(scelta.data), ...lista(ultime.data)].map((x) => [x.id, x])).values()];
+    const ids = lotti.map((x) => x.id);
     const rid = [...new Set(lotti.map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
     const [st, og, sc, ing, pd, al] = await Promise.all([
-      lotti.length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")) : vuoto,
-      lotti.length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")) : vuoto,
-      lotti.length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").in("produzione_id", ids).order("id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura,fattura_id").in("produzione_id", ids).order("produzione_id").order("riga_id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").in("produzione_id", ids).order("produzione_id")) : vuoto,
       rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
       rid.length ? tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").in("ricetta_id", rid).order("id")) : vuoto,
       db.from("allergeni").select("codice,nome"),
@@ -52,7 +53,7 @@
     const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
     if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
     const daVerificare = (x.ingredienti_registrati || []).filter((i) => !["scaricato", "saltato"].includes(i.esito));
-    const incomplete = daVerificare.length > 0 || (sch.mancanti || []).length > 0;
+    const incomplete = daVerificare.length > 0 || lista(sch.mancanti).length > 0 || lista(sch.da_confermare).length > 0;
     if (incomplete) {
       all = all.replace("nessun allergene dichiarato", "allergeni da verificare");
       all += " · Verificare le schede degli ingredienti senza tracciabilità completa";
@@ -66,6 +67,7 @@
         ["Quantità: ", prNum(x.quantita) + " " + prUnita(x.unita) + "   Conservazione: " + prConservazione(x)]],
       piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " · " + prNum(o.quantita) + " " + (o.unita || "") + " · " + (o.lotto_fornitore || "lotto fornitore non indicato") + " · " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
       mancanti: sch.mancanti || [],
+      daConfermare: sch.da_confermare || [],
     };
   }
   function costruisciEtichetta(x) {

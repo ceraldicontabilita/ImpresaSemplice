@@ -1,3 +1,11 @@
+## 01/12/2026 — Contrasto dei comandi, etichette e fatture dei lotti
+
+- **Ricettario e comandi del gestionale.** Il passaggio del mouse sostituiva lo sfondo chiaro di alcune schede con il verde scuro dei pulsanti principali. L’evidenziazione mantiene i colori della scheda e il collaudo Chromium verifica lo sfondo al passaggio del mouse.
+- **Etichette.** La verifica sul lotto `P261201-001` ha riprodotto sia il timeout nel recupero delle schede sia il mancato collegamento alla Epson locale. Il caricamento usa solo gli ID dei lotti in elenco, le verifiche delle schede leggono le origini registrate e resta disponibile «Stampa dal browser» anche quando è selezionata Epson.
+- **Tracciabilità.** Archivio ed Etichette aprono la fattura tramite l’identificativo della riga usata. Cipolla e Riso hanno due origini registrate sul lotto `P261201-001` e schede in bozza con le fonti. Le bozze restano da confermare e l’etichetta segnala la verifica. Le righe senza scarico richiedono riscontro del lotto effettivamente utilizzato, senza retroattribuzione da acquisti simili.
+- **Sistema → Operazioni automatiche.** L’interrogazione in timeout ripeteva le letture del registro per ciascun job. La vista ora ricava stato, orario e fallimenti in un solo passaggio senza cambiare chi può accedere.
+- **Collaudo.** In Chromium autenticato sono state raggiunte 108 destinazioni dei cinque menu ed esaminati i comandi visibili al primo caricamento. Le prove con dati finti coprono le azioni di stampa e apertura delle schede. L’invio fisico alla Epson dipende dalla rete e dalla stampante configurate.
+
 ## 01/12/2026 — Ricerca del Ricettario
 
 Il Ricettario esclude dalla ricerca gli indirizzi email che il browser può inserire nel campo. Se una ricerca non trova risultati, il pulsante «Svuota ricerca» ripristina l’elenco per il reparto selezionato. Il controllo Chromium verifica il campo, la ricerca per ingrediente e l’apertura della scheda.
