@@ -8273,56 +8273,6 @@
     });
   }
 
-  // ── Caricamento manuale di fatture XML / ZIP (funzione fatture-carica) ──
-  const bytesInBase64 = (buf) => { let b = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
-  $("fc-avvia").addEventListener("click", async () => {
-    const files = [...$("fc-file").files]; const out = $("fc-esito");
-    if (!files.length) { out.textContent = "Scegli almeno un file XML o ZIP."; return; }
-    $("fc-avvia").disabled = true; out.textContent = "Preparo i file…";
-    try {
-      const voci = [];
-      for (const f of files) {
-        if (/\.zip$/i.test(f.name)) {
-          if (!window.JSZip) throw new Error("lettore ZIP non caricato: ricaricate la pagina");
-          const z = await window.JSZip.loadAsync(await f.arrayBuffer());
-          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.xml$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
-        } else voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
-      }
-      if (!voci.length) { out.textContent = "Nessun file XML trovato."; $("fc-avvia").disabled = false; return; }
-      const nuoveImpronte = new Set();
-      const conteggio = {}; const problemi = []; let fatti = 0;
-      for (let i = 0; i < voci.length; i += 4) {
-        const gruppo = await Promise.all(voci.slice(i,i+4).map(async v => {
-          const bytes = await v.leggi();
-          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
-          const impronta = Array.from(digest,b => b.toString(16).padStart(2,"0")).join("");
-          return {nome:v.nome,base64:bytesInBase64(bytes),impronta};
-        }));
-        const r = await chiamaFunzione("fatture-carica", {file:gruppo.map(({nome,base64}) => ({nome,base64}))});
-        (r.esiti || []).forEach((e, indice) => {
-          conteggio[e.esito] = (conteggio[e.esito] || 0) + 1;
-          if (e.esito === "letto" && gruppo[indice]) nuoveImpronte.add(gruppo[indice].impronta);
-          if (!["letto","gia_presente"].includes(e.esito) && e.motivo) problemi.push(e.nome + ": " + e.motivo);
-        });
-        fatti += gruppo.length; out.textContent = "Letti " + fatti + " di " + voci.length + "…";
-      }
-      out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") + (problemi.length > 5 ? " (+" + (problemi.length - 5) + ")" : "") : "");
-      await caricaMesi();
-      if (nuoveImpronte.size) {
-        const {data:pendenti,error} = await db.rpc("lotti_pendenti_import",{p_impronte:[...nuoveImpronte]});
-        if (error) out.append(" Impossibile verificare i prodotti da decidere. Apri Fornitori e dizionario.");
-        else if (lista(pendenti).length) {
-          const apri = pulsanteGC("Decidi i prodotti di queste fatture (" + pendenti.length + ")", () => {
-            asImportati = new Set(pendenti);
-            ricorda("associa_modo","prodotti"); location.hash = "#/s14/associa";
-          }, "small");
-          out.append(" ",apri);
-        }
-      }
-    } catch (err) { out.textContent = "Non riuscito: " + err.message; }
-    $("fc-avvia").disabled = false;
-  });
-
   // ── Cedolini ──────────────────────────────────────────────────────────────
   // I periodi di rapporto si ricavano dagli eventi letti dai documenti (vista rapporto_eventi): assunzione (con data fine se a termine),
   // proroga (sposta la fine, stessa data di inizio), dimissioni/risoluzione (fine = giorno prima della decorrenza), cessazione (ultimo giorno).
@@ -8426,7 +8376,11 @@
   // ── Lotti: da associare e dizionario ──────────────────────────────────────
   let asFornitori = [], asCoda = [], nomiNostri = [], asImportati = null;
   function modoAssocia(m) {
-    $("as-modo").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.modo === m));
+    $("as-modo").querySelectorAll("button").forEach((b) => {
+      const attiva = b.dataset.modo === m;
+      b.classList.toggle("on", attiva);
+      b.setAttribute("aria-pressed", String(attiva));
+    });
     $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti"; $("as-proposte").hidden = m !== "proposte"; $("as-schede").hidden = m !== "schede"; $("as-dizionario").hidden = m !== "dizionario";
     if (m !== "prodotti") asImportati = null;
     ricorda("associa_modo", m);
@@ -8571,27 +8525,29 @@
       l.append(el("p",{class:"muted"},"Prodotti da decidere nelle fatture appena importate: " + candidati.length + ". ",
         pulsanteGC("Mostra tutti",() => { asImportati=null; disegnaCoda(); },"small sec")));
     }
-    const vis = candidati.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
+    const vis = candidati.filter((x) => !q || [x.descrizione, x.fornitore].some((v) => (v || "").toLowerCase().includes(q)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, candidati.length ? "Nessun prodotto con questa ricerca." : asImportati ? "Nessun prodotto da decidere nelle fatture importate dal 1° gennaio 2026." : "Nessun prodotto da associare nelle fatture dal 1° gennaio 2026.")); return; }
-    l.append(el("p", { class: "muted" }, "Prodotti delle fatture dal 1° gennaio 2026."));
     vis.slice(0,100).forEach((x) => {
-      const r = el("div", { class: "inv" });
+      const r = el("div", { class: "inv as-riga" });
       r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "m", style: "text-align:right" }, x.righe + (x.righe === 1 ? " volta" : " volte")));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + (x.prima_data === x.ultima_data ? data(x.ultima_data) : "dal " + data(x.prima_data) + " al " + data(x.ultima_data)) + (x.unita_misura ? " · " + x.unita_misura : "")));
-      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico per includere il prodotto", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
-      r.append(campo);
-      const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
+      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico", "aria-label": "Nome canonico", autocomplete: "off" });
+      const bb = el("form", { class: "as-azioni" }, campo);
+      const suggerimenti = el("div", { class: "as-suggerimenti", hidden: true });
       // Calcolare le proposte per tutte le righe prima di mostrarle rallenta l'intera coda.
       campo.addEventListener("focus", async () => {
         const {data:riga,error} = await db.from("lotti_coda").select("proposte").eq("id",x.id).maybeSingle();
         if (error || !riga || !bb.isConnected) return;
         lista(riga.proposte).slice(0,3).forEach(nome => {
           const b = pulsanteGC(nome,() => { campo.value = nome; },"small sec");
-          bb.append(b);
+          suggerimenti.append(b);
         });
+        suggerimenti.hidden = !suggerimenti.childElementCount;
       },{once:true});
-      const ok = el("button", { type: "button", class: "small" }, "Includi in Ricette e Lotti");
-      ok.addEventListener("click", async () => {
+      const ok = el("button", { type: "submit", class: "small" }, "Associa");
+      bb.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        if (ok.disabled) return;
         const nome = campo.value.trim(); if (!nome) { avviso("Scegli o scrivi il nome canonico."); campo.focus(); return; }
         ok.disabled = no.disabled = true;
         const esiste = nomiNostri.find((n) => n.nome.toLowerCase() === nome.toLowerCase());
@@ -8601,7 +8557,7 @@
         await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
-      const no = el("button", { type: "button", class: "small sec" }, "Escludi da Ricette e Lotti");
+      const no = el("button", { type: "button", class: "small sec" }, "Escludi");
       no.addEventListener("click", async () => {
         ok.disabled = no.disabled = true;
         const { error } = await db.rpc("lotti_escludi", { p_articolo: x.id });
@@ -8609,7 +8565,7 @@
         await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
-      bb.append(ok, no); r.append(bb); l.append(r);
+      bb.append(ok, no); r.append(bb, suggerimenti); l.append(r);
     });
     if (vis.length>100) l.append(el("p",{class:"muted"},"Primi 100 di " + vis.length + ". Cerca il prodotto o il fornitore per restringere la lista."));
   }
@@ -9544,7 +9500,7 @@
     { nome: "Fornitori e scorte", voci: ["s14/associa", "s14/costiacq", "s14/cataloghi", "s14/scorte"] },
   ];
   const areaDi = (zid) => AREE.find((x) => x.sezioni.includes(zid)) || AREE[0];
-  const inizioArea = (x) => (x.id === "erp" ? "s1/cose-da-guardare" : x.sezioni[0]);
+  const inizioArea = (x) => ({ erp: "s1/cose-da-guardare", lotti: "s14/produzione" }[x.id] || x.sezioni[0]);
   // le schede costruite; se una sezione non ne ha ancora, quelle segnaposto
   const schedeVisibili = (z) => { if (z.tutte) return z.schede; const c = z.schede.filter((x) => x.pannello); return c.length ? c : z.schede; };
   function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").classList.remove("aperto"); }
@@ -9703,7 +9659,6 @@
     else if (s.pannello === "assegni") caricaAssegni();
     else if (s.pannello === "primanota") caricaPrimaNota();
     else if (s.pannello === "inserisci") caricaInserisci();
-    else if (s.pannello === "importa") caricaImporta();
     else if (s.pannello === "dashboard") caricaDashboard();
     else if (s.pannello === "alert") caricaAlert();
     else if (s.pannello === "corrispettivi") caricaCorrispettivi();
@@ -9800,38 +9755,116 @@
       }) },
     ], r.data));
   }
-  // ── Importa: fatture XML / ZIP (stessa funzione fatture-carica, con esito per file) ──
-  let imLegato = false;
-  function caricaImporta() {
-    if (!imLegato) { imLegato = true; $("im-avvia").onclick = importaFatture; }
+  // Importazione di fatture e chiusure RT.
+  const IM_ESITI = { letto: "Registrati", gia_presente: "Già presenti", fuori_periodo: "Fuori periodo",
+    conservato: "Solo archiviati", scartato: "Scartati", errore: "Da riprovare" };
+  function bytesInBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let binario = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(binario);
   }
-  async function importaFatture() {
-    const files = [...$("im-file").files]; const out = $("im-esito"); const btn = $("im-avvia");
-    if (!files.length) { out.textContent = "Scegli almeno un file XML, P7M o ZIP."; return; }
-    btn.disabled = true; out.textContent = "Preparo i file…";
-    let fatti = 0;
+  async function preparaFileImporta(files, esiti) {
+    const voci = [];
+    for (const f of files) {
+      try {
+        if (/\.(xml|p7m)$/i.test(f.name)) {
+          voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
+        } else if (/\.zip$/i.test(f.name)) {
+          if (!window.JSZip) throw new Error("Lettore ZIP non disponibile. Ricarica la pagina.");
+          const zip = await window.JSZip.loadAsync(await f.arrayBuffer());
+          const documenti = Object.values(zip.files).filter((v) => !v.dir && /\.(xml|p7m)$/i.test(v.name));
+          if (!documenti.length) {
+            esiti.push({ nome: f.name, esito: "scartato", motivo: "Lo ZIP non contiene file XML o P7M." });
+          }
+          documenti.forEach((v) => voci.push({ nome: v.name.split("/").pop(), leggi: () => v.async("arraybuffer") }));
+        } else {
+          esiti.push({ nome: f.name, esito: "scartato", motivo: "Formato diverso da XML, P7M o ZIP." });
+        }
+      } catch (err) { esiti.push({ nome: f.name, esito: "errore", motivo: err.message }); }
+    }
+    return voci;
+  }
+  function mostraEsitiImporta(esiti) {
+    const totali = new Map(), problemi = [];
+    for (const e of esiti) {
+      const voce = IM_ESITI[e.esito] || "Da verificare";
+      totali.set(voce, (totali.get(voce) || 0) + 1);
+      if (e.motivo || !["letto", "gia_presente"].includes(e.esito)) {
+        const motivo = e.esito === "fuori_periodo" && e.categoria === "fatture"
+          ? "Data mancante, non valida o anteriore al 1° gennaio 2026."
+          : e.motivo;
+        problemi.push(el("li", {}, el("b", {}, e.nome), " · " + (motivo || voce)));
+      }
+    }
+    $("im-esito").textContent = [...totali].map(([voce, n]) => voce + " " + n).join(" · ");
+    const dettagli = $("im-dettagli");
+    dettagli.hidden = !problemi.length;
+    dettagli.open = false;
+    $("im-problemi").replaceChildren(...problemi);
+  }
+  async function mostraProdottiImportati(esiti) {
+    const impronte = [...new Set(esiti.filter((e) => e.categoria === "fatture" &&
+      ["letto", "gia_presente"].includes(e.esito) && e.impronta_xml).map((e) => e.impronta_xml))];
+    if (!impronte.length) return;
+    const azioni = $("im-azioni");
+    const { data: riepilogo, error } = await db.rpc("lotti_riepilogo_import", { p_impronte: impronte });
+    if (error) {
+      azioni.append(el("a", { class: "btn sec", href: "#/s14/associa" }, "Apri il dizionario"));
+      $("im-esito").append(" · Verifica delle associazioni non disponibile.");
+      return;
+    }
+    const pendenti = lista(riepilogo?.articoli);
+    if (pendenti.length) azioni.append(pulsanteGC("Decidi i prodotti (" + pendenti.length + ")", () => {
+      asImportati = new Set(pendenti);
+      $("as-cerca-p").value = "";
+      ricorda("associa_modo", "prodotti");
+      vaiNav("s14/associa");
+    }));
+    if (riepilogo?.fornitori > 0) azioni.append(pulsanteGC("Classifica fornitori (" + riepilogo.fornitori + ")", () => {
+      $("as-stato").value = "da_decidere";
+      $("as-cerca-f").value = "";
+      ricorda("associa_modo", "fornitori");
+      vaiNav("s14/associa");
+    }, pendenti.length ? "sec" : ""));
+  }
+  $("im-form").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const input = $("im-file"), out = $("im-esito"), btn = $("im-avvia");
+    if (btn.disabled || !input.files.length) return;
+    btn.disabled = input.disabled = true;
+    out.textContent = "Preparo i file.";
+    $("im-dettagli").hidden = true;
+    $("im-azioni").replaceChildren();
+    const esiti = [];
     try {
-      const voci = [];
-      for (const f of files) {
-        if (/\.zip$/i.test(f.name)) {
-          if (!window.JSZip) throw new Error("lettore ZIP non caricato: ricaricate la pagina");
-          const z = await window.JSZip.loadAsync(await f.arrayBuffer());
-          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.(xml|p7m)$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
-        } else if (/\.(xml|p7m)$/i.test(f.name)) voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
-      }
-      if (!voci.length) { out.textContent = "Nessun file XML o P7M trovato."; return; }
-      const conteggio = {}; const problemi = [];
+      const voci = await preparaFileImporta([...input.files], esiti);
       for (let i = 0; i < voci.length; i += 4) {
-        const gruppo = await Promise.all(voci.slice(i, i + 4).map(async (v) => ({ nome: v.nome, base64: bytesInBase64(await v.leggi()) })));
-        const r = await chiamaFunzione("fatture-carica", { file: gruppo });
-        (r.esiti || []).forEach((e) => { conteggio[e.esito] = (conteggio[e.esito] || 0) + 1; if (!["letto", "gia_presente"].includes(e.esito) && e.motivo) problemi.push(e.nome + ": " + e.motivo); });
-        fatti += gruppo.length; out.textContent = "Letti " + fatti + " di " + voci.length + "…";
+        const gruppo = voci.slice(i, i + 4);
+        const letti = await Promise.allSettled(gruppo.map(async (v) => ({ nome: v.nome, base64: bytesInBase64(await v.leggi()) })));
+        const file = [];
+        letti.forEach((r, indice) => {
+          if (r.status === "fulfilled") file.push(r.value);
+          else esiti.push({ nome: gruppo[indice].nome, esito: "errore", motivo: "Impossibile leggere il file." });
+        });
+        if (file.length) {
+          try {
+            const r = await chiamaFunzione("fatture-carica", { file });
+            if (!Array.isArray(r.esiti) || r.esiti.length !== file.length) throw new Error("Risposta incompleta. Riprova.");
+            esiti.push(...r.esiti);
+          } catch (err) {
+            file.forEach((f) => esiti.push({ nome: f.nome, esito: "errore", motivo: err.message }));
+          }
+        }
+        out.textContent = "Elaborati " + (i + gruppo.length) + " di " + voci.length + ".";
       }
-      out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") : "");
-    } catch (err) { out.textContent = "Importazione interrotta dopo " + fatti + " file elaborati. " + err.message; }
-    finally { btn.disabled = false; }
-  }
-
+      mostraEsitiImporta(esiti);
+      if (esiti.every((e) => ["letto", "gia_presente"].includes(e.esito))) input.value = "";
+      await mostraProdottiImportati(esiti);
+    } catch (err) {
+      out.append(" · " + err.message);
+    } finally { btn.disabled = input.disabled = false; }
+  });
   // ── Dashboard e Alert (sola lettura: funzioni dashboard_riepilogo e alert_riepilogo) ──
   const soldi = (n) => "€ " + Number(n || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function vaiAPannello(pannello) {

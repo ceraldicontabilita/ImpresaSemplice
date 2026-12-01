@@ -23,7 +23,7 @@
     { nome: "Fornitori e scorte", voci: ["s14/associa", "s14/costiacq", "s14/cataloghi", "s14/scorte"] },
   ];
   const areaDi = (zid) => AREE.find((x) => x.sezioni.includes(zid)) || AREE[0];
-  const inizioArea = (x) => (x.id === "erp" ? "s1/cose-da-guardare" : x.sezioni[0]);
+  const inizioArea = (x) => ({ erp: "s1/cose-da-guardare", lotti: "s14/produzione" }[x.id] || x.sezioni[0]);
   // le schede costruite; se una sezione non ne ha ancora, quelle segnaposto
   const schedeVisibili = (z) => { if (z.tutte) return z.schede; const c = z.schede.filter((x) => x.pannello); return c.length ? c : z.schede; };
   function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").classList.remove("aperto"); }
@@ -182,7 +182,6 @@
     else if (s.pannello === "assegni") caricaAssegni();
     else if (s.pannello === "primanota") caricaPrimaNota();
     else if (s.pannello === "inserisci") caricaInserisci();
-    else if (s.pannello === "importa") caricaImporta();
     else if (s.pannello === "dashboard") caricaDashboard();
     else if (s.pannello === "alert") caricaAlert();
     else if (s.pannello === "corrispettivi") caricaCorrispettivi();
