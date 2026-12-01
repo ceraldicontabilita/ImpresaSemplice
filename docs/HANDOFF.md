@@ -1,3 +1,11 @@
+## 01/12/2026 — Ricettario unico Ceraldi e listino Banco/Sala
+
+- **Lotti → Ricettario** usa lo snapshot approvato da 149 schede. Le varianti operative sono organizzate sotto la ricetta principale, con gli stessi identificativi e collegamenti agli ingredienti. Le schede storiche con dosi da interpretare sono consultabili. Il vecchio Archivio Dolce rimane raggiungibile dai collegamenti esistenti.
+- Da una scheda si apre subito la preparazione, si aggiungono più ingredienti canonici a una nuova variante e si archivia una variante dal suo elenco. Il registro e le etichette leggono il nome memorizzato al momento della produzione.
+- La produzione propone litri per le bagne e altri liquidi conosciuti, chiede la resa misurata e conserva il numero di frigo o congelatore. Il calcolo della scadenza, i lotti e gli scarichi usano le regole del gestionale.
+- **Menu → Prodotti** usa i prezzi Banco e Sala già presenti, con filtri per categoria, canale e prodotti Qromo da revisionare. L'accesso resta quello di ImpresaSemplice.
+- Migrazioni in ordine: `20261201073000`, `20261201073100`, `20261201073200`, `20261201073300`, `20261201073400`. Il ripristino delle schede precedenti parte da `ricettario_backup`.
+
 ## 01/12/2026 — Importazione diretta BPM e veicoli personali
 
 - **Documenti e posta → Estratti → Importa movimenti Banco BPM**. Seleziona il PDF «Saldo e movimenti C/C - On line» con filtro «Tutti», leggi l’anteprima e conferma. L’IBAN individua il conto. Il sistema confronta il saldo e considera le occorrenze già registrate prima di accodare le righe nuove. Il medesimo PDF è riconosciuto dall’impronta. L’originale è conservato nell’archivio privato e si apre da Estratti quando contiene movimenti nuovi, oppure da Archivio originali.

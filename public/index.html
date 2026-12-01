@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=f75a2f8f">
+<link rel="stylesheet" href="stile.css?v=0dfe7665">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -200,7 +200,9 @@
       </div>
       <div class="row">
         <input id="pr-cerca" type="search" placeholder="Cerca prodotto o codice" aria-label="Cerca prodotto">
-        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">Tutti</option><option value="dc">Da completare</option><option value="ricetta">Li produciamo (da ricetta)</option><option value="diretto">Non li produciamo</option><option value="nascosti">Nascosti (basi, non in menu)</option></select>
+        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">In vendita</option><option value="qromo">Importati da Qromo</option><option value="qromo-revisione">Da revisionare · Qromo</option><option value="dc">Da completare</option><option value="ricetta">Da ricetta</option><option value="diretto">Prodotti diretti</option><option value="nascosti">Nascosti</option><option value="qualunque">Tutti i prodotti</option></select>
+        <select id="pr-categoria-filtro" aria-label="Categoria del menu"><option value="">Tutte le categorie</option></select>
+        <select id="pr-canale-filtro" aria-label="Canale del prezzo"><option value="">Banco e sala</option><option value="prezzo_banco">Con prezzo banco</option><option value="prezzo_tavolo">Con prezzo sala</option></select>
       </div>
       <div class="row" style="margin:8px 0">
         <button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
@@ -223,8 +225,13 @@
     <div id="p-ricette" hidden>
       <div class="row">
         <input id="ri-cerca" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta">
-        <select id="ri-filtro" aria-label="Quali ricette"><option value="tutte">Tutte</option><option value="menu">Nel Menu</option><option value="nonmenu">Non nel Menu</option><option value="semi">Preparazioni interne</option><option value="senzaporzioni">Mancano i pezzi per dose</option><option value="senzapeso">Manca il peso del pezzo</option><option value="senzabase">Varianti senza base collegata</option></select>
+        <select id="ri-filtro" aria-label="Filtra ricettario"><option value="tutte">Tutte</option><option value="rosticceria">Rosticceria</option><option value="pasticceria">Pasticceria</option><option value="gelateria">Gelateria</option><option value="menu">Nel Menu</option><option value="semi">Basi e preparazioni interne</option><option value="varianti">Con varianti</option></select>
+        <span id="ri-numero" class="muted" aria-live="polite"></span>
       </div>
+      <dialog id="ri-variante" aria-labelledby="ri-variante-titolo">
+        <div class="row"><h2 id="ri-variante-titolo">Nuova variante</h2><button id="ri-variante-chiudi" type="button" class="sec">Chiudi</button></div>
+        <div id="ri-variante-corpo"></div>
+      </dialog>
       <div id="ri-lista"></div>
     </div>
     <div id="p-fatture">
@@ -641,12 +648,14 @@
         <div class="lavoro-campi">
           <label class="lavoro-intero">Ricetta<select id="pr-ricetta"></select></label>
           <div id="pr-resa" class="muted lavoro-intero" aria-live="polite"></div>
-          <label>Quantità<input id="pr-q" type="number" inputmode="decimal" min="0" step="any" placeholder="Es. 2"></label>
-          <label>Unità<select id="pr-u"><option value="kg">kg</option><option value="pz">pezzi</option></select></label>
+          <label><span id="pr-quantita-label">Quanto vuoi produrre?</span><input id="pr-q" type="number" inputmode="decimal" min="0" step="any" placeholder="Es. 2"></label>
+          <label>Unità<select id="pr-u"><option value="kg">Chili (kg)</option><option value="pz">Pezzi</option><option value="l">Litri (l)</option></select></label>
           <label>Destinazione<select id="pr-dest"><option value="">Scegli la destinazione</option><option value="banco">Banco</option><option value="riserve">Riserve</option><option value="standard">Standard</option></select></label>
-          <label>Conservazione<select id="pr-mod"><option value="frigo">Frigo</option><option value="congelatore">Congelatore</option><option value="abbattitore">Abbattitore</option><option value="ambiente">Ambiente</option></select></label>
+          <label>Conservazione<select id="pr-mod"><option value="frigo">Frigo</option><option value="congelatore">Congelatore</option><option value="abbattitore">Abbattitore</option><option value="ambiente">Fuori frigo (temperatura ambiente)</option></select></label>
+          <label id="pr-conservazione-label"><span id="pr-conservazione-titolo">Quale frigo?</span><select id="pr-conservazione-numero"><option value="">Scegli numero</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
           <label for="pr-data">Data di produzione<input id="pr-data" type="date"></label>
           <label id="pr-misurate-label" hidden>Dosi effettivamente lavorate<input id="pr-misurate" type="number" min="0.001" step="any" inputmode="decimal"></label>
+          <label id="pr-resa-litri-label" hidden>Litri ottenuti con una dose<input id="pr-resa-litri" type="number" min="0.001" step="any" inputmode="decimal"></label>
         </div>
         <div class="lavoro-barra"><button type="button" id="pr-calcola" class="btn">Calcola anteprima</button></div>
         <p id="pr-errore" class="msg" role="status" hidden></p>
@@ -1224,6 +1233,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=8670bd8c"></script>
+<script src="app.js?v=fbc489ca"></script>
 </body>
 </html>

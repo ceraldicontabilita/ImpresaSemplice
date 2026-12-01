@@ -45,6 +45,7 @@ window.supabase.createClient = () => {
       await p.locator("#pr-misurate").fill("1");
       await p.locator("#pr-q").fill("2");
       await p.locator("#pr-dest").selectOption("riserve");
+      await p.locator("#pr-conservazione-numero").selectOption("3");
       await p.locator("#pr-calcola").click();
       const registra = p.getByRole("button",{name:"Registra produzione"});
       await registra.waitFor();
@@ -62,6 +63,7 @@ window.supabase.createClient = () => {
       assert.equal(chiamata.p_dosi_misurate,1);
       assert.equal(chiamata.p_impronta,"piano-90");
       assert.deepEqual(chiamata.p_scelte.burro,{quantita:90,lotto:"2"});
+      assert.equal(chiamata.p_scelte.__conservazione,"3");
       await p.getByText("Apri etichetta",{exact:true}).click();
       await p.waitForURL("**/s15/etichette");
       assert.equal(await p.locator("#et-cerca").inputValue(),"P-PROVA");
