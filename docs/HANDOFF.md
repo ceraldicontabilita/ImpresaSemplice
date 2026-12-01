@@ -1,9 +1,15 @@
 ## 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
 
-- Il lotto Qromo del 1° dicembre comprende 776 righe degli 11 menu. Le 775 righe commerciali sono associate a 472 schede, con tutti i prezzi Banco e Sala registrati nel lotto verificati al centesimo. La riga Comunicazioni ha natura informativa.
-- In **Menu → Prodotti** il filtro **Importati da Qromo** mostra tutte le schede del lotto. Di queste, 158 hanno visibilità nascosta. **Qromo da revisionare** mostra le 153 nuove schede ancora da rivedere.
-- La migrazione `20261201114048_collega_ricette_vendibili_al_menu.sql` completa i 143 collegamenti delle ricette vendibili operative. Riusa sette schede già presenti e aggiunge i biscotti di pasta frolla alle mandorle con il prezzo da definire. Le voci e i prezzi della carta pubblica verificata sono rimasti identici.
-- La console Qromo mostra i menu e i conteggi ma oggi la pagina dei prodotti non carica le righe. Il controllo si riferisce al lotto già acquisito. Eventuali modifiche successive richiedono un nuovo listino leggibile.
+- Confrontati gli 11 PDF del 1° dicembre con il lotto Qromo: 775 righe commerciali su 472 schede. L'unico prezzo base da aggiornare è l'Espresso (Kimbo, Miscela Extreme), a € 1,30 al Banco e € 2,50 in Sala. Lo storico conserva il precedente prezzo Banco di € 1,20 e il riferimento alla pagina 1 del PDF Banco - Bar & Dolci. La riga Comunicazioni ha natura informativa.
+- In **Menu → Prodotti** il filtro **Importati da Qromo** mostra tutte le schede del lotto. Di queste, 158 hanno visibilità nascosta. **Da revisionare · Qromo** mostra le 153 nuove schede ancora da rivedere.
+- Collegamenti completati per tutte le 143 ricette vendibili operative, con sette schede già presenti e i biscotti di pasta frolla alle mandorle aggiunti con il prezzo da definire. Le preparazioni interne restano nel Ricettario.
+- Migrazioni `20261201114048_collega_ricette_vendibili_al_menu.sql` e `20261201115033_allinea_prezzo_banco_espresso_qromo.sql`. Il collaudo in transazione ha verificato che rieseguirle non duplica schede, importazioni o storico prezzi.
+
+## 01/12/2026 — Fatture e fornitori sulle etichette
+
+- Anteprima, browser ed Epson stampano una volta il nome dell’ingrediente. Sotto il nome compaiono le forniture degli scarichi registrati, con fattura, data, fornitore e lotto se presente. Una ricetta può attingere allo stesso canonico da più fornitori. Le fatture restano apribili a schermo.
+- Confrontata la lista del titolare con le referenze delle fatture dal 2026. Allineate 31 decisioni per il dizionario, riusando i nomi già adottati nelle ricette. Riunite sotto «Uova» le uova fresche dell’elenco e corretto il collegamento dell’olio di girasole. Le associazioni contrastanti per Hoplà e i dischi di cioccolato restano da verificare. Gli alias del ricettario provengono da righe prive di partita IVA.
+- Per la Millefoglie `P261201-002` sono documentati Farina 00 da ME.PA. (fattura 123833) e Zucchero a velo da Rondinella (fattura 1890). Il riferimento agli altri ingredienti va cercato negli scarichi della produzione.
 
 ## 01/12/2026 — Etichetta compatta e modifica ricetta
 

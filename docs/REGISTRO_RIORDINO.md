@@ -2249,6 +2249,10 @@ Verificate dal vivo 108 destinazioni dei cinque menu. Per le azioni che scrivono
 
 Etichetta compatta con ingredienti senza duplicati, dati del lotto in evidenza e tracciabilità delle materie prime consultabile a schermo. L’editor è raggiungibile da Ricettario ed Etichette. La prova Chromium copre l’anteprima, la stampa dal browser, il contenuto inviato alla Epson simulata e il salvataggio dell’ingrediente.
 
+### 01/12/2026 — Tracciabilità stampata e associazioni canoniche
+
+Trasferiti sull’etichetta i riferimenti di fornitura dei prelievi registrati. Il collaudo usa due fornitori dello stesso ingrediente, con due fatture e due lotti distinti. Verificate 31 decisioni dell’elenco del titolare nel dizionario delle fatture dal 2026. Il controllo dell’albero segnala una chiave esterna mancante su `fatture_estere.estratto_carta_riga`, estranea al flusso delle etichette.
+
 ### 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
 
-Verificate 775 righe commerciali degli 11 menu Qromo, associate a 472 schede con i prezzi Banco e Sala del lotto registrato. Collegamenti completati per tutte le 143 ricette vendibili operative, con sette schede riusate e un nuovo prodotto con prezzo da definire. La prova in transazione ha verificato che una seconda esecuzione non duplica le righe e che la carta pubblica conserva voci e prezzi. Migrazione `20261201114048_collega_ricette_vendibili_al_menu.sql`.
+Confrontate 775 righe commerciali degli 11 PDF Qromo con le 472 schede del lotto. Aggiornato il prezzo Banco dell'Espresso da € 1,20 a € 1,30. Il prezzo Sala resta € 2,50. Collegamenti completati per tutte le 143 ricette vendibili operative, con sette schede riusate e un nuovo prodotto con prezzo da definire. Le prove in transazione hanno verificato che le operazioni rieseguite non duplicano schede o storico.

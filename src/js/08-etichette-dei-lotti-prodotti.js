@@ -26,9 +26,9 @@
     const rid = [...new Set(lotti.map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
     const [st, og, sc, ing, pd, al] = await Promise.all([
       ids.length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").in("produzione_id", ids).order("id")) : vuoto,
-      ids.length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura,fattura_id").in("produzione_id", ids).order("produzione_id").order("riga_id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura,fattura_id,nome_nostro_id,nome_nostro").in("produzione_id", ids).order("produzione_id").order("riga_id")) : vuoto,
       ids.length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").in("produzione_id", ids).order("produzione_id")) : vuoto,
-      rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
+      rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine,nome_nostro_id").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
       rid.length ? tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").in("ricetta_id", rid).order("id")) : vuoto,
       db.from("allergeni").select("codice,nome"),
     ]);
@@ -44,6 +44,31 @@
     disegnaEtichette();
   }
   const TESTO_PRODUTTORE = "Prodotto da: Ceraldi Group SRL · Piazza Carità, 14 · 80134 Napoli · Tel. 081 552 3488";
+  function ingredientiEtichetta(ingredienti, origini) {
+    const gruppi = new Map();
+    for (const i of ingredienti) {
+      const testo = String(i.testo || "").trim();
+      if (!testo) continue;
+      const chiave = i.nome_nostro_id ? "id:" + i.nome_nostro_id : "testo:" + norm2(testo);
+      if (!gruppi.has(chiave)) gruppi.set(chiave, { testo, forniture: new Map() });
+    }
+    for (const o of origini) {
+      const testo = o.nome_nostro || o.descrizione || "Materia prima da identificare";
+      const chiave = o.nome_nostro_id ? "id:" + o.nome_nostro_id : "prelievo:" + norm2(testo);
+      if (!gruppi.has(chiave)) {
+        const chiaveTesto = "testo:" + norm2(testo);
+        gruppi.set(chiave, gruppi.get(chiaveTesto) || { testo, forniture: new Map() });
+        gruppi.delete(chiaveTesto);
+      }
+      const gruppo = gruppi.get(chiave);
+      if (o.nome_nostro) gruppo.testo = o.nome_nostro;
+      const fornitore = (o.fornitore || "Fornitore da verificare").trim().replace(/^"(.*)"$/, "$1");
+      const fattura = o.fattura ? "fattura n. " + o.fattura + (o.data_fattura ? " del " + data(o.data_fattura) : "") : "fattura da verificare";
+      const riferimento = [fornitore, fattura, o.lotto_fornitore && "lotto " + o.lotto_fornitore].filter(Boolean).join(" · ");
+      gruppo.forniture.set(JSON.stringify([o.fattura_id || fattura, fornitore, o.lotto_fornitore || ""]), riferimento);
+    }
+    return [...gruppi.values()].map(({ testo, forniture }) => ({ testo, forniture: [...forniture.values()] }));
+  }
   function datiEtichetta(x) {
     const nome = (c) => (alAll.find((a) => a.codice === c) || { nome: c }).nome;
     const pd = etProdotti.get(x.ricetta_id);
@@ -58,8 +83,7 @@
       all = all.replace("nessun allergene dichiarato", "allergeni da verificare");
       all += " · Verificare le schede degli ingredienti senza tracciabilità completa";
     }
-    const ingredienti = [...new Map(ing.map((i) => String(i.testo || "").trim()).filter(Boolean)
-      .map((testo) => [norm2(testo), testo])).values()];
+    const ingredienti = ingredientiEtichetta(ing, etOrig.get(x.id) || []);
     return {
       titolo: prNomeLotto(x),
       lotto: x.lotto_codice,
@@ -67,7 +91,10 @@
         ["Da consumarsi entro", x.scadenza ? data(x.scadenza) : "scadenza da definire"],
         ["Conservazione", prConservazione(x)],
         ["Quantità", prNum(x.quantita) + " " + prUnita(x.unita)]],
-      dichiarazioni: [[incomplete ? "Ingredienti da verificare" : "Ingredienti", ingredienti.join(", ") || "Da indicare"], ["Allergeni", all]],
+      titoloIngredienti: incomplete ? "Ingredienti da verificare" : "Ingredienti",
+      ingredientiConOrigine: ingredienti.filter((i) => i.forniture.length),
+      ingredientiSenzaOrigine: ingredienti.filter((i) => !i.forniture.length).map((i) => i.testo).join(", "),
+      allergeni: all,
       mancanti: sch.mancanti || [],
       daConfermare: sch.da_confermare || [],
     };
@@ -77,7 +104,11 @@
     L.append(el("h4", {}, d.titolo), el("p", { class: "et-lotto" }, "Lotto ", el("b", {}, d.lotto)));
     L.append(el("dl", { class: "et-dati" }, d.righe.map(([k, v]) =>
       el("div", {}, el("dt", {}, k), el("dd", {}, v)))));
-    d.dichiarazioni.forEach(([k, v]) => L.append(el("div", { class: "et-dichiarazione" }, el("b", {}, k), el("p", {}, v))));
+    const ingredienti = el("div", { class: "et-dichiarazione" }, el("b", {}, d.titoloIngredienti));
+    for (const i of d.ingredientiConOrigine) ingredienti.append(el("div", { class: "et-ingrediente" },
+      el("strong", {}, i.testo), i.forniture.map((f) => el("p", {}, f))));
+    if (d.ingredientiSenzaOrigine || !d.ingredientiConOrigine.length) ingredienti.append(el("p", {}, d.ingredientiSenzaOrigine || "Da indicare"));
+    L.append(ingredienti, el("div", { class: "et-dichiarazione" }, el("b", {}, "Allergeni"), el("p", {}, d.allergeni)));
     L.append(el("footer", {}, TESTO_PRODUTTORE));
     return L;
   }

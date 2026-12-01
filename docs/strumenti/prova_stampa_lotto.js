@@ -7,8 +7,11 @@ const factory = window.supabase.createClient;
 window.supabase.createClient = () => {
   const c = factory(), from = c.from, rpc = c.rpc;
   const dati = {
-    produzioni: [{id:1,ricetta_id:"a",ricetta:{nome:"Produzione di collaudo"},lotto_codice:"P-COLLAUDO",quantita:24,unita:"pz",modalita:"frigo",destinazione:"riserve",stato:"registrata",data_produzione:"2026-11-25",scadenza:"2026-11-26",ingredienti_registrati:[{testo:"Riso",esito:"scaricato"},{testo:"riso",esito:"scaricato"}]}],
-    produzioni_origini: [{produzione_id:1,riga_id:11,lotto_codice:"P-COLLAUDO",fornitore:"Fornitore di prova",descrizione:"Riso da un kg",lotto_fornitore:"ABC123",fattura:"PROVA-10",data_fattura:"2026-11-23",quantita:1,unita:"PZ"}],
+    produzioni: [{id:1,ricetta_id:"a",ricetta:{nome:"Produzione di collaudo"},lotto_codice:"P-COLLAUDO",quantita:24,unita:"pz",modalita:"frigo",destinazione:"riserve",stato:"registrata",data_produzione:"2026-11-25",scadenza:"2026-11-26",ingredienti_registrati:[{testo:"Riso",esito:"scaricato",nome_nostro_id:"riso"},{testo:"riso",esito:"scaricato",nome_nostro_id:"riso"}]}],
+    produzioni_origini: [
+      {produzione_id:1,riga_id:11,lotto_codice:"P-COLLAUDO",fornitore:"Alfa Srl",descrizione:"Riso da un kg",lotto_fornitore:"ABC123",fattura:"PROVA-10",data_fattura:"2026-11-23",quantita:1,unita:"PZ",nome_nostro_id:"riso",nome_nostro:"Riso"},
+      {produzione_id:1,riga_id:12,lotto_codice:"P-COLLAUDO",fornitore:"Beta Srl",descrizione:"Riso Arborio da due kg",lotto_fornitore:"XYZ456",fattura:"PROVA-11",data_fattura:"2026-11-24",quantita:1,unita:"PZ",nome_nostro_id:"riso",nome_nostro:"Riso"}
+    ],
     produzioni_schede: [{produzione_id:1,schede:{allergeni:[],mancanti:[]}}],
     prodotti: [{ricetta_id:"a",allergeni_confermati:false}],
     ricette_elenco: [{id:"a",nome:"Produzione di collaudo",catalogo:{card:true}}],
@@ -55,7 +58,9 @@ CanvasRenderingContext2D.prototype.fillText=function(testo,...argomenti){
   const testo=await p.locator('#et-stampa').textContent();
   for(const parola of ['Ingredienti','Lotto','P-COLLAUDO','DA CONFERMARE','Conservazione']) assert(testo.includes(parola),parola);
   assert.equal((testo.match(/riso/gi)||[]).length,1);
-  assert.doesNotMatch(testo,/ABC123|PROVA-10|Ingredienti da:/);
+  assert.match(testo,/Alfa Srl.*fattura n\. PROVA-10.*ABC123/);
+  assert.match(testo,/Beta Srl.*fattura n\. PROVA-11.*XYZ456/);
+  assert.doesNotMatch(testo,/Riso Arborio da due kg|Riso da un kg/);
   const pdf = await p.pdf({preferCSSPageSize:true,printBackground:true});
   const struttura = pdf.toString("latin1");
   assert.equal((struttura.match(/\/Type\s*\/Page\b/g)||[]).length,1,"Una copia deve occupare una sola etichetta");
@@ -68,7 +73,8 @@ CanvasRenderingContext2D.prototype.fillText=function(testo,...argomenti){
   await p.getByText(/Stampa inviata alla Epson/).waitFor();
   const termica=(await p.evaluate(()=>window.etichetteEpsonTesto)).join(' ');
   assert.equal((termica.match(/\briso\b/gi)||[]).length,1);
-  assert.doesNotMatch(termica,/ABC123|PROVA-10|Ingredienti da:/);
+  assert.match(termica,/Alfa Srl.*fattura n\. PROVA-10.*ABC123/);
+  assert.match(termica,/Beta Srl.*fattura n\. PROVA-11.*XYZ456/);
   if(!await lotto.evaluate(d=>d.open))await lotto.locator(':scope > summary').click();
   await lotto.getByRole('button',{name:"Modifica ricetta",exact:true}).click();
   const dialogo=p.getByRole('dialog',{name:"Modifica ricetta"});
