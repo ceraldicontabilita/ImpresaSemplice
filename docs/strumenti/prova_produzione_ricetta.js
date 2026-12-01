@@ -7,7 +7,7 @@ const scenario = `
 const origine = window.supabase.createClient;
 window.supabase.createClient = () => {
   const client = origine();
-  const ricetta = {id:"prova", nome:"Impasto prova", porzioni:24, dosi_base:1, ingredienti:1, righe:[{testo:"Burro",q:100,u:"g"}]};
+  const ricetta = {id:"prova", nome:"Impasto prova", porzioni:24, dosi_base:1, ingredienti:1, righe:[{testo:"Riso Arborio",nome:"Riso",nome_nostro_id:"riso",q:100,u:"g"}]};
   const bagna = {id:"bagna", nome:"Bagna per dolci", ingredienti:1, catalogo:{card:true, unita:"l", procedure:[{testo:"Sciogliere lo zucchero.",tipo:"direct"}]}};
   const variante = {id:"vaniglia", nome:"Bagna alla vaniglia", ingredienti:1, catalogo:{padre:"bagna", etichetta:"Vaniglia", unita:"l"}};
   const lettura = client.from;
@@ -18,7 +18,15 @@ window.supabase.createClient = () => {
   };
   const rpc = client.rpc;
   window.scrittureProduzione = [];
+  window.lettureFatture = [];
   client.rpc = async (nome,arg) => {
+    if (nome === "ricetta_fatture_ingrediente") {
+      window.lettureFatture.push(arg);
+      return {data:[
+        {riga_id:8,fattura_id:"a",numero:"A-38",data_fattura:"2026-10-24",fornitore:"Alfa",descrizione:"RISO ARBORIO KG.1",quantita:2,unita_misura:"KG"},
+        {riga_id:7,fattura_id:"b",numero:"B-17",data_fattura:"2026-10-18",fornitore:"Beta",descrizione:"RISO PER RISOTTO KG.1",quantita:2,unita_misura:"KG"}
+      ],error:null};
+    }
     if (nome === "produzione_piano") {
       const q = arg.p_scelte.burro?.quantita || 100;
       return {data:{dosi:1,impronta:"piano-"+q,scadenza:{stato:"da_definire"},ingredienti:[
@@ -50,13 +58,19 @@ window.supabase.createClient = () => {
       await cerca.fill("account@example.com");
       assert.equal(await cerca.inputValue(), "");
       assert.equal(await impasto.isVisible(), true);
-      await cerca.fill("burro");
+      await cerca.fill("riso");
       assert.equal(await impasto.isVisible(), true);
       assert.equal(await p.locator(".sc-ric").count(), 1);
       await cerca.fill("ricetta inesistente");
       await p.getByRole("button", {name:"Svuota ricerca", exact:true}).click();
       assert.equal(await p.locator(".sc-ric").count(), 2);
       await impasto.click();
+      await p.getByRole("button",{name:"Fatture per Riso",exact:true}).click();
+      const fatture=p.getByRole("dialog",{name:"Fatture per Riso"});
+      await fatture.getByRole("button",{name:/A-38/}).waitFor();
+      await fatture.getByRole("button",{name:/B-17/}).waitFor();
+      assert.deepEqual(await p.evaluate(()=>window.lettureFatture),[{p_nome:"riso"}]);
+      await fatture.getByRole("button",{name:"Chiudi",exact:true}).click();
       await p.getByRole("button",{name:"Produci questa ricetta"}).click();
       await p.waitForFunction(() => document.getElementById("pr-q").value === "24");
       assert.equal(await p.locator("#pr-ricetta").inputValue(),"prova");

@@ -2276,3 +2276,9 @@ Aggiornate 244 schede con fonti documentate. Registrate 63 dichiarazioni complet
 - La stima nutrizionale ricalcola con il nome canonico. Sul database le righe pesate con un valore di riferimento sono passate da 729 a 881. Il file nutrizionale esterno richiede un’importazione per singola referenza e fonte. I risultati parziali restano stime interne.
 
 - Fatture e chiusure RT condividono la pagina Importa, con XML, P7M e ZIP. Il collegamento agli estratti apre il percorso di caricamento BPM. Sulle 98 chiamate delle ultime 24 ore la mediana dell’importatore era 1,6 s e il massimo 30,4 s. La scrittura fattura/RT è la fase osservata più lenta al 95° percentile (1,15 s per documento).
+
+### 01/12/2026 — Ingredienti collegati alle righe XML
+
+- Allineate 304 righe di ingredienti in 151 schede operative ai nomi canonici dell’elenco del titolare. I riferimenti storici dei lotti conservano lo scarico registrato. Sale, zucchero, latte, grana e lieviti confluiscono nei rispettivi nomi verificati. Il pangrattato integrale identifica l’ingrediente della ricetta, mentre la referenza di fattura già esclusa non è stata riammessa.
+- In Ricettario il pulsante «Fatture» accanto al nome canonico apre le righe XML ricevute dal 2026 con descrizione, fornitore e numero. La ricerca usa l’identità canonica condivisa, anche quando il testo dell’ingrediente o il fornitore differiscono.
+- Riso ha quattro referenze associate di tre fornitori. Il pepe nero Big Food è stato collegato alla fattura V1079624. Registrati i pesi unitari espliciti del pepe e del Grana Padano a cubetti. Lo scarico usa la precisione del registro dei movimenti e riporta il peso effettivo anche con confezioni frazionate.
