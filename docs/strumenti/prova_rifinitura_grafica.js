@@ -35,7 +35,7 @@ const { chromium } = require('playwright');
     assert.equal(await p.locator('#cn-primo').inputValue(),'000123');
     await p.evaluate(()=>location.hash='#/s3/assegni');
     await p.locator('#lista-assegni td[data-l="Data"]').first().waitFor();
-    for (const width of [390,1024,1280,1600,1920]) {
+    for (const width of [390,768,840,1024,1280,1600,1920]) {
       await p.setViewportSize({width,height:900});
       await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
       const dates=await p.locator('#lista-assegni td[data-l="Data"]').evaluateAll(es=>es.map(e=>{

@@ -204,6 +204,7 @@
 
 /* Assegni: la data è un valore indivisibile, anche al 100% di zoom. */
 @media screen {
+  #p-assegni .gc-tw:not(.gc-cards) table.gc { min-width:54rem; }
   #p-assegni .gc-tw td[data-l="Data"],
   #p-assegnicarnet .gc-tw td:is([data-l="Dal"],[data-l="Al"]),
   #p-assegniregistro .gc-tw td[data-l="Emesso"]>div>div {
