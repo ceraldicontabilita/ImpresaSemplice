@@ -149,8 +149,12 @@
         { t: "Codice", forte: true, v: (x) => x.codice },
         { t: "Descrizione", v: (x) => f24DescrizioneVoce(x, descrizioniControllo) },
         { t: "Riferimento", v: (x) => [x.sezione, x.ente, [x.mese, x.anno].filter(Boolean).join("/")].filter(Boolean).join(" · ") },
-        { t: "Debito", n: true, v: (x) => x.debito > 0 ? euro(x.debito) : "—" },
-        { t: "Credito", n: true, v: (x) => x.credito > 0 ? euro(x.credito) : "—" },
+        { t: "Importi", n: true, v: (x) => {
+          const valori = [];
+          if (x.debito > 0) valori.push(el("div", {}, "Debito " + euro(x.debito)));
+          if (x.credito > 0) valori.push(el("div", {}, "Credito " + euro(x.credito)));
+          return valori.length ? el("div", {}, ...valori) : "—";
+        } },
         { t: "Ritardo", v: (x) => x.giorni == null ? "—" : Math.max(Number(x.giorni), 0) + " g" },
         { t: "Controllo", v: (x) => etichettaGC(x.esito, classeEsito(x.esito)) },
       ], viste, { dettaglio: mostraDettaglioFiscale }));
