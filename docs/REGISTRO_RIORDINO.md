@@ -2319,3 +2319,20 @@ Direzione: salvia/crema, comandi leggibili, righe desktop compatte, schede su te
 - Origine registrata in `fonti_dati` come `lotti_nutrizione_ceraldi`. Conservate 182 schede; 180 abbinate al dizionario per fornitore e chiave XML. Le due righe da identificare sono annotate nel passaggio di consegne.
 - Le viste esistenti usano la dichiarazione della referenza quando l'abbinamento è univoco. I profili generici restano disponibili. Le stime, le soglie e le basi incompatibili sono conservate nel prospetto importato.
 - Verificati in Supabase 74 profili storici, 911 ingredienti pesati con profilo e 4 ingredienti calcolati da schede della nuova fonte. Aggiunte al registro Git le versioni già applicate `20261201141323`, `20261201141350`, `20261201141529` e `20261201183659`–`20261201183947`.
+
+
+## 01/12/2026 — Grafica Figma nel gestionale e giro di tutte le aree
+
+Richiesta: portare su main per vedere live e continuare sulle altre pagine. Prima base grafica condivisa pubblicata con PR #402 (commit c57c6bfefcf4e9f2ce484ec6a4fae1f5f796cfff), controlli GitHub run 46717181324 conclusi con successo e “TUTTI I CONTROLLI SUPERATI”.
+
+Il sorgente aggiunto è `src/css/zz-revisione-grafica.css`, concatenato dal costruttore esistente in `public/stile.css`: barra salvia, navigazione attiva, pulsanti, intestazioni, schede, dialoghi e font del Ricettario. Vale per i componenti condivisi delle aree ERP, HR, Lotti, Menu e B&B. Le immagini Figma e i dati dimostrativi non sono stati inseriti nell'applicazione; nessuna modifica al database o alla logica degli scarichi/prezzi/paghe. Gli stili nuovi sono limitati allo schermo, non alla stampa.
+
+Secondo intervento: Magazzino con riepilogo e schede affiancati su desktop ampio, ricerca e filtri insieme, guida sotto i dati e colonna canonico protetta dalle unità lunghe; Ricettario con schede desktop più larghe; B&B con “Nuovo albergatore” richiudibile. Identificatori e comandi restano invariati. Build rigenerata e versione CSS aggiornata.
+
+**Verifica visiva:** anteprima separata con lo stub di collaudo del repository, non account reale. Visitate le 96 voci navigabili delle cinque aree al viewport disponibile (1363 px): titoli coerenti e nessuno scorrimento orizzontale nel giro DOM. Screenshot esaminati per Produzione, Ricettario, Vetrina Menu, Anagrafica HR, Strutture B&B e Magazzino. Quest'ultimo inizialmente comprimeva il nome canonico con testi lunghi: dopo la correzione, prima riga dati a 185,5 px sotto la barra, contro 369 iniziali. I NaN/Invalid Date dello stub generico non costituiscono dati aziendali. Il primo ciclo CI ha provato dati pieni/vuoti/errore, fluidità 390/1280 e portali esterni; non è una prova dello schermo autenticato.
+
+Su mobile rimossa la navigazione orizzontale duplicata (rimane il menu completo), riepilogo Magazzino dopo i dati: prima riga a 223 px. Griglia QR ospiti resa comprimibile per testi lunghi. Giro DOM aggiuntivo: 108 schermate a 390/768/840/1024/1280/1600 (648 combinazioni), titoli coerenti; le segnalazioni transitorie delle tabelle Carnet a 768 scompaiono dopo la conversione in schede. Necessaria conferma finale delle anomalie a caricamento stabilizzato.
+
+**Resta aperto:** questa è l'implementazione della base visiva, non la riprogettazione completa di ogni flusso. Il giro sulle pagine segnala ancora spazio da ridurre in alcune viste di contabilità, tributi, HR, Ordini/Scorte e Carta/QR; misure indicative a 1363 px con testi finti, da confermare sui viewport prescritti e sui dati reali. Completare revisione dettagliata mobile e portali esterni (non ridisegnati in questo intervento). Non dichiarare tutte le pagine “a posto”. Conservare i precedenti punti funzionali aperti e il riallineamento migrazioni.
+
+

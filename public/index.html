@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=0e9e2751">
+<link rel="stylesheet" href="stile.css?v=f0b2276d">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -495,7 +495,7 @@
         <div><span>Credito totale</span><b id="bs-tot">–</b></div>
         <div><span>Pagamenti da assegnare</span><b id="bs-da">–</b></div>
       </div>
-      <h3 style="margin:.8rem 0 .4rem">Nuovo albergatore</h3>
+      <details class="card bb-nuovo"><summary>Nuovo albergatore</summary>
       <div class="inv" style="grid-template-columns:1fr 1fr">
         <input id="bs-nuovo" type="text" placeholder="Nome della struttura" aria-label="Nome della struttura" style="grid-column:1/-1">
         <input id="bs-referente" type="text" placeholder="Referente" aria-label="Referente">
@@ -506,6 +506,7 @@
         <button id="bs-aggiungi" class="btn small" type="button" style="grid-column:1/-1">Crea e prepara l'invito</button>
       </div>
       <p class="muted">Dopo aver creato l'anagrafica ti compare il link da inviare per WhatsApp o per posta. L'albergatore lo apre, sceglie lui il PIN (tu non lo vedi mai) e mette l'app sulla schermata Home. Il nome è quello dei link di pagamento: «Ricarica colazioni – nome».</p>
+      </details>
       <div id="bs-invito" class="inv" hidden></div>
       <div id="lista-bs"></div>
       <h3 style="margin:1rem 0 .4rem">Pagamenti SumUp da assegnare</h3>
@@ -626,19 +627,24 @@
       <div id="lista-vt"></div>
     </div>
     <div id="p-magazzino" hidden>
-      <div class="tot">
+      <div class="mg-sintesi">
+<div class="tot">
         <div><span>Prodotti con giacenza</span><b id="mg-n">–</b></div>
         <div><span>Nel carrello</span><b id="mg-car">–</b></div>
         <div><span>In scadenza o scaduti</span><b id="mg-sc">–</b></div>
         <div><span>Senza nome nostro</span><b id="mg-da">–</b></div>
       </div>
       <div class="tabs" id="mg-tab"><button type="button" data-t="giacenze" class="on">Giacenze per prodotto</button><button type="button" data-t="forniture">Dettaglio forniture</button><button type="button" data-t="carrello">Carrello</button><button type="button" data-t="movimenti">Movimenti</button></div>
+      </div>
       <div id="mg-giacenze">
+
+        <div class="lavoro-barra mg-ricerca">
+        <input id="mg-cerca" type="search" placeholder="Cerca un prodotto o un fornitore" aria-label="Cerca un prodotto" autocomplete="off">
+        <div class="tabs" id="mg-filtro"><button type="button" data-f="tutti" class="on">Tutti</button><button type="button" data-f="scad">Vecchi (oltre 30 giorni)</button><button type="button" data-f="carrello">Già nel carrello</button></div>
+        </div>
+        <div id="lista-mg"></div>
         <details class="card" style="margin:.4rem 0"><summary style="font-weight:700;cursor:pointer">Tre azioni, non confonderle</summary>
           <ul style="margin:.3rem 0 0;padding-left:1.1rem"><li><b>Preleva</b>: il prodotto esce dal magazzino adesso (lo usi o lo porti via). La giacenza scende.</li><li><b>Ordina</b>: lo metti nel carrello per comprarlo. La giacenza non cambia finché non arriva la fattura.</li><li><b>Butta</b>: lo smaltisci con il motivo. Conta come spreco.</li></ul></details>
-        <input id="mg-cerca" type="search" placeholder="Cerca un prodotto o un fornitore" aria-label="Cerca un prodotto" autocomplete="off" style="margin:.5rem 0">
-        <div class="tabs" id="mg-filtro"><button type="button" data-f="tutti" class="on">Tutti</button><button type="button" data-f="scad">Vecchi (oltre 30 giorni)</button><button type="button" data-f="carrello">Già nel carrello</button></div>
-        <div id="lista-mg"></div>
       </div>
       <div id="mg-carrello" hidden></div>
       <div id="mg-movimenti" hidden><div id="lista-mg-mov"></div></div>
