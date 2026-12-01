@@ -88,10 +88,15 @@
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
     const t = $("pp-testa"); t.replaceChildren(el("h1", {}, x.nome));
-    t.append(el("p", { class: "muted" }, x.codice + " · " + (x.origine === "ricetta" ? "lo produciamo: ingredienti e allergeni vengono dalla ricetta" : "non lo produciamo: si gestisce da qui")));
-    if (x.origine === "ricetta") {
-      const a = el("button", { type: "button", class: "sec small" }, "Apri la ricetta «" + (x.ricetta_nome || "") + "»");
-      a.addEventListener("click", () => apriRicettaDaId(x.ricetta_id)); t.append(a);
+    const daQromo = importatiQromo.has(String(x.id));
+    t.append(el("p", { class: "muted" }, [x.codice, daQromo ? "Scheda prodotto da Qromo" : ""].filter(Boolean).join(" · ")));
+    if (x.ricetta_id) {
+      const fonte = el("p", { class: "muted", role: "status" }, "Lettura della fonte della ricetta…");
+      const a = el("button", { type: "button", class: "sec small" }, x.ricetta_nome ? "Apri «" + x.ricetta_nome + "»" : "Apri la ricetta");
+      a.addEventListener("click", () => apriRicettaDaId(x.ricetta_id)); t.append(fonte, a);
+      leggiFonteProdotto(x.ricetta_id, fonte, a);
+    } else {
+      t.append(el("p", { class: "muted" }, "Nessuna ricetta collegata."));
     }
     if (lista(x.da_completare).length) t.append(el("p", { class: "msg" }, "Da completare: " + lista(x.da_completare).join(", ") + "."));
     $("pp-nome").value = x.nome;
@@ -113,6 +118,16 @@
       b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = true; }); ch.append(b);
     });
     $("pp-all-ok").checked = !!(x.allergeni_confermati && x.allergeni !== null);
+  }
+  async function leggiFonteProdotto(id, fonte, apri) {
+    try {
+      const { data: ricetta, error } = await db.from("ricette_elenco").select("fonte,nome,catalogo").eq("id", id).maybeSingle();
+      if (error) throw error;
+      fonte.textContent = ricetta?.fonte ? "Fonte della ricetta · " + ricetta.fonte : "Fonte della ricetta non registrata.";
+      if (ricetta?.nome) apri.textContent = "Apri «" + titoloRicetta(ricetta) + "»";
+    } catch {
+      fonte.textContent = "Fonte della ricetta non disponibile in questo momento.";
+    }
   }
   async function salvaProdotto() {
     const x = prodottoAperto; if (!x) return;

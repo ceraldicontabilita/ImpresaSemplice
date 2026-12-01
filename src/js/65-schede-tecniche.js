@@ -71,7 +71,7 @@
       { t: "Ultima fattura", v: (x) => x.ultima_fattura ? data(x.ultima_fattura) : "" },
       // I fornitori «Non è merce» non si mostrano con i loro prodotti: niente conteggi, niente esempi, niente «da associare».
       { t: "Prodotti", v: (x) => x.stato === "non_merce" ? "Non è merce: i suoi prodotti non entrano nella coda da associare."
-        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + lista(x.esempi).join(" · ") },
+        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? " · " + num(x.da_associare) + " da associare dal 2026" : "") + " · " + lista(x.esempi).join(" · ") },
       { t: "Azioni", az: true, v: (x) => { const w = el("span", {});
         [["merce", "Merce"], ["non_merce", "Non è merce"], ["da_decidere", "Da decidere"]].filter(([st]) => st !== x.stato).forEach(([st, n]) => {
           const b = pulsanteGC(n, async () => {
@@ -106,8 +106,8 @@
         pulsanteGC("Mostra tutti",() => { asImportati=null; disegnaCoda(); },"small sec")));
     }
     const vis = candidati.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
-    if (!vis.length) { l.append(el("p", { class: "muted" }, candidati.length ? "Nessun prodotto con questa ricerca." : asImportati ? "Tutti i prodotti di queste fatture hanno una decisione." : "Nessun prodotto da associare. I prodotti entrano qui quando un fornitore è segnato «Merce».")); return; }
-    l.append(el("p", { class: "card" }, "Vuoi includere questo prodotto o lo vuoi escludere dalla sezione Ricette e Lotti?"));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, candidati.length ? "Nessun prodotto con questa ricerca." : asImportati ? "Nessun prodotto da decidere nelle fatture importate dal 1° gennaio 2026." : "Nessun prodotto da associare nelle fatture dal 1° gennaio 2026.")); return; }
+    l.append(el("p", { class: "muted" }, "Prodotti delle fatture dal 1° gennaio 2026."));
     vis.slice(0,100).forEach((x) => {
       const r = el("div", { class: "inv" });
       r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "m", style: "text-align:right" }, x.righe + (x.righe === 1 ? " volta" : " volte")));
