@@ -2361,3 +2361,7 @@ Correzione mirata alla segnalazione al 100% di zoom: date degli assegni indivisi
 ### 01/12/2026 — Ordini, prelievo tablet e DDT
 
 Aggiunta la scelta del fornitore direttamente dalla riga con prezzo bloccato. Il tablet di Magazzino usa i PIN personali e il FIFO esistente per il prelievo al banco. Il lettore delle fatture ricevute registra DatiDDT per ciascun corpo XML. Vedi HANDOFF per il flusso e il riscontro Kimbo.
+
+### 01/12/2026 — Ricerca rapida e richieste tablet
+
+Il tablet cerca per nome prima di leggere la giacenza. «Aggiungi alla lavagna» e «Preleva ora» sono distinti; il PIN HR attribuisce entrambi all’operatore. La frase «amarena 1 kg» trova il prodotto canonico esatto e precompila l’unità e la quantità.

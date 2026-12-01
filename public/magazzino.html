@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Magazzino · Lavagna</title>
+<link rel="preconnect" href="https://qswbzkfyphpzivjogthe.supabase.co" crossorigin>
 <meta name="theme-color" content="#3f5a4e">
 <style>
   :root { --sfondo:#f6f7f9; --carta:#ffffff; --testo:#14181f; --tenue:#5b6472; --linea:#dde1e7; --acc:#14181f; --acc-testo:#ffffff; --ok:#1c7c4a; --err:#b3261e; --avv:#a15c00; }
@@ -30,7 +31,7 @@
   .sessione { background:var(--carta); border:1px solid var(--linea); border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; margin:8px 0; }
   .prelievo-link { display:inline-flex; align-items:center; min-height:48px; color:var(--testo); font-weight:700; padding:0 12px; }
   .prelievo-intestazione, .prelievo-azioni { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
-  #tablet-cerca, #tablet-quantita { box-sizing:border-box; font:inherit; min-height:56px; padding:10px 14px; border:1px solid var(--linea); border-radius:12px; background:var(--carta); color:var(--testo); }
+  #tablet-cerca, #tablet-quantita, #tablet-unita { box-sizing:border-box; font:inherit; min-height:56px; padding:10px 14px; border:1px solid var(--linea); border-radius:12px; background:var(--carta); color:var(--testo); }
   #tablet-cerca { width:100%; margin-top:4px; }
   #tablet-quantita { width:9ch; max-width:100%; text-align:center; }
   #tablet-elenco .voce { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; overflow-wrap:anywhere; }
@@ -63,21 +64,25 @@
     </div>
     <section id="tablet-prodotti" hidden>
       <label for="tablet-cerca">Cerca prodotto</label>
-      <input type="search" id="tablet-cerca" autocomplete="off" placeholder="Nome del prodotto">
+      <input type="search" id="tablet-cerca" autocomplete="off" placeholder="Es. amarena 1 kg">
       <div id="tablet-elenco"></div>
     </section>
     <section id="tablet-dettaglio" aria-labelledby="tablet-nome" tabindex="-1" hidden>
       <h2 id="tablet-nome"></h2>
       <p class="tenue" id="tablet-saldo"></p>
-      <label for="tablet-quantita">Quantità da prelevare</label>
+      <label for="tablet-quantita">Quantità</label>
       <div class="prelievo-quantita">
         <button id="tablet-meno" class="sec" type="button" aria-label="Diminuisci quantità">−</button>
         <input id="tablet-quantita" type="text" inputmode="decimal" autocomplete="off" value="1">
         <button id="tablet-piu" class="sec" type="button" aria-label="Aumenta quantità">+</button>
+        <select id="tablet-unita" aria-label="Unità di misura">
+          <option value="pz">pezzi</option><option value="kg">kg</option><option value="L">litri</option>
+        </select>
       </div>
       <div class="prelievo-azioni">
         <button id="tablet-indietro" class="sec" type="button">Cambia prodotto</button>
-        <button id="tablet-conferma" type="button">Conferma prelievo</button>
+        <button id="tablet-richiesta" type="button">Aggiungi alla lavagna</button>
+        <button id="tablet-conferma" class="sec" type="button" disabled>Preleva ora</button>
       </div>
     </section>
   </section>
@@ -99,7 +104,8 @@
   let token = null, nome = "", scade = 0, voci = [], inAttesa = null, pin = "", timer = null;
   const modoTablet = new URLSearchParams(location.search).get("modo") === "prelievo";
   const numeroIt = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 });
-  let prodottiTablet = [], sceltoTablet = null, tentativoTablet = null;
+  let prodottiTablet = [], sceltoTablet = null, tentativoTablet = null, operazioneTablet = false;
+  const normalizzaTablet = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const nuovo = (tag, testo, classe) => {
     const n = document.createElement(tag); n.textContent = testo;
     if (classe) n.className = classe;
@@ -112,75 +118,118 @@
     $("tablet-accesso").hidden = false;
     $("tablet-prodotti").hidden = $("tablet-dettaglio").hidden = true;
   }
-  async function caricaTablet() {
-    const sessione = token;
-    const esito = await chiama({ azione: "catalogo", token: sessione });
-    if (sessione !== token) return;
-    if (esito.sessione_scaduta) { token = null; aggiornaSessione(); msg("Sessione scaduta. Rimetti il PIN.", "avv"); return; }
-    if (esito.esito !== "ok") throw new Error(esito.motivo || "Giacenze non disponibili.");
-    prodottiTablet = esito.prodotti || [];
+  function accessoTablet(prodotti) {
+    if (!Array.isArray(prodotti)) throw new Error("Non riesco a caricare i nomi dei prodotti. Riprova.");
+    prodottiTablet = prodotti.map(p => ({ ...p, ricerca: normalizzaTablet(p.nome) }));
     $("tablet-accesso").hidden = true;
     $("tablet-prodotti").hidden = false;
     disegnaTablet();
     $("tablet-cerca").focus();
   }
+  function leggiRicercaTablet() {
+    const testo = normalizzaTablet($("tablet-cerca").value).trim();
+    const m = testo.match(/^(.+?)\s+(\d+(?:[.,]\d{1,3})?)\s*(kg|l|lt|litri|pz|pezzi|pezzo)$/);
+    if (!m) return { nome: testo };
+    const unita = { kg: "kg", l: "L", lt: "L", litri: "L", pz: "pz", pezzi: "pz", pezzo: "pz" };
+    return { nome: m[1].trim(), quantita: m[2], unita: unita[m[3]] };
+  }
+  function aggiornaGiacenzaTablet() {
+    if (!sceltoTablet) return;
+    const unita = $("tablet-unita").value;
+    const saldo = sceltoTablet.saldi?.[unita];
+    $("tablet-saldo").textContent = sceltoTablet.erroreSaldo ? "Giacenza non disponibile. Puoi registrare la richiesta in lavagna." :
+      saldo == null ? "Controllo giacenza…" : "Disponibile per il prelievo: " + numeroIt.format(saldo) + " " + unita;
+    $("tablet-conferma").disabled = operazioneTablet || !(saldo > 0);
+  }
+  async function caricaSaldoTablet(scelta) {
+    const attiva = () => sceltoTablet === scelta && sessioneValida();
+    try {
+      const j = await chiama({ azione: "saldo", token, prodotto: scelta.nome_nostro_id });
+      if (!attiva()) return;
+      if (j.sessione_scaduta) { token = null; aggiornaSessione(); msg("Sessione scaduta. Rimetti il PIN.", "avv"); return; }
+      if (j.esito !== "ok") throw new Error("saldo non disponibile");
+      scelta.saldi = { kg: 0, L: 0, pz: 0 };
+      for (const s of j.saldi || []) scelta.saldi[s.unita] = Number(s.disponibile);
+      if (!scelta.unitaScelta && !operazioneTablet) {
+        const saldi = (j.saldi || []).filter(r => Number(r.disponibile) > 0);
+        if (saldi.length === 1) $("tablet-unita").value = saldi[0].unita;
+      }
+    } catch { if (attiva()) scelta.erroreSaldo = true; }
+    if (attiva()) aggiornaGiacenzaTablet();
+  }
+  function scegliTablet(p, ricerca) {
+    const scelta = { ...p, unitaScelta: Boolean(ricerca.unita) };
+    sceltoTablet = scelta;
+    $("tablet-nome").textContent = p.nome;
+    $("tablet-quantita").value = ricerca.quantita || "1";
+    $("tablet-unita").value = ricerca.unita || "pz";
+    $("tablet-prodotti").hidden = true;
+    $("tablet-dettaglio").hidden = false;
+    $("tablet-dettaglio").focus();
+    msg("", "");
+    aggiornaGiacenzaTablet();
+    caricaSaldoTablet(scelta);
+  }
   function disegnaTablet() {
-    const normalizza = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const ricerca = normalizza($("tablet-cerca").value).trim().split(/\s+/).filter(Boolean);
-    const visibili = prodottiTablet.filter(p => ricerca.every(parola => normalizza(p.nome).includes(parola)));
+    const ricerca = leggiRicercaTablet();
+    const parole = ricerca.nome.split(/\s+/).filter(Boolean);
     const lista = $("tablet-elenco"); lista.replaceChildren();
-    if (!visibili.length) lista.append(nuovo("p", ricerca.length ? "Nessun prodotto trovato." : "Nessun prodotto disponibile.", "tenue"));
+    if (!parole.length) return;
+    const visibili = prodottiTablet.filter(p => parole.every(parola => p.ricerca.includes(parola)));
+    const esatto = visibili.findIndex(p => p.ricerca === ricerca.nome);
+    if (esatto > 0) visibili.unshift(visibili.splice(esatto, 1)[0]);
+    if (!visibili.length) lista.append(nuovo("p", "Nessun prodotto trovato.", "tenue"));
     for (const p of visibili.slice(0, 40)) {
       const riga = nuovo("div", "", "voce");
-      const descrizione = nuovo("div", "");
-      descrizione.append(nuovo("b", p.nome), nuovo("div", "Disponibile: " + numeroIt.format(p.disponibile) + " " + p.unita, "tenue"));
-      const azione = nuovo("button", "Preleva");
-      azione.type = "button"; azione.setAttribute("aria-label", "Preleva " + p.nome + " in " + p.unita);
-      azione.addEventListener("click", () => {
-        sceltoTablet = p;
-        $("tablet-nome").textContent = p.nome;
-        $("tablet-saldo").textContent = "Disponibile: " + numeroIt.format(p.disponibile) + " " + p.unita;
-        $("tablet-quantita").value = String(Math.min(1, Number(p.disponibile))).replace(".", ",");
-        $("tablet-prodotti").hidden = true; $("tablet-dettaglio").hidden = false;
-        $("tablet-dettaglio").focus();
-        msg("", "");
-      });
-      riga.append(descrizione, azione); lista.append(riga);
+      const azione = nuovo("button", "Scegli");
+      azione.type = "button"; azione.setAttribute("aria-label", "Scegli " + p.nome);
+      azione.addEventListener("click", () => scegliTablet(p, ricerca));
+      riga.append(nuovo("b", p.nome), azione); lista.append(riga);
     }
-    if (visibili.length > 40) lista.append(nuovo("p", "Digita il nome per trovare gli altri prodotti.", "tenue"));
+    if (visibili.length > 40) lista.append(nuovo("p", "Aggiungi qualche lettera per restringere la ricerca.", "tenue"));
   }
-  async function prelevaTablet() {
-    if (!sceltoTablet || !sessioneValida()) return;
-    const p = sceltoTablet, qta = $("tablet-quantita").value.trim().replace(",", ".");
-    if (!/^\d+(?:\.\d{1,3})?$/.test(qta) || Number(qta) <= 0 || (p.unita === "pz" && !Number.isInteger(Number(qta)))) {
-      msg(p.unita === "pz" ? "Inserisci un numero intero di pezzi." : "Inserisci una quantità positiva con massimo tre decimali.", "avv");
+  async function inviaTablet(azione) {
+    if (operazioneTablet || !sceltoTablet || !sessioneValida()) return;
+    const p = sceltoTablet, unita = $("tablet-unita").value;
+    const scritto = $("tablet-quantita").value.trim().replace(",", ".");
+    const quantita = Number(scritto);
+    if (!/^\d+(?:\.\d{1,3})?$/.test(scritto) || !Number.isFinite(quantita) || quantita <= 0 ||
+        (unita === "pz" && !Number.isInteger(quantita))) {
+      msg(unita === "pz" ? "Inserisci un numero intero di pezzi." : "Inserisci una quantità positiva con massimo tre decimali.", "avv");
       $("tablet-quantita").focus(); return;
     }
-    const quantita = Number(qta);
-    if (quantita > Number(p.disponibile)) { msg("Disponibili al massimo " + numeroIt.format(p.disponibile) + " " + p.unita + ".", "avv"); return; }
-    const comando = p.nome_nostro_id + "/" + p.unita + "/" + quantita;
-    if (!tentativoTablet || tentativoTablet.comando !== comando) tentativoTablet = { comando, chiave: crypto.randomUUID() };
-    const conferma = $("tablet-conferma");
-    conferma.disabled = true; $("tablet-indietro").disabled = true; $("s-esci").disabled = true;
+    const saldo = p.saldi?.[unita];
+    if (azione === "preleva" && !(quantita <= saldo)) {
+      msg(saldo == null ? "Attendi la verifica della giacenza." : "Disponibili al massimo " + numeroIt.format(saldo) + " " + unita + ".", "avv");
+      return;
+    }
+    const comando = [azione,p.nome_nostro_id,unita,quantita].join("/");
+    if (tentativoTablet?.comando !== comando) tentativoTablet = { comando, chiave: crypto.randomUUID() };
+    operazioneTablet = true;
+    for (const id of ["tablet-richiesta","tablet-conferma","tablet-indietro","tablet-unita","tablet-quantita","tablet-meno","tablet-piu","s-esci"]) $(id).disabled = true;
     try {
-      const j = await chiama({ azione: "preleva", token, prodotto: p.nome_nostro_id, unita: p.unita,
-        quantita, chiave: tentativoTablet.chiave });
+      const j = await chiama({ azione, token, prodotto: p.nome_nostro_id, unita, quantita, chiave: tentativoTablet.chiave });
       if (j.sessione_scaduta) {
         token = null; aggiornaSessione(); msg("Sessione scaduta. Rimetti il PIN.", "avv"); return;
       }
-      if (j.esito === "scaricato" || j.esito === "gia_scaricato") {
+      if (j.esito === "aggiunto_lavagna" || j.esito === "scaricato" || j.esito === "gia_scaricato") {
         tentativoTablet = null; token = null; aggiornaSessione();
-        msg("Prelevati " + numeroIt.format(quantita) + " " + p.unita + " di " + p.nome + " · " + j.nome, "ok");
+        const prefisso = j.esito === "aggiunto_lavagna" ? "Aggiunto alla lavagna: " : "Prelevati ";
+        msg(prefisso + numeroIt.format(quantita) + " " + unita + " di " + p.nome + " · " + j.nome, "ok");
         $("tablet-accedi").focus(); return;
       }
       if (j.esito === "giacenza_insufficiente") {
-        tentativoTablet = null; p.disponibile = Number(j.disponibile);
-        $("tablet-saldo").textContent = "Disponibile: " + numeroIt.format(p.disponibile) + " " + p.unita;
+        tentativoTablet = null; p.saldi[unita] = Number(j.disponibile);
         msg("La giacenza è cambiata. Controlla la quantità disponibile.", "avv"); return;
       }
-      msg(j.motivo || "Prelievo non registrato. Controlla la quantità.", "err");
-    } catch { msg("Connessione interrotta. Premi di nuovo Conferma per verificare lo stesso prelievo.", "err"); }
-    finally { conferma.disabled = false; $("tablet-indietro").disabled = false; $("s-esci").disabled = false; }
+      msg(j.motivo || "Operazione non registrata. Controlla i dati.", "err");
+    } catch {
+      msg("Connessione interrotta. Tocca di nuovo lo stesso pulsante per verificare l’operazione.", "err");
+    } finally {
+      operazioneTablet = false;
+      for (const id of ["tablet-richiesta","tablet-indietro","tablet-unita","tablet-quantita","tablet-meno","tablet-piu","s-esci"]) $(id).disabled = false;
+      aggiornaGiacenzaTablet();
+    }
   }
   const fmt = (v) => (v.testo + ""), q = (v) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 }).format(v.quantita) + " " + v.unita;
   const msg = (t, tipo) => { const m = $("msg"); m.hidden = !t; m.textContent = t || ""; m.className = "msg " + (tipo || ""); };
@@ -233,13 +282,13 @@
     if (!/^\d{6}$/.test(pin)) { $("pin-err").textContent = "Il PIN è di 6 cifre."; return; }
     $("pin-ok").disabled = true; $("pin-annulla").disabled = true;
     try {
-      const j = await chiama({ azione: "pin", pin });
+      const j = await chiama({ azione: "pin", pin, tablet: modoTablet });
       if (j.esito === "ok") {
         token = j.token; nome = j.nome; scade = Date.now() + 177000;
         clearInterval(timer); timer = setInterval(aggiornaSessione, 1000); aggiornaSessione(); chiudiPin();
         const a = inAttesa; inAttesa = null;
         if (modoTablet) {
-          try { await caricaTablet(); }
+          try { accessoTablet(j.prodotti); }
           catch (e) { token = null; aggiornaSessione(); msg(e.message, "err"); }
         } else if (a) await prendi(a.v, a.bt);
       } else {
@@ -264,13 +313,18 @@
     function spostaQuantita(passo) {
       if (!sceltoTablet) return;
       const attuale = Number($("tablet-quantita").value.replace(",", ".")) || 0;
-      const minima = sceltoTablet.unita === "pz" ? 1 : 0.001;
-      const prossimo = Math.min(Number(sceltoTablet.disponibile), Math.max(minima, attuale + passo));
+      const minima = $("tablet-unita").value === "pz" ? 1 : 0.001;
+      const prossimo = Math.max(minima, attuale + passo);
       $("tablet-quantita").value = String(Number(prossimo.toFixed(3))).replace(".", ",");
     }
     $("tablet-meno").addEventListener("click", () => spostaQuantita(-1));
     $("tablet-piu").addEventListener("click", () => spostaQuantita(1));
-    $("tablet-conferma").addEventListener("click", prelevaTablet);
+    $("tablet-unita").addEventListener("change", () => {
+      if (sceltoTablet) sceltoTablet.unitaScelta = true;
+      aggiornaGiacenzaTablet();
+    });
+    $("tablet-richiesta").addEventListener("click", () => inviaTablet("richiedi"));
+    $("tablet-conferma").addEventListener("click", () => inviaTablet("preleva"));
   } else {
     carica(); setInterval(carica, 20000);
   }
