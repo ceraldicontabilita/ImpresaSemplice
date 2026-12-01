@@ -37,7 +37,7 @@
     const m = memoLocale.get("et_modo") === "epson" ? "epson" : "finestra"; $("et-modo").value = m; $("et-epson").hidden = m !== "epson";
     $("et-ip").value = memoLocale.get("et_ip") || "192.168.1.23"; $("et-devid").value = memoLocale.get("et_devid") || "local_printer_pasticceria";
   }
-  $("et-modo").addEventListener("change", () => { memoLocale.set("et_modo", $("et-modo").value); $("et-epson").hidden = $("et-modo").value !== "epson"; });
+  $("et-modo").addEventListener("change", () => { memoLocale.set("et_modo", $("et-modo").value); $("et-epson").hidden = $("et-modo").value !== "epson"; disegnaEtichette(); });
   ["et-ip", "et-devid"].forEach((id) => $(id).addEventListener("change", () => memoLocale.set(id.replace("-", "_"), $(id).value.trim())));
   $("et-prova").addEventListener("click", async () => {
     const e = $("et-esito-epson"); e.textContent = "Invio la prova…"; memoLocale.set("et_ip", $("et-ip").value.trim()); memoLocale.set("et_devid", $("et-devid").value.trim());
@@ -46,29 +46,45 @@
   });
 
   function disegnaEtichette() {
-    const q = norm2(ricercaPulita($("et-cerca"))); const l = $("et-lista"); l.replaceChildren();
+    const q = norm2(ricercaPulita($("et-cerca"))); const l = $("et-lista");
+    const aperte = new Set([...l.querySelectorAll("details[open]")].map((d) => d.dataset.lotto));
+    l.replaceChildren();
     const vis = etProd.filter((x) => !q || norm2(x.lotto_codice).includes(q) || norm2(x.ricetta && x.ricetta.nome).includes(q));
     vis.forEach((x) => {
       const volte = etStampe.get(x.id) || [];
       const r = el("details", { class: "inv", style: "display:block" });
-      r.open = !!q && q === norm2(x.lotto_codice);
+      r.dataset.lotto = x.lotto_codice;
+      r.open = aperte.has(x.lotto_codice) || (!!q && q === norm2(x.lotto_codice));
       const t = el("summary", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "") + " · " + prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + " · " + x.destinazione + " ");
       t.append(el("span", { class: "tag " + (volte.length ? "info" : "giallo") }, volte.length ? "Stampata " + volte.reduce((a, v) => a + v.copie, 0) + " copie in " + volte.length + (volte.length === 1 ? " volta" : " volte") : "Mai stampata")); r.append(t);
       const anteprima = el("div", { style: "border:1px dashed var(--line);padding:6px;margin:6px 0;background:#fff;color:#000;font:12px/1.3 Arial,sans-serif" });
       anteprima.append(costruisciEtichetta(x).cloneNode(true)); r.append(anteprima);
-      const mc = datiEtichetta(x).mancanti; if (mc.length) r.append(el("p", { class: "msg", style: "grid-column:1/-1" }, "Manca la scheda tecnica di: " + mc.join(", ") + ". Gli allergeni di questi prodotti non sono controllati (Fornitori e dizionario › Schede tecniche)."));
+      const { mancanti, daConfermare } = datiEtichetta(x);
+      if (mancanti.length) r.append(el("p", { class: "msg" }, "Schede tecniche mancanti · " + mancanti.join(", ")));
+      if (daConfermare.length) r.append(el("p", { class: "msg" }, "Schede tecniche da confermare · " + daConfermare.join(", ")));
+      const fatture = [...new Map(lista(etOrig.get(x.id)).filter((o) => o.fattura_id).map((o) => [o.fattura_id, o])).values()];
+      if (fatture.length) r.append(el("div", { class: "row" }, el("span", { class: "muted" }, "Fatture utilizzate"),
+        ...fatture.map((o) => pulsanteGC(o.fattura || "Apri fattura", () => apriFatturaDelLotto(o.fattura_id), "small sec"))));
       const f = el("div", { class: "row" });
       const copie = el("input", { type: "number", min: "1", max: "100", value: "1", inputmode: "numeric", "aria-label": "Copie" });
       const b = el("button", { type: "button", class: "btn small" }, volte.length ? "Ristampa" : "Stampa");
-      b.addEventListener("click", async () => {
+      const browser = el("button", {type:"button",class:"small sec"}, "Stampa dal browser");
+      const stampa = async (epson) => {
         const n = Number(copie.value); if (!Number.isInteger(n) || n < 1 || n > 100) { avviso("Le copie vanno da 1 a 100."); return; }
-        b.disabled = true;
+        b.disabled = browser.disabled = true;
         const { data: out, error } = await db.rpc("etichetta_registra", { p_produzione: x.id, p_copie: n });
-        if (error) { b.disabled = false; avviso("Non registrata: " + error.message); return; }
-        if ($("et-modo").value === "epson") {
-          try { await stampaEpsonEtichetta(x, n); avviso((out.tipo === "ristampa" ? "Ristampa" : "Stampa") + " inviata alla stampante per " + out.lotto, true); }
-          catch (err) { avviso("Registrata, ma la stampante non ha stampato: " + err.message); }
-        } else {
+        if (error) { b.disabled = browser.disabled = false; avviso("Non registrata: " + error.message); return; }
+        if (epson) {
+          try { await stampaEpsonEtichetta(x, n); }
+          catch (err) {
+            b.disabled = browser.disabled = false;
+            avviso(err.message + " Puoi usare «Stampa dal browser».");
+            return;
+          }
+          await caricaEtichette();
+          avviso("Stampa inviata alla Epson per " + out.lotto, true);
+          return;
+        }
         const box = $("et-stampa"); box.replaceChildren();
         const w = Number($("et-w").value), h = Number($("et-h").value);
         memoLocale.set("et_w", $("et-w").value); memoLocale.set("et_h", $("et-h").value);
@@ -78,11 +94,14 @@
         document.body.classList.add("stampa-etichetta");
         const fine = () => { document.body.classList.remove("stampa-etichetta"); box.replaceChildren(); window.removeEventListener("afterprint", fine); };
         window.addEventListener("afterprint", fine); window.print();
-        avviso(out.tipo === "ristampa" ? "Ristampa registrata per " + out.lotto : "Stampa registrata per " + out.lotto, true);
-        }
         await caricaEtichette();
-      });
-      f.append(copie, b); r.append(f);
+        avviso("Finestra di stampa aperta per " + out.lotto, true);
+      };
+      b.addEventListener("click", () => stampa($("et-modo").value === "epson"));
+      browser.addEventListener("click", () => stampa(false));
+      f.append(copie, b);
+      if ($("et-modo").value === "epson") f.append(browser);
+      r.append(f);
       if (volte.length) r.append(el("div", { class: "m" }, "Ultima stampa: " + new Date(volte.map((v) => v.stampata_il).sort().pop()).toLocaleString("it-IT")));
       l.append(r);
     });

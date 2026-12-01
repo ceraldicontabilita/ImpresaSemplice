@@ -996,6 +996,11 @@
   // ── Lotti e archivio: ricerca dei lotti prodotti, scadenze e rintracciabilità (richiamo) ──
   let arProd = [], arOrig = [];
   const norm2 = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  async function apriFatturaDelLotto(id) {
+    const { data: fattura, error } = await db.from("fatture_elenco").select("*").eq("id", id).maybeSingle();
+    if (error || !fattura) { avviso("Fattura del lotto non disponibile."); return; }
+    await apri(fattura);
+  }
   async function caricaArchivio() {
     avviso("");
     const [pr, og] = await Promise.all([
@@ -1073,7 +1078,9 @@
           righe.append(el("li", {},
             el("div", {}, el("strong", {}, o.descrizione || "Ingrediente"), el("span", { class: "ar-fornitore" }, o.fornitore || "Fornitore non indicato")),
             campo("Quantità", [prNum(o.quantita), o.unita].filter(Boolean).join(" ")),
-            campo("Fattura", fattura || "Non indicata"),
+            campo("Fattura", o.fattura_id
+              ? pulsanteGC(fattura || "Apri fattura", () => apriFatturaDelLotto(o.fattura_id), "small sec")
+              : fattura || "Non indicata"),
             campo("Lotto fornitore", o.lotto_fornitore || "Lotto non rilevato nell’XML · da verificare su etichetta o DDT")));
         }
         pannello.append(righe);
@@ -1240,11 +1247,12 @@
     const erroreLotti = ultime.error || scelta.error;
     if (erroreLotti) { $("et-lista").replaceChildren(); avviso("Lettura non riuscita: " + erroreLotti.message); return; }
     const lotti = [...new Map([...lista(scelta.data), ...lista(ultime.data)].map((x) => [x.id, x])).values()];
+    const ids = lotti.map((x) => x.id);
     const rid = [...new Set(lotti.map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
     const [st, og, sc, ing, pd, al] = await Promise.all([
-      lotti.length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")) : vuoto,
-      lotti.length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")) : vuoto,
-      lotti.length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").in("produzione_id", ids).order("id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura,fattura_id").in("produzione_id", ids).order("produzione_id").order("riga_id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").in("produzione_id", ids).order("produzione_id")) : vuoto,
       rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
       rid.length ? tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").in("ricetta_id", rid).order("id")) : vuoto,
       db.from("allergeni").select("codice,nome"),
@@ -1270,7 +1278,7 @@
     const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
     if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
     const daVerificare = (x.ingredienti_registrati || []).filter((i) => !["scaricato", "saltato"].includes(i.esito));
-    const incomplete = daVerificare.length > 0 || (sch.mancanti || []).length > 0;
+    const incomplete = daVerificare.length > 0 || lista(sch.mancanti).length > 0 || lista(sch.da_confermare).length > 0;
     if (incomplete) {
       all = all.replace("nessun allergene dichiarato", "allergeni da verificare");
       all += " · Verificare le schede degli ingredienti senza tracciabilità completa";
@@ -1284,6 +1292,7 @@
         ["Quantità: ", prNum(x.quantita) + " " + prUnita(x.unita) + "   Conservazione: " + prConservazione(x)]],
       piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " · " + prNum(o.quantita) + " " + (o.unita || "") + " · " + (o.lotto_fornitore || "lotto fornitore non indicato") + " · " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
       mancanti: sch.mancanti || [],
+      daConfermare: sch.da_confermare || [],
     };
   }
   function costruisciEtichetta(x) {
@@ -1332,7 +1341,7 @@
     const m = memoLocale.get("et_modo") === "epson" ? "epson" : "finestra"; $("et-modo").value = m; $("et-epson").hidden = m !== "epson";
     $("et-ip").value = memoLocale.get("et_ip") || "192.168.1.23"; $("et-devid").value = memoLocale.get("et_devid") || "local_printer_pasticceria";
   }
-  $("et-modo").addEventListener("change", () => { memoLocale.set("et_modo", $("et-modo").value); $("et-epson").hidden = $("et-modo").value !== "epson"; });
+  $("et-modo").addEventListener("change", () => { memoLocale.set("et_modo", $("et-modo").value); $("et-epson").hidden = $("et-modo").value !== "epson"; disegnaEtichette(); });
   ["et-ip", "et-devid"].forEach((id) => $(id).addEventListener("change", () => memoLocale.set(id.replace("-", "_"), $(id).value.trim())));
   $("et-prova").addEventListener("click", async () => {
     const e = $("et-esito-epson"); e.textContent = "Invio la prova…"; memoLocale.set("et_ip", $("et-ip").value.trim()); memoLocale.set("et_devid", $("et-devid").value.trim());
@@ -1341,29 +1350,45 @@
   });
 
   function disegnaEtichette() {
-    const q = norm2(ricercaPulita($("et-cerca"))); const l = $("et-lista"); l.replaceChildren();
+    const q = norm2(ricercaPulita($("et-cerca"))); const l = $("et-lista");
+    const aperte = new Set([...l.querySelectorAll("details[open]")].map((d) => d.dataset.lotto));
+    l.replaceChildren();
     const vis = etProd.filter((x) => !q || norm2(x.lotto_codice).includes(q) || norm2(x.ricetta && x.ricetta.nome).includes(q));
     vis.forEach((x) => {
       const volte = etStampe.get(x.id) || [];
       const r = el("details", { class: "inv", style: "display:block" });
-      r.open = !!q && q === norm2(x.lotto_codice);
+      r.dataset.lotto = x.lotto_codice;
+      r.open = aperte.has(x.lotto_codice) || (!!q && q === norm2(x.lotto_codice));
       const t = el("summary", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "") + " · " + prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + " · " + x.destinazione + " ");
       t.append(el("span", { class: "tag " + (volte.length ? "info" : "giallo") }, volte.length ? "Stampata " + volte.reduce((a, v) => a + v.copie, 0) + " copie in " + volte.length + (volte.length === 1 ? " volta" : " volte") : "Mai stampata")); r.append(t);
       const anteprima = el("div", { style: "border:1px dashed var(--line);padding:6px;margin:6px 0;background:#fff;color:#000;font:12px/1.3 Arial,sans-serif" });
       anteprima.append(costruisciEtichetta(x).cloneNode(true)); r.append(anteprima);
-      const mc = datiEtichetta(x).mancanti; if (mc.length) r.append(el("p", { class: "msg", style: "grid-column:1/-1" }, "Manca la scheda tecnica di: " + mc.join(", ") + ". Gli allergeni di questi prodotti non sono controllati (Fornitori e dizionario › Schede tecniche)."));
+      const { mancanti, daConfermare } = datiEtichetta(x);
+      if (mancanti.length) r.append(el("p", { class: "msg" }, "Schede tecniche mancanti · " + mancanti.join(", ")));
+      if (daConfermare.length) r.append(el("p", { class: "msg" }, "Schede tecniche da confermare · " + daConfermare.join(", ")));
+      const fatture = [...new Map(lista(etOrig.get(x.id)).filter((o) => o.fattura_id).map((o) => [o.fattura_id, o])).values()];
+      if (fatture.length) r.append(el("div", { class: "row" }, el("span", { class: "muted" }, "Fatture utilizzate"),
+        ...fatture.map((o) => pulsanteGC(o.fattura || "Apri fattura", () => apriFatturaDelLotto(o.fattura_id), "small sec"))));
       const f = el("div", { class: "row" });
       const copie = el("input", { type: "number", min: "1", max: "100", value: "1", inputmode: "numeric", "aria-label": "Copie" });
       const b = el("button", { type: "button", class: "btn small" }, volte.length ? "Ristampa" : "Stampa");
-      b.addEventListener("click", async () => {
+      const browser = el("button", {type:"button",class:"small sec"}, "Stampa dal browser");
+      const stampa = async (epson) => {
         const n = Number(copie.value); if (!Number.isInteger(n) || n < 1 || n > 100) { avviso("Le copie vanno da 1 a 100."); return; }
-        b.disabled = true;
+        b.disabled = browser.disabled = true;
         const { data: out, error } = await db.rpc("etichetta_registra", { p_produzione: x.id, p_copie: n });
-        if (error) { b.disabled = false; avviso("Non registrata: " + error.message); return; }
-        if ($("et-modo").value === "epson") {
-          try { await stampaEpsonEtichetta(x, n); avviso((out.tipo === "ristampa" ? "Ristampa" : "Stampa") + " inviata alla stampante per " + out.lotto, true); }
-          catch (err) { avviso("Registrata, ma la stampante non ha stampato: " + err.message); }
-        } else {
+        if (error) { b.disabled = browser.disabled = false; avviso("Non registrata: " + error.message); return; }
+        if (epson) {
+          try { await stampaEpsonEtichetta(x, n); }
+          catch (err) {
+            b.disabled = browser.disabled = false;
+            avviso(err.message + " Puoi usare «Stampa dal browser».");
+            return;
+          }
+          await caricaEtichette();
+          avviso("Stampa inviata alla Epson per " + out.lotto, true);
+          return;
+        }
         const box = $("et-stampa"); box.replaceChildren();
         const w = Number($("et-w").value), h = Number($("et-h").value);
         memoLocale.set("et_w", $("et-w").value); memoLocale.set("et_h", $("et-h").value);
@@ -1373,11 +1398,14 @@
         document.body.classList.add("stampa-etichetta");
         const fine = () => { document.body.classList.remove("stampa-etichetta"); box.replaceChildren(); window.removeEventListener("afterprint", fine); };
         window.addEventListener("afterprint", fine); window.print();
-        avviso(out.tipo === "ristampa" ? "Ristampa registrata per " + out.lotto : "Stampa registrata per " + out.lotto, true);
-        }
         await caricaEtichette();
-      });
-      f.append(copie, b); r.append(f);
+        avviso("Finestra di stampa aperta per " + out.lotto, true);
+      };
+      b.addEventListener("click", () => stampa($("et-modo").value === "epson"));
+      browser.addEventListener("click", () => stampa(false));
+      f.append(copie, b);
+      if ($("et-modo").value === "epson") f.append(browser);
+      r.append(f);
       if (volte.length) r.append(el("div", { class: "m" }, "Ultima stampa: " + new Date(volte.map((v) => v.stampata_il).sort().pop()).toLocaleString("it-IT")));
       l.append(r);
     });

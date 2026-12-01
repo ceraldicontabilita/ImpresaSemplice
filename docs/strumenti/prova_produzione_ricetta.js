@@ -42,6 +42,10 @@ window.supabase.createClient = () => {
       const cerca = p.getByRole("searchbox", {name:"Cerca ricetta", exact:true});
       const impasto = p.locator(".sc-ric").filter({hasText:"Impasto prova"});
       await impasto.waitFor();
+      const sfondo = await impasto.evaluate(b => getComputedStyle(b).backgroundColor);
+      await impasto.hover();
+      assert.equal(await impasto.evaluate(b => getComputedStyle(b).backgroundColor), sfondo,
+        "Il passaggio del mouse deve mantenere lo sfondo chiaro della scheda");
       assert.equal(await cerca.getAttribute("autocomplete"), "off");
       await cerca.fill("account@example.com");
       assert.equal(await cerca.inputValue(), "");

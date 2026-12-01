@@ -2232,3 +2232,15 @@ La coda e il contatore «Da associare» escludono le referenze presenti solo nel
 ### 01/12/2026 — Ricerca nel Ricettario
 
 Impedito il filtro per indirizzo email inserito dal completamento automatico e aggiunto «Svuota ricerca» quando non ci sono risultati.
+
+### 01/12/2026 — Controlli Chromium su navigazione, leggibilità e stampa
+
+| Area | Anomalia | Correzione |
+|---|---|---|
+| Pulsanti e Ricettario | Alcune schede con testo scuro assumevano il fondo verde al passaggio del mouse. | L’evidenziazione mantiene il colore di partenza. |
+| Lotti e archivio | Il numero della fattura era testo non apribile. | La riga di scarico apre il dettaglio della fattura effettiva. |
+| Etichette | Il caricamento delle schede poteva scadere e la Epson locale verificata non rispondeva. | Lettura mirata, avviso di Epson persistente e comando di stampa dal browser. |
+| Schede tecniche | Cipolla e Riso mancavano nella scheda del lotto. | Bozze con fonti, segnalate come da confermare. |
+| Sistema | La scheda Operazioni automatiche superava il tempo di risposta. | Una lettura del registro dei job per ottenere esiti e contatori. |
+
+Verificate dal vivo 108 destinazioni dei cinque menu. Per le azioni che scrivono dati si usa la suite con dati finti. Il test di stampa verifica la finestra e il formato, mentre la stampante fisica va verificata dalla rete di lavoro.
