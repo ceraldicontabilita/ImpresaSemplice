@@ -2248,3 +2248,7 @@ Verificate dal vivo 108 destinazioni dei cinque menu. Per le azioni che scrivono
 ### 01/12/2026 — Stampa più leggibile e accesso alla modifica ricetta
 
 Etichetta compatta con ingredienti senza duplicati, dati del lotto in evidenza e tracciabilità delle materie prime consultabile a schermo. L’editor è raggiungibile da Ricettario ed Etichette. La prova Chromium copre l’anteprima, la stampa dal browser, il contenuto inviato alla Epson simulata e il salvataggio dell’ingrediente.
+
+### 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
+
+Verificate 775 righe commerciali degli 11 menu Qromo, associate a 472 schede con i prezzi Banco e Sala del lotto registrato. Collegamenti completati per tutte le 143 ricette vendibili operative, con sette schede riusate e un nuovo prodotto con prezzo da definire. La prova in transazione ha verificato che una seconda esecuzione non duplica le righe e che la carta pubblica conserva voci e prezzi. Migrazione `20261201114048_collega_ricette_vendibili_al_menu.sql`.
