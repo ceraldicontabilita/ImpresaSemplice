@@ -1,3 +1,9 @@
+## 01/12/2026 — Piselli e giacenze per confezione in Produzione
+
+- Per 24 arancini 7 ingredienti scaricabili, acqua senza scarico e 5 da verificare. Test con 0,667 PZ di piselli effettivamente movimentati e successivo ripristino di produzione e giacenza. La conversione riguarda la referenza Fiorentino `039P` con 375 g sgocciolati per vaso e si applica anche a Frittatina di Bucatini e Sartù di Riso al Forno.
+- L’anteprima mostra «Conversione mancante» e, sotto «Confezioni da verificare», descrizione XML, unità, fornitore e fattura per i formati ancora senza equivalenza.
+- Pelati La Torrente `049T`, fattura Fiorentino `1/13894` del 24/11/2026, 19 CT complessivi a magazzino: verificare confezioni per cartone e peso utile della confezione tramite etichetta/scheda. Burro e prezzemolo: nessun lotto nell’intervallo di produzione. Pangrattato integrale: riga AP Commerciale esclusa. Margarina: le referenze disponibili sono per crema o sfoglia, mentre la ricetta usa margarina generica misurata in ml.
+
 ## 01/12/2026 — Ingredienti collegati alle righe XML
 
 - Allineate 304 righe di ingredienti in 151 schede operative ai nomi canonici dell’elenco del titolare. I riferimenti storici dei lotti conservano lo scarico registrato. Sale, zucchero, latte, grana e lieviti confluiscono nei rispettivi nomi verificati. Il pangrattato integrale identifica l’ingrediente della ricetta, mentre la referenza di fattura già esclusa non è stata riammessa.
