@@ -1,3 +1,7 @@
+## 01/12/2026 — Ricerca del Ricettario
+
+Il Ricettario esclude dalla ricerca gli indirizzi email che il browser può inserire nel campo. Se una ricerca non trova risultati, il pulsante «Svuota ricerca» ripristina l’elenco per il reparto selezionato. Il controllo Chromium verifica il campo, la ricerca per ingrediente e l’apertura della scheda.
+
 ## 01/12/2026 — Associazioni Lotti, conducenti e fonte delle ricette
 
 - **Lotti → Associa → Da decidere** considera le fatture ricevute dal 1° gennaio 2026. Per le referenze con storico misto parte dal primo acquisto nel periodo e conta solo le relative righe. Le anagrafiche e le associazioni già decise restano disponibili. La migrazione `20261201082338_associa_lotti_da_2026.sql` esclude 640 referenze in coda, tutte esclusivamente storiche al momento del controllo.

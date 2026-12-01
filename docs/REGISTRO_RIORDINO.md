@@ -2228,3 +2228,7 @@ La PR [#386](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/386) ha 
 ### 01/12/2026 — Coda Lotti dal 2026, storico conducenti e provenienza ricette
 
 La coda e il contatore «Da associare» escludono le referenze presenti solo nelle fatture antecedenti al 2026. La scheda del veicolo mostra lo storico e conferma il salvataggio accanto al modulo. Il confronto con i fogli Excel documenta 13 assegnazioni di periodo già registrate. Le schede prodotto mostrano la fonte della ricetta collegata e l’eventuale origine Qromo del prodotto.
+
+### 01/12/2026 — Ricerca nel Ricettario
+
+Impedito il filtro per indirizzo email inserito dal completamento automatico e aggiunto «Svuota ricerca» quando non ci sono risultati.
