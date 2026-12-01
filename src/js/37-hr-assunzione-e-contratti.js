@@ -1038,7 +1038,7 @@
       { t: "Dove", v: (x) => olDove(x) },
       { t: "Cosa", v: (x) => (olRighe.get(x.id) || []).map((y) => y.quantita + "× " + y.nome).join(", ") },
       { t: "Totale", n: true, v: (x) => euro(x.totale) },
-      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
+      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagamento dichiarato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
       { t: "Stato", v: (x) => etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo") },
       { t: "Azioni", az: true, v: (x) => olAzioni(x) },
     ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
@@ -1048,6 +1048,7 @@
   async function olCambia(o, stato, motivo) { const r = await db.rpc("ordine_stato", { p_id: o.id, p_stato: stato, p_motivo: motivo || null }); if (r.error) { avviso("Non cambiato: " + r.error.message); return; } await caricaOrdiniLocale(); }
   function olAzioni(o) {
     const w = el("div", { class: "row", style: "justify-content:flex-start" });
+    if (o.pagato) w.append(pulsanteGC("Riscontro in Prima nota", () => apriIncassoOrigine(o.id, null), "btn small sec"));
     if (o.stato === "nuovo") w.append(pulsanteGC("Inizia", () => olCambia(o, "in_corso"), "btn small"));
     if (o.stato === "nuovo" || o.stato === "in_corso") w.append(pulsanteGC("Pronto", () => olCambia(o, "pronto"), "btn small"));
     if (o.stato === "pronto") w.append(pulsanteGC("Consegnato", () => olCambia(o, "completato"), "btn small"));

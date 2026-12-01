@@ -10,11 +10,11 @@
     const m = hfMese(), da = m + "-01", a = hpData(m, hpGiorni(m));
     const [pe, ri, pr] = await Promise.all([
       db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
-      db.from("richieste_assenza").select("*").order("creata_il", { ascending: false }).limit(400),
+      tutteLePagine(() => db.from("richieste_assenza").select("*").order("creata_il", { ascending: false }).order("id")),
       tutteLePagine(() => db.from("presenze").select("dipendente_id,data,voce").gte("data", da).lte("data", a).order("data").order("id")),
     ]);
     const err = pe.error || ri.error || pr.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    hfPers = (pe.data || []).filter((x) => x.attivo); hfRich = ri.data || [];
+    hfPers = pe.data || []; hfRich = ri.data || [];
     hfPres = new Map((pr.data || []).filter((x) => x.voce && x.voce !== "presente").map((x) => [x.dipendente_id + "|" + x.data, x.voce]));
     disegnaHrFerie();
   }
@@ -29,13 +29,14 @@
   function hfCalendario(box) {
     const m = hfMese(), n = hpGiorni(m);
     const attesa = hfRich.filter((x) => x.stato === "in attesa");
-    box.append(hpLegenda(), el("p", { class: "muted" }, "Il «?» è una richiesta ancora da approvare."));
+    box.append(el("p",{class:"muted"},"Le richieste orarie approvate compaiono nel Foglio presenze e nel riepilogo come dettaglio separato; le ore del periodo non sono replicate ogni giorno."), hpLegenda(), el("p", { class: "muted" }, "Il «?» è una richiesta ancora da approvare."));
     if (!hfPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
-    const salvo = hpPers; hpPers = hfPers;
+    const salvo = hpPers; hpPers = hfPers.filter(p=>p.attivo || [...hfPres.keys()].some(k=>k.startsWith(p.id + "|")) || hfRich.some(x=>x.dipendente_id===p.id && x.dal<=hpData(m,n) && x.al>=m+"-01"));
     box.append(hpGriglia(m, (p, d) => {
       const v = hfPres.get(p.id + "|" + d), i = v ? hpIdx(v) : -1, inAttesa = attesa.find((x) => x.dipendente_id === p.id && x.dal <= d && x.al >= d);
       const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : ""), style: inAttesa && i < 0 ? "border:2px dashed var(--warn)" : "", disabled: "" }, i >= 0 ? HP_VOCI[i][1] : inAttesa ? "?" : "");
-      b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : v || ""; return b; }));
+      const orarie = hfRich.filter(x=>x.stato==="approvata" && x.ore && x.dipendente_id===p.id && x.dal<=d && x.al>=d); if(orarie.length)b.append(el("small",{},"h"));
+      b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : (v || "") + orarie.map(x=>" · " + x.tipo + " " + x.ore + " ore per il periodo " + x.dal + " – " + x.al).join(""); return b; }));
     const legenda = box.querySelector("details"); if (legenda) box.append(legenda);
     hpPers = salvo;
   }
@@ -50,16 +51,16 @@
       { t: "Tipo", v: (x) => x.tipo + (x.ore ? " · " + x.ore + " h" : "") },
       { t: "Periodo", v: (x) => (x.dal === x.al ? hrData(x.dal) : hrData(x.dal) + " - " + hrData(x.al)) + " (" + hfGiorniTra(x.dal, x.al) + (hfGiorniTra(x.dal, x.al) === 1 ? " giorno)" : " giorni)") },
       { t: "Motivo", v: (x) => x.motivo || "—" },
-      { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "approvata" ? "fatto" : x.stato === "in attesa" ? "giallo" : "neutro") },
-      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); if (x.stato !== "in attesa") return x.nota_decisione ? el("span", { class: "muted" }, x.nota_decisione) : w;
-        w.append(pulsanteGC("Approva", () => { if (confirm("Approvi " + x.tipo + " di " + hfNome(x.dipendente_id) + " dal " + hrData(x.dal) + " al " + hrData(x.al) + "? I giorni si scrivono anche nel Foglio presenze.")) scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: true, p_nota: null }); }, "small"), " ",
+      { t: "Stato", v: (x) => etichettaGC(x.revocata_il ? "revocata" : x.stato, x.stato === "approvata" ? "fatto" : x.stato === "in attesa" ? "giallo" : "neutro") },
+      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); if (x.stato === "approvata") { w.append(pulsanteGC("Revoca", () => { const motivo=prompt("Motivo della revoca. Le sole presenze ancora collegate saranno ripristinate; la rettifica comparirà nel riepilogo del consulente.", ""); if(motivo===null)return;if(!motivo.trim()){avviso("Scrivi il motivo della revoca.");return;} scrivi("richiesta_assenza_revoca",{p_id:x.id,p_motivo:motivo}); }, "small sec")); return w; } if (x.stato !== "in attesa") return el("span",{class:"muted"},x.revoca_motivo || x.nota_decisione || "—");
+        w.append(pulsanteGC("Approva", () => { if (confirm("Approvi " + x.tipo + " di " + hfNome(x.dipendente_id) + " dal " + hrData(x.dal) + " al " + hrData(x.al) + "? " + (x.ore ? "Le ore restano nel dettaglio delle richieste; non sostituiscono la giornata." : "I giorni si scrivono anche nel Foglio presenze, se non ci sono conflitti."))) scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: true, p_nota: null }); }, "small"), " ",
           pulsanteGC("Rifiuta", () => { const n = prompt("Perché la rifiuti? (facoltativo)", ""); if (n === null) return; scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: false, p_nota: n }); }, "small sec"), " ",
           pulsanteGC("Annulla", () => { if (confirm("Annullare questa richiesta?")) scrivi("richiesta_assenza_annulla", { p_id: x.id }); }, "small sec")); return w; } },
     ], lista));
   }
   function hfNuova(box) {
     let tipo = "ferie";
-    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hfPers.map((p) => el("option", { value: p.id }, p.nominativo)));
+    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hfPers.filter(p=>p.attivo).map((p) => el("option", { value: p.id }, p.nominativo)));
     const dal = el("input", { type: "date", value: hrOggi(), "aria-label": "Dal" }), al = el("input", { type: "date", value: hrOggi(), "aria-label": "Al" });
     const ore = el("input", { type: "text", inputmode: "decimal", placeholder: "Per esempio 2,5", autocomplete: "off", "aria-label": "Ore" }), motivo = el("input", { type: "text", placeholder: "Facoltativo", autocomplete: "off", "aria-label": "Motivo" });
     const appr = el("input", { type: "checkbox", style: "width:auto;min-height:0" }), giorni = el("p", { class: "muted" });
@@ -72,8 +73,8 @@
     const salva = el("button", { type: "button" }, "Salva la richiesta");
     salva.addEventListener("click", async () => {
       if (!pers.value) { avviso("Scegli la persona."); return; } if (!dal.value || !al.value || al.value < dal.value) { avviso("Controlla le date."); return; }
-      const h = ore.value.trim() ? Number(ore.value.replace(",", ".")) : null; if (h !== null && !(h > 0 && h <= 24)) { avviso("Le ore non sono valide."); return; }
-      if (appr.checked && !confirm("La richiesta si approva subito e i giorni si scrivono nel Foglio presenze. Continuo?")) return;
+      const h = !oreBox.hidden && ore.value.trim() ? Number(ore.value.replace(",", ".")) : null; if (h !== null && !(Number.isFinite(h) && h > 0 && h <= 24 * hfGiorniTra(dal.value, al.value))) { avviso("Le ore non sono valide."); return; }
+      if (appr.checked && !confirm(h ? "Approvi le ore per il periodo indicato? Compariranno in presenze come richiesta oraria separata, senza inventare una distribuzione giornaliera." : "Approvi la richiesta e colleghi i giorni al Foglio presenze? Eventuali conflitti bloccano il salvataggio.")) return;
       salva.disabled = true; const r = await db.rpc("richiesta_assenza_crea", { p_dip: pers.value, p_tipo: tipo, p_dal: dal.value, p_al: al.value, p_ore: h, p_motivo: motivo.value, p_approva: appr.checked });
       if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hfVista = "richieste"; hfSoloAttesa = !appr.checked; await caricaHrFerie();
     });

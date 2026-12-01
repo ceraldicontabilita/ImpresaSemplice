@@ -8,11 +8,12 @@
   const db = window.supabase.createClient(URL_DB, CHIAVE_PUBBLICA);
 
   const euro = (v) => v === null || v === undefined ? "non indicato"
+    : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare"
     : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
-  const num = (v, max = 3) => v === null || v === undefined ? "" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: max });
-  const data = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
+  const num = (v, max = 3) => v === null || v === undefined ? "" : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: max });
+  const data = (iso) => !iso ? "" : typeof iso === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:$|T| )/.test(iso) ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "Data da verificare";
   const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
-  const nomeMese = (m) => MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4);
+  const nomeMese = (m) => typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])(?:-|$)/.test(m) ? MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4) : "Periodo da verificare";
   // Un elemento con attributi e, dopo, testo o altri elementi (stringhe e numeri diventano testo; null, undefined e false si saltano).
   const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); figli.flat(Infinity).forEach((f) => { if (f === undefined || f === null || f === false) return; e.append(f instanceof Node ? f : document.createTextNode(String(f))); }); return e; };
 
@@ -429,38 +430,53 @@
 
   let mesiCassa = [];
   // Saldo di cassa iniziale modificabile e saldo calcolato (20/11/2026): tabella cassa_riporti e vista cassa_saldo_giornaliero
+  let cassaAnno = null;
+  const cassaEuro = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? euro(v) : "Da verificare";
   async function disegnaRiportoCassa() {
     const box = $("cs-riporto"); box.replaceChildren();
-    const [r, g] = await Promise.all([db.from("cassa_riporti").select("*").eq("anno", 2026).is("annullato_il", null).limit(1), db.from("cassa_saldo_giornaliero").select("data,saldo").order("data", { ascending: false }).limit(1)]);
+    const anno = cassaAnno, dal = anno + "-01-01", al = (anno + 1) + "-01-01";
+    const [r, g] = await Promise.all([db.from("cassa_riporti").select("*").eq("anno", anno).is("annullato_il", null).limit(1), db.from("cassa_saldo_giornaliero").select("data,saldo").gte("data", dal).lt("data", al).order("data", { ascending: false }).limit(1)]);
+    if (anno !== cassaAnno) return;
     if (r.error || g.error) { box.append(el("p", { class: "muted" }, "Saldo di cassa non letto: " + (r.error || g.error).message)); return; }
-    const rip = (r.data || [])[0], oggi = (g.data || [])[0];
-    box.append(cifreGC([["Saldo di cassa al 01/01/2026", rip ? euro(rip.importo) : "non indicato"], ["Saldo di cassa calcolato al " + (oggi ? data(oggi.data) : "oggi"), oggi ? euro(oggi.saldo) : "non calcolabile"]]));
-    const inp = el("input", { type: "text", inputmode: "decimal", "aria-label": "Saldo di cassa al 1 gennaio 2026", value: rip ? String(rip.importo).replace(".", ",") : "" });
-    const nota = el("input", { type: "text", "aria-label": "Nota", placeholder: "Nota (facoltativa)" });
-    box.append(el("div", { class: "row" }, el("label", {}, "Saldo di cassa al 01/01/2026 € ", inp), nota, pulsanteGC("Modifica il saldo iniziale", async () => {
-      const v = Number(inp.value.replace(",", ".")); if (inp.value.trim() === "" || !Number.isFinite(v)) { avviso("Scrivi l'importo del saldo di cassa."); return; }
-      const x = await db.rpc("cassa_riporto_imposta", { p_anno: 2026, p_importo: v, p_nota: nota.value || null }); if (x.error) { avviso(x.error.message); return; }
-      avviso("Saldo di cassa iniziale aggiornato a " + euro(v) + ". Il vecchio valore resta nello storico."); disegnaRiportoCassa();
-    }, "btn small")));
-    box.append(el("p", { class: "muted" }, "Il saldo calcolato = saldo iniziale + contanti dei corrispettivi + movimenti della Prima nota cassa − contanti versati in banca. Si usa per la data dei rimborsi delle carte personali."));
+    const rip = (r.data || [])[0], ultimo = (g.data || [])[0];
+    const anni = [...new Set([Number(oggiRoma().slice(0,4)), Number(oggiRoma().slice(0,4))+1, anno, ...mesiCassa.map(x=>Number(x.mese.slice(0,4)))])].filter(x=>x>=2026).sort((a,b)=>b-a);
+    const scegli = el("select", { "aria-label": "Esercizio di cassa" }, ...anni.map(a=>el("option", {value:String(a)}, String(a)))); scegli.value=String(anno);
+    scegli.addEventListener("change",()=>{ cassaAnno=Number(scegli.value); aggiornaMesiCassa(); disegnaRiportoCassa(); });
+    const barra=el("div", {class:"row"},el("label",{},"Esercizio ",scegli),el("span",{},"Iniziale: "+(rip?cassaEuro(rip.importo):"da indicare")),el("strong",{},"Saldo: "+(ultimo?cassaEuro(ultimo.saldo):"non calcolabile")));
+    box.append(barra);
+    const dettagli=el("details",{}); dettagli.append(el("summary",{},"Saldo iniziale e fonte del riporto"));
+    const inp=el("input",{type:"text",inputmode:"decimal","aria-label":"Saldo iniziale verificato",value:rip?String(rip.importo).replace(".",","):""});
+    const nota=el("input",{type:"text","aria-label":"Fonte del saldo iniziale",placeholder:"Fonte del saldo verificato (obbligatoria)"});
+    dettagli.append(el("p",{class:"muted"},"Ogni esercizio richiede un saldo iniziale verificato. Il saldo dell’anno precedente non viene riportato automaticamente. Se mancano il riporto o il riscontro degli incassi contanti, il saldo resta da verificare."),el("div",{class:"row"},el("label",{},"Saldo al 01/01/"+anno+" € ",inp),nota,pulsanteGC("Salva il riporto",async(b)=>{
+      const v=Number(inp.value.replace(",",".")); if(!inp.value.trim()||!Number.isFinite(v)||nota.value.trim().length<3){avviso("Indica il saldo e la sua fonte verificata.");return;}
+      b.disabled=true;const x=await db.rpc("cassa_riporto_imposta",{p_anno:anno,p_importo:v,p_nota:nota.value.trim()});b.disabled=false;
+      if(x.error){avviso(x.error.message);return;} avviso("Riporto dell’esercizio "+anno+" salvato. Il valore precedente resta nello storico.",true);disegnaRiportoCassa();
+    },"btn small")));
+    box.append(dettagli);
+  }
+  function aggiornaMesiCassa() {
+    const sel=$("mese-cassa"), corrente=sel.value;
+    const mesi=mesiCassa.filter(m=>Number(m.mese.slice(0,4))===cassaAnno);
+    sel.replaceChildren(...mesi.map(m=>el("option",{value:m.mese},nomeMese(m.mese)+(m.da_verificare?" · "+m.da_verificare+" da verificare":""))));
+    if(mesi.some(m=>m.mese===corrente))sel.value=corrente;
+    if(!mesi.length){sel.append(el("option",{value:""},"Nessun corrispettivo nell’esercizio"));$("lista-chiusure").replaceChildren();["cs-venduto","cs-contanti","cs-pos","cs-chiusure"].forEach(id=>$(id).textContent="–");return;}
+    caricaMeseCassa();
   }
   async function caricaCassa() {
-    avviso(""); disegnaRiportoCassa();
-    const { data: d, error } = await db.from("corrispettivi_mesi").select("*").order("mese", { ascending: false });
-    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
-    mesiCassa = d || [];
-    const sel = $("mese-cassa"); sel.replaceChildren();
-    if (!mesiCassa.length) { sel.append(el("option", { value: "" }, "Nessun corrispettivo")); $("lista-chiusure").replaceChildren(); return; }
-    mesiCassa.forEach((m) => sel.append(el("option", { value: m.mese }, nomeMese(m.mese) + (m.da_verificare ? " · " + m.da_verificare + " da verificare" : ""))));
-    await caricaMeseCassa();
+    if (cassaAnno === null) cassaAnno = Number(oggiRoma().slice(0, 4));
+    avviso("");
+    const {data:d,error}=await db.from("corrispettivi_mesi").select("*").order("mese",{ascending:false});
+    if(error){avviso("Lettura non riuscita: "+error.message);return;}
+    mesiCassa=(d||[]).filter(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m.mese||"")));
+    aggiornaMesiCassa(); await disegnaRiportoCassa();
   }
   async function caricaMeseCassa() {
     const m = $("mese-cassa").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
     const r = mesiCassa.find((x) => x.mese === m) || {};
-    $("cs-venduto").textContent = euro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
-    $("cs-contanti").textContent = euro(r.contanti); $("cs-pos").textContent = euro(r.elettronico);
+    $("cs-venduto").textContent = cassaEuro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
+    $("cs-contanti").textContent = cassaEuro(r.contanti); $("cs-pos").textContent = cassaEuro(r.elettronico);
     $("cs-nota").textContent = (r.storico ? "Anno precedente al 2026: dato storico, solo per confronto. " : "") + (r.da_verificare ? r.da_verificare + " chiusure da confrontare con lo scontrino." : "");
     const copia = await listaCopia({ nome: "corrispettivi_q", lista: "corrispettivi", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
@@ -2628,16 +2644,33 @@
   }
 
   // ── Vendite al banco: mandati − venduti = scarto ──
-  let bvRicette = [];
+  let bvRicette = [], bvLotti = [], bvRichiesta = 0, bvComando = null, bvDisponibilitaData = null;
   async function caricaBancoV() {
     avviso(""); if (!$("bv-data").value) $("bv-data").value = oggiRoma();
     const r = await db.from("ricette").select("id,nome,semilavorato,nascosta").order("nome").limit(800); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     bvRicette = (r.data || []).filter((x) => !x.semilavorato && !x.nascosta); const dl = $("bv-ricette"); dl.replaceChildren(); bvRicette.forEach((x) => dl.append(el("option", { value: x.nome }))); await disegnaBancoV();
   }
   async function disegnaBancoV() {
-    const d = $("bv-data").value; const l = $("bv-lista"); l.replaceChildren(); if (!d) return;
+    bvDisponibilitaData=null; const richiesta = ++bvRichiesta, d = $("bv-data").value; const l = $("bv-lista"); l.replaceChildren(); if (!d) return;
     const r = await db.from("banco_giornata_elenco").select("*").eq("data", d).order("ricetta"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const inv = await db.from("banco_invii").select("*").eq("data", d).is("annullato_il", null).order("id");
+    const [gi, al] = await Promise.all([
+      db.from("banco_lotti_disponibili").select("*").lte("data_produzione",d).gt("disponibile",0).order("data_produzione").order("produzione_id"),
+      db.from("banco_invio_lotti").select("invio_id,quantita,invio:banco_invii!inner(data),produzione:produzioni(lotto_codice,scadenza,scadenza_stato)").eq("invio.data",d)
+    ]);
+    if (richiesta !== bvRichiesta || d !== $("bv-data").value) return;
+    if (inv.error || gi.error || al.error) { bvLotti=[]; avviso("Lettura lotti non riuscita: " + (inv.error || gi.error || al.error).message); return; }
+    bvDisponibilitaData=d;
+    bvLotti=(gi.data || []).filter(x=>!x.scadenza || x.scadenza>=d);
+    const riserve=el("details",{},el("summary",{},"Disponibilità in riserve e lotti finiti"));
+    riserve.append(el("p",{class:"muted"},"Il passaggio usa i lotti più vecchi della stessa ricetta e unità. Gli ingredienti sono già stati scaricati in produzione. Le quantità non vengono convertite."));
+    if (!bvLotti.length) riserve.append(el("p",{class:"muted"},"Nessun lotto disponibile alla data scelta. Registra prima la produzione effettiva in riserve."));
+    else riserve.append(tabellaGC([
+      {t:"Prodotto",v:x=>(bvRicette.find(r=>r.id===x.ricetta_id)||{}).nome||"Ricetta"},
+      {t:"Lotto",v:x=>x.lotto_codice},{t:"Disponibile",v:x=>prNum(x.disponibile)+" "+x.unita},
+      {t:"Scadenza",v:x=>x.scadenza || "Da definire: verifica prima del passaggio"}
+    ],bvLotti));
+    l.append(riserve);
     if (!(r.data || []).length) l.append(el("p", { class: "muted" }, "Nessun invio al banco in questo giorno. Le produzioni «al banco» compaiono da sole; per il resto usa «Manda al banco»."));
     (r.data || []).forEach((x) => {
       const c = el("div", { class: "inv" + (x.chiuso ? "" : " giallo") }); c.append(el("span", { class: "f" }, x.ricetta), el("span", { class: "a" }, prNum(x.mandati) + " " + x.unita + " mandati"));
@@ -2648,16 +2681,32 @@
       const t = el("button", { type: "button", class: "small sec" }, "Tutti venduti"); t.addEventListener("click", () => reg(Number(x.mandati)));
       c.append(el("div", { class: "row", style: "grid-column:1/-1;justify-content:flex-start;align-items:center" }, q, el("span", { class: "m" }, x.unita), b, t)); l.append(c);
     });
-    (inv.data || []).forEach((x) => { const nm = (bvRicette.find((y) => y.id === x.ricetta_id) || { nome: "prodotto" }).nome; const c = el("div", { class: "m" }, "Passaggio manuale: " + nm + " · " + prNum(x.quantita) + " " + x.unita + " (" + x.origine + ") "); const a = el("button", { type: "button", class: "small sec" }, "Annulla"); a.addEventListener("click", async () => { const m = window.prompt("Perché annulli il passaggio?"); if (!m || !m.trim()) return; const { error } = await db.rpc("banco_invio_annulla", { p_id: x.id, p_motivo: m }); if (error) { avviso(error.message); return; } await disegnaBancoV(); }); c.append(a); l.append(c); });
+    (inv.data || []).forEach((x) => { const nm = (bvRicette.find((y) => y.id === x.ricetta_id) || { nome: "prodotto" }).nome; const c = el("div", { class: "m" }, "Passaggio manuale: " + nm + " · " + prNum(x.quantita) + " " + x.unita + " (" + x.origine + ") "); const a = el("button", { type: "button", class: "small sec" }, "Annulla"); a.addEventListener("click", async () => { const m = window.prompt("Perché annulli il passaggio?"); if (!m || !m.trim()) return; const { error } = await db.rpc("banco_invio_annulla", { p_id: x.id, p_motivo: m }); if (error) { avviso(error.message); return; } await disegnaBancoV(); }); const legami=(al.data||[]).filter(y=>String(y.invio_id)===String(x.id));
+      if (legami.length) c.append(el("span",{}," Lotti: "+legami.map(y=>(y.produzione?.lotto_codice || "—")+" · "+prNum(y.quantita)+" "+x.unita).join("; ")+" "));
+      else c.append(el("span",{}," Lotto non associato (storico) "));
+      c.append(a); l.append(c); });
   }
   $("bv-data").addEventListener("change", disegnaBancoV);
   $("bv-oggi").addEventListener("click", () => { $("bv-data").value = oggiRoma(); disegnaBancoV(); });
   $("bv-ieri").addEventListener("click", () => { const d = new Date(oggiRoma() + "T12:00:00"); d.setDate(d.getDate() - 1); $("bv-data").value = d.toISOString().slice(0, 10); disegnaBancoV(); });
   $("bv-manda").addEventListener("click", async () => {
     const x = bvRicette.find((y) => y.nome.toLowerCase() === $("bv-cerca").value.trim().toLowerCase()); const n = Number($("bv-q").value.replace(",", "."));
-    if (!x) { avviso("Scegli il prodotto dall'elenco."); return; } if (!(n > 0)) { avviso("Scrivi la quantità."); return; }
-    const { error } = await db.rpc("banco_invia", { p_ricetta: x.id, p_quantita: n, p_unita: $("bv-u").value, p_data: $("bv-data").value, p_origine: "riserve", p_chiave: crypto.randomUUID() });
-    if (error) { avviso(error.message); return; } $("bv-cerca").value = ""; $("bv-q").value = ""; avviso("Mandato al banco.", true); await disegnaBancoV();
+    if (!x) { avviso("Scegli il prodotto dall'elenco."); return; } if (!Number.isFinite(n) || !(n > 0)) { avviso("Scrivi la quantità."); return; }
+    const payload={p_ricetta:x.id,p_quantita:n,p_unita:$("bv-u").value,p_data:$("bv-data").value,p_origine:"riserve"};
+    if(bvDisponibilitaData!==payload.p_data) {avviso("Attendi il caricamento dei lotti oppure ricarica la giornata.");return;}
+    const impronta=JSON.stringify(payload);
+    if (!bvComando || bvComando.impronta!==impronta) bvComando={impronta,chiave:crypto.randomUUID()};
+    const candidati=bvLotti.filter(y=>y.ricetta_id===x.id && y.unita===payload.p_unita);
+    if (candidati.some(y=>!y.scadenza) && !confirm("Alcuni lotti hanno scadenza da definire. Hai verificato che il prodotto possa essere trasferito al banco?")) return;
+    const bottone=$("bv-manda"); if(bottone.disabled) return; bottone.disabled=true;
+    try {
+      const {data:esito,error}=await db.rpc("banco_invia",{...payload,p_chiave:bvComando.chiave});
+      if(error) {avviso(error.message);return;}
+      bvComando=null; $("bv-cerca").value="";$("bv-q").value="";
+      avviso(esito?.esito==="gia_annullato" ? "Questo passaggio era già stato annullato: nessun nuovo trasferimento." : "Passaggio registrato con i lotti finiti. Nessun secondo scarico degli ingredienti.",true);
+      await disegnaBancoV();
+    } catch(e) {avviso("Esito non ricevuto: riprova con gli stessi dati. "+e.message);}
+    finally {bottone.disabled=false;}
   });
 
   // ── Smaltimenti (spreco) con motivo ──
@@ -3294,7 +3343,7 @@
     hpComunicazione = rie.data && !Array.isArray(rie.data) ? rie.data : null;
     hpCodici = co.data || []; hpInvii = iv.data || [];
     const conDati = new Set([...hpMie.keys(), ...hpStu.keys()].map((k) => k.split("|")[0]));
-    (hpComunicazione?.missioni || []).forEach(x => conDati.add(x.dipendente_id));
+    [...(hpComunicazione?.missioni || []), ...(hpComunicazione?.richieste || []), ...(hpComunicazione?.timbrature || [])].forEach(x => conDati.add(x.dipendente_id));
     hpPers = (pe.data || []).filter((x) => conDati.has(x.id) || ((!x.assunzione || x.assunzione <= a) && (x.attivo || !x.cessazione || x.cessazione >= da)));
     hpPers.sort((x, y) => (x.attivo === y.attivo ? (x.nominativo < y.nominativo ? -1 : 1) : x.attivo ? -1 : 1));
     disegnaHrPresenze();
@@ -3308,14 +3357,25 @@
   }
   function hpLegenda() { const l = el("div", { class: "hp-leg" }); HP_VOCI.forEach(([v, c], i) => l.append(el("span", { class: "hp-v" + i }, c + " = " + v))); const d = el("details", { style: "margin:6px 0" }, el("summary", { style: "min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer" }, "Che cosa significano le sigle"), l); return d; }
   function hpGriglia(m, cella, intestaPersona) {
-    const n = hpGiorni(m), w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" });
-    const h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
-    for (let g = 1; g <= n; g++) { const wd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, g).getDay(); h.append(el("th", {}, String(g), el("br"), HP_G[wd])); }
-    tb.append(el("thead", {}, h)); const body = el("tbody", {});
-    hpPers.forEach((p) => { const r = el("tr", {}, el("td", { class: "hp-n" }, intestaPersona ? intestaPersona(p) : p.nominativo));
-      for (let g = 1; g <= n; g++) { const wd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, g).getDay(); r.append(el("td", wd === 0 ? { class: "hp-fine" } : {}, cella(p, hpData(m, g)))); }
-      body.append(r); });
-    tb.append(body); w.append(tb); return w;
+    const n = hpGiorni(m), persone = [...hpPers], box = el("div", {class:"hp-calendario"}), w = el("div", { class: "hp-gw" });
+    const barra = el("div",{class:"row hp-periodo", "aria-label":"Giorni del calendario"});
+    const prima=el("button",{type:"button",class:"sec", "aria-label":"Giorni precedenti"},"Precedenti"), dopo=el("button",{type:"button",class:"sec", "aria-label":"Giorni successivi"},"Successivi"), periodo=el("span",{"aria-live":"polite"});
+    const dimensione=()=> window.innerWidth<=600 ? 3 : window.innerWidth<=900 ? 7 : n;
+    let quanti=dimensione(), inizio=hpSel?.data?.startsWith(m+"-") ? Math.floor((Number(hpSel.data.slice(-2))-1)/quanti)*quanti+1 : 1;
+    const mostra=()=>{
+      const fine=Math.min(n,inizio+quanti-1), tb=el("table",{class:"hp-grid"}), h=el("tr",{},el("th",{class:"hp-n",scope:"col"},"Persona"));
+      for(let g=inizio;g<=fine;g++){const wd=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,g).getDay();h.append(el("th",{scope:"col"},String(g),el("br"),HP_G[wd]));}
+      tb.append(el("thead",{},h)); const body=el("tbody",{});
+      persone.forEach(p=>{const r=el("tr",{},el("td",{class:"hp-n"},intestaPersona?intestaPersona(p):p.nominativo));
+        for(let g=inizio;g<=fine;g++){const wd=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,g).getDay();r.append(el("td",wd===0?{class:"hp-fine"}:{},cella(p,hpData(m,g))));}body.append(r);});
+      tb.append(body);w.replaceChildren(tb);barra.hidden=quanti>=n;prima.disabled=inizio===1;dopo.disabled=fine===n;
+      periodo.textContent=String(inizio)+"–"+fine+" · "+nomeMese(m+"-01");
+    };
+    prima.addEventListener("click",()=>{inizio=Math.max(1,inizio-quanti);mostra();});
+    dopo.addEventListener("click",()=>{inizio=Math.min(n,inizio+quanti);mostra();});
+    barra.append(prima,periodo,dopo);box.append(barra,w);mostra();
+    if(typeof ResizeObserver!=="undefined") {const observer=new ResizeObserver(()=>{if(!box.isConnected){observer.disconnect();return;}const nuovo=dimensione();if(nuovo!==quanti){quanti=nuovo;inizio=Math.floor((inizio-1)/quanti)*quanti+1;mostra();}});observer.observe(w);}
+    return box;
   }
   function hpMissioniGiorno(dip, giorno) {
     return (hpComunicazione?.missioni || []).filter(x => String(x.dipendente_id) === String(dip) && x.stato !== "annullata" && x.dal <= giorno && x.al >= giorno);
@@ -3339,7 +3399,6 @@
     if ((hpComunicazione?.conflitti || []).length) box.append(el("div", {class:"msg"}, "Attenzione: ci sono sovrapposizioni tra missioni o con le presenze. Il riepilogo per il consulente le elenca; nessuna presenza è stata sovrascritta."));
   }
   function hpFoglio(m, box) {
-    box.append(hpLegenda());
     if (!hpPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in questo mese.")); return; }
     box.append(hpGriglia(m, (p, d) => {
       const x = hpMie.get(p.id + "|" + d), i = x ? hpIdx(x.voce) : -1;
@@ -3351,9 +3410,17 @@
         b.title = [b.title, ...missioni.map(hpMissioneDescrizione)].filter(Boolean).join("\n");
         b.setAttribute("aria-label", b.getAttribute("aria-label") + " · " + missioni.map(hpMissioneDescrizione).join("; "));
       }
+      const timbro=(hpComunicazione?.timbrature || []).find(x=>x.dipendente_id===p.id && x.data===d);
+      if(timbro) { b.append(el("small",{},timbro.confermata ? "h" : "h?")); b.title += "\n" + (timbro.confermata ? timbro.ore_confermate + " ore confermate" : "Timbrature da verificare, ore escluse dal calcolo"); }
+      const orarie=(hpComunicazione?.richieste || []).filter(x=>x.dipendente_id===p.id && x.dal<=d && x.al>=d);
+      if(orarie.length) { b.append(el("small",{},"Pe/h")); b.title += "\n" + orarie.map(x=>x.tipo+": "+x.ore+" ore per l’intero periodo "+x.dal+" – "+x.al).join("; "); }
       b.addEventListener("click", () => { hpSel = { dip: p.id, data: d, nome: p.nominativo }; disegnaHrPresenze(); hpEditor(); });
       return b; }));
+    box.append(hpLegenda());
     hpMissioniVista(box);
+    const orarie=hpComunicazione?.richieste || [], timbrate=hpComunicazione?.timbrature || [];
+    if(orarie.length) box.append(el("h3",{},"Richieste orarie approvate"),el("p",{class:"muted"},"Ore dell’intero periodo: nessuna ripartizione giornaliera presunta e nessuna somma automatica ai permessi mensili."),tabellaGC([{t:"Persona",v:x=>x.nominativo},{t:"Causale",v:x=>x.tipo},{t:"Periodo",v:x=>hrData(x.dal)+" – "+hrData(x.al)},{t:"Ore richieste",v:x=>String(x.ore)}],orarie));
+    if(timbrate.length) box.append(el("h3",{},"Ore da timbrature"),tabellaGC([{t:"Persona",v:x=>x.nominativo},{t:"Giorno",v:x=>hrData(x.data)},{t:"Ore confermate",v:x=>x.confermata ? String(x.ore_confermate) : "Escluse: da verificare"},{t:"Azioni",az:true,v:x=>pulsanteGC("Apri timbrature",()=>vaiA("s11/timbrature"),"small sec")}],timbrate));
     if (hpSel) hpEditor();
   }
   function hpEditor() {
@@ -3606,11 +3673,11 @@
     const m = hfMese(), da = m + "-01", a = hpData(m, hpGiorni(m));
     const [pe, ri, pr] = await Promise.all([
       db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
-      db.from("richieste_assenza").select("*").order("creata_il", { ascending: false }).limit(400),
+      tutteLePagine(() => db.from("richieste_assenza").select("*").order("creata_il", { ascending: false }).order("id")),
       tutteLePagine(() => db.from("presenze").select("dipendente_id,data,voce").gte("data", da).lte("data", a).order("data").order("id")),
     ]);
     const err = pe.error || ri.error || pr.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    hfPers = (pe.data || []).filter((x) => x.attivo); hfRich = ri.data || [];
+    hfPers = pe.data || []; hfRich = ri.data || [];
     hfPres = new Map((pr.data || []).filter((x) => x.voce && x.voce !== "presente").map((x) => [x.dipendente_id + "|" + x.data, x.voce]));
     disegnaHrFerie();
   }
@@ -3625,13 +3692,14 @@
   function hfCalendario(box) {
     const m = hfMese(), n = hpGiorni(m);
     const attesa = hfRich.filter((x) => x.stato === "in attesa");
-    box.append(hpLegenda(), el("p", { class: "muted" }, "Il «?» è una richiesta ancora da approvare."));
+    box.append(el("p",{class:"muted"},"Le richieste orarie approvate compaiono nel Foglio presenze e nel riepilogo come dettaglio separato; le ore del periodo non sono replicate ogni giorno."), hpLegenda(), el("p", { class: "muted" }, "Il «?» è una richiesta ancora da approvare."));
     if (!hfPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
-    const salvo = hpPers; hpPers = hfPers;
+    const salvo = hpPers; hpPers = hfPers.filter(p=>p.attivo || [...hfPres.keys()].some(k=>k.startsWith(p.id + "|")) || hfRich.some(x=>x.dipendente_id===p.id && x.dal<=hpData(m,n) && x.al>=m+"-01"));
     box.append(hpGriglia(m, (p, d) => {
       const v = hfPres.get(p.id + "|" + d), i = v ? hpIdx(v) : -1, inAttesa = attesa.find((x) => x.dipendente_id === p.id && x.dal <= d && x.al >= d);
       const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : ""), style: inAttesa && i < 0 ? "border:2px dashed var(--warn)" : "", disabled: "" }, i >= 0 ? HP_VOCI[i][1] : inAttesa ? "?" : "");
-      b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : v || ""; return b; }));
+      const orarie = hfRich.filter(x=>x.stato==="approvata" && x.ore && x.dipendente_id===p.id && x.dal<=d && x.al>=d); if(orarie.length)b.append(el("small",{},"h"));
+      b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : (v || "") + orarie.map(x=>" · " + x.tipo + " " + x.ore + " ore per il periodo " + x.dal + " – " + x.al).join(""); return b; }));
     const legenda = box.querySelector("details"); if (legenda) box.append(legenda);
     hpPers = salvo;
   }
@@ -3646,16 +3714,16 @@
       { t: "Tipo", v: (x) => x.tipo + (x.ore ? " · " + x.ore + " h" : "") },
       { t: "Periodo", v: (x) => (x.dal === x.al ? hrData(x.dal) : hrData(x.dal) + " - " + hrData(x.al)) + " (" + hfGiorniTra(x.dal, x.al) + (hfGiorniTra(x.dal, x.al) === 1 ? " giorno)" : " giorni)") },
       { t: "Motivo", v: (x) => x.motivo || "—" },
-      { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "approvata" ? "fatto" : x.stato === "in attesa" ? "giallo" : "neutro") },
-      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); if (x.stato !== "in attesa") return x.nota_decisione ? el("span", { class: "muted" }, x.nota_decisione) : w;
-        w.append(pulsanteGC("Approva", () => { if (confirm("Approvi " + x.tipo + " di " + hfNome(x.dipendente_id) + " dal " + hrData(x.dal) + " al " + hrData(x.al) + "? I giorni si scrivono anche nel Foglio presenze.")) scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: true, p_nota: null }); }, "small"), " ",
+      { t: "Stato", v: (x) => etichettaGC(x.revocata_il ? "revocata" : x.stato, x.stato === "approvata" ? "fatto" : x.stato === "in attesa" ? "giallo" : "neutro") },
+      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); if (x.stato === "approvata") { w.append(pulsanteGC("Revoca", () => { const motivo=prompt("Motivo della revoca. Le sole presenze ancora collegate saranno ripristinate; la rettifica comparirà nel riepilogo del consulente.", ""); if(motivo===null)return;if(!motivo.trim()){avviso("Scrivi il motivo della revoca.");return;} scrivi("richiesta_assenza_revoca",{p_id:x.id,p_motivo:motivo}); }, "small sec")); return w; } if (x.stato !== "in attesa") return el("span",{class:"muted"},x.revoca_motivo || x.nota_decisione || "—");
+        w.append(pulsanteGC("Approva", () => { if (confirm("Approvi " + x.tipo + " di " + hfNome(x.dipendente_id) + " dal " + hrData(x.dal) + " al " + hrData(x.al) + "? " + (x.ore ? "Le ore restano nel dettaglio delle richieste; non sostituiscono la giornata." : "I giorni si scrivono anche nel Foglio presenze, se non ci sono conflitti."))) scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: true, p_nota: null }); }, "small"), " ",
           pulsanteGC("Rifiuta", () => { const n = prompt("Perché la rifiuti? (facoltativo)", ""); if (n === null) return; scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: false, p_nota: n }); }, "small sec"), " ",
           pulsanteGC("Annulla", () => { if (confirm("Annullare questa richiesta?")) scrivi("richiesta_assenza_annulla", { p_id: x.id }); }, "small sec")); return w; } },
     ], lista));
   }
   function hfNuova(box) {
     let tipo = "ferie";
-    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hfPers.map((p) => el("option", { value: p.id }, p.nominativo)));
+    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hfPers.filter(p=>p.attivo).map((p) => el("option", { value: p.id }, p.nominativo)));
     const dal = el("input", { type: "date", value: hrOggi(), "aria-label": "Dal" }), al = el("input", { type: "date", value: hrOggi(), "aria-label": "Al" });
     const ore = el("input", { type: "text", inputmode: "decimal", placeholder: "Per esempio 2,5", autocomplete: "off", "aria-label": "Ore" }), motivo = el("input", { type: "text", placeholder: "Facoltativo", autocomplete: "off", "aria-label": "Motivo" });
     const appr = el("input", { type: "checkbox", style: "width:auto;min-height:0" }), giorni = el("p", { class: "muted" });
@@ -3668,8 +3736,8 @@
     const salva = el("button", { type: "button" }, "Salva la richiesta");
     salva.addEventListener("click", async () => {
       if (!pers.value) { avviso("Scegli la persona."); return; } if (!dal.value || !al.value || al.value < dal.value) { avviso("Controlla le date."); return; }
-      const h = ore.value.trim() ? Number(ore.value.replace(",", ".")) : null; if (h !== null && !(h > 0 && h <= 24)) { avviso("Le ore non sono valide."); return; }
-      if (appr.checked && !confirm("La richiesta si approva subito e i giorni si scrivono nel Foglio presenze. Continuo?")) return;
+      const h = !oreBox.hidden && ore.value.trim() ? Number(ore.value.replace(",", ".")) : null; if (h !== null && !(Number.isFinite(h) && h > 0 && h <= 24 * hfGiorniTra(dal.value, al.value))) { avviso("Le ore non sono valide."); return; }
+      if (appr.checked && !confirm(h ? "Approvi le ore per il periodo indicato? Compariranno in presenze come richiesta oraria separata, senza inventare una distribuzione giornaliera." : "Approvi la richiesta e colleghi i giorni al Foglio presenze? Eventuali conflitti bloccano il salvataggio.")) return;
       salva.disabled = true; const r = await db.rpc("richiesta_assenza_crea", { p_dip: pers.value, p_tipo: tipo, p_dal: dal.value, p_al: al.value, p_ore: h, p_motivo: motivo.value, p_approva: appr.checked });
       if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hfVista = "richieste"; hfSoloAttesa = !appr.checked; await caricaHrFerie();
     });
@@ -3696,27 +3764,25 @@
 
   // ── HR: Timbrature ──
   const HB_VISTE = [["giorno", "Timbrature del giorno"], ["mese", "Ore del mese"], ["nuova", "Nuova timbratura"], ["sedi", "Sedi"]];
-  let hbVista = "giorno", hbPers = [], hbSedi = [], hbTimb = [], hbSedeMod = null;
+  let hbVista = "giorno", hbPers = [], hbSedi = [], hbTimb = [], hbSedeMod = null, hbOreGiorni = [], hbCaricamento = 0;
   const hbGiorno = () => { const v = $("hb-giorno").value; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : hrOggi(); };
   const hbOraTxt = (iso) => new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
   const hbFmt = (min) => Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0") + " min";
-  function hbCalcola(ev) {
-    let tot = 0, aperto = null, inc = 0;
-    ev.forEach((e) => { const t = new Date(e.momento).getTime(); if (e.tipo === "entrata") { if (aperto !== null) inc++; aperto = t; } else if (aperto !== null) { tot += t - aperto; aperto = null; } else inc++; });
-    if (aperto !== null) inc++; return { min: Math.round(tot / 60000), inc };
-  }
   async function caricaHrTimb() {
+    const richiesta = ++hbCaricamento;
     avviso("");
     if (!$("hb-giorno").value) $("hb-giorno").value = hrOggi();
     const g = hbGiorno(), m = g.slice(0, 7);
     const da = hbVista === "mese" ? new Date(m + "-01T00:00:00") : new Date(g + "T00:00:00"), a = hbVista === "mese" ? new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1) : new Date(da.getTime() + 86400000);
-    const [pe, se, ti] = await Promise.all([
+    const [pe, se, ti, ore] = await Promise.all([
       db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
       db.from("sedi").select("*").order("nome"),
       tutteLePagine(() => db.from("timbrature").select("*").eq("annullata", false).gte("momento", da.toISOString()).lt("momento", a.toISOString()).order("momento").order("id")),
+      db.rpc("timbrature_presenze_mese", {p_mese: m + "-01"}),
     ]);
-    const err = pe.error || se.error || ti.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    hbPers = pe.data || []; hbSedi = se.data || []; hbTimb = ti.data || [];
+    if (richiesta !== hbCaricamento) return;
+    const err = pe.error || se.error || ti.error || ore.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    hbPers = pe.data || []; hbSedi = se.data || []; hbTimb = ti.data || []; hbOreGiorni = ore.data || [];
     disegnaHrTimb();
   }
   function disegnaHrTimb() {
@@ -3727,29 +3793,33 @@
   }
   const hbNome = (id) => { const x = hbPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
   function hbGruppi() { const per = new Map(); hbTimb.forEach((x) => { if (!per.has(x.dipendente_id)) per.set(x.dipendente_id, []); per.get(x.dipendente_id).push(x); }); return per; }
-  function hbGiornoVista(box) {
-    const per = hbGruppi(), righe = [...per.entries()].map(([id, ev]) => ({ id, nome: hbNome(id), ev, ...hbCalcola(ev) })).sort((a, b) => (a.nome < b.nome ? -1 : 1));
-    box.append(cifreGC([["Persone che hanno timbrato", String(righe.length)], ["Fuori raggio", String(hbTimb.filter((x) => x.fuori_raggio).length)]]));
-    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna timbratura in questo giorno.")); return; }
+  function hbGiornoVista(box) { hbOreVista(box, hbOreGiorni.filter(x => x.data === hbGiorno())); }
+  function hbMeseVista(box) { hbOreVista(box, hbOreGiorni); }
+  function hbOreVista(box, righe) {
+    box.append(el("p", {class:"muted"}, "Le coppie entrata/uscita sono attribuite al giorno italiano di entrata, anche nei turni notturni. Solo le ore confermate entrano nel Foglio presenze e nel riepilogo del consulente. Le sequenze incomplete restano da correggere."));
+    box.append(cifreGC([["Ore confermate", hbFmt(Math.round(righe.reduce((n,x)=>n+Number(x.ore_confermate || 0),0)*60))], ["Giorni da verificare", String(righe.filter(x=>!x.confermata).length)]]));
+    if (!righe.length) { box.append(el("p", {class:"muted"}, "Nessuna timbratura attribuita a questo periodo.")); return; }
     box.append(tabellaGC([
-      { t: "Persona", forte: true, v: (x) => x.nome },
-      { t: "Timbrature", v: (x) => x.ev.map((e) => hbOraTxt(e.momento) + (e.tipo === "entrata" ? " ▶" : " ■")).join("  ") },
-      { t: "Ore", v: (x) => hbFmt(x.min) },
-      { t: "Esito", v: (x) => { const w = el("span", {}); if (x.inc) w.append(etichettaGC("Incompleta", "giallo")); if (x.ev.some((e) => e.fuori_raggio)) w.append(etichettaGC("Fuori raggio", "rosso")); return w.childNodes.length ? w : etichettaGC("A posto", "fatto"); } },
-    ], righe, { dettaglio: (x, td) => {
-      td.replaceChildren(); const d = el("div", { class: "fp-dett" });
-      x.ev.forEach((e) => { const sede = hbSedi.find((s) => s.id === e.sede_id);
-        d.append(el("p", {}, hbOraTxt(e.momento) + " · " + e.tipo + (sede ? " · " + sede.nome : "") + (e.distanza_m !== null && e.distanza_m !== undefined ? " · a " + e.distanza_m + " m" : "") + " · " + e.fonte + (e.nota ? " · " + e.nota : "") + " ", e.fuori_raggio ? etichettaGC("Fuori raggio", "rosso") : null, " ",
-          pulsanteGC("Annulla", async () => { const n = prompt("Perché annulli questa timbratura?", ""); if (n === null) return; const r = await db.rpc("timbratura_annulla", { p_id: e.id, p_nota: n }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrTimb(); }, "small sec"))); });
-      td.append(d); } }));
-  }
-  function hbMeseVista(box) {
-    const m = hbGiorno().slice(0, 7), per = new Map();
-    hbTimb.forEach((x) => { const id = x.dipendente_id, g = new Date(x.momento); const k = g.getFullYear() + "-" + String(g.getMonth() + 1).padStart(2, "0") + "-" + String(g.getDate()).padStart(2, "0"); if (!per.has(id)) per.set(id, new Map()); const gg = per.get(id); if (!gg.has(k)) gg.set(k, []); gg.get(k).push(x); });
-    const righe = [...per.entries()].map(([id, gg]) => { let min = 0, inc = 0; gg.forEach((ev) => { const c = hbCalcola(ev); min += c.min; inc += c.inc; }); return { nome: hbNome(id), giorni: gg.size, min, inc }; }).sort((a, b) => (a.nome < b.nome ? -1 : 1));
-    box.append(el("h2", {}, "Ore di " + nomeMese(m + "-01")), cifreGC([["Ore totali", hbFmt(righe.reduce((t, x) => t + x.min, 0))], ["Persone", String(righe.length)]]));
-    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna timbratura in questo mese.")); return; }
-    box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.nome }, { t: "Giorni", n: true, v: (x) => x.giorni }, { t: "Ore", n: true, v: (x) => hbFmt(x.min) }, { t: "Da controllare", v: (x) => (x.inc ? etichettaGC(x.inc + " incomplete", "giallo") : "—") }], righe));
+      {t:"Persona", forte:true, v:x=>x.nominativo}, {t:"Giorno di entrata",v:x=>hrData(x.data)},
+      {t:"Ore rilevate",v:x=>x.ore_rilevate == null ? "Non calcolabili" : hbFmt(Math.round(Number(x.ore_rilevate)*60))},
+      {t:"Esito",v:x=>x.confermata ? "Confermate in presenze" : [x.da_rivedere ? "Conferma da rifare" : "Da confermare", x.anomalie ? "Sequenza incompleta/non valida" : "",x.conflitto ? "Conflitto con la causale" : "",x.fuori_raggio ? "Fuori raggio" : ""].filter(Boolean).join(" · ")},
+      {t:"Azioni",az:true,v:x=>{
+        if(x.confermata || x.anomalie || x.conflitto || x.ore_rilevate == null) return "—";
+        return pulsanteGC("Conferma in presenze",async()=>{
+          const nota=prompt("Confermi " + hbFmt(Math.round(Number(x.ore_rilevate)*60)) + " di " + x.nominativo + " il " + hrData(x.data) + "? Nota" + (x.fuori_raggio ? " obbligatoria per il fuori raggio" : " facoltativa") + ":", "");
+          if(nota===null) return;
+          const r=await db.rpc("timbrature_conferma_presenza",{p_dip:x.dipendente_id,p_data:x.data,p_prova_attesa:x.prova,p_nota:nota});
+          if(r.error){avviso("Non confermato: "+r.error.message);return;} await caricaHrTimb();
+        },"small");
+      }}
+    ],righe,{dettaglio:(x,td)=>{
+      td.replaceChildren(); const ev=new Map();
+      (x.prova || []).forEach(p=>{ if(p.evento) ev.set(p.evento.id,p.evento); if(p.successivo) ev.set(p.successivo.id,p.successivo); });
+      [...ev.values()].sort((a,b)=>a.momento.localeCompare(b.momento)).forEach(e=>td.append(el("p",{},
+        new Date(e.momento).toLocaleString("it-IT",{timeZone:"Europe/Rome"})+" · "+e.tipo+(e.nota ? " · "+e.nota : "")+" ",
+        pulsanteGC("Annulla timbratura",async()=>{const nota=prompt("Motivo dell’annullamento:","");if(nota===null)return;if(!nota.trim()){avviso("Scrivi il motivo.");return;}
+          const r=await db.rpc("timbratura_annulla",{p_id:e.id,p_nota:nota});if(r.error){avviso("Non salvato: "+r.error.message);return;}await caricaHrTimb();},"small sec"))));
+    }}));
   }
   function hbPosizione(lat, lon, stato) {
     const b = el("button", { type: "button", class: "sec" }, "Usa la mia posizione");
@@ -3826,8 +3896,11 @@
       if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hmMod = null; await caricaHrMiss();
     });
     const riga = el("div", { class: "row", style: "margin-top:10px" }, salva); if (m) { const an = el("button", { type: "button", class: "sec" }, "Lascia stare"); an.addEventListener("click", () => { hmMod = null; disegnaHrMiss(); }); riga.append(an); }
-    box.append(el("div", { class: "hp-forma card" }, el("b", {}, m ? "Modifica la missione" : "Nuova missione"), el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
+    const modulo = el("details", {class:"card modulo-compatto", id:"hm-modulo"}, el("summary",{},m ? "Modifica la missione" : "Nuova missione"));
+    modulo.open = Boolean(m);
+    modulo.append(el("div", { class: "hp-forma card" }, el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
       el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Dal"), dal), el("div", {}, el("label", {}, "Al"), al)), el("label", {}, "Motivo"), motivo, el("label", {}, "Spese (euro)"), spese, el("label", {}, "Nota"), nota, riga));
+    box.append(modulo);
     const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
     cb.checked = hmSoloAperte; cb.addEventListener("change", () => { hmSoloAperte = cb.checked; disegnaHrMiss(); }); lab.append(cb, "Solo le missioni programmate"); box.append(lab);
     const lista = hmLista.filter((x) => !hmSoloAperte || x.stato === "programmata");
@@ -5030,7 +5103,7 @@
       { t: "Dove", v: (x) => olDove(x) },
       { t: "Cosa", v: (x) => (olRighe.get(x.id) || []).map((y) => y.quantita + "× " + y.nome).join(", ") },
       { t: "Totale", n: true, v: (x) => euro(x.totale) },
-      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
+      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagamento dichiarato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
       { t: "Stato", v: (x) => etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo") },
       { t: "Azioni", az: true, v: (x) => olAzioni(x) },
     ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
@@ -5040,6 +5113,7 @@
   async function olCambia(o, stato, motivo) { const r = await db.rpc("ordine_stato", { p_id: o.id, p_stato: stato, p_motivo: motivo || null }); if (r.error) { avviso("Non cambiato: " + r.error.message); return; } await caricaOrdiniLocale(); }
   function olAzioni(o) {
     const w = el("div", { class: "row", style: "justify-content:flex-start" });
+    if (o.pagato) w.append(pulsanteGC("Riscontro in Prima nota", () => apriIncassoOrigine(o.id, null), "btn small sec"));
     if (o.stato === "nuovo") w.append(pulsanteGC("Inizia", () => olCambia(o, "in_corso"), "btn small"));
     if (o.stato === "nuovo" || o.stato === "in_corso") w.append(pulsanteGC("Pronto", () => olCambia(o, "pronto"), "btn small"));
     if (o.stato === "pronto") w.append(pulsanteGC("Consegnato", () => olCambia(o, "completato"), "btn small"));
@@ -6632,7 +6706,7 @@
   // ── Prima nota: registri Cassa, Banca, SumUp come libri con saldo progressivo (21/11/2026, come la vecchia prima nota) e Carte ──
   // Righe dalla più recente, raggruppate per giorno; il saldo si calcola nelle viste prima_nota_cassa_libro / _banca_libro / _sumup_libro (migrazione 0557).
   const NOTA_REGISTRO = {
-    cassa: "Cassa: corrispettivi in contanti (entrate), pagamenti in contanti dichiarati e versamenti in banca (uscite). Saldo = riporto del 01/01/2026 più le righe. Tocca una riga per il dettaglio.",
+    cassa: "Cassa: corrispettivi in contanti (entrate), pagamenti in contanti dichiarati e versamenti in banca (uscite). Saldo per esercizio = riporto verificato più le righe. Senza riporto o con incassi contanti da riscontrare, il saldo non è definitivo. Tocca una riga per il dettaglio.",
     banca: "Conto Banco BPM 5462: tutti i movimenti dell'estratto conto, con fornitore e fattura quando sono collegati. Il saldo progressivo comprende anche le liste movimenti provvisorie acquisite. Le vendite dei registri POS si consultano per circuito.",
     sumup: "Conto SumUp: versamenti SumUp, giroconti verso la banca e bonifici a dipendenti e fornitori da estratto.",
     carta: "Pagamenti con carta (Nexi/BNL), dichiarati dal titolare. L'addebito in banca non si conta una seconda volta.",
@@ -6655,7 +6729,7 @@
   }
   const segnoEuro = (n) => (Number(n) >= 0 ? "+" : "-") + euro(Math.abs(Number(n)));
   function mesiLibro(reg) {
-    const limite = reg === "cassa" || reg === "banca" ? "2026-12" : "9999-12";
+    const limite = reg === "banca" ? "2026-12" : "9999-12";
     const oggi = oggiRoma(), out = [];
     const ultimo = oggi.slice(0, 7) < limite ? oggi.slice(0, 7) : limite;
     let a = Number(ultimo.slice(0, 4)), m = Number(ultimo.slice(5, 7));
@@ -6672,6 +6746,80 @@
       sc.append(d);
     });
     if (!primaNotaScarti.length) sc.append(el("p", { class: "muted" }, "Nessuna riga in attesa."));
+  }
+
+  // Gli incassi operativi riconciliano prove esistenti; non generano una seconda vendita.
+  NOTA_REGISTRO.incassi = "Menu: pagamento dichiarato dall’operatore. B&B: anticipo effettivamente catturato, non ricavo da consumo. Collega ogni quota alla chiusura RT o all’accredito già presente: nessun movimento viene sommato due volte.";
+  $("pn-registro").append(el("option", {value:"incassi"}, "Incassi operativi · Menu e B&B"));
+  async function disegnaIncassiOperativi() {
+    const box=$("lista-pn");box.textContent="Carico gli incassi…";
+    const r=await tutteLePagine(()=>db.from("incassi_operativi").select("*").order("data",{ascending:false,nullsFirst:true}).order("chiave"));
+    if($("pn-registro").value!=="incassi")return;
+    if(r.error){box.textContent="Lettura non riuscita: "+r.error.message;return;}
+    box.replaceChildren();const filtro=el("select",{"aria-label":"Stato degli incassi"},el("option",{value:"aperti"},"Da riscontrare"),el("option",{value:"tutti"},"Tutti gli incassi"));const elenco=el("div",{});box.append(el("div",{class:"row"},filtro),elenco);
+    const mostra=()=>{const righe=(r.data||[]).filter(x=>filtro.value==="tutti"||x.stato!=="riscontrato");elenco.replaceChildren();if(!righe.length){elenco.append(el("p",{class:"muted"},"Nessun incasso in questo filtro."));return;}
+      elenco.append(tabellaGC([
+        {t:"Data incasso",v:x=>x.data?data(x.data):"Da verificare"},{t:"Origine",v:x=>x.descrizione},{t:"Metodo",v:x=>x.metodo},
+        {t:"Incasso",n:true,v:x=>cassaEuro(x.importo)},{t:"Da riscontrare",n:true,v:x=>cassaEuro(x.da_riscontrare)},
+        {t:"Contabilità",v:x=>etichettaGC(x.stato==="riscontrato"?"Riscontrato":x.stato==="parziale"?"Parziale":"Da riscontrare",x.stato==="riscontrato"?"fatto":"giallo")},
+        {t:"Prove",az:true,v:x=>pulsanteGC("Collega / rettifica",()=>apriIncassoOrigine(x.ordine_id,x.ricarica_id),"small sec")}
+      ],righe));};filtro.addEventListener("change",mostra);mostra();
+  }
+  async function apriIncassoOrigine(ordine,ricarica) {
+    const sopra=el("div",{style:"position:fixed;inset:0;z-index:90;background:#0006;overflow:auto;padding:16px;display:flex;align-items:flex-start;justify-content:center"});
+    const box=el("div",{class:"card",style:"background:var(--pannello,#fff);width:min(760px,100%);margin:3vh 0;padding:20px"});
+    const corpo=el("div",{}),chiudi=pulsanteGC("Chiudi",()=>sopra.remove(),"small sec");box.append(el("div",{class:"row"},el("h2",{},"Riscontro dell’incasso"),chiudi),corpo);sopra.append(box);document.body.append(sopra);
+    const carica=async()=>{
+      corpo.textContent="Carico le prove…";
+      const campo=ordine!=null?"ordine_id":"ricarica_id",valore=ordine??ricarica;
+      const [a,b]=await Promise.all([db.from("incassi_operativi").select("*").eq(campo,valore).limit(1),db.from("incassi_riscontri").select("*").eq(campo,valore).order("id",{ascending:false})]);
+      if(a.error||b.error){corpo.textContent="Lettura non riuscita: "+(a.error||b.error).message;return;}
+      const x=(a.data||[])[0];corpo.replaceChildren();
+      if(!x){corpo.append(el("p",{},"Non c’è un incasso effettivo registrato per questa origine. Gli ordini non pagati e le ricariche in attesa non producono movimenti."));return;}
+      corpo.append(el("p",{},x.descrizione+" · "+cassaEuro(x.importo)+" · "+x.metodo+" · "+(x.data?data(x.data):"data da verificare")),el("p",{class:"muted"},"Riscontrato "+cassaEuro(x.riscontrato)+"; da riscontrare "+cassaEuro(x.da_riscontrare)+". Il collegamento usa importi già nei registri e non aggiunge ricavi o denaro."));
+      if(ordine!=null){
+        const ds=el("details",{});ds.open=!x.data;ds.append(el("summary",{},x.data?"Rettifica la data dell’incasso":"Verifica la data dell’incasso"));
+        const dt=el("input",{type:"date",value:x.data||oggiRoma(),max:oggiRoma(),"aria-label":"Data effettiva dell’incasso"});
+        const fonte=el("input",{type:"text",placeholder:"Fonte: scontrino / ricevuta / riscontro", "aria-label":"Fonte della data incasso"});
+        const stato=el("p",{class:"muted",role:"status"});
+        ds.append(el("p",{class:"muted"},"La data in cui premi Pagato non prova quando hai ricevuto il denaro. Indica la data reale verificata. Una rettifica riapre i collegamenti alle prove."),el("div",{class:"row"},dt,fonte,pulsanteGC("Conferma la data",async(b)=>{
+          if(!dt.value||fonte.value.trim().length<3){stato.textContent="Indica la data e la fonte del riscontro.";return;}b.disabled=true;
+          const r=await db.rpc("incasso_menu_data",{p_ordine:ordine,p_data:dt.value,p_motivo:fonte.value.trim()});b.disabled=false;
+          if(r.error){stato.textContent=r.error.message;return;}await carica();if($("pn-registro").value==="incassi")disegnaIncassiOperativi();
+        },"small")),stato);corpo.append(ds);
+        const storico=await db.from("incassi_date_storico").select("data_precedente,data_verificata,motivo,creato_il").eq("ordine_id",ordine).order("id",{ascending:false});
+        if(!storico.error&&(storico.data||[]).length){const h=el("details",{});h.append(el("summary",{},"Storico delle date verificate"));storico.data.forEach(r=>h.append(el("p",{class:"muted"},(r.data_precedente?data(r.data_precedente):"Non indicata")+" → "+data(r.data_verificata)+" · "+r.motivo)));corpo.append(h);}
+      }
+      if(x.anomalia)corpo.append(el("p",{class:"tag giallo"},x.anomalia));
+      if(!x.anomalia&&Number(x.da_riscontrare)>0&&x.data){
+        const tipo=el("select",{"aria-label":"Tipo di prova"},el("option",{value:"rt"},"Chiusura RT del giorno"));if(x.metodo!=="contanti")tipo.append(el("option",{value:"banca"},"Accredito bancario"));
+        const dal=el("input",{type:"date",value:x.data,"aria-label":"Accrediti dal"}),al=el("input",{type:"date",value:oggiRoma(),"aria-label":"Accrediti al"});
+        const scelta=el("select",{"aria-label":"Documento o movimento da collegare",style:"width:100%"});
+        const importo=el("input",{type:"text",inputmode:"decimal",value:String(x.da_riscontrare).replace(".",","),"aria-label":"Quota da collegare"});
+        const rif=el("input",{type:"text",placeholder:"Numero scontrino / riferimento e riscontro documentale",maxlength:"500","aria-label":"Riferimento documentale"});
+        const esito=el("p",{role:"status",class:"muted"});
+        let candidati=[];
+        const cerca=async()=>{
+          scelta.replaceChildren(el("option",{value:""},"Carico…"));esito.textContent="";
+          const q=tipo.value==="rt"?db.from("corrispettivi").select("id,data,dispositivo,progressivo,pagato_contanti,pagato_elettronico").eq("data",x.data).order("progressivo")
+            :db.from("movimenti_banca").select("id,data_contabile,importo,descrizione").gt("importo",0).gte("data_contabile",dal.value||x.data).lte("data_contabile",al.value||oggiRoma()).order("data_contabile",{ascending:false}).order("id");
+          const r=await q.limit(201);if(r.error){esito.textContent=r.error.message;scelta.replaceChildren();return;}candidati=r.data||[];
+          scelta.replaceChildren(el("option",{value:""},"Scegli una prova"),...candidati.slice(0,200).map(c=>el("option",{value:String(c.id)},tipo.value==="rt"?data(c.data)+" · RT "+c.dispositivo+" · chiusura "+c.progressivo:"#"+c.id+" · "+data(c.data_contabile)+" · "+cassaEuro(c.importo)+" · "+String(c.descrizione||"").slice(0,80))));
+          if(candidati.length>200)esito.textContent="Oltre 200 accrediti: restringi le date per trovare la prova.";else if(!candidati.length)esito.textContent="Nessuna prova nel periodo. Se il contante non è compreso nell’RT, il riscontro resta aperto: non collegarlo a un versamento bancario né creare un secondo incasso.";
+        };
+        const salva=pulsanteGC("Collega la quota",async(bottone)=>{
+          const v=Number(importo.value.replace(",","."));if(!scelta.value||!Number.isFinite(v)||v<=0||v>Number(x.da_riscontrare)||rif.value.trim().length<3){esito.textContent="Scegli una prova, una quota valida e il riferimento documentale.";return;}
+          bottone.disabled=true;const r=await db.rpc("incasso_collega",{p_ordine:ordine??null,p_ricarica:ricarica??null,p_corrispettivo:tipo.value==="rt"?scelta.value:null,p_movimento:tipo.value==="banca"?scelta.value:null,p_importo:v,p_riferimento:rif.value.trim()});bottone.disabled=false;
+          if(r.error){esito.textContent="Non collegato: "+r.error.message;return;}await carica();if($("pn-registro").value==="incassi")disegnaIncassiOperativi();
+        },"small");
+        corpo.append(el("div",{class:"row"},tipo,dal,al,pulsanteGC("Cerca prove",cerca,"small sec")),scelta,el("div",{class:"row"},el("label",{},"Quota € ",importo),rif,salva),esito);
+        tipo.addEventListener("change",cerca);await cerca();
+      }
+      if((b.data||[]).length){corpo.append(el("h3",{},"Prove e rettifiche"));(b.data||[]).forEach(r=>{
+        const row=el("div",{class:"row"},el("span",{},cassaEuro(r.importo)+" · "+(r.corrispettivo_id?"RT":"Banca #"+r.movimento_id)+" · "+r.riferimento+(r.annullato_il?" · annullato: "+r.annullato_motivo:"")));
+        if(!r.annullato_il)row.append(pulsanteGC("Rettifica",async()=>{const motivo=window.prompt("Motivo della rettifica del collegamento (il documento originale resta invariato):");if(!motivo||motivo.trim().length<3)return;const e=await db.rpc("incasso_scollega",{p_id:r.id,p_motivo:motivo.trim()});if(e.error){avviso(e.error.message);return;}await carica();if($("pn-registro").value==="incassi")disegnaIncassiOperativi();},"small sec"));corpo.append(row);
+      });}
+    };await carica();
   }
   // ── Provvisori (0595, voce 6): fatture senza prova di pagamento. Conferma in cassa (data e motivo), attendi la banca, da decidere, dubbio ──
   const GRUPPI_PROV = { saldo_gruppo: ["Saldo documentato per il gruppo · riparto aperto", "info"], storico: ["Storico indica pagata · prova da verificare", "giallo"], da_decidere: ["Da decidere", "giallo"], attesa_banca: ["In attesa della banca", "info"], cassa: ["Cassa: da confermare", "giallo"], parziale: ["Pagata in parte", "rosso"], dubbio: ["Dubbio", "rosso"] };
@@ -6816,6 +6964,7 @@
     $("pn-nota").textContent = NOTA_REGISTRO[reg];
     const prov = reg === "provvisori", circuito = { pos_numia: "NUMIA", pos_sumup: "SUMUP" }[reg]; $("pn-n").closest(".tot").hidden = prov || !!circuito; sel.hidden = prov;
     scartiPrimaNota();
+    if (reg === "incassi") { sel.hidden=true; $("pn-n").closest(".tot").hidden=true; await disegnaIncassiOperativi(); return; }
     if (prov) { pnRegPrec = reg; await disegnaProvvisori(); return; }
     if (circuito) {
       const box = $("lista-pn");
@@ -6905,7 +7054,7 @@
   function disegnaLibro(reg, righe) {
     const ent = righe.reduce((s, x) => s + Number(x.entrata), 0), usc = righe.reduce((s, x) => s + Number(x.uscita), 0);
     $("pn-n").textContent = righe.length; $("pn-ent").textContent = euro(ent); $("pn-usc").textContent = euro(usc);
-    $("pn-ver-l").textContent = "Saldo a fine periodo"; $("pn-ver").textContent = righe.length ? euro(righe[0].saldo) : "–";
+    $("pn-ver-l").textContent = "Saldo a fine periodo"; $("pn-ver").textContent = righe.length ? cassaEuro(righe[0].saldo) : "–";
     const descr = reg === "cassa" ? (x) => x.fornitore || (x.tipo === "corrispettivi" ? "Corrispettivi" : "Banca")
       : reg === "banca" ? (x) => x.fornitore || x.assegno_beneficiario || x.descrizione : (x) => x.descrizione;
     const dettBanca = (x) => { const t = x.fatture ? "Fattura " + x.fatture : (x.fornitore ? x.descrizione : "");
@@ -6920,7 +7069,7 @@
       { t: "Dettaglio", v: dett },
       { t: "Entrate", n: true, v: (x) => (Number(x.entrata) ? el("b", { class: "pos" }, euro(x.entrata)) : "–") },
       { t: "Uscite", n: true, v: (x) => (Number(x.uscita) ? el("b", { class: "neg" }, euro(x.uscita)) : "–") },
-      { t: "Saldo", n: true, v: (x) => euro(x.saldo) },
+      { t: "Saldo", n: true, v: (x) => cassaEuro(x.saldo) },
     ], righe, {
       gruppo: (x) => x.data,
       titoloGruppo: (g, items) => { const net = items.reduce((s, y) => s + Number(y.entrata) - Number(y.uscita), 0); return data(g) + " · " + items.length + (items.length === 1 ? " operazione" : " operazioni") + " · " + segnoEuro(net); },
@@ -6997,6 +7146,7 @@
           riga.append(t, el("span", { class: "a" }, euro(r.importo)));
           if (rimborsato > 0) riga.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Rimborsati " + euro(rimborsato)));
           if (r.nota) riga.append(el("span", { class: "m", style: "grid-column:1/-1" }, r.nota));
+          if (["catturata", "rimborsata"].includes(r.stato)) riga.append(pulsanteGC("Riscontro in Prima nota", () => apriIncassoOrigine(null, r.id), "btn small sec"));
           if (r.stato === "catturata") {
             const importo = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo da rimborsare", "aria-label": "Importo da rimborsare" });
             const motivo = el("input", { type: "text", placeholder: "Motivo (obbligatorio)", "aria-label": "Motivo del rimborso" });
@@ -9546,6 +9696,7 @@
       { id: "ricette", nome: "Ricettario", pannello: "ricette" },
       { id: "costiacq", nome: "Costi acquistati", pannello: "costiacq" },
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
+      { id: "banco", nome: "Banco e vendite", pannello: "bancov" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
       { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna", nascosta: true },
@@ -9623,7 +9774,7 @@
     { nome: "Controlli e assistenza", voci: ["s9/controlli-e-consulente"] },
     { nome: "Impostazioni", voci: ["s10/utenti", "s10/collegamenti", "s10/sistema", "s10/fonti-dati", "s10/mittenti"] } ];
   const MENU_LOTTI = [
-    { nome: "Produzione", voci: ["s14/produzione", "s14/ricette", "s15/archivio", "s15/etichette", "s17/home-reparti"] },
+    { nome: "Produzione", voci: ["s14/produzione", "s14/banco", "s14/ricette", "s15/archivio", "s15/etichette", "s17/home-reparti"] },
     { nome: "Magazzino e ordini", voci: ["s14/magazzino", "s14/ricezione", "s14/lavagna", "s14/ordini"] },
     { nome: "HACCP e allergeni", voci: ["s15/haccp", "s15/allergeni", "s15/smaltimenti", "s16/impostazioni-haccp"] },
     { nome: "Fornitori e scorte", voci: ["s14/associa", "s14/costiacq", "s14/cataloghi", "s14/scorte"] },

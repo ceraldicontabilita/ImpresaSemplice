@@ -1,0 +1,91 @@
+// Dati sintetici in PostgreSQL WASM isolato, nessuna connessione alla produzione.
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const {PGlite}=require('@electric-sql/pglite');
+(async()=>{
+ const db=new PGlite();
+ const setup=fs.readFileSync(__dirname+'/test-presenze.sql','utf8').split('-- APPLICARE FIX QUI')[0];
+ await db.exec(setup);
+ await db.exec(`
+ create table albero_relazioni(da_tabella text,da_colonna text,a_tabella text,a_colonna text,protezione text,nota text,primary key(da_tabella,da_colonna));
+ alter table presenze add column aggiornato_il timestamptz default now();
+ create unique index on presenze(dipendente_id,data);
+ alter table richieste_assenza add column deciso_il timestamptz;
+ alter table richieste_assenza add column nota_decisione text;
+ alter table presenze_invii add column if not exists inviato_il timestamptz default now();
+ create table turni(id bigint generated always as identity,dipendente_id uuid,data date,tipo_id uuid);
+ create function presenza_imposta_periodo(p_dip uuid,p_dal date,p_al date,p_voce text) returns integer language plpgsql as $$ declare g date; n integer:=0; begin for g in select generate_series(p_dal::timestamp,p_al::timestamp,interval '1 day')::date loop perform public.presenza_imposta(p_dip,g,p_voce,null); n:=n+1; end loop; return n; end $$;
+ create table timbrature(id bigint generated always as identity primary key,dipendente_id uuid references dipendenti,momento timestamptz,tipo text,annullata boolean default false,fuori_raggio boolean default false,nota text);
+ select set_config('test.ammesso','si',false);
+ insert into dipendenti(id,nominativo) values('00000000-0000-0000-0000-000000000001','Persona sintetica');
+ `);
+ for(const f of [__dirname+'/../../supabase/migrations/20261201201727_presenze_missioni_riepilogo_consulente.sql',__dirname+'/../../supabase/migrations/20261201202218_presenze_rettifiche_missioni_comunicate.sql',process.argv[2] || (()=>{throw new Error('Passare il percorso della nuova migrazione HR come primo argomento')})()])await db.exec(fs.readFileSync(f,'utf8'));
+ const id='00000000-0000-0000-0000-000000000001';
+ const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
+ const rpc=async(name,args)=> (await q(`select ${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) result`,args))[0].result;
+ const month=()=>rpc('timbrature_presenze_mese',['2026-12-01']);
+ const day=async d=>(await month()).find(x=>x.data===d);
+ const punch=(time,type,extra=false)=>q('insert into timbrature(dipendente_id,momento,tipo,fuori_raggio) values($1,$2,$3,$4)',[id,time,type,extra]);
+ const confirm=async d=>{let r=await day(d);return rpc('timbrature_conferma_presenza',[id,d,r.prova,'Verifica test']);};
+ const reject=async(fn,match)=>assert.rejects(fn,match);
+ await punch('2026-11-30T22:00:00+01','entrata');await punch('2026-12-01T06:00:00+01','uscita');
+ assert.equal((await rpc('timbrature_presenze_mese',['2026-11-01']))[0].ore_rilevate,8);
+ assert.equal((await month()).length,0,'uscita notturna non diventa presenza separata');
+ await punch('2026-12-01T22:00:00+01','entrata');await punch('2026-12-02T06:00:00+01','uscita');
+ assert.equal((await day('2026-12-01')).ore_rilevate,8);
+ await confirm('2026-12-01');assert.equal((await day('2026-12-01')).ore_confermate,8);
+ let report=await rpc('presenze_riepilogo_mese',['2026-12-01']);assert.match(report.testo,/8(?:\.0+)? ore lavorate confermate/);
+ await q("update timbrature set annullata=true where momento='2026-12-02T06:00:00+01'");
+ assert.equal((await day('2026-12-01')).ore_confermate,null);assert.equal((await day('2026-12-01')).da_rivedere,true);
+ assert.match((await rpc('presenze_riepilogo_mese',['2026-12-01'])).testo,/conferma precedente non più valida/);
+ await reject(()=>confirm('2026-12-01'),/incomplete/);
+ await punch('2026-12-02T07:00:00+01','uscita');assert.equal((await day('2026-12-01')).ore_rilevate,9);await confirm('2026-12-01');
+ await punch('2026-12-03T08:00:00+01','entrata');await punch('2026-12-03T09:00:00+01','entrata');await punch('2026-12-03T17:00:00+01','uscita');
+ assert.equal((await day('2026-12-03')).ore_rilevate,null);await reject(()=>confirm('2026-12-03'),/incomplete/);
+ await punch('2026-12-04T17:00:00+01','uscita');assert.equal((await day('2026-12-04')).ore_rilevate,null);
+ await punch('2026-12-05T08:00:00+01','entrata',true);await punch('2026-12-05T12:00:00+01','uscita');await punch('2026-12-05T13:00:00+01','entrata');await punch('2026-12-05T17:00:00+01','uscita');
+ let r=await day('2026-12-05');assert.equal(r.ore_rilevate,8);await reject(()=>rpc('timbrature_conferma_presenza',[id,r.data,r.prova,null]),/Motivare/);
+ await confirm(r.data);await rpc('presenza_imposta',[id,r.data,'malattia','Certificato']);assert.equal((await day(r.data)).conflitto,true);await reject(()=>confirm(r.data),/conflitto/);
+ await punch('2026-12-06T08:00:00+01','entrata');await punch('2026-12-06T16:00:00+01','uscita');r=await day('2026-12-06');await punch('2026-12-06T17:00:00+01','entrata');await reject(()=>rpc('timbrature_conferma_presenza',[id,r.data,r.prova,null]),/cambiate/);
+ // Cambio ora legale: 22-06 locali = nove ore realmente trascorse.
+ await punch('2026-10-24T22:00:00+02','entrata');await punch('2026-10-25T06:00:00+01','uscita');assert.equal((await rpc('timbrature_presenze_mese',['2026-10-01']))[0].ore_rilevate,9);
+ // Assenze: conflitto atomico, provenienza, revoca e richieste orarie senza causale giornaliera.
+ await rpc('presenza_imposta',[id,'2026-12-11','malattia','Certificato']);
+ const req=async(n,a,b,type='ferie',ore=null)=>q('insert into richieste_assenza(id,dipendente_id,dal,al,tipo,ore,stato) values($1,$2,$3,$4,$5,$6,$7)',[n,id,a,b,type,ore,'in attesa']);
+ await req(10,'2026-12-10','2026-12-11');await reject(()=>rpc('richiesta_assenza_decidi',[10,true,null]),/Conflitto/);
+ assert.equal((await q("select count(*)::int n from presenze where data='2026-12-10'"))[0].n,0,'rollback anche dei giorni precedenti al conflitto');
+ await req(11,'2026-12-12','2026-12-13');await rpc('presenza_imposta',[id,'2026-12-12','presente','Nota precedente']);assert.equal(await rpc('richiesta_assenza_decidi',[11,true,null]),2);
+ await reject(()=>rpc('presenza_imposta',[id,'2026-12-12','malattia',null]),/revocala/);
+ await reject(()=>rpc('richiesta_assenza_revoca',[11,'']),/Motivo/);assert.equal(await rpc('richiesta_assenza_revoca',[11,'Date cambiate']),2);
+ assert.equal((await q("select nota from presenze where data='2026-12-12'"))[0].nota,'Nota precedente');assert.match((await rpc('presenze_riepilogo_mese',['2026-12-01'])).testo,/richiesta n. 11 REVOCATA/);
+ await req(12,'2026-12-14','2026-12-15','permesso',2);assert.equal(await rpc('richiesta_assenza_decidi',[12,true,null]),0);
+ assert.equal((await q("select count(*)::int n from presenze where data between '2026-12-14' and '2026-12-15'"))[0].n,0);
+ report=await rpc('presenze_riepilogo_mese',['2026-12-01']);assert.equal(report.richieste.find(x=>x.id===12).ore,2);
+ await req(13,'2026-12-14','2026-12-14');await reject(()=>rpc('richiesta_assenza_decidi',[13,true,null]),/sovrapposta/);
+ await req(14,'2026-12-16','2026-12-16');await rpc('richiesta_assenza_decidi',[14,true,null]);
+ await reject(()=>q('insert into turni(dipendente_id,data,tipo_id) values($1,$2,$1)',[id,'2026-12-16']),/conflitto/);
+ await q('insert into turni(dipendente_id,data,tipo_id) values($1,$2,$1)',[id,'2026-12-17']);await req(15,'2026-12-17','2026-12-17');await reject(()=>rpc('richiesta_assenza_decidi',[15,true,null]),/Turno programmato/);
+
+ await reject(()=>rpc('presenza_imposta',[id,'2026-12-17','malattia',null]),/Turno programmato/);
+ await q('insert into turni(dipendente_id,data,tipo_id) values($1,$2,$1)',[id,'2026-12-27']);
+ await reject(()=>rpc('presenza_imposta_periodo',[id,'2026-12-26','2026-12-27','malattia']),/Turno programmato/);
+ assert.equal((await q("select count(*)::int n from presenze where data='2026-12-26'"))[0].n,0,'rollback periodo manuale prima del conflitto');
+ // Ritiro della conferma manuale mantiene la prova storica ma consente poi l'assenza.
+ await rpc('presenza_imposta',[id,'2026-12-01','presente','Conferma ritirata per rettifica']);
+ assert.equal((await day('2026-12-01')).da_rivedere,true);
+ await req(16,'2026-12-01','2026-12-01');assert.equal(await rpc('richiesta_assenza_decidi',[16,true,null]),1);
+ assert.equal((await day('2026-12-01')).conflitto,true);
+ await rpc('richiesta_assenza_revoca',[16,'Ripristino']);assert.equal((await day('2026-12-01')).conflitto,false);
+ assert.equal(await rpc('richiesta_assenza_revoca',[12,'Permesso non fruito']),0);
+ assert.equal((await rpc('presenze_riepilogo_mese',['2026-12-01'])).richieste.some(x=>x.id===12),false);
+ await req(17,'2026-12-20','2026-12-21','permesso',30);assert.equal(await rpc('richiesta_assenza_decidi',[17,true,null]),0);
+ await req(18,'2026-12-23','2026-12-23','ROL',25);await reject(()=>rpc('richiesta_assenza_decidi',[18,true,null]),/Ore non valide/);
+ await punch('2026-12-31T22:00:00+01','entrata');await punch('2027-01-01T06:00:00+01','uscita');
+ assert.equal((await day('2026-12-31')).ore_rilevate,8);assert.equal((await rpc('timbrature_presenze_mese',['2027-01-01'])).length,0);
+ // Snapshot coerente, nessuna esposizione ore obsolete.
+ report=await rpc('presenze_riepilogo_mese',['2026-12-01']);const invio=await rpc('presenze_invio_con_riepilogo',['2026-12-01','email',report.testo]);assert.deepEqual((await q('select riepilogo from presenze_invii where id=$1',[invio]))[0].riepilogo,report);
+ assert.equal((await rpc('presenze_riepilogo_mese',['2026-12-01'])).testo,report.testo,'stabilità successiva all’invio');
+ await q("select set_config('test.ammesso','no',false)");
+ for(const [name,args] of [['timbrature_presenze_mese',['2026-12-01']],['richiesta_assenza_revoca',[12,'test']],['timbrature_conferma_presenza',[id,'2026-12-01',[],null]],['presenza_imposta',[id,'2026-12-01',null,null]],['richiesta_assenza_decidi',[15,true,null]],['presenze_riepilogo_mese',['2026-12-01']]])await reject(()=>rpc(name,args),/accesso non consentito/);
+ await db.close();console.log('PASS: notturni, confine mese, ora legale, incomplete, duplicate, prova obsoleta, fuori raggio, conflitti, revoche, richieste orarie, turni, snapshot, autorizzazioni');
+})().catch(e=>{console.error(e);process.exit(1)});

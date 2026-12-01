@@ -109,6 +109,7 @@
       { id: "ricette", nome: "Ricettario", pannello: "ricette" },
       { id: "costiacq", nome: "Costi acquistati", pannello: "costiacq" },
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
+      { id: "banco", nome: "Banco e vendite", pannello: "bancov" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
       { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna", nascosta: true },

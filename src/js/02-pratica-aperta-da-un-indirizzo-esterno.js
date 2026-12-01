@@ -251,38 +251,53 @@
 
   let mesiCassa = [];
   // Saldo di cassa iniziale modificabile e saldo calcolato (20/11/2026): tabella cassa_riporti e vista cassa_saldo_giornaliero
+  let cassaAnno = null;
+  const cassaEuro = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? euro(v) : "Da verificare";
   async function disegnaRiportoCassa() {
     const box = $("cs-riporto"); box.replaceChildren();
-    const [r, g] = await Promise.all([db.from("cassa_riporti").select("*").eq("anno", 2026).is("annullato_il", null).limit(1), db.from("cassa_saldo_giornaliero").select("data,saldo").order("data", { ascending: false }).limit(1)]);
+    const anno = cassaAnno, dal = anno + "-01-01", al = (anno + 1) + "-01-01";
+    const [r, g] = await Promise.all([db.from("cassa_riporti").select("*").eq("anno", anno).is("annullato_il", null).limit(1), db.from("cassa_saldo_giornaliero").select("data,saldo").gte("data", dal).lt("data", al).order("data", { ascending: false }).limit(1)]);
+    if (anno !== cassaAnno) return;
     if (r.error || g.error) { box.append(el("p", { class: "muted" }, "Saldo di cassa non letto: " + (r.error || g.error).message)); return; }
-    const rip = (r.data || [])[0], oggi = (g.data || [])[0];
-    box.append(cifreGC([["Saldo di cassa al 01/01/2026", rip ? euro(rip.importo) : "non indicato"], ["Saldo di cassa calcolato al " + (oggi ? data(oggi.data) : "oggi"), oggi ? euro(oggi.saldo) : "non calcolabile"]]));
-    const inp = el("input", { type: "text", inputmode: "decimal", "aria-label": "Saldo di cassa al 1 gennaio 2026", value: rip ? String(rip.importo).replace(".", ",") : "" });
-    const nota = el("input", { type: "text", "aria-label": "Nota", placeholder: "Nota (facoltativa)" });
-    box.append(el("div", { class: "row" }, el("label", {}, "Saldo di cassa al 01/01/2026 € ", inp), nota, pulsanteGC("Modifica il saldo iniziale", async () => {
-      const v = Number(inp.value.replace(",", ".")); if (inp.value.trim() === "" || !Number.isFinite(v)) { avviso("Scrivi l'importo del saldo di cassa."); return; }
-      const x = await db.rpc("cassa_riporto_imposta", { p_anno: 2026, p_importo: v, p_nota: nota.value || null }); if (x.error) { avviso(x.error.message); return; }
-      avviso("Saldo di cassa iniziale aggiornato a " + euro(v) + ". Il vecchio valore resta nello storico."); disegnaRiportoCassa();
-    }, "btn small")));
-    box.append(el("p", { class: "muted" }, "Il saldo calcolato = saldo iniziale + contanti dei corrispettivi + movimenti della Prima nota cassa − contanti versati in banca. Si usa per la data dei rimborsi delle carte personali."));
+    const rip = (r.data || [])[0], ultimo = (g.data || [])[0];
+    const anni = [...new Set([Number(oggiRoma().slice(0,4)), Number(oggiRoma().slice(0,4))+1, anno, ...mesiCassa.map(x=>Number(x.mese.slice(0,4)))])].filter(x=>x>=2026).sort((a,b)=>b-a);
+    const scegli = el("select", { "aria-label": "Esercizio di cassa" }, ...anni.map(a=>el("option", {value:String(a)}, String(a)))); scegli.value=String(anno);
+    scegli.addEventListener("change",()=>{ cassaAnno=Number(scegli.value); aggiornaMesiCassa(); disegnaRiportoCassa(); });
+    const barra=el("div", {class:"row"},el("label",{},"Esercizio ",scegli),el("span",{},"Iniziale: "+(rip?cassaEuro(rip.importo):"da indicare")),el("strong",{},"Saldo: "+(ultimo?cassaEuro(ultimo.saldo):"non calcolabile")));
+    box.append(barra);
+    const dettagli=el("details",{}); dettagli.append(el("summary",{},"Saldo iniziale e fonte del riporto"));
+    const inp=el("input",{type:"text",inputmode:"decimal","aria-label":"Saldo iniziale verificato",value:rip?String(rip.importo).replace(".",","):""});
+    const nota=el("input",{type:"text","aria-label":"Fonte del saldo iniziale",placeholder:"Fonte del saldo verificato (obbligatoria)"});
+    dettagli.append(el("p",{class:"muted"},"Ogni esercizio richiede un saldo iniziale verificato. Il saldo dell’anno precedente non viene riportato automaticamente. Se mancano il riporto o il riscontro degli incassi contanti, il saldo resta da verificare."),el("div",{class:"row"},el("label",{},"Saldo al 01/01/"+anno+" € ",inp),nota,pulsanteGC("Salva il riporto",async(b)=>{
+      const v=Number(inp.value.replace(",",".")); if(!inp.value.trim()||!Number.isFinite(v)||nota.value.trim().length<3){avviso("Indica il saldo e la sua fonte verificata.");return;}
+      b.disabled=true;const x=await db.rpc("cassa_riporto_imposta",{p_anno:anno,p_importo:v,p_nota:nota.value.trim()});b.disabled=false;
+      if(x.error){avviso(x.error.message);return;} avviso("Riporto dell’esercizio "+anno+" salvato. Il valore precedente resta nello storico.",true);disegnaRiportoCassa();
+    },"btn small")));
+    box.append(dettagli);
+  }
+  function aggiornaMesiCassa() {
+    const sel=$("mese-cassa"), corrente=sel.value;
+    const mesi=mesiCassa.filter(m=>Number(m.mese.slice(0,4))===cassaAnno);
+    sel.replaceChildren(...mesi.map(m=>el("option",{value:m.mese},nomeMese(m.mese)+(m.da_verificare?" · "+m.da_verificare+" da verificare":""))));
+    if(mesi.some(m=>m.mese===corrente))sel.value=corrente;
+    if(!mesi.length){sel.append(el("option",{value:""},"Nessun corrispettivo nell’esercizio"));$("lista-chiusure").replaceChildren();["cs-venduto","cs-contanti","cs-pos","cs-chiusure"].forEach(id=>$(id).textContent="–");return;}
+    caricaMeseCassa();
   }
   async function caricaCassa() {
-    avviso(""); disegnaRiportoCassa();
-    const { data: d, error } = await db.from("corrispettivi_mesi").select("*").order("mese", { ascending: false });
-    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
-    mesiCassa = d || [];
-    const sel = $("mese-cassa"); sel.replaceChildren();
-    if (!mesiCassa.length) { sel.append(el("option", { value: "" }, "Nessun corrispettivo")); $("lista-chiusure").replaceChildren(); return; }
-    mesiCassa.forEach((m) => sel.append(el("option", { value: m.mese }, nomeMese(m.mese) + (m.da_verificare ? " · " + m.da_verificare + " da verificare" : ""))));
-    await caricaMeseCassa();
+    if (cassaAnno === null) cassaAnno = Number(oggiRoma().slice(0, 4));
+    avviso("");
+    const {data:d,error}=await db.from("corrispettivi_mesi").select("*").order("mese",{ascending:false});
+    if(error){avviso("Lettura non riuscita: "+error.message);return;}
+    mesiCassa=(d||[]).filter(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m.mese||"")));
+    aggiornaMesiCassa(); await disegnaRiportoCassa();
   }
   async function caricaMeseCassa() {
     const m = $("mese-cassa").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
     const r = mesiCassa.find((x) => x.mese === m) || {};
-    $("cs-venduto").textContent = euro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
-    $("cs-contanti").textContent = euro(r.contanti); $("cs-pos").textContent = euro(r.elettronico);
+    $("cs-venduto").textContent = cassaEuro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
+    $("cs-contanti").textContent = cassaEuro(r.contanti); $("cs-pos").textContent = cassaEuro(r.elettronico);
     $("cs-nota").textContent = (r.storico ? "Anno precedente al 2026: dato storico, solo per confronto. " : "") + (r.da_verificare ? r.da_verificare + " chiusure da confrontare con lo scontrino." : "");
     const copia = await listaCopia({ nome: "corrispettivi_q", lista: "corrispettivi", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }

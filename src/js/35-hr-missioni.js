@@ -23,8 +23,11 @@
       if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hmMod = null; await caricaHrMiss();
     });
     const riga = el("div", { class: "row", style: "margin-top:10px" }, salva); if (m) { const an = el("button", { type: "button", class: "sec" }, "Lascia stare"); an.addEventListener("click", () => { hmMod = null; disegnaHrMiss(); }); riga.append(an); }
-    box.append(el("div", { class: "hp-forma card" }, el("b", {}, m ? "Modifica la missione" : "Nuova missione"), el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
+    const modulo = el("details", {class:"card modulo-compatto", id:"hm-modulo"}, el("summary",{},m ? "Modifica la missione" : "Nuova missione"));
+    modulo.open = Boolean(m);
+    modulo.append(el("div", { class: "hp-forma card" }, el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
       el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Dal"), dal), el("div", {}, el("label", {}, "Al"), al)), el("label", {}, "Motivo"), motivo, el("label", {}, "Spese (euro)"), spese, el("label", {}, "Nota"), nota, riga));
+    box.append(modulo);
     const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
     cb.checked = hmSoloAperte; cb.addEventListener("change", () => { hmSoloAperte = cb.checked; disegnaHrMiss(); }); lab.append(cb, "Solo le missioni programmate"); box.append(lab);
     const lista = hmLista.filter((x) => !hmSoloAperte || x.stato === "programmata");

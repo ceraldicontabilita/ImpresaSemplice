@@ -17,7 +17,7 @@
     { nome: "Controlli e assistenza", voci: ["s9/controlli-e-consulente"] },
     { nome: "Impostazioni", voci: ["s10/utenti", "s10/collegamenti", "s10/sistema", "s10/fonti-dati", "s10/mittenti"] } ];
   const MENU_LOTTI = [
-    { nome: "Produzione", voci: ["s14/produzione", "s14/ricette", "s15/archivio", "s15/etichette", "s17/home-reparti"] },
+    { nome: "Produzione", voci: ["s14/produzione", "s14/banco", "s14/ricette", "s15/archivio", "s15/etichette", "s17/home-reparti"] },
     { nome: "Magazzino e ordini", voci: ["s14/magazzino", "s14/ricezione", "s14/lavagna", "s14/ordini"] },
     { nome: "HACCP e allergeni", voci: ["s15/haccp", "s15/allergeni", "s15/smaltimenti", "s16/impostazioni-haccp"] },
     { nome: "Fornitori e scorte", voci: ["s14/associa", "s14/costiacq", "s14/cataloghi", "s14/scorte"] },

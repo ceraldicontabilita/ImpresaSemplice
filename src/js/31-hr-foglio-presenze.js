@@ -30,7 +30,7 @@
     hpComunicazione = rie.data && !Array.isArray(rie.data) ? rie.data : null;
     hpCodici = co.data || []; hpInvii = iv.data || [];
     const conDati = new Set([...hpMie.keys(), ...hpStu.keys()].map((k) => k.split("|")[0]));
-    (hpComunicazione?.missioni || []).forEach(x => conDati.add(x.dipendente_id));
+    [...(hpComunicazione?.missioni || []), ...(hpComunicazione?.richieste || []), ...(hpComunicazione?.timbrature || [])].forEach(x => conDati.add(x.dipendente_id));
     hpPers = (pe.data || []).filter((x) => conDati.has(x.id) || ((!x.assunzione || x.assunzione <= a) && (x.attivo || !x.cessazione || x.cessazione >= da)));
     hpPers.sort((x, y) => (x.attivo === y.attivo ? (x.nominativo < y.nominativo ? -1 : 1) : x.attivo ? -1 : 1));
     disegnaHrPresenze();
@@ -44,14 +44,25 @@
   }
   function hpLegenda() { const l = el("div", { class: "hp-leg" }); HP_VOCI.forEach(([v, c], i) => l.append(el("span", { class: "hp-v" + i }, c + " = " + v))); const d = el("details", { style: "margin:6px 0" }, el("summary", { style: "min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer" }, "Che cosa significano le sigle"), l); return d; }
   function hpGriglia(m, cella, intestaPersona) {
-    const n = hpGiorni(m), w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" });
-    const h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
-    for (let g = 1; g <= n; g++) { const wd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, g).getDay(); h.append(el("th", {}, String(g), el("br"), HP_G[wd])); }
-    tb.append(el("thead", {}, h)); const body = el("tbody", {});
-    hpPers.forEach((p) => { const r = el("tr", {}, el("td", { class: "hp-n" }, intestaPersona ? intestaPersona(p) : p.nominativo));
-      for (let g = 1; g <= n; g++) { const wd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, g).getDay(); r.append(el("td", wd === 0 ? { class: "hp-fine" } : {}, cella(p, hpData(m, g)))); }
-      body.append(r); });
-    tb.append(body); w.append(tb); return w;
+    const n = hpGiorni(m), persone = [...hpPers], box = el("div", {class:"hp-calendario"}), w = el("div", { class: "hp-gw" });
+    const barra = el("div",{class:"row hp-periodo", "aria-label":"Giorni del calendario"});
+    const prima=el("button",{type:"button",class:"sec", "aria-label":"Giorni precedenti"},"Precedenti"), dopo=el("button",{type:"button",class:"sec", "aria-label":"Giorni successivi"},"Successivi"), periodo=el("span",{"aria-live":"polite"});
+    const dimensione=()=> window.innerWidth<=600 ? 3 : window.innerWidth<=900 ? 7 : n;
+    let quanti=dimensione(), inizio=hpSel?.data?.startsWith(m+"-") ? Math.floor((Number(hpSel.data.slice(-2))-1)/quanti)*quanti+1 : 1;
+    const mostra=()=>{
+      const fine=Math.min(n,inizio+quanti-1), tb=el("table",{class:"hp-grid"}), h=el("tr",{},el("th",{class:"hp-n",scope:"col"},"Persona"));
+      for(let g=inizio;g<=fine;g++){const wd=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,g).getDay();h.append(el("th",{scope:"col"},String(g),el("br"),HP_G[wd]));}
+      tb.append(el("thead",{},h)); const body=el("tbody",{});
+      persone.forEach(p=>{const r=el("tr",{},el("td",{class:"hp-n"},intestaPersona?intestaPersona(p):p.nominativo));
+        for(let g=inizio;g<=fine;g++){const wd=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,g).getDay();r.append(el("td",wd===0?{class:"hp-fine"}:{},cella(p,hpData(m,g))));}body.append(r);});
+      tb.append(body);w.replaceChildren(tb);barra.hidden=quanti>=n;prima.disabled=inizio===1;dopo.disabled=fine===n;
+      periodo.textContent=String(inizio)+"–"+fine+" · "+nomeMese(m+"-01");
+    };
+    prima.addEventListener("click",()=>{inizio=Math.max(1,inizio-quanti);mostra();});
+    dopo.addEventListener("click",()=>{inizio=Math.min(n,inizio+quanti);mostra();});
+    barra.append(prima,periodo,dopo);box.append(barra,w);mostra();
+    if(typeof ResizeObserver!=="undefined") {const observer=new ResizeObserver(()=>{if(!box.isConnected){observer.disconnect();return;}const nuovo=dimensione();if(nuovo!==quanti){quanti=nuovo;inizio=Math.floor((inizio-1)/quanti)*quanti+1;mostra();}});observer.observe(w);}
+    return box;
   }
   function hpMissioniGiorno(dip, giorno) {
     return (hpComunicazione?.missioni || []).filter(x => String(x.dipendente_id) === String(dip) && x.stato !== "annullata" && x.dal <= giorno && x.al >= giorno);
@@ -75,7 +86,6 @@
     if ((hpComunicazione?.conflitti || []).length) box.append(el("div", {class:"msg"}, "Attenzione: ci sono sovrapposizioni tra missioni o con le presenze. Il riepilogo per il consulente le elenca; nessuna presenza è stata sovrascritta."));
   }
   function hpFoglio(m, box) {
-    box.append(hpLegenda());
     if (!hpPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in questo mese.")); return; }
     box.append(hpGriglia(m, (p, d) => {
       const x = hpMie.get(p.id + "|" + d), i = x ? hpIdx(x.voce) : -1;
@@ -87,9 +97,17 @@
         b.title = [b.title, ...missioni.map(hpMissioneDescrizione)].filter(Boolean).join("\n");
         b.setAttribute("aria-label", b.getAttribute("aria-label") + " · " + missioni.map(hpMissioneDescrizione).join("; "));
       }
+      const timbro=(hpComunicazione?.timbrature || []).find(x=>x.dipendente_id===p.id && x.data===d);
+      if(timbro) { b.append(el("small",{},timbro.confermata ? "h" : "h?")); b.title += "\n" + (timbro.confermata ? timbro.ore_confermate + " ore confermate" : "Timbrature da verificare, ore escluse dal calcolo"); }
+      const orarie=(hpComunicazione?.richieste || []).filter(x=>x.dipendente_id===p.id && x.dal<=d && x.al>=d);
+      if(orarie.length) { b.append(el("small",{},"Pe/h")); b.title += "\n" + orarie.map(x=>x.tipo+": "+x.ore+" ore per l’intero periodo "+x.dal+" – "+x.al).join("; "); }
       b.addEventListener("click", () => { hpSel = { dip: p.id, data: d, nome: p.nominativo }; disegnaHrPresenze(); hpEditor(); });
       return b; }));
+    box.append(hpLegenda());
     hpMissioniVista(box);
+    const orarie=hpComunicazione?.richieste || [], timbrate=hpComunicazione?.timbrature || [];
+    if(orarie.length) box.append(el("h3",{},"Richieste orarie approvate"),el("p",{class:"muted"},"Ore dell’intero periodo: nessuna ripartizione giornaliera presunta e nessuna somma automatica ai permessi mensili."),tabellaGC([{t:"Persona",v:x=>x.nominativo},{t:"Causale",v:x=>x.tipo},{t:"Periodo",v:x=>hrData(x.dal)+" – "+hrData(x.al)},{t:"Ore richieste",v:x=>String(x.ore)}],orarie));
+    if(timbrate.length) box.append(el("h3",{},"Ore da timbrature"),tabellaGC([{t:"Persona",v:x=>x.nominativo},{t:"Giorno",v:x=>hrData(x.data)},{t:"Ore confermate",v:x=>x.confermata ? String(x.ore_confermate) : "Escluse: da verificare"},{t:"Azioni",az:true,v:x=>pulsanteGC("Apri timbrature",()=>vaiA("s11/timbrature"),"small sec")}],timbrate));
     if (hpSel) hpEditor();
   }
   function hpEditor() {

@@ -7,11 +7,12 @@
   const db = window.supabase.createClient(URL_DB, CHIAVE_PUBBLICA);
 
   const euro = (v) => v === null || v === undefined ? "non indicato"
+    : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare"
     : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
-  const num = (v, max = 3) => v === null || v === undefined ? "" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: max });
-  const data = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
+  const num = (v, max = 3) => v === null || v === undefined ? "" : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: max });
+  const data = (iso) => !iso ? "" : typeof iso === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:$|T| )/.test(iso) ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "Data da verificare";
   const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
-  const nomeMese = (m) => MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4);
+  const nomeMese = (m) => typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])(?:-|$)/.test(m) ? MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4) : "Periodo da verificare";
   // Un elemento con attributi e, dopo, testo o altri elementi (stringhe e numeri diventano testo; null, undefined e false si saltano).
   const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); figli.flat(Infinity).forEach((f) => { if (f === undefined || f === null || f === false) return; e.append(f instanceof Node ? f : document.createTextNode(String(f))); }); return e; };
 

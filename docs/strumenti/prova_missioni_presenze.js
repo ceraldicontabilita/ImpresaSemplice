@@ -19,7 +19,7 @@ const rie={mese:'2026-12-01',testo,ha_dati:true,missioni,conflitti:[{data:'2026-
 const tables={anagrafica_collaboratori:persone,presenze:[{dipendente_id:'p1',data:'2026-12-01',voce:'ferie',nota:'ferie già confermate'}],presenze_consulente_ultimo:[],presenze_codici:[],presenze_invii:[{mese:'2026-12-01',inviato_il:'2026-12-01T10:00:00Z',canale:'email',riepilogo:{testo:'versione precedente'}}]};
 function query(t){const q={then:r=>Promise.resolve({data:tables[t]||[],error:null}).then(r)};for(const m of ['select','order','limit','gte','lte'])q[m]=()=>q;return q;}
 const db={from:query,rpc:async(n,args)=>{richieste.push({n,args});return n==='presenze_riepilogo_mese'?{data:rie,error:fail?{message:'offline'}:null}:{data:7,error:null};}};
-const ctx={$,el,db,Date,Map,Set,String,Number,console,hrOggi:()=> '2026-12-01',hrData:s=>s,euro:x=>String(x),nomeMese:s=>s,tutteLePagine:f=>f(),avviso(){},confirm:()=>true,vaiA(){},tabellaGC:(c,r)=>new Nodo('table',{},r.map(x=>new Nodo('tr',{},c.map(y=>y.v(x))))),pulsanteGC:(t,f)=>{const n=el('button',{},t);n.events.click=f;return n;},navigator:{clipboard:{writeText:async()=>{}}}};
+const ctx={window:{innerWidth:1280},$,el,db,Date,Map,Set,String,Number,console,hrOggi:()=> '2026-12-01',hrData:s=>s,euro:x=>String(x),nomeMese:s=>s,tutteLePagine:f=>f(),avviso(){},confirm:()=>true,vaiA(){},tabellaGC:(c,r)=>new Nodo('table',{},r.map(x=>new Nodo('tr',{},c.map(y=>y.v(x))))),pulsanteGC:(t,f)=>{const n=el('button',{},t);n.events.click=f;return n;},navigator:{clipboard:{writeText:async()=>{}}}};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../../src/js/31-hr-foglio-presenze.js','utf8'),ctx);
 (async()=>{
  $('hp-mese').value='2026-12';await vm.runInContext('caricaHrPresenze()',ctx);
@@ -29,6 +29,13 @@ vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../../src/js/3
  assert.match(first.attrs['aria-label'],/ferie.*Missione #1/);
  assert.equal(buttons.find(n=>n.attrs['aria-label'].includes('2026-12-03')).children.find(n=>n instanceof Nodo)?.children[0],'Mi');
  assert.equal(buttons.find(n=>n.attrs['aria-label'].includes('2026-12-04')).children.filter(n=>n instanceof Nodo&&n.tag==='small').length,0);
+ ctx.window.innerWidth=390;vm.runInContext('disegnaHrPresenze()',ctx);
+ const giorni=()=>walk($('hp-corpo')).filter(n=>n.tag==='button'&&/2026-12-/.test(n.attrs['aria-label']||''));
+ assert.equal(giorni().length,3);assert.ok(giorni()[0].attrs['aria-label'].includes('2026-12-01'));
+ walk($('hp-corpo')).find(n=>n.attrs['aria-label']==='Giorni successivi').events.click();
+ assert.equal(giorni().length,3);assert.ok(giorni()[0].attrs['aria-label'].includes('2026-12-04'));
+ walk($('hp-corpo')).find(n=>n.attrs['aria-label']==='Giorni precedenti').events.click();
+ assert.ok(giorni()[0].attrs['aria-label'].includes('2026-12-01'));ctx.window.innerWidth=1280;
  vm.runInContext('hpVista="invii"; disegnaHrPresenze()',ctx);
  const area=walk($('hp-corpo')).find(n=>n.tag==='textarea');assert.equal(area.value,testo);assert.equal(area.attrs.readonly,'readonly');
  assert.ok(walk($('hp-corpo')).some(n=>label(n).includes('dati sono cambiati')));

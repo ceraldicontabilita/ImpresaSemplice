@@ -2400,3 +2400,18 @@ Ogni «Segna come inviato» conserva la copia del testo; il database rifiuta la 
 
 Il controllo strutturale live non restituisce più errori di chiavi esterne; restano dati storici da riconciliare: 1 proposta categoria con documento assente, 2 righe paghe senza persona, 10 fatture estere e 80 preventivi con fornitore non risolto. Nessuna associazione incerta è stata forzata. Questa verifica non certifica che tutto il gestionale sia già collegato: le righe aperte richiedono implementazione e prove dei rispettivi eventi.
 
+
+
+## 01/12/2026 — Completamento assenze, timbrature, banco/lotti, incassi e cambio anno cassa
+
+- **Assenze e turni:** approvazione atomica senza sovrascrivere causali incompatibili o turni; revoca ripristina le celle ancora collegate alla richiesta e rende comunicabile la rettifica. Richieste orarie separate, senza ripartire ore arbitrarie fra giorni o mesi.
+- **Timbrature → presenze → consulente:** coppie consecutive entrata/uscita, notturni e ora legale; conferma esplicita con prova degli eventi. Incomplete e conflitti esclusi dal calcolo; eventi cambiati rendono obsoleta la conferma. Riepilogo v3 preserva snapshot e rettifiche missioni.
+- **Banco/lotti:** pagina raggiungibile da Lotti > Produzione > Banco e vendite; passaggio dalle riserve alloca lotti finiti FIFO della stessa unità, con controllo disponibilità/data/scadenza, retry idempotente e storno tracciato. Nessun secondo scarico degli ingredienti. Chiusura venduti e produzioni collegate protette dalle modifiche incompatibili.
+- **Incassi:** Prima nota > Incassi operativi raccoglie ordini Menu pagati e anticipi B&B live catturati. Data Menu verificata e storicizzata; quote collegate a RT/banca esistenti senza duplicare ricavi o denaro. Rettifiche origine, wallet e prove riaprono il riscontro. Il consumo wallet non diventa un secondo incasso. Contanti fuori RT restano da riscontrare.
+- **Cassa:** esercizi separati, selezione anche dell’anno successivo; saldo iniziale richiede fonte verificata. Senza riporto o con contanti non riscontrati il saldo resta non definitivo, mai zero presunto.
+- **Audit Chromium con dati sintetici:** controllati presenze a 390/1280px, conferma8h notturne e comparsa nel foglio, cambio anno2027 senza saldo inventato, registro e dialogo incassi, accesso Banco. Corrette navigazione Banco assente, controlli calendario ingombranti, date/importi non validi, mese desktop che richiedeva scorrimento. Calendario mobile a3giorni, tablet a7, desktop intero mese. Modulo Missioni richiuso per dare precedenza ai dati.
+
+Migrazioni applicate: `20261201205143_banco_lotti_finiti_collegati.sql`, `20261201205556_hr_assenze_timbrature_presenze_collegate.sql`, `20261201205856_incassi_riscontri_cassa_esercizi.sql`. Test SQL isolati e JS passati; albero0errori e RLS sulle3nuove tabelle. Test browser di regressione inserito nella CI; pubblicazione subordinata al suo esito. Nessun test crea dati aziendali. QA sintetico non equivale a sessione autenticata live.
+
+**Confini residui:** consegna ordini Menu e consumo del singolo prodotto finito non vengono dedotti automaticamente dal pagamento; abbinamenti incassi e riporto iniziale richiedono prove effettive. Non dichiarare chiuso l’intero audit del gestionale: questa voce chiude i cinque flussi richiesti, con i controlli sopra descritti.
+

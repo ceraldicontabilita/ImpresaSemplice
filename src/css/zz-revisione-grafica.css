@@ -1,6 +1,22 @@
 /* Revisione Figma 01/12/2026: componenti comuni a tutte le aree.
    Solo presentazione: nessun dato, stato o comando operativo viene sostituito.
    Le misure compatte e la conversione tabella/schede restano in stile.css. */
+/* Calendari HR: il mese entra nel desktop al 100%; sui touch il paginatore
+   mantiene celle grandi e un periodo breve senza scorrimento laterale. */
+@media screen and (min-width:901px) {
+  #v-elenco table.hp-grid { width:100%; min-width:0; table-layout:fixed; }
+  #v-elenco .hp-grid th, #v-elenco .hp-grid td { min-width:0; padding:2px 0!important; overflow-wrap:normal; }
+  #v-elenco .hp-grid .hp-n { width:130px; min-width:0; max-width:130px; padding:4px 8px; overflow-wrap:break-word; }
+  #v-elenco .hp-grid .hp-c { min-width:0; font-size:12px; padding:0!important; }
+}
+@media screen and (max-width:900px) {
+  #v-elenco .hp-calendario .hp-grid { width:100%; min-width:0; table-layout:fixed; }
+  #v-elenco .hp-calendario .hp-grid th, #v-elenco .hp-calendario .hp-grid td { padding:2px!important; min-width:0; }
+  #v-elenco .hp-calendario .hp-grid .hp-n { width:120px; min-width:0; padding:6px!important; overflow-wrap:break-word; }
+  #v-elenco .hp-calendario .hp-grid button.hp-c { padding:0!important; min-width:0; min-height:44px; }
+  #v-elenco .hp-periodo { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px; margin:4px 0; }
+  #v-elenco .hp-periodo[hidden] { display:none; }
+}
 @media screen {
   :root { --r:12px; --r-lg:16px; --r-xl:20px; }
   header#barra.topbar { background:var(--primary); color:var(--on-accent); border-bottom-color:var(--primary-dark); }
@@ -219,3 +235,18 @@
 
 /* La missione è una nota collegata, non sostituisce la causale del giorno. */
 .hp-c .hp-missione { display:block; font-size:.65rem; line-height:1.2; color:var(--ink); font-weight:700; }
+
+/* Comandi dei calendari compatti anche quando le righe generiche diventano schede. */
+@media screen {
+ #v-elenco .hp-barra {display:flex;flex-wrap:nowrap;align-items:end;gap:8px;margin:6px 0;}
+ #v-elenco .hp-barra>button {flex:0 0 44px;width:44px;min-width:44px;padding:8px;}
+ #v-elenco .hp-barra>div {flex:0 1 200px;min-width:0;}
+ #v-elenco .hp-barra input {width:100%;min-width:0;}
+ #v-elenco .hp-periodo {display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:space-between;}
+ #v-elenco .hp-periodo[hidden] {display:none;}
+ #v-elenco .hp-periodo>button {flex:0 0 auto;width:auto;min-width:44px;padding:8px;}
+ #v-elenco .hp-periodo>span {font-size:12px;text-align:center;min-width:0;}
+ #v-elenco .hp-grid button.hp-c {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;line-height:1.15;height:auto;}
+ #v-elenco .hp-grid button.hp-c small {font-size:10px;}
+ #v-elenco .hp-gw {overflow-y:hidden;}
+}
