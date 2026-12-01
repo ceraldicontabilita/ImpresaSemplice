@@ -18,6 +18,7 @@ function scenario() {
       righe:[100+i],prima_data:"2026-11-18",ultima_data:"2026-11-18",in_carrello:0
     }));
     window.decisioniProva = [];
+    window.prelieviRichiesti = [];
     client.from = t => {
       const q = from(t);
       const righe = {lotti_coda:coda,nomi_nostri:[{id:"n1",nome:canonico}],magazzino_articoli:fonti,
@@ -26,6 +27,10 @@ function scenario() {
       return q;
     };
     client.rpc = async (nome,arg) => {
+      if (nome === "lavagna_aggiungi") {
+        window.prelieviRichiesti.push(arg);
+        return {error:null};
+      }
       if (!["lotti_associa","lotti_escludi"].includes(nome)) return rpc(nome,arg);
       window.decisioniProva.push([nome,arg]);
       coda.splice(coda.findIndex(x=>x.id===arg.p_articolo),1);
@@ -56,6 +61,16 @@ function scenario() {
       await lista.getByRole("button",{name:"Vedi forniture"}).click();
       await lista.getByText("Molino B",{exact:true}).waitFor();
       await lista.getByText("5 kg",{exact:true}).waitFor();
+      await lista.getByRole("button",{name:"Invia alla lavagna"}).click();
+      await page.waitForURL("**/s14/lavagna");
+      await page.locator("#lm-saldo").waitFor();
+      assert.equal(await page.locator("#lm-saldo").textContent(),"15 kg");
+      assert.equal(await page.locator("#lm-nome").inputValue(),"Farina di mandorle");
+      assert.equal(await page.locator("#lm-u").inputValue(),"kg");
+      await page.locator("#lm-q").fill("2");
+      await page.getByRole("button",{name:"Aggiungi alla lavagna",exact:true}).click();
+      await page.waitForFunction(()=>window.prelieviRichiesti.length===1);
+      assert.deepEqual(await page.evaluate(()=>window.prelieviRichiesti),[{p_nome:"n1",p_testo:null,p_quantita:2,p_unita:"kg"}]);
       await page.close();
     }
     console.log("Decisioni nuove referenze e saldo comune con entrambe le forniture verificati.");

@@ -419,23 +419,28 @@
       box.append(c);
     }
     const n = rn.data;
+    if (rn.error) box.append(el("p", { class: "msg" }, "Valori nutrizionali non disponibili: " + rn.error.message));
     if (n && n.peso_totale_g) {
-      const c = el("div", { class: "card" }); c.append(el("h4", { style: "margin:0 0 .3rem" }, "Valori nutrizionali per 100 g"));
+      const c = el("div", { class: "card" }); c.append(el("h4", { style: "margin:0 0 .3rem" }, "Stima nutrizionale della ricetta"));
       const cop = Number(n.copertura_pct);
-      c.append(el("span", { class: "tag " + (cop >= 100 ? "fatto" : "giallo") }, "calcolati sul " + cop + "% del peso"));
+      const pesoIncompleto = n.righe_pesate < n.righe_totali;
+      c.append(el("span", { class: "tag info" }, "Copertura delle quantità in grammi: " + cop + "%"));
+      if (pesoIncompleto) c.append(el("p", { class: "msg" }, "Peso da verificare per " + (n.righe_totali - n.righe_pesate) + " ingredienti."));
       const f1 = (v) => (v === null || v === undefined ? "—" : String(v).replace(".", ","));
       if (n.kcal_100g === null) c.append(el("p", { class: "muted" }, "Nessun ingrediente ha un valore nutrizionale: non si può calcolare."));
       else {
+        c.append(el("p", { class: "muted" }, cop < 100 || pesoIncompleto ? "Per 100 g dei soli ingredienti con dati disponibili." : "Per 100 g di ingredienti prima della preparazione."));
         c.append(kv("Energia", n.kcal_100g + " kcal"), kv("Grassi", f1(n.grassi_100g) + " g (di cui saturi " + f1(n.saturi_100g) + " g)"),
           kv("Carboidrati", f1(n.carboidrati_100g) + " g (di cui zuccheri " + f1(n.zuccheri_100g) + " g)"), kv("Fibre", f1(n.fibre_100g) + " g"),
           kv("Proteine", f1(n.proteine_100g) + " g"), kv("Sale", f1(n.sale_100g) + " g"));
-        if (n.kcal_pezzo !== null) c.append(kv("Energia per pezzo", n.kcal_pezzo + " kcal"));
+        if (n.kcal_pezzo !== null && cop >= 100 && !pesoIncompleto) c.append(kv("Energia per pezzo", n.kcal_pezzo + " kcal"));
         else if (n.e_variante) c.append(el("p", { class: "muted" }, "Variante: i valori per pezzo richiedono anche la base."));
         if (cop < 100) c.append(el("p", { class: "msg" }, "Solo il " + cop + "% del peso ha un valore nutrizionale: i numeri sono parziali. Gli ingredienti non coperti non contano."));
       }
-      c.append(el("p", { class: "muted" }, "Valori medi USDA, indicativi: da confermare con le schede tecniche dei prodotti usati."));
+      c.append(el("p", { class: "muted" }, "Per un’etichetta definitiva verifica le schede delle referenze usate e il peso del prodotto finito."));
       box.append(c);
     }
+    if (n && !n.peso_totale_g) box.append(el("p", { class: "muted" }, "Stima nutrizionale sospesa. Servono ingredienti con quantità in grammi o chilogrammi."));
   }
   $("ri-variante-chiudi").addEventListener("click", () => $("ri-variante").close());
   $("ri-cerca").addEventListener("input", disegnaRicette); $("ri-filtro").addEventListener("change", disegnaRicette);

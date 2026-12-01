@@ -2299,29 +2299,6 @@
     box.append(el("p", { class: "muted" }, "I modelli sono ricavati dal testo dei contratti già archiviati dal titolare: sono cambiati solo i dati della persona e le cifre, che nel testo sono segnaposto. Nel modello a tempo indeterminato la tabella retributiva del CCNL è quella del 2018 e non si ripropone: si completa a mano."));
     box.append(tabellaGC([{ t: "Modello", forte: true, v: (m) => m.nome }, { t: "Tipo", v: (m) => m.tipo }, { t: "Lunghezza", n: true, v: (m) => String(m.testo.length).replace(/\B(?=(\d{3})+$)/g, ".") + " caratteri" }], ctModelli, { dettaglio: (m, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" }); ctParagrafi(m.testo).forEach((p) => d.append(el("p", {}, p.trim()))); td.append(d); } }));
   }
-  async function caricaLavMag() {
-    avviso("");
-    const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"))]);
-    if (lv.error || nn.error) { avviso("Lettura non riuscita: " + (lv.error || nn.error).message); return; }
-    nomiNostri = nn.data || []; const dl = $("lm-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
-    const l = $("lm-lista"); l.replaceChildren();
-    if ((lv.data || []).length) l.append(tabellaGC([
-      { t: "Promemoria", forte: true, v: (v) => v.testo },
-      { t: "Quantità", n: true, v: (v) => prNum(v.quantita) + " " + v.unita },
-      { t: "Stato", v: (v) => v.stato === "da_prendere" ? etichettaGC("Da prendere", "giallo") : v.stato === "preso" ? etichettaGC("Preso", "fatto") : etichettaGC("Annullata", "neutro") },
-      { t: "Chi e quando", v: (v) => (v.stato === "preso" ? "Preso da " + v.preso_da + " il " + new Date(v.preso_il).toLocaleString("it-IT") : "") + (v.nota ? (v.stato === "preso" ? " · " : "") + v.nota : "") },
-      { t: "Azione", az: true, v: (v) => v.stato === "da_prendere" ? pulsanteGC("Annulla", async () => { await db.rpc("lavagna_annulla", { p_id: v.id }); await caricaLavMag(); }, "small sec") : "" },
-    ], lv.data, { classe: (v) => v.stato === "da_prendere" ? "giallo" : "" }));
-    if (!(lv.data || []).length) l.append(el("p", { class: "muted" }, "La lavagna è vuota."));
-  }
-  $("lm-aggiungi").addEventListener("click", async () => {
-    const nome = $("lm-nome").value.trim(), n = nomiNostri.find((x) => x.nome.toLowerCase() === nome.toLowerCase());
-    const q = Number($("lm-q").value.replace(",", ".")); if (!(q > 0)) { avviso("Scrivi la quantità."); return; }
-    if (nome && !n) { avviso("Il prodotto deve essere un nome nostro del dizionario, oppure scrivi un promemoria libero."); return; }
-    const testo = $("lm-testo").value.trim(); if (!n && !testo) { avviso("Scegli un prodotto o scrivi un promemoria."); return; }
-    const { error } = await db.rpc("lavagna_aggiungi", { p_nome: n ? n.id : null, p_testo: n ? null : testo, p_quantita: q, p_unita: $("lm-u").value });
-    if (error) { avviso(error.message); return; } ["lm-nome", "lm-q", "lm-testo"].forEach((i) => { $(i).value = ""; }); await caricaLavMag();
-  });
   let scFornitori = [], scArticoli = [];
   async function caricaScorte() {
     avviso("");

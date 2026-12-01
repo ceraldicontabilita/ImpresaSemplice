@@ -104,7 +104,8 @@ function registra(tipo, dettaglio) {
     const menuTrovato = new Set(rotte.keys());
     for (const hash of menuAtteso) if (!menuTrovato.has(hash)) errori.push('Voce configurata assente dal menu: ' + hash);
     for (const hash of menuTrovato) if (!menuAtteso.has(hash)) errori.push('Voce menu non presente nella configurazione: ' + hash);
-    const numeroVociMenuAtteso = 108;
+    // Richieste e Confronto prezzi sono schede interne di Ordini.
+    const numeroVociMenuAtteso = 106;
     if (atteseMenu.length !== numeroVociMenuAtteso || rotte.size !== numeroVociMenuAtteso) {
       errori.push('Conteggio menu: attese ' + numeroVociMenuAtteso + ' voci visibili dalla configurazione, trovate ' + rotte.size);
     }

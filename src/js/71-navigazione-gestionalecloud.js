@@ -16,6 +16,12 @@
     { nome: "Noleggi e veicoli", voci: ["s8/fascicoli-noleggio", "s8/auto-e-conducenti", "s8/verbali-dei-noleggi"] },
     { nome: "Controlli e assistenza", voci: ["s9/controlli-e-consulente"] },
     { nome: "Impostazioni", voci: ["s10/utenti", "s10/collegamenti", "s10/sistema", "s10/fonti-dati", "s10/mittenti"] } ];
+  const MENU_LOTTI = [
+    { nome: "Produzione", voci: ["s14/produzione", "s14/ricette", "s15/archivio", "s15/etichette", "s17/home-reparti"] },
+    { nome: "Magazzino e ordini", voci: ["s14/magazzino", "s14/ricezione", "s14/lavagna", "s14/ordini"] },
+    { nome: "HACCP e allergeni", voci: ["s15/haccp", "s15/allergeni", "s15/smaltimenti", "s16/impostazioni-haccp"] },
+    { nome: "Fornitori e scorte", voci: ["s14/associa", "s14/costiacq", "s14/cataloghi", "s14/scorte"] },
+  ];
   const areaDi = (zid) => AREE.find((x) => x.sezioni.includes(zid)) || AREE[0];
   const inizioArea = (x) => (x.id === "erp" ? "s1/cose-da-guardare" : x.sezioni[0]);
   // le schede costruite; se una sezione non ne ha ancora, quelle segnaposto
@@ -57,10 +63,11 @@
       gruppi.push(gruppo);
       m.append(gruppo);
     };
-    if (area.id === "erp") {
-      // Area ERP per lavoro da fare; gli indirizzi (#/sN/scheda) restano quelli di prima.
+    const struttura = area.id === "erp" ? MENU_ERP : area.id === "lotti" ? MENU_LOTTI : null;
+    if (struttura) {
+      // I gruppi cambiano il menu laterale senza cambiare gli indirizzi delle pagine.
       const usate = new Set(), cerca = (k) => { const [zid, sid] = k.split("/"), zz = SEZIONI.find((x) => x.id === zid), ss = zz && zz.schede.find((x) => x.id === sid && x.pannello); return zz && ss ? [zz, ss] : null; };
-      MENU_ERP.forEach((g) => {
+      struttura.forEach((g) => {
         const voci = g.voci.map(cerca).filter(Boolean);
         voci.forEach(([zz, ss]) => usate.add(zz.id + "/" + ss.id));
         aggiungiGruppo(g.nome, voci);

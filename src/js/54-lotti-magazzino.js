@@ -52,7 +52,9 @@
         {t:"Giacenza totale",n:true,v:({saldo}) => el("b",{},prNum(saldo.giacenza) + " " + (saldo.unita_saldo || "") + (saldo.formato ? " · formato da verificare" : ""))},
         {t:"Fornitori",n:true,v:({saldo}) => String(saldo.fornitori)},
         {t:"Lotti",n:true,v:({saldo}) => String(saldo.lotti)},
-        {t:"Azioni",az:true,v:(_,apri) => pulsanteGC("Vedi forniture",apri,"small sec")}
+        {t:"Azioni",az:true,v:({saldo},apri) => el("div", {class:"row"},
+          pulsanteGC("Vedi forniture",apri,"small sec"),
+          pulsanteGC("Invia alla lavagna",() => apriLavagnaDaMagazzino(saldo),"small sec"))}
       ],conFonti.slice(0,80),{dettaglio:({fonti},det) => {
         det.replaceChildren();
         if (fonti.length) tabellaFornitureMagazzino(fonti,det);

@@ -1137,6 +1137,8 @@
   .lavoro-dialogo{width:min(48rem,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(12px,2.4vw,22px);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);color:var(--ink)}
   .lavoro-dialogo::backdrop{background:#22332bba}
   .lavoro-dialogo .lavoro-barra:first-child{justify-content:space-between}
+  .pr-dettagli{margin-block:10px}
+  .pr-dettagli>summary,.pr-eccezioni summary{cursor:pointer;padding:7px 0;font-weight:650}
   .lavoro-dialogo h2{margin:0}
   .lavoro-campi,.lavoro-scorciatoie{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));min-width:0}
   .lavoro-campi{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}

@@ -1,6 +1,6 @@
   // ── Produzione: anteprima (dosi, scarichi FIFO, scadenza), registrazione con lotto P…, storico e annullamento con storno ──
-  const ESITO_PR = { scaricato: ["Si scarica dal magazzino", ""], insufficiente: ["Giacenza insufficiente: segnalato, scarico a mano", "giallo"], senza_nome: ["Senza nome nostro: scarico a mano", "giallo"],
-    senza_quantita: ["Senza quantità nella ricetta", "giallo"], nessuna_unita: ["Senza unità nella ricetta", "giallo"], non_convertibile: ["Unità non convertibile: scarico a mano", "giallo"], saltato: ["Non conta (acqua, ghiaccio)", ""] };
+  const ESITO_PR = { scaricato: ["Pronto allo scarico", ""], insufficiente: ["Giacenza utilizzabile insufficiente", "giallo"], senza_nome: ["Da associare al magazzino", "giallo"],
+    senza_quantita: ["Quantità da compilare", "giallo"], nessuna_unita: ["Unità da compilare", "giallo"], non_convertibile: ["Unità da verificare", "giallo"], saltato: ["Senza scarico", ""] };
   let prRicette = [], prRichiesta = null, prAnte = null, prDaScheda = null, prVersione = 0, prScelte = {}, prSalvataggio = false;
   const prNum = (n) => n == null || !Number.isFinite(Number(n)) ? "–" : num(n);
   const prUnita = (u) => ({ l: "l", kg: "kg", pz: "pz" })[u] || u || "pz";
@@ -174,15 +174,21 @@
     const dosi = Number(ris.dosi) * (Number(ricetta?.dosi_base) || 1);
     c.append(el("h3", {}, "Anteprima · " + prNum(arg.p_quantita) + " " + arg.p_unita + " · " + prNum(dosi) + (dosi === 1 ? " dose" : " dosi")),
       el("p", {}, scaricabili + (scaricabili === 1 ? " ingrediente da scaricare" : " ingredienti da scaricare") + " · " + manuali.length + " da verificare"));
-    if (manuali.length) c.append(el("p", { class: "msg" }, "Restano da verificare: " + manuali.map((i) => i.testo).join(", ") + "."));
-    (ris.ingredienti || []).forEach((i) => {
+    const pronti = el("details", { class: "pr-dettagli" }, el("summary", {}, "Dosi e lotti selezionati"));
+    const daVerificare = el("div", { class: "pr-eccezioni" });
+    c.append(daVerificare, pronti);
+    righe.forEach((i) => {
       const [testo, colore] = ESITO_PR[i.esito] || [i.esito, ""];
       const r = el("div", { class: "inv" + (colore === "giallo" ? " giallo" : "") });
       const t = el("span", { class: "f" }, i.testo);
       t.append(el("span", { class: "tag " + (colore || "info") }, testo));
       const um = i.famiglia === "massa" ? "g" : i.famiglia === "volume" ? "ml" : "pz";
       r.append(t, el("span", { class: "a" }, i.richiesto_base == null ? "–" : prNum(i.richiesto_base) + " " + um));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (i.nome_nostro ? "Nome nostro: " + i.nome_nostro : "Nessun nome nostro") + (i.disponibile_base !== null && i.disponibile_base !== undefined ? " · in magazzino " + prNum(i.disponibile_base) + " " + um : "") + (i.esito !== "saltato" ? " · conservazione " + (i.giorni ? i.giorni + " giorni" : "non scritta") : "")));
+      if (i.esito === "insufficiente") {
+        const riscontro = ["Utilizzabili " + prNum(i.disponibile_base) + " " + um];
+        if (i.lotti_precedenti) riscontro.push("Ci sono lotti a magazzino con fattura prima del " + data(i.dal));
+        r.append(el("span", { class: "m", style: "grid-column:1/-1" }, riscontro.join(" · ")));
+      }
       if (i.modificabile) {
         const dettaglio = el("details", { "data-ingrediente": i.chiave, "data-previsto": i.previsto_base, style: "grid-column:1/-1;min-width:0" });
         dettaglio.append(el("summary", {}, "Quantità effettiva e lotto"));
@@ -203,7 +209,7 @@
         if (o) r.append(el("div", { class: "m", style: "grid-column:1/-1" }, prNum(m.base) + " " + um + " · " + o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non rilevato nell’XML") + " · fattura " + o.fattura + " del " + data(o.data)));
       });
       if (i.nome_nostro_id && i.esito !== "saltato" && !i.giorni) {
-        const riga = el("div", { class: "row", style: "grid-column:1/-1" });
+        const riga = el("details", { style: "grid-column:1/-1" }, el("summary", {}, "Imposta durata di conservazione"));
         const inp = el("input", { type: "number", inputmode: "numeric", min: "1", max: "90", placeholder: "Giorni di conservazione (" + arg.p_modalita + ")", "aria-label": "Giorni di conservazione" });
         const b = el("button", { class: "btn small sec", type: "button" }, "Salva durata");
         b.addEventListener("click", async () => {
@@ -213,12 +219,12 @@
           if (error) { avvisoProduzione("Non salvata: " + error.message); return; }
           await anteprimaProduzione();
         });
-        riga.append(inp, b); r.append(riga);
+        riga.append(el("div", { class: "row" }, inp, b)); r.append(riga);
       }
-      c.append(r);
+      (manuali.includes(i) ? daVerificare : pronti).append(r);
     });
     const sc = ris.scadenza || {};
-    c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire: manca la durata di conservazione di almeno un ingrediente (scrivila sopra) o la ricetta non ha ingredienti."));
+    c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire. Verifica le durate di conservazione nei dettagli."));
     const reg = el("button", { type: "button", style: "display:flex;margin:10px auto" }, "Registra produzione");
     reg.addEventListener("click", async () => {
       if (!$("pr-dest").value) { avvisoProduzione("Scegli la destinazione della produzione."); $("pr-dest").focus(); return; }
@@ -234,6 +240,8 @@
         azzeraAnteprima(); $("pr-q").value = ""; $("pr-misurate").value = "";
         const ricevuta = $("pr-ricevuta");
         ricevuta.replaceChildren(el("h3", {}, "Produzione registrata · " + out.lotto));
+        ricevuta.append(el("p", {}, "Scarico registrato per " + scaricabili + (scaricabili === 1 ? " ingrediente." : " ingredienti.")));
+        if (manuali.length) ricevuta.append(el("p", { class: "msg" }, "Senza scarico: " + manuali.map((i) => i.testo).join(", ") + "."));
         ricevuta.append(azioniLottoProduzione(out.lotto, destinazione));
         await caricaProduzione();
         ricevuta.scrollIntoView({ block: "center" });
@@ -246,7 +254,7 @@
       const accetto = el("input", { type: "checkbox" });
       reg.disabled = true;
       accetto.addEventListener("change", () => { reg.disabled = !accetto.checked || modifichePendenti; });
-      c.append(el("label", {}, accetto, " Ho verificato gli ingredienti che resteranno senza scarico automatico."));
+      c.append(el("label", {}, accetto, " Confermo la registrazione con " + manuali.length + (manuali.length === 1 ? " ingrediente senza scarico." : " ingredienti senza scarico.")));
     }
     c.append(reg);
     box.append(c);

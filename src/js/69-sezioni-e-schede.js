@@ -111,9 +111,9 @@
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
-      { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna" },
+      { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna", nascosta: true },
       { id: "cataloghi", nome: "Cataloghi fornitori", pannello: "cataloghi" },
-      { id: "comparatore", nome: "Confronto prezzi", pannello: "ordini", tab: "confronta" },
+      { id: "comparatore", nome: "Confronto prezzi", pannello: "ordini", tab: "confronta", nascosta: true },
       { id: "scorte", nome: "Scorte minime", pannello: "scorte" } ] },
     { id: "s15", nome: "HACCP e Lotti: registri e controlli", schede: [
       { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },

@@ -69,15 +69,18 @@ window.supabase.createClient = () => {
       const registra = p.getByRole("button",{name:"Registra produzione"});
       await registra.waitFor();
       assert.equal(await registra.isDisabled(),true);
+      await p.getByText("Dosi e lotti selezionati",{exact:true}).click();
       await p.getByText("Quantità effettiva e lotto").click();
       await p.getByLabel("Quantità usata (g)").fill("90");
       await p.getByLabel("Primo lotto usato").selectOption("2");
       await p.getByText("Ricalcola con questi dati").click();
+      await p.getByText("Dosi e lotti selezionati",{exact:true}).click();
       await p.getByText(/90 g · Burro · Latteria/).waitFor();
       assert.equal(await p.evaluate(() => window.scrittureProduzione.length),0);
       await p.locator("#pr-anteprima input[type=checkbox]").check();
       await registra.click();
       await p.getByText("Produzione registrata · P-PROVA",{exact:true}).waitFor();
+      await p.getByText("Senza scarico: Pangrattato.",{exact:true}).waitFor();
       const [chiamata] = await p.evaluate(() => window.scrittureProduzione);
       assert.equal(chiamata.p_dosi_misurate,1);
       assert.equal(chiamata.p_impronta,"piano-90");
