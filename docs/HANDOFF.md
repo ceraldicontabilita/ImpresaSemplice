@@ -1,3 +1,66 @@
+## 01/12/2026 — Handoff esecutivo F24 e continuità del lavoro
+
+### Ripartenza
+
+Leggere `AGENTS.md`, `CLAUDE.md`, `docs/INDICE.md` e questa sezione. Usare il repository `ceraldicontabilita/ImpresaSemplice` sul ramo `main` e il progetto Supabase `qswbzkfyphpzivjogthe`. GestionaleCloud e i due ZIP allegati nella chat del titolare servono a recuperare logiche e prove storiche. Le modifiche operative vanno in ImpresaSemplice.
+
+- [Pagina F24](https://impresasemplice.onrender.com/?version=756fe9ca#/s6/f24). Render pubblica da `main`. Se una scheda era già aperta, verificare la versione `756fe9ca` su `app.js` o riaprire dal link.
+- [Importa XML di fatture e corrispettivi](https://impresasemplice.onrender.com/archivio-originali.html?carica=1). Il riconoscimento automatico si basa sul contenuto anche per i P7M. I nuovi caricamenti dell'Archivio originali usano il contenitore privato Supabase Storage `archivio-originali`. Lo storico usa anche fonti Drive o PEC già collegate.
+- [Avvisi e cartelle](https://impresasemplice.onrender.com/#/s5/avvisi), [Verbali dei noleggi](https://impresasemplice.onrender.com/#/s8/verbali-dei-noleggi) e [Alert](https://impresasemplice.onrender.com/#/s1/alert).
+
+### F24 in produzione
+
+| Intervento | PR su main | Migrazione applicata |
+|---|---|---|
+| Scadenza ISA e quietanze IRAP collegate | [#380](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/380) | `20261130161529_collega_saldo_irap_2024_proroga_isa_e_quietanze.sql` |
+| Denominazioni IVA e IRAP verificate | [#381](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/381) | `20261201041315_descrizioni_ufficiali_codici_f24_iva_irap.sql` |
+| Confronto, ritardo, interessi per periodo e calcolo separato | [#382](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/382) | `20261201042150_f24_prospetto_interessi_legali.sql` |
+
+Le tre PR sono state unite con CI verde. Il rilascio del commit `ca993666f79d0fbea9cdfb7e80745c1d5975b68c` è stato verificato su Render e in Chrome con la sessione già autenticata. Il successivo accorpamento di debito e credito in «Importi» mantiene sette colonne nella tabella dei controlli, con i giorni di ritardo a vista.
+
+### Regole da conservare
+
+- Quietanza, delega predisposta, riscontro del Cassetto e movimento bancario sono fonti distinte. Contare una volta il versamento anche se più PDF descrivono lo stesso pagamento. Per i casi ambigui mantenere «da verificare».
+- Leggere la denominazione dal catalogo `codici_tributo`, per sezione e codice. `descrizione_ade` prevale sull'etichetta interna. Verifica diretta svolta per 6494, 8904, 1991, 3800, 3812, 3813, 8907 e 1993. Una riga senza codice identificabile mostra «Descrizione non disponibile».
+- Separare scadenza ordinaria, scadenza effettiva, data di versamento, termine ordinario della dichiarazione e data di perfezionamento. «Versato entro il termine della dichiarazione» riguarda il pagamento e il termine visualizzato. La fascia del ravvedimento considera la data di perfezionamento.
+- Per i tributi gestiti dall’Agenzia delle Entrate, se il capitale è pagato prima degli accessori, gli interessi vanno dal giorno successivo alla scadenza alla data di pagamento del capitale. La riduzione della sanzione dipende dalla data di perfezionamento. Usare la tabella `f24_tassi_interessi` e il tasso legale di ciascun periodo con divisore 365. Arrotondare il totale degli interessi dopo la somma. Se manca un tasso, il totale resta da calcolare. Il simulatore è in sola lettura.
+- La colonna «Versato − calcolato» confronta le cifre documentate in quietanza con il calcolo ordinario. La quietanza prova gli importi versati. Per ricostruire il metodo del commercialista serve il suo prospetto analitico.
+
+Fonti per riprendere la verifica fiscale. [Catalogo codici IVA](https://www1.agenziaentrate.gov.it/servizi/codici/ricerca/elencoTributi.php?Q3=IVA), [catalogo IRAP](https://www1.agenziaentrate.gov.it/servizi/codici/ricerca/elencoTributi.php?Q1=Tutte&Q2=Tutte&Q3=IRAP), [tasso legale 2025](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=24A06721&atto.dataPubblicazioneGazzetta=2024-12-16&tipoSerie=serie_generale&tipoVigenza=originario), [tasso legale 2026](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=25A06705&atto.dataPubblicazioneGazzetta=2025-12-13&tipoSerie=serie_generale&tipoVigenza=originario). Riferimenti per il versamento separato: art. 13-bis del D.Lgs. 472/1997 e art. 15 del D.Lgs. 173/2024 dal 01/01/2027.
+
+### Casi di collaudo ripetibili
+
+| Caso | Dato da ritrovare |
+|---|---|
+| IRAP 3800, anno 2024, capitale 5.164,00 € | Scadenza ordinaria 30/06/2025. Proroga ISA documentata al 21/07/2025 per questa società. Versato il 21/10/2026, 457 giorni dopo, entro il termine dichiarativo del 02/11/2026. Non estendere la proroga a soggetti o periodi privi della stessa prova. |
+| Confronto IRAP 3800 | Sanzione 161,38 € (3,125%) contro 184,43 € (+23,05 €). Interessi 112,67 € contro 122,82 € (+10,15 €). Totale 274,05 € contro 307,25 € (+33,20 €). Interessi su 163 giorni al 2% e 294 giorni all’1,60%. Il prospetto dello studio resta da trovare. |
+| Quietanza Erario 21/10/2026, saldo 475,45 € | 6494 integrazione IVA per gli ISA, 8904 sanzione pecuniaria IVA, 1991 interessi sul ravvedimento IVA. Descrizioni verificate nella quietanza aperta. |
+| F24 1040 del 22/09/2025 | Capitale 210 €, scadenza 16/09/2025, ritardo 6 giorni. «Calcola sanzione e interessi a parte» precompila le date e la base. Il collaudo del 01/12/2026 ha mostrato la data del capitale distinta dal perfezionamento, senza registrare versamenti. |
+
+Riferimenti tecnici. `src/js/57-f24.js` per quietanze e catalogo, `src/js/zz-controllo-ravvedimento-f24.js` per controllo e calcolatore, `public/index.html` per i campi e `strumenti/costruisci_sito.js` per rigenerare gli asset. `f24_controllo_versamenti` legge il confronto storico, `f24_ravvedimento_verifica` restituisce il confronto numerico e `f24_interessi_legali_periodi` espone i periodi. Eseguire i controlli in una sessione autorizzata per i dati effettivi. Verifiche minime in sola lettura:
+
+```sql
+select codice, scadenza, data_versamento, giorni, termine_dichiarazione,
+       sanzione_attesa, sanzione_versata, interessi_attesi, interessi_versati, esito
+from public.f24_controllo_versamenti(2026)
+where codice = '3800' and anno = 2024 and data_versamento = date '2026-10-21';
+
+select *
+from public.f24_interessi_legali_periodi(5164, date '2025-07-21', date '2026-10-21');
+```
+
+### Dalla chat precedente
+
+- L'import dei registri operativi accetta solo date documento del 2026. Per le fatture vale `DatiGeneraliDocumento/Data`, per i corrispettivi `DataOraRilevazione` in Europe/Rome. Prima Nota cassa e banca mostra il 2026. La pulizia dei registri anteriori è già registrata nelle voci del 27/11 e dispone della copia di recupero `privato.recupero_contabile_20261127`. Conservare lo storico di UNILAV, cessazioni e dimissioni, cedolini, F24, quietanze, Unico, LIPE, dichiarazioni e verbali. I filtri contabili non si applicano allo storico fiscale e del personale.
+- Il vecchio contatore di 8.944 scarti includeva duplicati e documenti tecnici. La migrazione `20261128010439` allinea il conteggio e i file che restano da vedere. Per cartelle e avvisi occorre estendere la verifica a tutti gli atti. Il piano 396164 ha una sola lettera visibile perché le due copie contengono lo stesso testo. Le rate si associano al debito originale per numero letto nella lettera. La sezione del 28/11 riporta le prove già recuperate e i fascicoli incompleti.
+- I verbali stradali appartengono a Noleggi. Verificare targa e assegnazione alla data, prova di pagamento, termine di cinque giorni quando documentato, comunicazione dei dati del conducente con prova PEC o protocollo, eventuale sanzione accessoria e trattenuta su cedolino. Se manca soltanto la decisione sul recupero, il sistema apre un promemoria. L'autorizzazione del titolare precede ogni trattenuta. Le voci del 28/11 distinguono gli automatismi attivi e i fascicoli ancora da completare.
+
+### Prossimo passo utile
+
+Cercare nelle fonti riconosciute del fascicolo il prospetto con cui lo studio ha determinato gli accessori IRAP del 21/10/2026. Acquisire base, date, aliquota della sanzione, periodi degli interessi ed eventuali conguagli. Associare il prospetto alle quietanze esistenti solo dopo il riscontro. Finché manca, lo scostamento resta documentato e il suo motivo da ricostruire. Estendere le scadenze F24 per codici ancora senza regola solo con fonte e presupposti verificati. Il calcolo ordinario rimane distinto dai casi con atti intervenuti, sanzione cumulativa e associazioni ambigue.
+
+Per gli aggiornamenti successivi usare un ramo e una PR, mantenere SQL e ledger allineati, rigenerare gli asset se cambia il sito, attendere CI verde, unire su `main` e controllare il deploy. Verificare l'interfaccia con dati reali, quando la sessione è già autorizzata, senza operazioni di prova sui registri.
+
 ## 01/12/2026 — Prospetto F24 del ravvedimento e calcolo separato
 
 La pagina mostra ritardo, scadenza effettiva e posizione del versamento rispetto al termine dichiarativo. Nel dettaglio confronta sanzione, interessi e totale della quietanza con il calcolo ordinario e distingue lo scostamento di ogni voce. Gli interessi riportano giorni, tasso legale e importo per periodo.

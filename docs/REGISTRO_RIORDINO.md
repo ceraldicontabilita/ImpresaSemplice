@@ -2208,3 +2208,7 @@ Verificate sul catalogo dell'Agenzia delle Entrate le descrizioni del 6494 (inte
 La pagina mostra ritardo, scadenza effettiva e posizione del versamento rispetto al termine dichiarativo. Nel dettaglio confronta sanzione, interessi e totale della quietanza con il calcolo ordinario e distingue lo scostamento di ogni voce. Gli interessi riportano giorni, tasso legale e importo per periodo.
 
 Il calcolatore può partire dalla riga del tributo pagato in ritardo con ravvedimento non riscontrato, oppure da dati immessi a mano. Gli interessi maturano fino al versamento del tributo. La data prevista di perfezionamento determina la riduzione della sanzione. Il risultato è una stima ordinaria e non scrive versamenti. Riferimenti: art. 13-bis del D.Lgs. 472/1997 e art. 15 del D.Lgs. 173/2024. Migrazione `20261201042150_f24_prospetto_interessi_legali.sql`.
+
+## 01/12/2026 — Chiusura del lavoro F24 e handoff
+
+Confermate su `main` le PR #380, #381 e #382 e il relativo deploy operativo. Verificati in Chrome autenticato la quietanza Erario da 475,45 €, il saldo IRAP 3800 con 457 giorni e lo scostamento di 33,20 €, e il calcolo precompilato sulla riga 1040 del 22/09/2025. Il collaudo è stato in sola lettura. La tabella dei controlli riunisce debito e credito nella colonna «Importi». Il contesto, le prove da riaprire e le attività residue sono in cima a `docs/HANDOFF.md`.
