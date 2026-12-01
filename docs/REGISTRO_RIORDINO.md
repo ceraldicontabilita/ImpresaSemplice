@@ -2301,3 +2301,15 @@ Una fattura di prova del 2027 ha ripreso l’associazione Piselli e i 375 g per 
 ## 01/12/2026 — Verifica handoff e stato della revisione grafica
 
 Confrontata la cronologia allegata dal titolare con main d4e5ce79 e letture del database operativo. Verificati: criterio fatture dal 2026 anche negli anni futuri; Riso con 4 referenze/3 fornitori nelle fatture dal 2026; Piselli 375 g/PZ documentati; 143 ricette vendibili tutte collegate; lotto Qromo 472 schede, 158 nascoste, Espresso 1,30/2,50 euro. Nel lotto Qromo 73 schede con allergeni confermati e 399 non confermate: non confondere conferma con assenza di allergeni. Tre migrazioni 20261201141323, 20261201141350 e 20261201141529 sono nel registro DB ma assenti dai percorsi canonici esaminati su main; verificare i rami in corso prima di recuperarne gli statement esatti. Nessuna scrittura DB e nessun nuovo collaudo live/stampa. Aggiornata in cima a docs/HANDOFF.md la matrice dei riscontri, dei limiti e dei prossimi passi. Redesign ancora da realizzare: strumenti di design predisposti, nessun mockup Figma verificato né modifica grafica applicata in questa chat. Definita la prima sequenza di anteprime e i vincoli salvia/crema, Plus Jakarta Sans, densità e adattamento al telefono.
+
+
+## 01/12/2026 — Prime schermate Figma create: proposta grafica, non implementazione
+
+Figma nuovamente operativo. File: [ImpresaSemplice — Revisione grafica](https://www.figma.com/design/HCVF12EnqTty4Jly9DVZB7).
+
+Creati quattro frame desktop 1440 × 900: Produzione (3:33), Ricettario (3:105), Magazzino (3:165), Menu (3:225), e Produzione mobile 390 × 900 (3:285). Sono una prima proposta con contenuti esemplificativi, non la riproduzione completa di tutte le pagine. Testi editabili, 65 istanze complessive di componenti condivisi, colori/spacing locali e font Plus Jakarta Sans verificato su tutti i frame; nessuna schermata appiattita in immagine. Controllo visivo della Produzione desktop e correzione di allineamento intestazioni e spaziatura.
+
+Direzione: salvia/crema, comandi leggibili, righe desktop compatte, schede su telefono, distinzione tra dato mancante e dato confermato. Nessuna giacenza inventata: le quantità operative vanno lette dal gestionale. Allergeni non confermati restano “Da verificare”; dati nutrizionali mancanti non diventano zero.
+
+**Da fare:** revisione completa degli stati e flussi, confronto con schermate autenticate, verifica delle altre larghezze e dei controlli touch, estensione a ERP/HR/Ordini/B&B; poi implementazione nei sorgenti e test. Nessun codice applicativo, database o deploy modificato in questa sessione. Le precedenti verifiche funzionali e le migrazioni da riallineare restano quelle documentate sotto.
+
