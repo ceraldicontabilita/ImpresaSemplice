@@ -57,9 +57,11 @@
   }
   async function sceltaRicetta() {
     const box = $("pr-scelta"); box.hidden = !box.hidden; if (box.hidden) return;
-    const { data: d, error } = await db.from("ricette_elenco").select("id,nome,base_nome,semilavorato,prodotto_id").is("prodotto_id", null).eq("semilavorato", false).eq("nascosta", false).order("nome");
+    const { data: d, error } = await db.from("ricette_elenco").select("id,nome,base_nome,semilavorato,prodotto_id,catalogo").is("prodotto_id", null).eq("semilavorato", false).eq("nascosta", false).order("nome");
     if (error) { avviso(ATTIVA + " (" + error.message + ")"); return; }
-    ricette = d || []; disegnaSceltaRicetta();
+    ricette = lista(d).filter((r) => !r.catalogo || (!r.catalogo.consultazione && r.catalogo.ruolo === "vendibile"))
+      .map((r) => ({ ...r, nome: r.catalogo?.nome || r.nome }));
+    disegnaSceltaRicetta();
   }
   function disegnaSceltaRicetta() {
     const q = $("pr-cerca-r").value.trim().toLowerCase(), l = $("pr-lista-r"); l.replaceChildren();

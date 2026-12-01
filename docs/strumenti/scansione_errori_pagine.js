@@ -104,7 +104,7 @@ function registra(tipo, dettaglio) {
     const menuTrovato = new Set(rotte.keys());
     for (const hash of menuAtteso) if (!menuTrovato.has(hash)) errori.push('Voce configurata assente dal menu: ' + hash);
     for (const hash of menuTrovato) if (!menuAtteso.has(hash)) errori.push('Voce menu non presente nella configurazione: ' + hash);
-    const numeroVociMenuAtteso = 109;
+    const numeroVociMenuAtteso = 108;
     if (atteseMenu.length !== numeroVociMenuAtteso || rotte.size !== numeroVociMenuAtteso) {
       errori.push('Conteggio menu: attese ' + numeroVociMenuAtteso + ' voci visibili dalla configurazione, trovate ' + rotte.size);
     }
@@ -141,6 +141,15 @@ function registra(tipo, dettaglio) {
       } catch (e) {
         errori.push(paginaCorrente + ': ' + e.message);
       }
+    }
+
+    paginaCorrente = 'Ex Archivio Dolce';
+    try {
+      await page.goto(BASE_URL + '#/s14/archivio-dolce', { waitUntil: 'domcontentloaded' });
+      await page.waitForURL('**/s14/ricette', { timeout: 5000 });
+      await page.locator('#p-ricette').waitFor({ state: 'visible', timeout: 5000 });
+    } catch (e) {
+      errori.push(paginaCorrente + ': ' + e.message);
     }
 
     // Prova tutte le rotte dichiarate in src/, incluse schede interne e placeholder.

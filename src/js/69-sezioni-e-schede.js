@@ -107,7 +107,6 @@
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
       { id: "ricezione", nome: "Carico merci", pannello: "ricezionemerce" },
       { id: "ricette", nome: "Ricettario", pannello: "ricette" },
-      { id: "archivio-dolce", nome: "Archivio Dolce", pannello: "archiviodolce", nascosta: true },
       { id: "costiacq", nome: "Costi acquistati", pannello: "costiacq" },
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
