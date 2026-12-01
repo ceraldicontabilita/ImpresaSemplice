@@ -17,12 +17,16 @@ function scenario() {
       nome_nostro:canonico,nome_nostro_id:"n1",unita:"kg",giacenza:i?5:10,lotti:1,
       righe:[100+i],prima_data:"2026-11-18",ultima_data:"2026-11-18",in_carrello:0
     }));
+    const lottoConta = {riga_id:100,descrizione:"Farina variante 0",fornitore:"Molino A",numero:"F-1",
+      data_fattura:"2026-11-18",lotto_fornitore:"L-1",unita:"kg",giacenza:10};
+    window.conteggiProva = [];
     window.decisioniProva = [];
     window.prelieviRichiesti = [];
     client.from = t => {
       const q = from(t);
       const righe = {lotti_coda:coda,nomi_nostri:[{id:"n1",nome:canonico}],magazzino_articoli:fonti,
-        magazzino_saldi_canonici:[{nome_nostro_id:"n1",nome_nostro:canonico,unita_saldo:"kg",formato:"",giacenza:15,lotti:2,fornitori:2,righe:[100,101]}]}[t];
+        magazzino_saldi_canonici:[{nome_nostro_id:"n1",nome_nostro:canonico,unita_saldo:"kg",formato:"",giacenza:lottoConta.giacenza+5,lotti:2,fornitori:2,righe:[100,101]}],
+        magazzino_lotti:[lottoConta]}[t];
       if (righe) q.then = (ok,ko) => Promise.resolve({data:righe,count:righe.length,error:null}).then(ok,ko);
       return q;
     };
@@ -34,6 +38,12 @@ function scenario() {
       if (nome === "lavagna_aggiungi") {
         window.prelieviRichiesti.push(arg);
         return {error:null};
+      }
+      if (nome === "magazzino_conta_fisica") {
+        window.conteggiProva.push(arg);
+        const differenza = arg.p_contata - lottoConta.giacenza;
+        lottoConta.giacenza = arg.p_contata;
+        return {data:{esito:"ok",giacenza:arg.p_contata,differenza},error:null};
       }
       if (!["lotti_associa","lotti_escludi"].includes(nome)) return rpc(nome,arg);
       window.decisioniProva.push([nome,arg]);
@@ -101,6 +111,21 @@ function scenario() {
       await page.getByRole("button",{name:"Aggiungi alla lavagna",exact:true}).click();
       await page.waitForFunction(()=>window.prelieviRichiesti.length===1);
       assert.deepEqual(await page.evaluate(()=>window.prelieviRichiesti),[{p_nome:"n1",p_testo:null,p_quantita:2,p_unita:"kg"}]);
+      await page.evaluate(()=>{location.hash="#/s14/magazzino"});
+      await lista.getByRole("button",{name:"Conta fisica",exact:true}).click();
+      const conta = page.locator("#mg-conta");
+      await conta.getByText("L-1",{exact:true}).waitFor();
+      await conta.getByRole("button",{name:"Conta lotto",exact:true}).click();
+      await conta.getByLabel("Quantità contata (kg)",{exact:true}).fill("8");
+      await conta.getByRole("button",{name:"Conferma quantità contata",exact:true}).click();
+      await conta.getByText("8 kg",{exact:true}).waitFor();
+      const [registrata] = await page.evaluate(()=>window.conteggiProva);
+      assert.equal(registrata.p_riga,100);
+      assert.equal(registrata.p_attesa,10);
+      assert.equal(registrata.p_contata,8);
+      assert.match(registrata.p_chiave,/^[0-9a-f-]{36}$/);
+      await page.locator("#mg-tab").getByRole("button",{name:"Giacenze per prodotto",exact:true}).click();
+      await lista.getByText("13 kg",{exact:true}).waitFor();
       await page.close();
     }
     console.log("Decisioni nuove referenze e saldo comune con entrambe le forniture verificati.");

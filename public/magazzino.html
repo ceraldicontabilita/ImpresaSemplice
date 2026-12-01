@@ -137,8 +137,10 @@
     if (!sceltoTablet) return;
     const unita = $("tablet-unita").value;
     const saldo = sceltoTablet.saldi?.[unita];
+    const misure = saldo == null ? [] : [unita, ...Object.keys(sceltoTablet.saldi).filter(u => u !== unita && sceltoTablet.saldi[u] > 0)];
+    const valore = misure.map(u => numeroIt.format(sceltoTablet.saldi[u]) + " " + (u === "pz" && misure.length > 1 ? "pz interi" : u));
     $("tablet-saldo").textContent = sceltoTablet.erroreSaldo ? "Giacenza non disponibile. Puoi registrare la richiesta in lavagna." :
-      saldo == null ? "Controllo giacenza…" : "Disponibile per il prelievo: " + numeroIt.format(saldo) + " " + unita;
+      saldo == null ? "Controllo giacenza…" : "Disponibile per il prelievo: " + valore.join(" · ");
     $("tablet-conferma").disabled = operazioneTablet || !(saldo > 0);
   }
   async function caricaSaldoTablet(scelta) {
@@ -152,7 +154,7 @@
       for (const s of j.saldi || []) scelta.saldi[s.unita] = Number(s.disponibile);
       if (!scelta.unitaScelta && !operazioneTablet) {
         const saldi = (j.saldi || []).filter(r => Number(r.disponibile) > 0);
-        if (saldi.length === 1) $("tablet-unita").value = saldi[0].unita;
+        if (saldi.length) $("tablet-unita").value = saldi[0].unita;
       }
     } catch { if (attiva()) scelta.erroreSaldo = true; }
     if (attiva()) aggiornaGiacenzaTablet();

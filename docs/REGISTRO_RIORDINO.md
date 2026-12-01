@@ -2400,3 +2400,6 @@ Ogni «Segna come inviato» conserva la copia del testo; il database rifiuta la 
 
 Il controllo strutturale live non restituisce più errori di chiavi esterne; restano dati storici da riconciliare: 1 proposta categoria con documento assente, 2 righe paghe senza persona, 10 fatture estere e 80 preventivi con fornitore non risolto. Nessuna associazione incerta è stata forzata. Questa verifica non certifica che tutto il gestionale sia già collegato: le righe aperte richiedono implementazione e prove dei rispettivi eventi.
 
+### 01/12/2026 — Conta fisica per lotto e unità sul tablet
+
+Aggiunta la conferma della quantità contata in Magazzino, con storico per lotto e differenza nei movimenti. Il tablet mostra in parallelo i saldi nelle unità disponibili e indica i pezzi interi. Riscontrato il prelievo dalla Lavagna di 3 pezzi di tonno Callipo sul lotto della fattura 1/10378.
