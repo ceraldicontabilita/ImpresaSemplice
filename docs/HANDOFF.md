@@ -1,3 +1,7 @@
+## 01/12/2026 — Verifica dell’elenco aggiornato delle ricette
+
+Il Ricettario online coincide con le 149 schede attive di Ricettario_Ceraldi_scadenze_automatiche.html. Le schede archiviate dalla fonte sono escluse dal catalogo. La variante operativa da 300 g di funghi è sotto Arancini di riso, con la prova da 200 g consultabile nella fonte. Il backup conferma 59 pezzi e sei ingredienti per Babà. Dal nuovo elenco è stato applicato il reparto Rosticceria a Cervellatine. Le tre referenze di albicocca confluiscono nel canonico Passata di albicocca.
+
 ## 01/12/2026 — Fatture e fornitori sulle etichette
 
 - Anteprima, browser ed Epson stampano una volta il nome dell’ingrediente. Sotto il nome compaiono le forniture degli scarichi registrati, con fattura, data, fornitore e lotto se presente. Una ricetta può attingere allo stesso canonico da più fornitori. Le fatture restano apribili a schermo.
