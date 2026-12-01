@@ -115,7 +115,12 @@ function registra(tipo, dettaglio) {
       try {
         // Ripristina l'area e usa il collegamento reale del menu: così funziona anche dopo l'apertura di un dettaglio.
         await page.locator('#toplinks a[href="' + voce.areaHref + '"]').click();
-        await page.locator('#menu-lat a[href="' + hash + '"]').click();
+        const selettore = 'a[href="' + hash + '"]';
+        const link = page.locator('#menu-lat ' + selettore);
+        const gruppo = page.locator('#menu-lat details:not([open])').filter({ has: page.locator(selettore) });
+        if (await gruppo.count()) await gruppo.locator('summary').click();
+        await link.click();
+        if (!(await link.isVisible())) throw new Error('Il gruppo della pagina attiva deve restare aperto');
         await page.waitForFunction(() => {
           const pannelli = [...document.querySelectorAll('main [id^="p-"]')];
           return pannelli.some(el => !el.hidden && el.getClientRects().length > 0);
@@ -128,6 +133,9 @@ function registra(tipo, dettaglio) {
         });
         if (!stato.pannelli.length) throw new Error('Nessun pannello visibile');
         if (!stato.testoVisibile) throw new Error('Pagina senza contenuto visibile');
+        if (hash === '#/s2/atti' && modo === 'pieno') {
+          await page.waitForFunction(() => document.querySelector('#at-tipo').options.length > 1, null, { timeout: 2500 });
+        }
 
         // La rotta corrente è stata aperta dal menu; non attiva azioni sulle righe.
       } catch (e) {

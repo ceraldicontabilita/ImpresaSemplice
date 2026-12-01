@@ -1,3 +1,21 @@
+## 01/12/2026 — Navigazione compatta e verifica delle fonti
+
+Il menu delle cinque aree apre il gruppo della pagina attiva. Le altre sezioni si aprono dalla loro intestazione. Le 109 destinazioni del menu mantengono gli indirizzi precedenti. In **Atti amministrativi** l’elenco mostra oggetto, tipo, scadenza e stato. Si apre su **Da seguire** e consente di cercare, filtrare e aprire il testo completo. Se esiste un documento collegato, il dettaglio apre la Scheda protocollo.
+
+### Controllo in produzione sui dati del 01/12/2026
+
+| Area | Riscontro | Punto da chiudere |
+|---|---|---|
+| Cartelle da posta | 32 atti distinti, tra cartelle e avvisi di addebito INPS, con allegato riscontrato per impronta o posizione. 30 hanno righe di ruolo, 9 hanno una mappatura a un codice F24. | Ricostruire il ruolo dei due atti senza righe e verificare gli altri riferimenti dal contenuto. La mappatura a un codice non equivale al collegamento a uno specifico modello o versamento. |
+| F24, avvisi e cartelle | 337 modelli aziendali, 742 versamenti unici e 84 righe debitorie con residuo positivo. 7 residui hanno una cartella associata. Sulle 47 scadenze di atti F24, 39 contengono una data di versamento. | Mostrare modello, prove di versamento, quota residua ed eventuale atto nella stessa pratica. Determinare i collegamenti con identificativo, ente, periodo e quota documentata. |
+| Riscossione e INPS | AdER: 204 rate in cinque piani, 6 con data di pagamento e 198 scadute senza associazione a una prova nel piano. INPS: 32 rate in cinque piani con riferimento F24 e data di pagamento. | Verificare anche la copertura degli avvisi originari. Per l’avviso INPS che termina in 608000, lo stato della cartella indica «pagata» per presenza di ricevuta. L’importo dell’atto è 909,06 € e la ricevuta collegata riporta 144,48 €. Ricostruire eventuali altri versamenti, dilazioni e sgravi prima di confermare la chiusura. Lo stesso controllo è aperto per due cartelle che terminano in 092000 e 507000. |
+| Prima Nota e SumUp | Banca: 2.032 righe fino al 18/11. Cassa: 1.020 righe fino al 18/11. Conto SumUp: 196 righe fino al 16/11. Le vendite SumUp sono acquisite fino al 30/11. | Recuperare i movimenti dei conti e le date mancanti dai rispettivi estratti. Confrontare incassi POS e accrediti separatamente. |
+| PayPal | 120 movimenti 2026. 60 hanno riscontro tramite allegato di posta, 43 hanno un movimento di banca, 5 risultano collegati a una fattura estera e 3 hanno sia allegato di posta sia fattura estera. Nessuno dei 120 presenta tutte e tre le associazioni (posta, fattura estera, movimento di banca). | Distinguere le operazioni che richiedono una fattura dalle altre e mostrare la prova mancante per ogni acquisto. |
+| Cedolini e portale | 137 cedolini 2026, tutti associati a una persona e a un file, fino a ottobre. Il lettore dei nuovi cedolini è attivo. Gli originali dei singoli cedolini non hanno un legame Gmail dimostrabile per impronta, neppure passando dal PDF padre. La posta del 23/11 «PAGHE OTTOBRE 2026» ha 3 allegati registrati da entrambi i lettori. Libro unico e riepilogo sono presenti su Drive dopo la ricezione, ma i due ID Drive risultano assenti da `documenti_posizioni`. | Rendere visibile il percorso messaggio → allegato → PDF individuale → persona. Il lavoro separato di divisione in blocco resta disattivato per scelta del 23/11. I 45 PDF in coda risalgono ad acquisizioni entro il 19/11. |
+| Portale collaboratori | Pagina e funzione online. 11 attivi su 13 hanno un PIN impostato. Il registro al momento della verifica non contiene richieste né timbrature da portale. | Collaudo autenticato con un account reale per accesso al proprio fascicolo e invio di una richiesta autorizzata. |
+
+Questi conteggi riguardano il perimetro di ciascuna fonte. L’assenza di un collegamento nel gestionale indica una prova da verificare. Lo scostamento IRAP 3800 di 33,20 € resta documentato. Il titolare ha escluso la ricerca del prospetto dello studio.
+
 ## 01/12/2026 — Handoff esecutivo F24 e continuità del lavoro
 
 ### Ripartenza

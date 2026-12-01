@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=37570213">
+<link rel="stylesheet" href="stile.css?v=f75a2f8f">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -425,7 +425,15 @@
       <div id="li-box"></div>
     </div>
     <div id="p-atti" hidden>
-      <p class="muted">Comunicazioni, avvisi e atti degli enti (sola lettura).</p>
+      <div class="atti-filtri" role="group" aria-label="Filtri atti amministrativi">
+        <select id="at-stato" aria-label="Stato">
+          <option value="aperti">Da seguire</option>
+          <option value="chiusi">Chiusi</option>
+          <option value="tutti">Tutti gli stati</option>
+        </select>
+        <select id="at-tipo" aria-label="Tipo di atto"><option value="">Tutti i tipi</option></select>
+        <input id="at-cerca" type="search" aria-label="Cerca negli atti" placeholder="Cerca negli atti">
+      </div>
       <div id="at-box"></div>
     </div>
     <div id="p-protocollo" hidden>
@@ -1205,6 +1213,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=756fe9ca"></script>
+<script src="app.js?v=5eb5af65"></script>
 </body>
 </html>

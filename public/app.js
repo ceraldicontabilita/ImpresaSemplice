@@ -218,9 +218,19 @@
       if (opz.dettaglio) {
         const dtr = el("tr", { class: "gc-det", hidden: "" }), dtd = el("td", { colspan: String(colonne.length) }); dtr.append(dtd); tb.append(dtr);
         dtd.addEventListener("click", (e) => e.stopPropagation());
-        apriDett = () => { if (!dtr.hidden) { dtr.hidden = true; tr.classList.remove("aperta"); return; } opz.dettaglio(x, dtd); dtr.hidden = false; tr.classList.add("aperta"); };
+        const comando = tr.querySelector("[data-gc-dettaglio]");
+        const statoDett = (aperto) => {
+          dtr.hidden = !aperto;
+          tr.classList.toggle("aperta", aperto);
+          if (comando) comando.setAttribute("aria-expanded", String(aperto));
+        };
+        apriDett = () => {
+          const apri = dtr.hidden;
+          if (apri) opz.dettaglio(x, dtd);
+          statoDett(apri);
+        };
         tr.addEventListener("click", (e) => { if (!dentro(e)) apriDett(); });
-        if ((opz.aperta && opz.aperta(x)) || (unicaP && x === unicaP)) { const pa = praticaAttiva; praticaAttiva = null; try { opz.dettaglio(x, dtd); } finally { praticaAttiva = pa; } dtr.hidden = false; tr.classList.add("aperta"); }
+        if ((opz.aperta && opz.aperta(x)) || (unicaP && x === unicaP)) { const pa = praticaAttiva; praticaAttiva = null; try { opz.dettaglio(x, dtd); } finally { praticaAttiva = pa; } statoDett(true); }
       } else if (opz.clic) tr.addEventListener("click", (e) => { if (!dentro(e)) opz.clic(x); });
     });
     t.append(tb); tw.append(t); osservaGC(tw); return tw;
@@ -8898,7 +8908,7 @@
   const MENU_ERP = [
     { nome: "Oggi", voci: ["s1/cose-da-guardare", "s1/dashboard", "s1/alert", "s1/inserisci", "s1/importa"] },
     { nome: "Fatture e fornitori", voci: ["s2/fatture", "s2/estere", "s2/emesse", "s2/righeacquisti", "s2/corrispettivi", "s2/fornitori", "s2/listini"] },
-    { nome: "Soldi: cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
+    { nome: "Cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
     { nome: "Tributi e fisco", voci: ["s5/tributi", "s5/avvisi", "s5/pagopa", "s6/f24", "s6/770", "s6/iva", "s6/inps", "s6/ritenute", "s6/calendario", "s3/pacchetto"] },
     { nome: "Contabilità", voci: ["s4/bilancio", "s4/piano-dei-conti", "s4/finanziaria", "s4/controllomese", "s4/dividendi", "s4/analitiche", "s4/beni"] },
     { nome: "Documenti e posta", voci: ["s2/archivio", "s2/atti", "s2/protocollo", "s2/posta", "s2/posta-parole", "s3/estratti-tutti"] },
@@ -8933,25 +8943,39 @@
       const a = el("a", { href: "#/" + zz.id + "/" + ss.id }, el("i", { class: "tiny-dot" }), ss.nome);
       if (attiva) { a.className = "active"; a.setAttribute("aria-current", "page"); }
       a.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(zz.id + "/" + ss.id); });
-      m.append(a);
+      return a;
+    };
+    const gruppi = [];
+    const aggiungiGruppo = (nome, schede) => {
+      const voci = schede.map(([zz, ss]) => voce(zz, ss)).filter(Boolean);
+      if (!voci.length) return;
+      const attivo = voci.some((a) => a.classList.contains("active"));
+      const gruppo = el("details", { class: "nav-sezione" },
+        el("summary", {}, nome), el("div", { class: "nav-voci" }, voci));
+      if (attivo) gruppo.open = true;
+      gruppi.push(gruppo);
+      m.append(gruppo);
     };
     if (area.id === "erp") {
       // Area ERP per lavoro da fare; gli indirizzi (#/sN/scheda) restano quelli di prima.
       const usate = new Set(), cerca = (k) => { const [zid, sid] = k.split("/"), zz = SEZIONI.find((x) => x.id === zid), ss = zz && zz.schede.find((x) => x.id === sid && x.pannello); return zz && ss ? [zz, ss] : null; };
-      MENU_ERP.forEach((g) => { const voci = g.voci.map(cerca).filter(Boolean); if (!voci.length) return; m.append(el("div", { class: "navgroup" }, g.nome)); voci.forEach(([zz, ss]) => { usate.add(zz.id + "/" + ss.id); voce(zz, ss); }); });
+      MENU_ERP.forEach((g) => {
+        const voci = g.voci.map(cerca).filter(Boolean);
+        voci.forEach(([zz, ss]) => usate.add(zz.id + "/" + ss.id));
+        aggiungiGruppo(g.nome, voci);
+      });
       // rete di sicurezza: una pagina nuova non elencata sopra non sparisce dal menu
       const altre = []; area.sezioni.forEach((zid) => { const zz = SEZIONI.find((x) => x.id === zid); if (zz) zz.schede.forEach((ss) => { if (ss.pannello && !ss.nascosta && !usate.has(zz.id + "/" + ss.id) && !(ss.gruppo && capoGruppo.has(ss.gruppo))) altre.push([zz, ss]); }); });
-      if (altre.length) { m.append(el("div", { class: "navgroup" }, "Altre pagine")); altre.forEach(([zz, ss]) => voce(zz, ss)); }
+      aggiungiGruppo("Altre pagine", altre);
     } else {
       area.sezioni.forEach((zid) => {
         const zz = SEZIONI.find((x) => x.id === zid); if (!zz) return;
-        m.append(el("div", { class: "navgroup" }, zz.nome));
-        schedeVisibili(zz).filter((ss) => !ss.nascosta).forEach((ss) => voce(zz, ss));
+        aggiungiGruppo(zz.nome, schedeVisibili(zz).filter((ss) => !ss.nascosta).map((ss) => [zz, ss]));
       });
     }
-    m.append(el("div", { class: "sidefoot" }, "ImpresaSemplice", el("br"), "Ceraldi Group srl"));
+    if (!gruppi.some((gruppo) => gruppo.open) && gruppi[0]) gruppi[0].open = true;
     const att = m.querySelector("a.active");
-    if (att) m.scrollTop = Math.max(0, att.offsetTop - 140);
+    m.scrollTop = att ? Math.max(0, att.offsetTop - 140) : 0;
     $("bb-area-nome").textContent = area.nome;
   }
   $("b-menu").addEventListener("click", apriMenu);
@@ -9463,19 +9487,73 @@
     if (x.nome_nostro_id) { const b2 = el("button", { type: "button", class: "small sec" }, "Togli il collegamento"); b2.style.marginTop = ".6rem"; b2.addEventListener("click", () => salva(null, "confermato")); det.append(b2); }
   }
 
-  // ── Atti amministrativi (sola lettura) ──
+  // ── Atti amministrativi ──────────────────────────────────────────────────
+  const NOMI_ATTI = {
+    fattura_estera_integrazione: "Integrazione fattura estera",
+    fattura_estera_pagamento: "Pagamento fattura estera",
+    ravvedimento_tributo: "Ravvedimento tributo",
+  };
+  const nomeAtto = (tipo) => NOMI_ATTI[tipo] || (tipo ? tipo.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "Atto");
+  const attoChiuso = (x) => Boolean(x.chiuso_il || x.stato === "chiuso");
+
+  function oggettoAtto(x) {
+    const testo = String(x.testo || "").replace(/\s+/g, " ").trim();
+    // In elenco basta il riferimento. Il testo registrato è leggibile per intero nel dettaglio.
+    const anteprima = testo.split(/\s+(?:Ricezione|Trattamento e scadenza)\b/i)[0];
+    const breve = anteprima.length > 110 ? anteprima.slice(0, 110).replace(/\s+\S*$/, "").trim() + "…" : anteprima;
+    return breve || nomeAtto(x.tipo);
+  }
+
   async function caricaAtti() {
-    const box = $("at-box"); box.textContent = "Carico…";
-    const r = await db.from("avvisi").select("tipo,per,testo,scadenza,stato,chiuso_il").order("scadenza", { ascending: true, nullsFirst: false }).limit(300);
-    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
-    const righe = r.data || []; box.textContent = "";
-    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun atto.")); return; }
-    box.append(tabellaGC([
-      { t: "Atto", forte: true, v: (x) => (x.tipo || "atto") + (x.per ? " · " + x.per : "") },
-      { t: "Descrizione", v: (x) => x.testo || "" },
-      { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "senza scadenza" },
-      { t: "Stato", v: (x) => x.chiuso_il ? etichettaGC("chiuso", "fatto") : etichettaGC(x.stato || "aperto", x.scadenza && x.scadenza < new Date().toISOString().slice(0, 10) ? "rosso" : "giallo") },
-    ], righe));
+    const box = $("at-box");
+    box.textContent = "Carico…";
+    const r = await tutteLePagine(() => db.from("avvisi").select("id,tipo,per,testo,scadenza,stato,chiuso_il,documento_id")
+      .order("scadenza", { ascending: true, nullsFirst: false }).order("id"));
+    if (r.error) { box.textContent = "Atti non disponibili. Riprova a caricare la pagina."; return; }
+    const atti = r.data || [];
+    const stati = $("at-stato"), tipi = $("at-tipo"), ricerca = $("at-cerca");
+    const tipoScelto = tipi.value;
+    const categorie = [...new Set(atti.map((x) => x.tipo).filter(Boolean))].sort((a, b) => nomeAtto(a).localeCompare(nomeAtto(b), "it"));
+    tipi.replaceChildren(el("option", { value: "" }, "Tutti i tipi"),
+      ...categorie.map((tipo) => el("option", { value: tipo }, nomeAtto(tipo))));
+    if (categorie.includes(tipoScelto)) tipi.value = tipoScelto;
+
+    const disegna = () => {
+      const cerca = ricerca.value.trim().toLocaleLowerCase("it");
+      const oggi = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date());
+      const righe = atti.filter((x) => {
+        const filtroStato = stati.value === "tutti" || (stati.value === "chiusi") === attoChiuso(x);
+        const filtroTipo = !tipi.value || x.tipo === tipi.value;
+        const testo = [nomeAtto(x.tipo), x.testo, x.per].join(" ").toLocaleLowerCase("it");
+        return filtroStato && filtroTipo && (!cerca || testo.includes(cerca));
+      });
+      if (!righe.length) {
+        box.replaceChildren(el("p", { class: "muted", role: "status" }, "Nessun atto per questi filtri."));
+        return;
+      }
+      box.replaceChildren(tabellaGC([
+        { t: "Oggetto", v: (x, apri) => {
+          const b = pulsanteGC(oggettoAtto(x), apri, "atti-oggetto");
+          b.setAttribute("data-gc-dettaglio", "");
+          b.setAttribute("aria-expanded", "false");
+          return b;
+        } },
+        { t: "Tipo", v: (x) => nomeAtto(x.tipo) },
+        { t: "Scadenza", v: (x) => el("span", { class: "atti-data" }, x.scadenza ? data(x.scadenza) : "—") },
+        { t: "Stato", v: (x) => attoChiuso(x) ? etichettaGC("Chiuso", "fatto") :
+          x.scadenza && x.scadenza < oggi ? etichettaGC("Scaduto", "rosso") : etichettaGC("Da seguire", "giallo") },
+      ], righe, {
+        dettaglio: (x, cella) => cella.replaceChildren(
+          el("div", { class: "atti-dettaglio" },
+            x.per ? el("p", {}, el("strong", {}, "In carico a "), x.per) : null,
+            el("p", {}, x.testo || "Nessuna descrizione registrata."),
+            x.documento_id ? pulsanteGC("Apri scheda documento", () => apriDocumento(x.documento_id)) : null)),
+      }));
+    };
+    stati.onchange = disegna;
+    tipi.onchange = disegna;
+    ricerca.oninput = disegna;
+    disegna();
   }
 
   // ── Scheda protocollo: percorso di un documento (sola lettura) ──

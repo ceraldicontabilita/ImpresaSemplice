@@ -9,7 +9,7 @@
   const MENU_ERP = [
     { nome: "Oggi", voci: ["s1/cose-da-guardare", "s1/dashboard", "s1/alert", "s1/inserisci", "s1/importa"] },
     { nome: "Fatture e fornitori", voci: ["s2/fatture", "s2/estere", "s2/emesse", "s2/righeacquisti", "s2/corrispettivi", "s2/fornitori", "s2/listini"] },
-    { nome: "Soldi: cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
+    { nome: "Cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
     { nome: "Tributi e fisco", voci: ["s5/tributi", "s5/avvisi", "s5/pagopa", "s6/f24", "s6/770", "s6/iva", "s6/inps", "s6/ritenute", "s6/calendario", "s3/pacchetto"] },
     { nome: "Contabilità", voci: ["s4/bilancio", "s4/piano-dei-conti", "s4/finanziaria", "s4/controllomese", "s4/dividendi", "s4/analitiche", "s4/beni"] },
     { nome: "Documenti e posta", voci: ["s2/archivio", "s2/atti", "s2/protocollo", "s2/posta", "s2/posta-parole", "s3/estratti-tutti"] },
@@ -44,25 +44,39 @@
       const a = el("a", { href: "#/" + zz.id + "/" + ss.id }, el("i", { class: "tiny-dot" }), ss.nome);
       if (attiva) { a.className = "active"; a.setAttribute("aria-current", "page"); }
       a.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(zz.id + "/" + ss.id); });
-      m.append(a);
+      return a;
+    };
+    const gruppi = [];
+    const aggiungiGruppo = (nome, schede) => {
+      const voci = schede.map(([zz, ss]) => voce(zz, ss)).filter(Boolean);
+      if (!voci.length) return;
+      const attivo = voci.some((a) => a.classList.contains("active"));
+      const gruppo = el("details", { class: "nav-sezione" },
+        el("summary", {}, nome), el("div", { class: "nav-voci" }, voci));
+      if (attivo) gruppo.open = true;
+      gruppi.push(gruppo);
+      m.append(gruppo);
     };
     if (area.id === "erp") {
       // Area ERP per lavoro da fare; gli indirizzi (#/sN/scheda) restano quelli di prima.
       const usate = new Set(), cerca = (k) => { const [zid, sid] = k.split("/"), zz = SEZIONI.find((x) => x.id === zid), ss = zz && zz.schede.find((x) => x.id === sid && x.pannello); return zz && ss ? [zz, ss] : null; };
-      MENU_ERP.forEach((g) => { const voci = g.voci.map(cerca).filter(Boolean); if (!voci.length) return; m.append(el("div", { class: "navgroup" }, g.nome)); voci.forEach(([zz, ss]) => { usate.add(zz.id + "/" + ss.id); voce(zz, ss); }); });
+      MENU_ERP.forEach((g) => {
+        const voci = g.voci.map(cerca).filter(Boolean);
+        voci.forEach(([zz, ss]) => usate.add(zz.id + "/" + ss.id));
+        aggiungiGruppo(g.nome, voci);
+      });
       // rete di sicurezza: una pagina nuova non elencata sopra non sparisce dal menu
       const altre = []; area.sezioni.forEach((zid) => { const zz = SEZIONI.find((x) => x.id === zid); if (zz) zz.schede.forEach((ss) => { if (ss.pannello && !ss.nascosta && !usate.has(zz.id + "/" + ss.id) && !(ss.gruppo && capoGruppo.has(ss.gruppo))) altre.push([zz, ss]); }); });
-      if (altre.length) { m.append(el("div", { class: "navgroup" }, "Altre pagine")); altre.forEach(([zz, ss]) => voce(zz, ss)); }
+      aggiungiGruppo("Altre pagine", altre);
     } else {
       area.sezioni.forEach((zid) => {
         const zz = SEZIONI.find((x) => x.id === zid); if (!zz) return;
-        m.append(el("div", { class: "navgroup" }, zz.nome));
-        schedeVisibili(zz).filter((ss) => !ss.nascosta).forEach((ss) => voce(zz, ss));
+        aggiungiGruppo(zz.nome, schedeVisibili(zz).filter((ss) => !ss.nascosta).map((ss) => [zz, ss]));
       });
     }
-    m.append(el("div", { class: "sidefoot" }, "ImpresaSemplice", el("br"), "Ceraldi Group srl"));
+    if (!gruppi.some((gruppo) => gruppo.open) && gruppi[0]) gruppi[0].open = true;
     const att = m.querySelector("a.active");
-    if (att) m.scrollTop = Math.max(0, att.offsetTop - 140);
+    m.scrollTop = att ? Math.max(0, att.offsetTop - 140) : 0;
     $("bb-area-nome").textContent = area.nome;
   }
   $("b-menu").addEventListener("click", apriMenu);
