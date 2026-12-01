@@ -17,10 +17,13 @@ const { chromium } = require("playwright");
         case "pin":
           json = { esito: "ok", token: "prova", nome: "Operatore prova",
             prodotti: [{ nome_nostro_id: "cornetto", nome: "Cornetto crema e amarena" },
-              { nome_nostro_id: "amarena", nome: "Amarena" }, { nome_nostro_id: "caffe", nome: "Caffè" }] };
+              { nome_nostro_id: "amarena", nome: "Amarena" }, { nome_nostro_id: "caffe", nome: "Caffè" },
+              { nome_nostro_id: "visciola", nome: "amarene visciola" }] };
           break;
         case "saldo":
-          json = { esito: "ok", saldi: [{ unita: "kg", disponibile: c.prodotto === "caffe" ? 5 : 0 }] };
+          json = { esito: "ok", saldi: c.prodotto === "visciola"
+            ? [{ unita: "kg", disponibile: 39 }, { unita: "pz", disponibile: 3 }]
+            : [{ unita: "kg", disponibile: c.prodotto === "caffe" ? 5 : 0 }] };
           break;
         case "richiedi":
           if (richiesteFallite++ === 0) { await route.abort(); return; }
@@ -76,6 +79,12 @@ const { chromium } = require("playwright");
     await page.getByText(/Prelevati 1,5 kg di Caffè/).waitFor();
     assert.equal(azioni.find(c => c.azione === "preleva").quantita, 1.5);
     assert.equal(voci.length, 1);
+
+    await pin();
+    await ricerca.fill("amarene visciola");
+    await page.getByRole("button", { name: "Scegli amarene visciola" }).click();
+    await page.getByText("Disponibile per il prelievo: 39 kg · 3 pz interi").waitFor();
+    assert.equal(await page.getByLabel("Unità di misura").inputValue(), "kg");
     console.log("Tablet: ricerca con quantità, richiesta senza giacenza, ripetizione sicura e FIFO diretto OK.");
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

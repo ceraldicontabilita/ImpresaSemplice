@@ -1,3 +1,9 @@
+## 01/12/2026 — Conta fisica per lotto e unità sul tablet
+
+- Magazzino › Conta fisica. Dalla riga del prodotto o dal dettaglio della fornitura si sceglie il lotto, si inserisce la quantità contata nella sua unità e si conferma. La conferma è conservata nello storico anche se il valore coincide. Solo la differenza entra nei movimenti: aumento con tipo storno, riduzione con tipo scarico, metodo manuale e causale Conta fisica. La conferma scaduta richiede il saldo aggiornato, il ritentativo con la stessa chiave resta unico.
+- Tablet: mostra insieme le unità compatibili, evidenzia i pezzi interi e seleziona l’unità nativa prevalente oppure kg quando la conversione deriva dalla confezione. Per amarene visciola mostra 39 kg e 3 pz interi.
+- Riscontro del 01/12, 21:35 ora di Roma: Lavagna ha registrato 3 pezzi di tonno Callipo. Fattura 1/10378, da 96 a 93 pezzi su quel lotto.
+
 ## 01/12/2026 — Collegamenti operativi: missioni, presenze e consulente
 
 **Problema confermato:** Missioni conservava il periodo senza comunicarlo nel foglio presenze. Ora la griglia mostra Mi? (programmata) o Mi (conclusa) sui giorni interessati, preservando la causale esistente. Il riepilogo del consulente legge missioni, note, permessi mensili confermati e richieste orarie approvate da un unico calcolo nel database. Segnala sovrapposizioni e incompatibilità; non inventa ore lavorate né liquida rimborsi. Le spese sono riferite all'intera missione, senza duplicarle tra mesi.

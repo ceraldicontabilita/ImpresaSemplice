@@ -110,7 +110,7 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | `fatture_estere_scartate` | dati | documento_id → documenti |  |
 | `fatture_iva` | dati | fattura_id → fatture |  |
 | `fatture_pdf_copie` | legame | fattura_id → fatture; pdf_id → documenti |  |
-| `fatture_righe` | dati | fattura_id → fatture | magazzino_movimenti, smaltimenti |
+| `fatture_righe` | dati | fattura_id → fatture | magazzino_conteggi, magazzino_movimenti, smaltimenti |
 | `fatture_scadenze` | dati | fattura_id → fatture (la colonna `modalita` non si usa mai) |  |
 | `provvisori_decisioni` | dati | fattura_id → fatture |  |
 | `report_fatture_2026` | dati |  | prima_nota_scarti |
@@ -275,6 +275,7 @@ Colonne: **tabella** · **ruolo** · **punta a** (colonna → tabella) · **è p
 | `lotti_usi` | dati | lotto_id → lotti |  |
 | `lotti_fornitori` | dati | soggetto_id → soggetti |  |
 | `lotti_regole_associazione` | regole |  |  |
+| `magazzino_conteggi` | dati | riga_id → fatture_righe |  |
 | `magazzino_movimenti` | dati | produzione_id → produzioni; riga_id → fatture_righe |  |
 | `magazzino_sessioni` | dati | dipendente_id → dipendenti |  |
 | `magazzino_pin_errori` | dati |  |  |
