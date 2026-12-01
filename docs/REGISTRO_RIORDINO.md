@@ -2253,6 +2253,10 @@ Etichetta compatta con ingredienti senza duplicati, dati del lotto in evidenza e
 
 Trasferiti sull’etichetta i riferimenti di fornitura dei prelievi registrati. Il collaudo usa due fornitori dello stesso ingrediente, con due fatture e due lotti distinti. Verificate 31 decisioni dell’elenco del titolare nel dizionario delle fatture dal 2026. Il controllo dell’albero segnala una chiave esterna mancante su `fatture_estere.estratto_carta_riga`, estranea al flusso delle etichette.
 
+### 01/12/2026 — Catalogo ricette e referenze di albicocca
+
+Il Ricettario online coincide con le 149 schede attive di Ricettario_Ceraldi_scadenze_automatiche.html. Le schede archiviate dalla fonte sono escluse dal catalogo. La variante operativa da 300 g di funghi è sotto Arancini di riso, con la prova da 200 g consultabile nella fonte. Il backup conferma 59 pezzi e sei ingredienti per Babà. Dal nuovo elenco è stato applicato il reparto Rosticceria a Cervellatine. Le tre referenze di albicocca confluiscono nel canonico Passata di albicocca.
+
 ### 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
 
 Confrontate 775 righe commerciali degli 11 PDF Qromo con le 472 schede del lotto. Aggiornato il prezzo Banco dell'Espresso da € 1,20 a € 1,30. Il prezzo Sala resta € 2,50. Collegamenti completati per tutte le 143 ricette vendibili operative, con sette schede riusate e un nuovo prodotto con prezzo da definire. Le prove in transazione hanno verificato che le operazioni rieseguite non duplicano schede o storico.
