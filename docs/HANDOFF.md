@@ -1,8 +1,9 @@
 ## 01/12/2026 — Allergeni dei prodotti Menu con fonti documentate
 
-- Aggiornate 210 schede. Le dichiarazioni complete verificano 43 prodotti commerciali, di cui 18 senza allergeni dichiarati. Le altre 167 schede aggiornate, comprese 126 ricette, hanno riscontri parziali e restano da verificare.
-- La scheda conserva la fonte del produttore o del distributore, la descrizione Qromo oppure il riscontro tra ricettario master e ingredienti attuali. Le conferme precedenti e le tracce restano registrate. La carta dei clienti legge solo le dichiarazioni complete.
-- La scheda Red Bull Energy Drink è stata riallineata alla composizione ufficiale. I biscotti di pasta frolla alle mandorle mostrano il riscontro di glutine e frutta a guscio dalla ricetta. Migrazione `20261201120719_allergeni_menu_fonti_documentate.sql`.
+- Aggiornate 244 schede. Le dichiarazioni complete verificano altri 63 prodotti, di cui 35 senza allergeni dichiarati negli ingredienti. Per 17 di questi restano esplicite le possibili tracce.
+- Le indicazioni Dammann hanno aggiunto possibili tracce di arachidi e frutta a guscio a 29 tè e tisane, conservando le conferme precedenti. Per altre 169 schede, comprese 126 ricette, i riscontri parziali restano da verificare.
+- La scheda conserva la fonte del produttore o del distributore, la descrizione Qromo oppure il riscontro tra ricettario master e ingredienti attuali. La carta dei clienti legge gli allergeni confermati e le relative tracce.
+- Red Bull Energy Drink è stata riallineata alle informazioni attuali sulla composizione. Nei biscotti di pasta frolla alle mandorle sono registrati i riscontri dalla ricetta. Migrazioni `20261201120719_allergeni_menu_fonti_documentate.sql` e `20261201121141_allergeni_birre_e_tracce_dammann.sql`.
 
 ## 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
 

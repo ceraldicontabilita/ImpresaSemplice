@@ -2263,4 +2263,4 @@ Confrontate 775 righe commerciali degli 11 PDF Qromo con le 472 schede del lotto
 
 ### 01/12/2026 — Riscontri sugli allergeni nel Menu
 
-Aggiornate 210 schede con fonti documentate. Registrate 43 dichiarazioni complete e 167 riscontri parziali, di cui 126 da ricetta. «Nessun allergene» è disponibile sulle 18 schede riscontrate su fonti complete. Conferme precedenti e tracce sono conservate. La migrazione è stata provata due volte in transazione annullata prima dell’applicazione.
+Aggiornate 244 schede con fonti documentate. Registrate 63 dichiarazioni complete, 169 riscontri parziali e le tracce di 29 tè e tisane Dammann. Delle 35 nuove dichiarazioni senza allergeni negli ingredienti, 17 riportano possibili tracce. Le migrazioni sono state provate due volte in transazione annullata prima dell’applicazione.
