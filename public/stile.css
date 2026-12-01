@@ -1219,3 +1219,62 @@
     .as-azioni{flex-wrap:wrap}
     .as-azioni input{flex-basis:100%}
   }
+/* Revisione Figma 01/12/2026: componenti comuni a tutte le aree.
+   Solo presentazione: nessun dato, stato o comando operativo viene sostituito.
+   Le misure compatte e la conversione tabella/schede restano in stile.css. */
+@media screen {
+  :root { --r:12px; --r-lg:16px; --r-xl:20px; }
+  header#barra.topbar { background:var(--primary); color:var(--on-accent); border-bottom-color:var(--primary-dark); }
+  #barra .brand, #barra .brand small, #barra .toplinks a { color:var(--on-accent); }
+  #barra .brandmark { background:var(--card); color:var(--primary); }
+  #barra .toplinks a.active { background:var(--card); color:var(--primary-dark); }
+  #barra .toplinks a:hover:not(.active) { background:var(--primary-dark); }
+  #barra button.ghost { color:var(--on-accent); }
+  #barra button.ghost:hover:not(:disabled) { background:var(--primary-dark); }
+  #barra :focus-visible { outline-color:var(--on-accent); }
+  #menu-lat.sidebar { background:var(--bg); }
+  .sidebar a, .sidebar .nav-sezione>summary { border-radius:var(--r); }
+  .sidebar a.active { box-shadow:inset 3px 0 var(--primary); }
+  .sidebar .nav-sezione[open]>summary { background:var(--primary-soft); }
+  button, a.btn, .btn, button.small, #barra.topbar button,
+  input:not([type=checkbox]):not([type=radio]), select, textarea { border-radius:var(--r); }
+  button, a.btn { transition:background-color .12s,border-color .12s; }
+  button.sec { color:var(--primary-dark); border-color:var(--border-strong); }
+  button:disabled { cursor:not-allowed; }
+  .card, .cg-card, .hr-card, .inv, .riga-prezzi, .gc-tw { border-radius:var(--r); box-shadow:none; }
+  #v-elenco .gc-tw { border-color:var(--line); background:var(--card); }
+  #v-elenco table.gc thead th { background:var(--primary-soft); color:var(--primary-dark); letter-spacing:.02em; border-bottom:1px solid var(--line); }
+  #v-elenco table.gc>tbody>tr>td { border-bottom-color:var(--line); }
+  #v-elenco table.gc>tbody>tr:focus-within>td { background:var(--primary-soft); }
+  .gc-testata h1 { font-weight:700; letter-spacing:-.4px; }
+  .tabs button { border-radius:var(--r); }
+  .tag { border-radius:6px; }
+  .msg { border-radius:var(--r); }
+  dialog, .lavoro-dialogo, #ri-variante { border-color:var(--line); border-radius:var(--r-lg); }
+  dialog::backdrop { background:rgb(42 51 41 / 52%); }
+  .lavoro-scorciatoia { border-radius:var(--r); }
+  /* Ricettario: stessa identità del gestionale, mantenendo il tema scuro scelto. */
+  .ard:not([data-tema="scuro"]), .ard-dialog:not([data-tema="scuro"]) {
+    --paper:var(--bg); --paper-deep:var(--primary-soft); --ink:var(--text);
+    --muted:#5f6a5d; --line:var(--border); --card:#fffefb;
+    --accent:var(--primary); --accent2:var(--primary-light); --sage:var(--primary-dark);
+  }
+  .ard, .ard-dialog, .ard h2, .ard h3, .ard .ard-card .k,
+  .ard .ard-card p, .ard .ard-fonte, .ard-dialog .d-fonte,
+  .ard-dialog .d-meta span, .ard-dialog .etich { font-family:var(--font); }
+  .ard .ard-titolo em { font-style:normal; font-weight:600; }
+  .ard .ard-griglia { grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); }
+  .ard .ard-card, .ard .ard-barra { border-radius:var(--r); min-width:0; }
+  .ard .ard-card h3 { line-height:1.35; overflow-wrap:anywhere; }
+  .ard .ard-card .pie { gap:8px; flex-wrap:wrap; }
+  .ard-dialog .d-testa, .ard-dialog .d-corpo, .ard-dialog section { min-width:0; }
+  @media (max-width:900px) {
+    /* Le azioni nelle schede conservano una superficie di tocco accessibile. */
+    #v-elenco .gc-tw td button, #v-elenco .gc-tw td a.btn,
+    .lavoro-barra .btn, .lavoro-dialogo button { min-height:44px; }
+    .gc-tw.gc-cards table.gc>tbody>tr:not(.gc-gruppo):not(.gc-det) {
+      margin:8px; border:1px solid var(--line); border-radius:var(--r); background:var(--card);
+    }
+  }
+  @media (prefers-reduced-motion:reduce) { button, a.btn { transition:none; } }
+}
