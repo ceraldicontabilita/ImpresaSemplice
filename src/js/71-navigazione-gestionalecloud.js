@@ -223,7 +223,7 @@
     else if (s.pannello === "lavmag") caricaLavMag();
     else if (s.pannello === "scorte") caricaScorte();
     else if (s.pannello === "esterno") mostraEsterno(s.esterno);
-    else versoFatture(ricorda("fatture_verso") || "ricevuta");
+    else if (s.pannello !== "importa") versoFatture(ricorda("fatture_verso") || "ricevuta");
     if (chiaveNonValida) avviso("Codice pratica non valido: servono da 5 a 25 tra lettere e cifre.");
   }
 
