@@ -7,7 +7,7 @@
     const cercaTributo = $("f24-controllo-cerca");
     const moduloStima = $("f24-controllo-stima");
     const esitoStima = $("f24-stima-esito");
-    let righeControllo = [], richiesta = 0;
+    let righeControllo = [], descrizioniControllo = new Map(), richiesta = 0;
     const visualizzaImporto = (n) => n == null ? "—" : euro(n);
     const classeEsito = (esito) => {
       if (/nei termini|corrispondenti|Accessorio associato/.test(esito)) return "fatto";
@@ -35,7 +35,7 @@
         ]));
       }
       if (r.accessori?.length) dettaglio.append(el("p", {}, r.accessori.map((a) =>
-        a.codice + " " + a.tipo + " " + euro(a.importo)).join(" · ")));
+        a.codice + " " + f24DescrizioneVoce({ ...a, sezione: r.sezione, categoria: a.tipo }, descrizioniControllo) + " " + euro(a.importo)).join(" · ")));
       if (r.mancante != null) dettaglio.append(el("p", {}, "Differenza da verificare " + euro(r.mancante)));
       if (r.nota) dettaglio.append(el("p", {}, r.nota));
       const origine = f24Anno.find((f) => f.id === r.f24_id);
@@ -47,7 +47,7 @@
       const q = cercaTributo.value.trim().toLowerCase();
       const scelta = filtroEsiti.value;
       const viste = righeControllo.filter((r) =>
-        (!q || [r.codice, r.riferimento, r.protocollo, r.ente].some((x) => String(x || "").toLowerCase().includes(q))) &&
+        (!q || [r.codice, r.riferimento, r.protocollo, r.ente, f24DescrizioneVoce(r, descrizioniControllo)].some((x) => String(x || "").toLowerCase().includes(q))) &&
         (!scelta || (scelta === "ravvedimento" ? /Ravvedimento|Accessorio|Sanzione cumulativa/.test(r.esito)
           : scelta === "ritardo" ? Number(r.giorni) > 0 : /verificare|differenza|non riscontrato|carente|attribuire|da associare/.test(r.esito))));
       area.replaceChildren(el("p", { class: "muted" }, viste.length + " righe"));
@@ -58,6 +58,7 @@
       area.append(tabellaGC([
         { t: "Versamento", v: (x) => data(x.data_versamento) },
         { t: "Codice", forte: true, v: (x) => x.codice },
+        { t: "Descrizione", v: (x) => f24DescrizioneVoce(x, descrizioniControllo) },
         { t: "Riferimento", v: (x) => [x.sezione, x.ente, [x.mese, x.anno].filter(Boolean).join("/")].filter(Boolean).join(" · ") },
         { t: "Debito", n: true, v: (x) => x.debito > 0 ? euro(x.debito) : "—" },
         { t: "Credito", n: true, v: (x) => x.credito > 0 ? euro(x.credito) : "—" },
@@ -77,7 +78,11 @@
           pulsanteGC("Riprova", caricaControlloFiscale, "small sec"));
         return;
       }
-      righeControllo = r.data || [];
+      const righe = r.data || [];
+      const descrizioni = await f24CaricaDescrizioni(righe);
+      if (corrente !== richiesta || !pannello.open) return;
+      righeControllo = righe;
+      descrizioniControllo = descrizioni;
       disegnaControlloFiscale();
     }
 

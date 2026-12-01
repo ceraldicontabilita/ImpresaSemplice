@@ -7400,6 +7400,34 @@
 
   // ── F24 ───────────────────────────────────────────────────────────────────
   let f24Anno = [], f24Ids = null, f24Chiave = "", f24Banca = new Map(), f24Soli = [], f24ErroreBanca = "";
+
+  async function f24CaricaDescrizioni(righe) {
+    const codici = [...new Set(righe.map((r) => String(r.codice ?? "").trim()).filter(Boolean))];
+    const gruppi = [];
+    for (let i = 0; i < codici.length; i += 80) gruppi.push(codici.slice(i, i + 80));
+    const risposte = await Promise.all(gruppi.map((gruppo) =>
+      db.from("codici_tributo").select("tipo,codice,descrizione_ade,etichetta").in("codice", gruppo)));
+    const catalogo = risposte.flatMap((r) => r.error ? [] : r.data || []);
+    return new Map(catalogo.map((c) => [c.tipo + "|" + c.codice, c.descrizione_ade?.trim() || c.etichetta?.trim()]));
+  }
+
+  function f24DescrizioneVoce(riga, catalogo) {
+    const sezione = String(riga.sezione || "").trim().toUpperCase();
+    const tipo = sezione === "INPS" ? "causale_inps" : sezione === "INAIL" ? "voce_inail" : "codice_tributo";
+    const descrizione = catalogo.get(tipo + "|" + String(riga.codice ?? "").trim());
+    if (!descrizione) return "Descrizione non disponibile";
+    const categoria = String(riga.categoria || "").toLowerCase();
+    const dicitura = descrizione.replace(/^ravvedimento\s*[-–·:]\s*/i, "");
+    let voce = "Tributo";
+    if (/^sanzion[ei]\s+e\s+interessi\b/i.test(dicitura)) voce = "Sanzione e interessi";
+    else if (categoria === "sanzione" || /^sanzion[ei]\b/i.test(dicitura)) voce = "Sanzione";
+    else if (categoria === "interessi" || /^interessi\b/i.test(dicitura)) voce = "Interessi";
+    else if (Number(riga.credito) > 0 && !Number(riga.debito)) voce = "Credito";
+    else if (tipo === "causale_inps") voce = "Causale INPS";
+    else if (tipo === "voce_inail") voce = "Voce INAIL";
+    return voce + " · " + descrizione;
+  }
+
   // Legame F24 ↔ banca (0648-0650): si legge da f24_banca_collegati; il legame si scrive da solo dove la coppia è sicura, il resto si collega a mano dal dettaglio.
   async function f24CaricaBanca() {
     const [a, b] = await Promise.all([tutteLePagine(() => db.from("f24_banca_collegati").select("*").order("movimento_id").order("f24_id")), tutteLePagine(() => db.from("f24_banca_movimenti_senza_f24").select("*").order("data_contabile", { ascending: false }).order("movimento_id"))]);
@@ -7474,9 +7502,11 @@
       det.textContent = "Carico…";
       const { data: r, error } = await db.from("f24_righe").select("*").eq("f24_id", x.id).order("riga");
       if (error) { det.textContent = ""; avviso("Lettura non riuscita: " + error.message); return; }
+      const righe = r || [];
+      const descrizioni = await f24CaricaDescrizioni(righe);
       const t2 = el("table"); det.replaceChildren(el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "") + (Number(x.n_copie) > 0 ? " · stessa operazione letta anche da " + x.n_copie + (Number(x.n_copie) === 1 ? " altro file" : " altri file") + " (non si contano due volte)" : "")), t2);
-      tabella(t2, [["Sezione"], ["Codice"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
-        (r || []).map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
+      tabella(t2, [["Sezione"], ["Codice"], ["Descrizione"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
+        righe.map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", f24DescrizioneVoce(y, descrizioni), (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
       if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale su Drive ›"));
       f24BancaDettaglio(x, det);
     } }));
@@ -10018,7 +10048,7 @@
     const cercaTributo = $("f24-controllo-cerca");
     const moduloStima = $("f24-controllo-stima");
     const esitoStima = $("f24-stima-esito");
-    let righeControllo = [], richiesta = 0;
+    let righeControllo = [], descrizioniControllo = new Map(), richiesta = 0;
     const visualizzaImporto = (n) => n == null ? "—" : euro(n);
     const classeEsito = (esito) => {
       if (/nei termini|corrispondenti|Accessorio associato/.test(esito)) return "fatto";
@@ -10046,7 +10076,7 @@
         ]));
       }
       if (r.accessori?.length) dettaglio.append(el("p", {}, r.accessori.map((a) =>
-        a.codice + " " + a.tipo + " " + euro(a.importo)).join(" · ")));
+        a.codice + " " + f24DescrizioneVoce({ ...a, sezione: r.sezione, categoria: a.tipo }, descrizioniControllo) + " " + euro(a.importo)).join(" · ")));
       if (r.mancante != null) dettaglio.append(el("p", {}, "Differenza da verificare " + euro(r.mancante)));
       if (r.nota) dettaglio.append(el("p", {}, r.nota));
       const origine = f24Anno.find((f) => f.id === r.f24_id);
@@ -10058,7 +10088,7 @@
       const q = cercaTributo.value.trim().toLowerCase();
       const scelta = filtroEsiti.value;
       const viste = righeControllo.filter((r) =>
-        (!q || [r.codice, r.riferimento, r.protocollo, r.ente].some((x) => String(x || "").toLowerCase().includes(q))) &&
+        (!q || [r.codice, r.riferimento, r.protocollo, r.ente, f24DescrizioneVoce(r, descrizioniControllo)].some((x) => String(x || "").toLowerCase().includes(q))) &&
         (!scelta || (scelta === "ravvedimento" ? /Ravvedimento|Accessorio|Sanzione cumulativa/.test(r.esito)
           : scelta === "ritardo" ? Number(r.giorni) > 0 : /verificare|differenza|non riscontrato|carente|attribuire|da associare/.test(r.esito))));
       area.replaceChildren(el("p", { class: "muted" }, viste.length + " righe"));
@@ -10069,6 +10099,7 @@
       area.append(tabellaGC([
         { t: "Versamento", v: (x) => data(x.data_versamento) },
         { t: "Codice", forte: true, v: (x) => x.codice },
+        { t: "Descrizione", v: (x) => f24DescrizioneVoce(x, descrizioniControllo) },
         { t: "Riferimento", v: (x) => [x.sezione, x.ente, [x.mese, x.anno].filter(Boolean).join("/")].filter(Boolean).join(" · ") },
         { t: "Debito", n: true, v: (x) => x.debito > 0 ? euro(x.debito) : "—" },
         { t: "Credito", n: true, v: (x) => x.credito > 0 ? euro(x.credito) : "—" },
@@ -10088,7 +10119,11 @@
           pulsanteGC("Riprova", caricaControlloFiscale, "small sec"));
         return;
       }
-      righeControllo = r.data || [];
+      const righe = r.data || [];
+      const descrizioni = await f24CaricaDescrizioni(righe);
+      if (corrente !== richiesta || !pannello.open) return;
+      righeControllo = righe;
+      descrizioniControllo = descrizioni;
       disegnaControlloFiscale();
     }
 
