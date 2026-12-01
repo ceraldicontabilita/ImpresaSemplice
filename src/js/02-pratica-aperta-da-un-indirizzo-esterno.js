@@ -40,9 +40,19 @@
       if (opz.dettaglio) {
         const dtr = el("tr", { class: "gc-det", hidden: "" }), dtd = el("td", { colspan: String(colonne.length) }); dtr.append(dtd); tb.append(dtr);
         dtd.addEventListener("click", (e) => e.stopPropagation());
-        apriDett = () => { if (!dtr.hidden) { dtr.hidden = true; tr.classList.remove("aperta"); return; } opz.dettaglio(x, dtd); dtr.hidden = false; tr.classList.add("aperta"); };
+        const comando = tr.querySelector("[data-gc-dettaglio]");
+        const statoDett = (aperto) => {
+          dtr.hidden = !aperto;
+          tr.classList.toggle("aperta", aperto);
+          if (comando) comando.setAttribute("aria-expanded", String(aperto));
+        };
+        apriDett = () => {
+          const apri = dtr.hidden;
+          if (apri) opz.dettaglio(x, dtd);
+          statoDett(apri);
+        };
         tr.addEventListener("click", (e) => { if (!dentro(e)) apriDett(); });
-        if ((opz.aperta && opz.aperta(x)) || (unicaP && x === unicaP)) { const pa = praticaAttiva; praticaAttiva = null; try { opz.dettaglio(x, dtd); } finally { praticaAttiva = pa; } dtr.hidden = false; tr.classList.add("aperta"); }
+        if ((opz.aperta && opz.aperta(x)) || (unicaP && x === unicaP)) { const pa = praticaAttiva; praticaAttiva = null; try { opz.dettaglio(x, dtd); } finally { praticaAttiva = pa; } statoDett(true); }
       } else if (opz.clic) tr.addEventListener("click", (e) => { if (!dentro(e)) opz.clic(x); });
     });
     t.append(tb); tw.append(t); osservaGC(tw); return tw;

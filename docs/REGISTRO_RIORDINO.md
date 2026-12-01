@@ -2212,3 +2212,7 @@ Il calcolatore può partire dalla riga del tributo pagato in ritardo con ravvedi
 ## 01/12/2026 — Chiusura del lavoro F24 e handoff
 
 Confermate su `main` le PR #380, #381 e #382 e il relativo deploy operativo. Verificati in Chrome autenticato la quietanza Erario da 475,45 €, il saldo IRAP 3800 con 457 giorni e lo scostamento di 33,20 €, e il calcolo precompilato sulla riga 1040 del 22/09/2025. Il collaudo è stato in sola lettura. La tabella dei controlli riunisce debito e credito nella colonna «Importi». Il contesto, le prove da riaprire e le attività residue sono in cima a `docs/HANDOFF.md`.
+
+### 01/12/2026 — Menu compatto, Atti amministrativi e verifica dei collegamenti
+
+Gruppi richiudibili nelle cinque aree e lista Atti amministrativi con filtri, descrizione completa su richiesta e apertura del documento collegato. Lasciati tracciati nell’handoff i conteggi della verifica di cartelle, F24, Prime Note, PayPal, cedolini e portale. Il riordino della navigazione e degli Atti agisce sulla consultazione.
