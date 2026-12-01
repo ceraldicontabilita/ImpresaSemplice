@@ -1,3 +1,13 @@
+## 01/12/2026 — Prime schermate Figma create: proposta grafica, non implementazione
+
+Figma nuovamente operativo. File: [ImpresaSemplice — Revisione grafica](https://www.figma.com/design/HCVF12EnqTty4Jly9DVZB7).
+
+Creati quattro frame desktop 1440 × 900: Produzione (3:33), Ricettario (3:105), Magazzino (3:165), Menu (3:225), e Produzione mobile 390 × 900 (3:285). Sono una prima proposta con contenuti esemplificativi, non la riproduzione completa di tutte le pagine. Testi editabili, 65 istanze complessive di componenti condivisi, colori/spacing locali e font Plus Jakarta Sans verificato su tutti i frame; nessuna schermata appiattita in immagine. Controllo visivo della Produzione desktop e correzione di allineamento intestazioni e spaziatura.
+
+Direzione: salvia/crema, comandi leggibili, righe desktop compatte, schede su telefono, distinzione tra dato mancante e dato confermato. Nessuna giacenza inventata: le quantità operative vanno lette dal gestionale. Allergeni non confermati restano “Da verificare”; dati nutrizionali mancanti non diventano zero.
+
+**Da fare:** revisione completa degli stati e flussi, confronto con schermate autenticate, verifica delle altre larghezze e dei controlli touch, estensione a ERP/HR/Ordini/B&B; poi implementazione nei sorgenti e test. Nessun codice applicativo, database o deploy modificato in questa sessione. Le precedenti verifiche funzionali e le migrazioni da riallineare restano quelle documentate sotto.
+
 ## 01/12/2026 — Verifica del passaggio di consegne e avvio della revisione grafica
 
 **Richiesta del titolare:** verificare il testo allegato in chat e aggiornare questo unico passaggio; migliorare prima la grafica complessiva, poi passare al codice. Questa verifica è sul repository e sul database operativo, non è un nuovo collaudo delle schermate autenticate o della stampante.
