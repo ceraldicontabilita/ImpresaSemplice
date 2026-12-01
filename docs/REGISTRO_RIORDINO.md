@@ -2202,3 +2202,9 @@ Le due quietanze del 21/10/2026 coincidono con le due deleghe dello stesso PDF d
 Il dettaglio della quietanza e il controllo del ravvedimento mostrano il tipo della voce e il nome associato al codice. La ricerca nel controllo accetta anche la descrizione. La colonna usa il catalogo `codici_tributo`, con precedenza alle diciture ufficiali e ricerca per sezione per distinguere i codici tributo dalle causali INPS e dalle voci INAIL.
 
 Verificate sul catalogo dell'Agenzia delle Entrate le descrizioni del 6494 (integrazione IVA ISA), 8904 e 1991 (sanzione e interessi IVA), 3800, 3812, 3813, 8907 e 1993 (IRAP). Migrazione `20261201041315_descrizioni_ufficiali_codici_f24_iva_irap.sql`.
+
+## 01/12/2026 — Prospetto F24 del ravvedimento e calcolo separato
+
+La pagina mostra ritardo, scadenza effettiva e posizione del versamento rispetto al termine dichiarativo. Nel dettaglio confronta sanzione, interessi e totale della quietanza con il calcolo ordinario e distingue lo scostamento di ogni voce. Gli interessi riportano giorni, tasso legale e importo per periodo.
+
+Il calcolatore può partire dalla riga del tributo pagato in ritardo con ravvedimento non riscontrato, oppure da dati immessi a mano. Gli interessi maturano fino al versamento del tributo. La data prevista di perfezionamento determina la riduzione della sanzione. Il risultato è una stima ordinaria e non scrive versamenti. Riferimenti: art. 13-bis del D.Lgs. 472/1997 e art. 15 del D.Lgs. 173/2024. Migrazione `20261201042150_f24_prospetto_interessi_legali.sql`.
