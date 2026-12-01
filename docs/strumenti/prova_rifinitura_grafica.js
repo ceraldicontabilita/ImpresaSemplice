@@ -33,6 +33,19 @@ const { chromium } = require('playwright');
     await precompila.first().click();
     assert.equal(await p.locator('#cn-corpo details.modulo-compatto').evaluate(e=>e.open),true);
     assert.equal(await p.locator('#cn-primo').inputValue(),'000123');
+    await p.evaluate(()=>location.hash='#/s3/assegni');
+    await p.locator('#lista-assegni td[data-l="Data"]').first().waitFor();
+    for (const width of [390,1024,1280,1600,1920]) {
+      await p.setViewportSize({width,height:900});
+      await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      const dates=await p.locator('#lista-assegni td[data-l="Data"]').evaluateAll(es=>es.map(e=>{
+        const range=document.createRange(); range.selectNodeContents(e);
+        const rects=[...range.getClientRects()].filter(r=>r.width>0);
+        return {text:e.textContent,lines:new Set(rects.map(r=>Math.round(r.top))).size,fits:e.scrollWidth<=e.clientWidth+1};
+      }));
+      assert.ok(dates.length>0);
+      for(const date of dates) { assert.match(date.text,/^\d{2}\/\d{2}\/\d{4}$/); assert.equal(date.lines,1,'Data spezzata a '+width); assert.ok(date.fits,'Data tagliata a '+width); }
+    }
     assert.deepEqual(errors,[]);
     console.log('Filtri al cambio larghezza, moduli e precompilazione carnet verificati.');
   } finally { await b.close(); }

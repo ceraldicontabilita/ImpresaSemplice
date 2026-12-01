@@ -43,7 +43,8 @@
 </main>
 <div id="pin-box" hidden>
   <div class="pin">
-    <b>Il tuo PIN personale</b>
+    <b>PIN personale HR</b>
+    <p class="tenue">Usa il PIN della tua scheda in HR · Anagrafica. Il PIN amministratore del Registro Protocollo e quello del banco B&B non sono validi qui.</p>
     <div class="vis" id="pin-vis" aria-live="polite"></div>
     <div class="tasti" id="tasti"></div>
     <div style="display:flex;gap:10px;margin-top:12px"><button class="sec" id="pin-annulla" type="button" style="flex:1">Annulla</button><button id="pin-ok" type="button" style="flex:1">Conferma</button></div>
@@ -100,7 +101,7 @@
     try {
       const j = await chiama({ azione: "pin", pin });
       if (j.esito === "ok") { token = j.token; nome = j.nome; scade = Date.now() + 180000 - 3000; clearInterval(timer); timer = setInterval(aggiornaSessione, 1000); aggiornaSessione(); chiudiPin(); const a = inAttesa; inAttesa = null; if (a) await prendi(a.v, a.bt); }
-      else { $("pin-err").textContent = j.esito === "bloccato" ? "Troppi tentativi: riprova tra 15 minuti." : "PIN non corretto."; pin = ""; $("pin-vis").textContent = ""; }
+      else { $("pin-err").textContent = j.esito === "bloccato" ? "Troppi tentativi: riprova tra 15 minuti." : "PIN personale HR non corretto. Usa quello della tua scheda in HR, non il PIN del Registro Protocollo."; pin = ""; $("pin-vis").textContent = ""; }
     } catch (e) { $("pin-err").textContent = e.message; }
     $("pin-ok").disabled = false;
   });

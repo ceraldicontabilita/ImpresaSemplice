@@ -1,3 +1,7 @@
+## 2026-12-01 — Date assegni leggibili e PIN lavagna chiarito
+
+Correzione mirata alla segnalazione al 100% di zoom: date degli assegni indivisibili e centrate, spazio minimo per le date delle serie carnet; date del registro senza interruzioni dentro il valore. La lavagna tablet indica che richiede il PIN personale della scheda HR, non quello amministratore del Registro Protocollo né del banco B&B. Verificato il percorso live `magazzino_pin_sessione`: autentica dipendenti attivi tramite PIN HR; nessuna modifica a credenziali, ruoli o database. Non provato un PIN reale. Aggiunta regressione date su 390/1024/1280/1600/1920 px, oltre alla suite esistente. Build allineata; esito completo verificabile nella CI della PR.
+
 ## 01/12/2026 — Rifinitura estesa delle pagine e dei portali
 
 Proseguimento della revisione grafica delle PR #402 e #403. Intervento su filtri condivisi, contabilità, HR, Lotti/Ordini, Menu e B&B, mantenendo identità salvia/crema e funzioni esistenti.
