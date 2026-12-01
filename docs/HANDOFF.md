@@ -1,3 +1,10 @@
+## 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
+
+- Il lotto Qromo del 1° dicembre comprende 776 righe degli 11 menu. Le 775 righe commerciali sono associate a 472 schede, con tutti i prezzi Banco e Sala registrati nel lotto verificati al centesimo. La riga Comunicazioni ha natura informativa.
+- In **Menu → Prodotti** il filtro **Importati da Qromo** mostra tutte le schede del lotto. Di queste, 158 hanno visibilità nascosta. **Qromo da revisionare** mostra le 153 nuove schede ancora da rivedere.
+- La migrazione `20261201114048_collega_ricette_vendibili_al_menu.sql` completa i 143 collegamenti delle ricette vendibili operative. Riusa sette schede già presenti e aggiunge i biscotti di pasta frolla alle mandorle con il prezzo da definire. Le voci e i prezzi della carta pubblica verificata sono rimasti identici.
+- La console Qromo mostra i menu e i conteggi ma oggi la pagina dei prodotti non carica le righe. Il controllo si riferisce al lotto già acquisito. Eventuali modifiche successive richiedono un nuovo listino leggibile.
+
 ## 01/12/2026 — Etichetta compatta e modifica ricetta
 
 - Anteprima, stampa dal browser e stampa Epson presentano in alto nome, lotto, date, conservazione e quantità. Ingredienti e allergeni hanno blocchi distinti. Le origini degli scarichi e le fatture sono consultabili a video sotto l’etichetta.
