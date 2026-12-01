@@ -67,7 +67,7 @@
     disegna();
 
     // Parole chiave: si accendono, si spengono e si aggiungono senza toccare il codice (una parola non si cancella)
-    const parole = el("div", { class: "card" }, el("h3", { style: "margin:.2rem 0" }, "Parole che la posta cerca (" + regole.filter((x) => x.attiva).length + " attive su " + regole.length + ")"),
+    const parole = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Parole che la posta cerca (" + regole.filter((x) => x.attiva).length + " attive su " + regole.length + ")"),
       el("p", { class: "muted" }, "«Solo oggetto» = la parola si cerca solo nell'oggetto (per parole corte o comuni, come CU o rata). Per cambiare l'elenco: accendi o spegni, oppure aggiungi una parola."));
     const nuova = el("input", { type: "text", placeholder: "nuova parola o frase" });
     const nArea = el("select", {}, ...aree.map((a) => el("option", { value: a }, a)), el("option", { value: "Altro" }, "Altro"));
@@ -89,7 +89,7 @@
 
     // Mittenti scartati: la ricerca li esclude, per accorciare la lista (si riattivano con un tocco; niente si cancella)
     const scarti = sc.data || [];
-    const bloccoScarti = el("div", { class: "card" }, el("h3", { style: "margin:.2rem 0" }, "Mittenti scartati (" + scarti.filter((x) => x.attivo).length + " attivi)"),
+    const bloccoScarti = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Mittenti scartati (" + scarti.filter((x) => x.attivo).length + " attivi)"),
       el("p", { class: "muted" }, "La ricerca non prende i messaggi di questi mittenti: sono avvisi automatici. Per riprenderli, spegni lo scarto. Per scartare un mittente nuovo, scrivi l'indirizzo (nome@sito.it) o il dominio (sito.it)."));
     const nuovoScarto = el("input", { type: "text", placeholder: "indirizzo o dominio da scartare" }), motivoScarto = el("input", { type: "text", placeholder: "perché (facoltativo)" });
     bloccoScarti.append(el("div", { class: "row" }, nuovoScarto, motivoScarto, pulsanteGC("Scarta", async (b) => {

@@ -30,6 +30,7 @@
       lmSaldi.get(id).push(prNum(s.giacenza) + " " + s.unita_saldo + (s.formato ? " (formato da verificare)" : ""));
     }
     if (lmDaMagazzino) {
+      $("modulo-lavmag").open = true;
       $("lm-nome").value = lmDaMagazzino.nome_nostro;
       if ([...$("lm-u").options].some((o) => o.value === lmDaMagazzino.unita_saldo)) $("lm-u").value = lmDaMagazzino.unita_saldo;
       $("lm-q").value = "";

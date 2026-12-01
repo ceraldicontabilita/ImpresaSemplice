@@ -3,11 +3,24 @@
   const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
   let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
   /* PAGINE DELLO SCHELETRO COLLEGATE AL DATABASE NUOVO (19/11/2026): IVA, INPS, Verbali dei noleggi, PayPal, Soci */
+  const schermoFiltri = window.matchMedia("(max-width:900px)");
+  function filtroAdattivo(griglia) {
+    const d = el("details", { class: "card filtri-adattivi" }, el("summary", {}, "Filtri"), griglia);
+    d.open = !schermoFiltri.matches;
+    return d;
+  }
+  function aggiornaFiltriAdattivi() {
+    document.querySelectorAll("details.filtri-adattivi").forEach((d) => { d.open = !schermoFiltri.matches; });
+  }
+  schermoFiltri.addEventListener("change", aggiornaFiltriAdattivi);
+  document.querySelectorAll("#v-elenco .fp-filtri").forEach((g) => { const d = filtroAdattivo(g.cloneNode(false)); g.replaceWith(d); d.lastChild.replaceWith(g); });
+  aggiornaFiltriAdattivi();
   const skFiltro = (...campi) => {
-    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => el("div", {}, el("label", {}, etichetta), ctl)));
-    // telefono: i filtri stanno in un riquadro chiuso (regola dello spazio, 21/11/2026)
-    if (window.innerWidth <= 900 && campi.length > 1) return el("details", { class: "card filtri-tel", style: "margin:6px 0" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Filtri"), griglia);
-    return griglia;
+    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => {
+      if (!ctl.getAttribute("aria-label") && !ctl.id) ctl.setAttribute("aria-label", etichetta);
+      return el("div", {}, el("label", ctl.id ? { for: ctl.id } : {}, etichetta), ctl);
+    }));
+    return campi.length > 1 ? filtroAdattivo(griglia) : griglia;
   };
   const skOpzioni = (valori, tutti) => [el("option", { value: "" }, tutti), ...valori.map((v) => el("option", { value: v }, v))];
   const skOriginale = (r, testo = "Apri originale") => (r.drive_id ? fpLink(r.drive_id, testo) : "");
@@ -1507,7 +1520,7 @@
       const r = await db.rpc("assegni_carnet_crea", { p_conto: sc.value, p_nome: inNome.value.trim(), p_prefisso: inPre.value.trim(), p_primo: inPrimo.value.trim(), p_quantita: inQ.value ? Number(inQ.value) : null, p_ultimo: inUlt.value.trim() || null, p_apertura: inData.value || null, p_nota: inNota.value.trim() || null });
       if (r.error) { asErrore(r.error); return; } avviso("Carnet creato."); await caricaCarnet();
     }, "small", "Genera in sequenza tutti i numeri, conservando prefisso e zeri iniziali");
-    box.append(el("h3", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea));
+    const nuovoCarnet = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea)); box.append(nuovoCarnet);
     box.append(el("h3", {}, "Carnet"));
     if (!asCarnet.length) box.append(el("p", { class: "muted" }, "Nessun carnet ancora. Crea il primo qui sopra oppure parti da una serie vista in banca (più sotto)."));
     else box.append(tabellaGC([
@@ -1535,7 +1548,7 @@
     box.append(el("h3", {}, "Numeri visti in banca"), el("p", { class: "muted" }, "Ogni riga è una serie di assegni (da un numero all'altro) che la banca ha già pagato. Il carnet è il libretto di assegni: crearlo serve a sapere quali moduli sono ancora in bianco o mancano. «Compila il modulo» copia numeri e date nel modulo «Nuovo carnet» qui sopra: tu controlli e premi «Crea il carnet». Non crea nulla da solo e non cambia gli assegni già visti in banca."));
     if (!asSerie.length) box.append(el("p", { class: "muted" }, "Nessun numero visto solo in banca."));
     else box.append(tabellaGC([{ t: "Dal numero", forte: true, v: (x) => x.primo }, { t: "Al numero", v: (x) => x.ultimo }, { t: "In banca", n: true, v: (x) => x.assegni_in_banca }, { t: "Moduli nella serie", n: true, v: (x) => x.moduli_nella_serie }, { t: "Dal", v: (x) => (x.dal ? data(x.dal) : "") }, { t: "Al", v: (x) => (x.al ? data(x.al) : "") }, { t: "Totale", n: true, v: (x) => asNumero(x.totale) }, { t: "Carnet", v: (x) => (x.in_carnet ? etichettaGC("già in un carnet", "fatto") : etichettaGC("senza carnet", "giallo")) },
-      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
+      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { nuovoCarnet.open = true; inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
   }
   function asStampa(titolo, righe) {
     const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa: consenti i popup."); return; }

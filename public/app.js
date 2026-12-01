@@ -2238,7 +2238,7 @@
     }));
     corpo.replaceChildren();
     sezioni.forEach((z) => {
-      const det = el("details", {}); det.open = z.righe.length > 0 && z.righe.length <= 40;
+      const det = el("details", {}); det.open = false;
       det.append(el("summary", {}, el("b", {}, z.titolo), " · " + z.righe.length));
       det.append(el("p", { class: "muted" }, z.nota));
       det.append(el("div", { class: "row", style: "margin:4px 0" }, pulsanteGC("Scarica Excel (CSV)", () => pkScarica(z.file, pkCsv(z.col, z.righe)), "small sec")));
@@ -2361,7 +2361,7 @@
     const anno = el("select", {}, el("option", { value: "" }, "Tutti gli anni"), ...[...new Set(righe.map((x) => String(x.mese).slice(0, 4)))].sort().reverse().map((a) => el("option", { value: a }, a)));
     const soloSenza = el("label", {}, el("input", { type: "checkbox" }), " solo senza PDF");
     filtro.append(sel, anno, soloSenza); c.append(filtro);
-    const lista = el("div"); c.append(lista);
+    const lista = el("div"); c.append(lista, gen);
     const url = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
     function disegna() {
       lista.replaceChildren();
@@ -3436,7 +3436,7 @@
       const r = await db.rpc("turni_genera_settimana", { p_da: dal, p_a: l, p_anteprima: false }); if (r.error) { avviso("Non riuscito: " + r.error.message); return; }
       await caricaHrTurni();
     });
-    box.append(el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Copia i turni dalla settimana del"), da), gen));
+    box.append(el("details", { class: "card modulo-compatto" }, el("summary", {}, "Copia i turni di una settimana"), el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Copia i turni dalla settimana del"), da), gen)));
     if (!htTipi.filter((x) => x.attivo).length) box.append(el("div", { class: "msg" }, "Non c'è ancora nessun turno configurato: vai in «Turni configurati» e creane uno (per esempio Mattina 06:00-14:00)."));
     if (!htPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
     const w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" }), h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
@@ -3448,7 +3448,7 @@
           ti ? ti.nome : "", ti && ti.inizio ? el("br") : null, ti && ti.inizio ? htOra(ti.inizio) + "-" + htOra(ti.fine) : null, x && x.sostituisce_id ? el("br") : null, x && x.sostituisce_id ? "per " + htNome(x.sostituisce_id).split(" ")[0] : null, ass ? el("br") : null, ass ? "(" + ass + ")" : null);
         b.addEventListener("click", () => { htSel = { dip: p.id, data: g, nome: p.nominativo }; disegnaHrTurni(); htEditor(); }); r.append(el("td", {}, b)); });
       body.append(r); });
-    tb.append(body); w.append(tb); box.append(w);
+    tb.append(body); w.append(tb); box.insertBefore(w, box.querySelector(".modulo-compatto"));
     if (htSel) htEditor();
   }
   function htEditor() {
@@ -3520,6 +3520,7 @@
       const v = hfPres.get(p.id + "|" + d), i = v ? hpIdx(v) : -1, inAttesa = attesa.find((x) => x.dipendente_id === p.id && x.dal <= d && x.al >= d);
       const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : ""), style: inAttesa && i < 0 ? "border:2px dashed var(--warn)" : "", disabled: "" }, i >= 0 ? HP_VOCI[i][1] : inAttesa ? "?" : "");
       b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : v || ""; return b; }));
+    const legenda = box.querySelector("details"); if (legenda) box.append(legenda);
     hpPers = salvo;
   }
   function hfRichieste(box) {
@@ -3880,11 +3881,24 @@
   const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
   let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
   /* PAGINE DELLO SCHELETRO COLLEGATE AL DATABASE NUOVO (19/11/2026): IVA, INPS, Verbali dei noleggi, PayPal, Soci */
+  const schermoFiltri = window.matchMedia("(max-width:900px)");
+  function filtroAdattivo(griglia) {
+    const d = el("details", { class: "card filtri-adattivi" }, el("summary", {}, "Filtri"), griglia);
+    d.open = !schermoFiltri.matches;
+    return d;
+  }
+  function aggiornaFiltriAdattivi() {
+    document.querySelectorAll("details.filtri-adattivi").forEach((d) => { d.open = !schermoFiltri.matches; });
+  }
+  schermoFiltri.addEventListener("change", aggiornaFiltriAdattivi);
+  document.querySelectorAll("#v-elenco .fp-filtri").forEach((g) => { const d = filtroAdattivo(g.cloneNode(false)); g.replaceWith(d); d.lastChild.replaceWith(g); });
+  aggiornaFiltriAdattivi();
   const skFiltro = (...campi) => {
-    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => el("div", {}, el("label", {}, etichetta), ctl)));
-    // telefono: i filtri stanno in un riquadro chiuso (regola dello spazio, 21/11/2026)
-    if (window.innerWidth <= 900 && campi.length > 1) return el("details", { class: "card filtri-tel", style: "margin:6px 0" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Filtri"), griglia);
-    return griglia;
+    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => {
+      if (!ctl.getAttribute("aria-label") && !ctl.id) ctl.setAttribute("aria-label", etichetta);
+      return el("div", {}, el("label", ctl.id ? { for: ctl.id } : {}, etichetta), ctl);
+    }));
+    return campi.length > 1 ? filtroAdattivo(griglia) : griglia;
   };
   const skOpzioni = (valori, tutti) => [el("option", { value: "" }, tutti), ...valori.map((v) => el("option", { value: v }, v))];
   const skOriginale = (r, testo = "Apri originale") => (r.drive_id ? fpLink(r.drive_id, testo) : "");
@@ -5384,7 +5398,7 @@
       const r = await db.rpc("assegni_carnet_crea", { p_conto: sc.value, p_nome: inNome.value.trim(), p_prefisso: inPre.value.trim(), p_primo: inPrimo.value.trim(), p_quantita: inQ.value ? Number(inQ.value) : null, p_ultimo: inUlt.value.trim() || null, p_apertura: inData.value || null, p_nota: inNota.value.trim() || null });
       if (r.error) { asErrore(r.error); return; } avviso("Carnet creato."); await caricaCarnet();
     }, "small", "Genera in sequenza tutti i numeri, conservando prefisso e zeri iniziali");
-    box.append(el("h3", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea));
+    const nuovoCarnet = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea)); box.append(nuovoCarnet);
     box.append(el("h3", {}, "Carnet"));
     if (!asCarnet.length) box.append(el("p", { class: "muted" }, "Nessun carnet ancora. Crea il primo qui sopra oppure parti da una serie vista in banca (più sotto)."));
     else box.append(tabellaGC([
@@ -5412,7 +5426,7 @@
     box.append(el("h3", {}, "Numeri visti in banca"), el("p", { class: "muted" }, "Ogni riga è una serie di assegni (da un numero all'altro) che la banca ha già pagato. Il carnet è il libretto di assegni: crearlo serve a sapere quali moduli sono ancora in bianco o mancano. «Compila il modulo» copia numeri e date nel modulo «Nuovo carnet» qui sopra: tu controlli e premi «Crea il carnet». Non crea nulla da solo e non cambia gli assegni già visti in banca."));
     if (!asSerie.length) box.append(el("p", { class: "muted" }, "Nessun numero visto solo in banca."));
     else box.append(tabellaGC([{ t: "Dal numero", forte: true, v: (x) => x.primo }, { t: "Al numero", v: (x) => x.ultimo }, { t: "In banca", n: true, v: (x) => x.assegni_in_banca }, { t: "Moduli nella serie", n: true, v: (x) => x.moduli_nella_serie }, { t: "Dal", v: (x) => (x.dal ? data(x.dal) : "") }, { t: "Al", v: (x) => (x.al ? data(x.al) : "") }, { t: "Totale", n: true, v: (x) => asNumero(x.totale) }, { t: "Carnet", v: (x) => (x.in_carnet ? etichettaGC("già in un carnet", "fatto") : etichettaGC("senza carnet", "giallo")) },
-      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
+      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { nuovoCarnet.open = true; inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
   }
   function asStampa(titolo, righe) {
     const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa: consenti i popup."); return; }
@@ -7589,6 +7603,7 @@
       lmSaldi.get(id).push(prNum(s.giacenza) + " " + s.unita_saldo + (s.formato ? " (formato da verificare)" : ""));
     }
     if (lmDaMagazzino) {
+      $("modulo-lavmag").open = true;
       $("lm-nome").value = lmDaMagazzino.nome_nostro;
       if ([...$("lm-u").options].some((o) => o.value === lmDaMagazzino.unita_saldo)) $("lm-u").value = lmDaMagazzino.unita_saldo;
       $("lm-q").value = "";
@@ -10575,7 +10590,7 @@
     disegna();
 
     // Parole chiave: si accendono, si spengono e si aggiungono senza toccare il codice (una parola non si cancella)
-    const parole = el("div", { class: "card" }, el("h3", { style: "margin:.2rem 0" }, "Parole che la posta cerca (" + regole.filter((x) => x.attiva).length + " attive su " + regole.length + ")"),
+    const parole = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Parole che la posta cerca (" + regole.filter((x) => x.attiva).length + " attive su " + regole.length + ")"),
       el("p", { class: "muted" }, "«Solo oggetto» = la parola si cerca solo nell'oggetto (per parole corte o comuni, come CU o rata). Per cambiare l'elenco: accendi o spegni, oppure aggiungi una parola."));
     const nuova = el("input", { type: "text", placeholder: "nuova parola o frase" });
     const nArea = el("select", {}, ...aree.map((a) => el("option", { value: a }, a)), el("option", { value: "Altro" }, "Altro"));
@@ -10597,7 +10612,7 @@
 
     // Mittenti scartati: la ricerca li esclude, per accorciare la lista (si riattivano con un tocco; niente si cancella)
     const scarti = sc.data || [];
-    const bloccoScarti = el("div", { class: "card" }, el("h3", { style: "margin:.2rem 0" }, "Mittenti scartati (" + scarti.filter((x) => x.attivo).length + " attivi)"),
+    const bloccoScarti = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Mittenti scartati (" + scarti.filter((x) => x.attivo).length + " attivi)"),
       el("p", { class: "muted" }, "La ricerca non prende i messaggi di questi mittenti: sono avvisi automatici. Per riprenderli, spegni lo scarto. Per scartare un mittente nuovo, scrivi l'indirizzo (nome@sito.it) o il dominio (sito.it)."));
     const nuovoScarto = el("input", { type: "text", placeholder: "indirizzo o dominio da scartare" }), motivoScarto = el("input", { type: "text", placeholder: "perché (facoltativo)" });
     bloccoScarti.append(el("div", { class: "row" }, nuovoScarto, motivoScarto, pulsanteGC("Scarta", async (b) => {
