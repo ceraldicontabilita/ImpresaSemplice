@@ -84,7 +84,8 @@
 </main>
 <div id="pin-box" hidden>
   <div class="pin" role="dialog" aria-modal="true" aria-labelledby="titolo-pin">
-    <b id="titolo-pin">Il tuo PIN personale</b>
+    <b id="titolo-pin">PIN personale HR</b>
+    <p class="tenue">Usa il PIN della tua scheda in HR · Anagrafica.</p>
     <div class="vis" id="pin-vis" aria-live="polite"></div>
     <div class="tasti" id="tasti"></div>
     <div style="display:flex;gap:10px;margin-top:12px"><button class="sec" id="pin-annulla" type="button" style="flex:1">Annulla</button><button id="pin-ok" type="button" style="flex:1">Conferma</button></div>
@@ -242,7 +243,7 @@
           catch (e) { token = null; aggiornaSessione(); msg(e.message, "err"); }
         } else if (a) await prendi(a.v, a.bt);
       } else {
-        $("pin-err").textContent = j.esito === "bloccato" ? "Troppi tentativi: riprova tra 15 minuti." : "PIN non corretto.";
+        $("pin-err").textContent = j.esito === "bloccato" ? "Troppi tentativi: riprova tra 15 minuti." : "PIN personale HR non corretto. Usa quello della tua scheda in HR.";
         pin = ""; $("pin-vis").textContent = "";
       }
     } catch (e) { $("pin-err").textContent = e.message; }

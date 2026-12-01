@@ -1422,3 +1422,18 @@
     #iv-corpo>.tot b { overflow-wrap:anywhere; }
   }
 }
+
+/* Assegni: la data è un valore indivisibile, anche al 100% di zoom. */
+@media screen {
+  #p-assegni .gc-tw:not(.gc-cards) table.gc { min-width:54rem; }
+  #p-assegni .gc-tw td[data-l="Data"],
+  #p-assegnicarnet .gc-tw td:is([data-l="Dal"],[data-l="Al"]),
+  #p-assegniregistro .gc-tw td[data-l="Emesso"]>div>div {
+    white-space:nowrap; overflow-wrap:normal; word-break:normal; font-variant-numeric:tabular-nums;
+  }
+  #p-assegni .gc-tw:not(.gc-cards) th:first-child,
+  #p-assegni .gc-tw:not(.gc-cards) td[data-l="Data"] {
+    width:calc(10ch + 24px); min-width:calc(10ch + 24px); text-align:center;
+  }
+  #p-assegnicarnet .gc-tw:not(.gc-cards) td:is([data-l="Dal"],[data-l="Al"]) { min-width:calc(10ch + 24px); text-align:center; }
+}

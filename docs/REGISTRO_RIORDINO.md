@@ -2352,6 +2352,12 @@ Verifica: build allineata e sintassi JS controllata. Giro dell'interfaccia con s
 
 Perimetro: questa voce completa il passaggio di rifinitura dell'interfaccia, non certifica ogni operazione aziendale. `scansione_testi_rotti()` ha risposto «non autorizzato» con questa connessione: nessun aggiramento, nessuna modifica DB e nessuna nuova attestazione sui dati reali. Lo schermo autenticato e la stampa fisica non sono stati collaudati. Le misure di densità con intestazioni fittizie lunghe e liste senza risultati non equivalgono a una certificazione del limite di 189 px su ogni dato reale. Restano separati i punti funzionali/documentali storici, non un generico rinvio della rifinitura grafica.
 
+
+
+## 2026-12-01 — Date assegni leggibili e PIN lavagna chiarito
+
+Correzione mirata alla segnalazione al 100% di zoom: date degli assegni indivisibili e centrate, spazio minimo per le date delle serie carnet; date del registro senza interruzioni dentro il valore. La lavagna tablet indica che richiede il PIN personale della scheda HR, non quello amministratore del Registro Protocollo né del banco B&B. Verificato il percorso live `magazzino_pin_sessione`: autentica dipendenti attivi tramite PIN HR; nessuna modifica a credenziali, ruoli o database. Non provato un PIN reale. Tabelle assegni convertite in schede quando lo spazio non consente colonne leggibili, incluso tablet 768 px. Aggiunta regressione date su 390/768/840/1024/1280/1600/1920 px, oltre alla suite esistente. Build allineata; esito completo verificabile nella CI della PR.
+
 ### 01/12/2026 — Ordini, prelievo tablet e DDT
 
 Aggiunta la scelta del fornitore direttamente dalla riga con prezzo bloccato. Il tablet di Magazzino usa i PIN personali e il FIFO esistente per il prelievo al banco. Il lettore delle fatture ricevute registra DatiDDT per ciascun corpo XML. Vedi HANDOFF per il flusso e il riscontro Kimbo.

@@ -3,7 +3,12 @@
 - Ordini: quando il prezzo è bloccato si mostra il fornitore ordinabile con il prezzo storico minimo nella stessa unità di confronto, l’articolo esatto, l’unità di acquisto e la fattura. La scelta mette nel carrello solo l’alternativa esplicitamente selezionata e la sua quantità. Esempio: SAIMA 8,19 €/kg, Rondinella Market MANDOLPAN 15 kg a 3,52 €/kg (52,73 € per confezione).
 - Magazzino: «Preleva dal magazzino · Tablet» apre la vista da banco in magazzino.html?modo=prelievo. PIN personale, ricerca per nome canonico, quantità e conferma. Lo scarico usa il FIFO della Lavagna e registra l’operatore. Dopo il prelievo il tablet chiede il PIN al prossimo operatore.
 - Fatture: il lettore salva tutti i riferimenti DatiDDT per corpo (numero, data, righe) e li espone nel dettaglio della fattura. Un originale non esaminato resta da verificare. Un riferimento DDT non chiude automaticamente un pagamento. Kimbo: 0070015157 → 5010112501 del 06/05 e 0070014365 → 5010111918 del 29/04.
+- Archivio Drive: modalità DDT a lotti sugli originali già censiti. La rilettura verifica l’impronta dell’originale e aggiorna solo i campi DDT mancanti.
 - Controlli: ricostruzione locale del sito e sintassi. Le prove del flusso tablet usano un PIN e una giacenza simulati.
+
+## 2026-12-01 — Date assegni leggibili e PIN lavagna chiarito
+
+Correzione mirata alla segnalazione al 100% di zoom: date degli assegni indivisibili e centrate, spazio minimo per le date delle serie carnet; date del registro senza interruzioni dentro il valore. La lavagna tablet indica che richiede il PIN personale della scheda HR, non quello amministratore del Registro Protocollo né del banco B&B. Verificato il percorso live `magazzino_pin_sessione`: autentica dipendenti attivi tramite PIN HR; nessuna modifica a credenziali, ruoli o database. Non provato un PIN reale. Tabelle assegni convertite in schede quando lo spazio non consente colonne leggibili, incluso tablet 768 px. Aggiunta regressione date su 390/768/840/1024/1280/1600/1920 px, oltre alla suite esistente. Build allineata; esito completo verificabile nella CI della PR.
 
 ## 01/12/2026 — Rifinitura estesa delle pagine e dei portali
 
