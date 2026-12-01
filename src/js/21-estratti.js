@@ -107,7 +107,7 @@
     const anno = el("select", {}, el("option", { value: "" }, "Tutti gli anni"), ...[...new Set(righe.map((x) => String(x.mese).slice(0, 4)))].sort().reverse().map((a) => el("option", { value: a }, a)));
     const soloSenza = el("label", {}, el("input", { type: "checkbox" }), " solo senza PDF");
     filtro.append(sel, anno, soloSenza); c.append(filtro);
-    const lista = el("div"); c.append(lista);
+    const lista = el("div"); c.append(lista, gen);
     const url = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
     function disegna() {
       lista.replaceChildren();

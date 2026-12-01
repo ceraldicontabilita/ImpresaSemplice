@@ -2336,3 +2336,19 @@ Su mobile rimossa la navigazione orizzontale duplicata (rimane il menu completo)
 **Resta aperto:** questa è l'implementazione della base visiva, non la riprogettazione completa di ogni flusso. Il giro sulle pagine segnala ancora spazio da ridurre in alcune viste di contabilità, tributi, HR, Ordini/Scorte e Carta/QR; misure indicative a 1363 px con testi finti, da confermare sui viewport prescritti e sui dati reali. Completare revisione dettagliata mobile e portali esterni (non ridisegnati in questo intervento). Non dichiarare tutte le pagine “a posto”. Conservare i precedenti punti funzionali aperti e il riallineamento migrazioni.
 
 
+
+
+## 01/12/2026 — Rifinitura estesa delle pagine e dei portali
+
+Proseguimento della revisione grafica delle PR #402 e #403. Intervento su filtri condivisi, contabilità, HR, Lotti/Ordini, Menu e B&B, mantenendo identità salvia/crema e funzioni esistenti.
+
+- Filtri statici e condivisi richiudibili su telefono e aperti su desktop, aggiornati anche al cambio di larghezza senza perdere i valori. Etichette dei campi associate ai controlli.
+- Nuova registrazione, nuovo carnet, scorte minime, lavagna e impostazione banco B&B in riquadri richiudibili. La precompilazione del carnet e l'arrivo dal Magazzino aprono il modulo corretto.
+- F24: ricerca e versamenti prima dei calcolatori. Estratti: importazione BPM e generazione PayPal dopo i risultati. Pacchetto commercialista: sezioni apribili singolarmente. Impostazioni Posta separate dall'elenco con dettagli richiudibili.
+- HR: selettore del periodo compatto, copia turni dopo la griglia, legenda ferie dopo il calendario, fascicolo paghe con filtri responsive e note dopo i dati. Listini/Costi/Prodotti: filtri raggruppati; Carta/QR: comandi e QR apribili insieme.
+- Portale collaboratori, banco, albergatore, magazzino, ospite, carta, privacy e cookie condividono `public/portali.css`; tema scuro conservato, focus visibile, aree touch e margini per telefoni. Archivio originali allineato alla palette. Nessuna modifica alle procedure di pagamento, autenticazione, database o testi legali.
+
+Verifica: build allineata e sintassi JS controllata. Giro dell'interfaccia con stub del repository; i valori NaN e i nomi lunghi sono dati finti. La suite GitHub ora controlla tutte le pagine a 390/768/840/1024/1280/1600, oltre agli stati pieni/vuoti/errore e ai portali; aggiunta regressione su cambio larghezza, conservazione campi e precompilazione carnet. Il detector segnala solo il font Plus Jakarta Sans, mantenuto perché fa parte dell'identità già approvata. Il browser locale non è installato: la suite completa va verificata in CI prima del merge.
+
+Perimetro: questa voce completa il passaggio di rifinitura dell'interfaccia, non certifica ogni operazione aziendale. `scansione_testi_rotti()` ha risposto «non autorizzato» con questa connessione: nessun aggiramento, nessuna modifica DB e nessuna nuova attestazione sui dati reali. Lo schermo autenticato e la stampa fisica non sono stati collaudati. Le misure di densità con intestazioni fittizie lunghe e liste senza risultati non equivalgono a una certificazione del limite di 189 px su ogni dato reale. Restano separati i punti funzionali/documentali storici, non un generico rinvio della rifinitura grafica.
+

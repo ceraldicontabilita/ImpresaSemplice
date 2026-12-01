@@ -1,0 +1,27 @@
+/* Identità condivisa delle pagine esterne: conserva dimensioni operative e tema scuro. */
+@font-face { font-family:'Plus Jakarta Sans'; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/PlusJakartaSans-latin.woff2) format('woff2'); }
+@media screen {
+  :root { --sfondo:#faf7f0; --carta:#fffefb; --testo:#2a3329; --tenue:#5f6a5d; --linea:#d6cfc0; --acc:#3f5a4e; --acc-testo:#fff; --ok:#23633e; --err:#a52822; --avv:#7d5526; }
+  @media(prefers-color-scheme:dark) {
+    :root:not([data-tema="chiaro"]) { --sfondo:#17211c; --carta:#202e26; --testo:#f1f5ef; --tenue:#bdcbbc; --linea:#526858; --acc:#bed8c6; --acc-testo:#17211c; --ok:#8bdbab; --err:#ffaca4; --avv:#efc37d; }
+  }
+  body { font-family:'Plus Jakarta Sans',system-ui,sans-serif; }
+  button,input,select,textarea { font:inherit; border-radius:12px; max-width:100%; min-width:0; }
+  button { overflow-wrap:normal; }
+  button:disabled { cursor:not-allowed; }
+  input::placeholder, textarea::placeholder { color:var(--tenue); opacity:1; }
+  :focus-visible { outline:3px solid var(--acc); outline-offset:3px; }
+  ::selection { background:var(--acc); color:var(--acc-testo); }
+  input,textarea { caret-color:var(--acc); }
+  a { text-underline-offset:.18em; }
+  .riga>*, .testa>*, .voce>* { min-width:0; }
+  .carta,.voce,.msg { border-radius:12px; overflow-wrap:anywhere; }
+  .griglia { grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); }
+  .qta,.prezzo,.vis { font-variant-numeric:tabular-nums; }
+  .chips button { min-height:44px; }
+  main { padding-bottom:max(24px,env(safe-area-inset-bottom)); }
+  body:has(>nav) main { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+  body>nav { padding-bottom:calc(6px + env(safe-area-inset-bottom)); }
+  @media(max-width:480px) { .testa { gap:8px; flex-wrap:wrap; } }
+  @media(prefers-reduced-motion:reduce) { * { scroll-behavior:auto!important; transition:none!important; } }
+}

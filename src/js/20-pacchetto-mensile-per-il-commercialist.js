@@ -64,7 +64,7 @@
     }));
     corpo.replaceChildren();
     sezioni.forEach((z) => {
-      const det = el("details", {}); det.open = z.righe.length > 0 && z.righe.length <= 40;
+      const det = el("details", {}); det.open = false;
       det.append(el("summary", {}, el("b", {}, z.titolo), " · " + z.righe.length));
       det.append(el("p", { class: "muted" }, z.nota));
       det.append(el("div", { class: "row", style: "margin:4px 0" }, pulsanteGC("Scarica Excel (CSV)", () => pkScarica(z.file, pkCsv(z.col, z.righe)), "small sec")));

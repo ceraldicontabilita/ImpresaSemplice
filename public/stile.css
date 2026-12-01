@@ -1307,3 +1307,118 @@
     #p-magazzino #mg-giacenze, #p-magazzino #mg-carrello, #p-magazzino #mg-movimenti { order:1; }
   }
 }
+
+/* Rifinitura delle viste operative: filtri adattivi, gerarchia e comandi secondari. */
+@media screen {
+  :focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+  ::selection { background:var(--primary-soft); color:var(--text); }
+  input, textarea { caret-color:var(--primary); }
+  .n, .tot b, .kpis b { font-variant-numeric:tabular-nums; }
+  #v-elenco details>summary { cursor:pointer; font-weight:650; }
+  #v-elenco .modulo-compatto[open] { padding:12px; }
+  #v-elenco .modulo-compatto>.card { padding:8px 0 0; border:0; background:none; box-shadow:none; }
+  #v-elenco .modulo-compatto>h3:first-of-type { display:none; }
+  #v-elenco .filtri-griglia { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:8px; align-items:end; }
+  #v-elenco .filtri-griglia>.row { display:contents; }
+  #v-elenco .filtri-griglia>label.ck { grid-column:1/-1; }
+  #v-elenco .filtri-griglia label { min-width:0; }
+  #v-elenco .filtri-adattivi { min-width:0; }
+  #v-elenco .gc-testata h1 { white-space:normal; line-height:1.25; overflow-wrap:break-word; }
+  #v-elenco .cg-top, #v-elenco .ced-barra, #v-elenco .row>* { min-width:0; }
+  /* Il titolo non viene tagliato sotto «Come si legge». */
+  #v-elenco>#testata { overflow:visible; }
+  @media(min-width:901px) {
+    #v-elenco details.filtri-adattivi { display:contents; }
+    #v-elenco details.filtri-adattivi>summary { display:none; }
+    #v-elenco .filtri-adattivi>.fp-filtri { margin:4px 0; }
+    #v-elenco .tot, #v-elenco .kpis { margin:4px 0; }
+    #v-elenco .tot span, #v-elenco .kpis span { font-size:11px; }
+    #v-elenco .gc-tw { margin:4px 0; }
+    #v-elenco .lavoro-barra { margin-bottom:4px; }
+    #v-elenco>div[id^="p-"] .tabs { margin-bottom:4px; }
+    #v-elenco .hp-barra { display:flex; flex-wrap:wrap; align-items:end; }
+    #v-elenco .hp-barra>div { flex:1 1 12rem; }
+    /* Titolo periodo e schede sullo stesso livello nelle pagine HR. */
+    #p-hrturni:not([hidden]), #p-hrferie:not([hidden]), #p-hrtimb:not([hidden]), #p-fascpaghe:not([hidden]) { display:flex; flex-wrap:wrap; gap:0 12px; align-items:end; }
+    :is(#p-hrturni,#p-hrferie,#p-hrtimb,#p-fascpaghe)>* { flex:1 1 100%; min-width:0; }
+    :is(#p-hrturni,#p-hrferie,#p-hrtimb)>.hp-barra { flex:0 1 340px; }
+    :is(#p-hrturni,#p-hrferie,#p-hrtimb,#p-fascpaghe)>.tabs { flex:1 1 auto; }
+    #p-fascpaghe>.filtri-adattivi>.fp-filtri { flex:1 1 560px; }
+    #p-prodotti>.lavoro-barra { gap:8px; }
+    #p-listini>.msg, #p-costiacq>.msg { margin:4px 0; }
+    #p-f24:not([hidden]) { display:grid; grid-template-columns:minmax(160px,1fr) minmax(200px,2fr); gap:4px 12px; align-items:center; }
+    #p-f24>* { grid-column:1/-1; min-width:0; }
+    #p-f24>#f24-anno { grid-column:1; }
+    #p-f24>.tot { grid-column:2; grid-row:1; }
+    #p-f24>.spiega-r { grid-column:1/-1; }
+    #p-tributi .tr-barra { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    #p-tributi .tr-barra>.tr-filtri { flex:1 1 360px; }
+    #rt-corpo>.row, #ad-corpo>.azioni { display:inline-flex; margin:4px 0; }
+    #rt-corpo>.row { width:auto; }
+    #rt-corpo>.tot { display:inline-grid; width:calc(100% - 260px); vertical-align:middle; margin-left:12px; }
+    #ad-corpo { display:flex; flex-wrap:wrap; gap:0 8px; align-items:end; }
+    #ad-corpo>.fp-filtri, #ad-corpo>.filtri-adattivi>.fp-filtri { flex:1 1 700px; }
+    #ad-corpo>#ad-risultati { flex:1 1 100%; min-width:0; }
+    #p-posta:not([hidden]) { display:flex; flex-wrap:wrap; gap:0 12px; align-items:center; }
+    #p-posta>#po-leggi { flex:0 0 auto; }
+    #p-posta>#po-stato { flex:1 1 500px; }
+    #p-posta>#po-box { flex:1 1 100%; }
+  }
+  @media(max-width:900px) {
+    #v-elenco .filtri-adattivi { margin:4px 0; padding:4px 12px; }
+    #v-elenco details.filtri-adattivi>summary, #v-elenco details.modulo-compatto>summary { min-height:44px!important; display:list-item; align-content:center; }
+    #v-elenco .filtri-adattivi .fp-filtri { grid-template-columns:minmax(0,1fr); }
+    #v-elenco .filtri-griglia { grid-template-columns:minmax(0,1fr); }
+    #v-elenco :is(#p-hrturni,#p-hrferie,#p-hrtimb)>.hp-barra { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:end; }
+    #v-elenco :is(#p-hrturni,#p-hrferie,#p-hrtimb)>.hp-barra>div:first-child { grid-column:auto; }
+    #v-elenco .hp-barra button { padding:4px; min-height:44px; }
+    #v-elenco .tabs button { white-space:nowrap; min-height:44px!important; }
+    #v-elenco .lavoro-barra .btn { flex:1 1 auto; text-align:center; }
+    #p-prodotti>.lavoro-barra { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #p-prodotti>.lavoro-barra>a { grid-column:1/-1; }
+    #v-elenco #p-prodotti>.lavoro-barra button { min-height:44px; }
+    #v-elenco #p-pacchetto>.row { display:flex; flex-wrap:nowrap; align-items:end; }
+    #p-pacchetto>.row>label { flex:1; min-width:0; }
+    #v-elenco .msg { -webkit-line-clamp:unset; display:block; cursor:auto; }
+  }
+}
+@media screen {
+  #v-elenco .tabs { scrollbar-width:none; }
+  #fp-corpo { display:flex; flex-direction:column; }
+  #fp-corpo>.gc-tw { order:0; }
+  #fp-corpo>p.muted { order:1; }
+  #v-elenco #hf-corpo>details { margin-top:12px; }
+  #p-prodotti>.lavoro-barra>a { margin-left:auto; }
+  @media(min-width:901px) {
+    #v-elenco #p-fascpaghe:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 12px; }
+    #p-fascpaghe>* { grid-column:1/-1; }
+    #p-fascpaghe>.filtri-adattivi>.fp-filtri { grid-column:1/-1; width:100%; }
+    #p-fascpaghe>#fp-tabs { grid-column:1; }
+    #p-fascpaghe>#fp-cifre { grid-column:2; }
+    #v-elenco #ad-corpo { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; }
+    #ad-corpo>.filtri-adattivi>.fp-filtri { grid-column:1; }
+    #ad-corpo>.azioni { grid-column:2; }
+    #ad-corpo>#ad-risultati { grid-column:1/-1; }
+    #v-elenco #rt-corpo>.row { display:flex; align-items:center; }
+    #v-elenco #rt-corpo>.tot { display:grid; width:auto; margin:4px 0; }
+    #rt-corpo>.row label { display:flex; align-items:center; gap:8px; }
+    #rt-corpo>.row select { width:auto; }
+    #p-listini .filtri-griglia { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    #p-listini .filtri-griglia>.ck { grid-column:1/-1; }
+    #v-elenco #p-f24>#f24-anno, #v-elenco #p-f24>.tot { grid-row:2; }
+    #v-elenco #p-f24>.spiega-r { grid-row:1; grid-column:1/-1; }
+    #p-iva:not([hidden]) { display:flex; flex-wrap:wrap; gap:0 12px; align-items:end; }
+    #p-iva>#iv-tabs { flex:0 0 auto; }
+    #p-iva>#iv-corpo { display:contents; }
+    #iv-corpo>.fp-filtri { flex:1 1 400px; }
+    #iv-corpo>:not(.fp-filtri) { flex:1 1 100%; min-width:0; }
+    #p-prodotti>.lavoro-barra { margin:0; }
+  }
+  @media(max-width:900px) {
+    #v-elenco #p-prodotti>.lavoro-barra { display:flex; flex-wrap:wrap; }
+    #p-prodotti>.lavoro-barra>a { flex:0 0 auto; }
+    #p-prodotti>.lavoro-barra button { flex:1 1 120px; }
+    #v-elenco #iv-corpo>.tot { grid-auto-columns:minmax(136px,1fr); }
+    #iv-corpo>.tot b { overflow-wrap:anywhere; }
+  }
+}

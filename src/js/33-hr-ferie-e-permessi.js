@@ -36,6 +36,7 @@
       const v = hfPres.get(p.id + "|" + d), i = v ? hpIdx(v) : -1, inAttesa = attesa.find((x) => x.dipendente_id === p.id && x.dal <= d && x.al >= d);
       const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : ""), style: inAttesa && i < 0 ? "border:2px dashed var(--warn)" : "", disabled: "" }, i >= 0 ? HP_VOCI[i][1] : inAttesa ? "?" : "");
       b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : v || ""; return b; }));
+    const legenda = box.querySelector("details"); if (legenda) box.append(legenda);
     hpPers = salvo;
   }
   function hfRichieste(box) {

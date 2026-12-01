@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=f0b2276d">
+<link rel="stylesheet" href="stile.css?v=c222566c">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -77,6 +77,8 @@
         <div><span>Versamenti</span><b id="f24-n">–</b></div>
         <div><span>Totale versato</span><b id="f24-tot">–</b></div>
       </div>
+      <input id="f24-cerca" type="search" autocomplete="off" placeholder="Cerca codice tributo o protocollo" aria-label="Cerca">
+      <div id="f24-lista"></div>
       <details id="f24-calcolatore" class="card">
         <summary>Calcola il ravvedimento</summary>
         <p id="f24-stima-tributo"></p>
@@ -105,8 +107,7 @@
         </div>
         <div id="f24-controllo-righe" aria-live="polite"></div>
       </details>
-      <input id="f24-cerca" type="search" autocomplete="off" placeholder="Cerca codice tributo o protocollo" aria-label="Cerca">
-      <div id="f24-lista"></div>
+
       <div id="f24-soli"></div>
       <p class="muted">Da quietanze dell'Agenzia e copie di sportello lette da Drive. Un versamento entra solo se i tributi a debito meno i crediti fanno il saldo, al centesimo.</p>
     </div>
@@ -202,21 +203,21 @@
     </div>
     </div>
     <div id="p-prodotti" hidden>
-      <div class="lavoro-barra"><a class="btn sec" href="#/s14/ricette">Ricettario</a></div>
+      <div class="lavoro-barra"><a class="btn sec" href="#/s14/ricette">Ricettario</a><button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
+        <button type="button" id="pr-diretto" class="sec">+ Prodotto che non produciamo</button>
+      </div>
       <div class="tot">
         <div><span>Prodotti</span><b id="pr-n">–</b></div>
         <div><span>Da completare</span><b id="pr-dc">–</b></div>
       </div>
-      <div class="row">
+      <details class="filtri-adattivi card"><summary>Cerca e filtra prodotti</summary>
+<div class="row">
         <input id="pr-cerca" type="search" placeholder="Cerca prodotto o codice" aria-label="Cerca prodotto">
         <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">In vendita</option><option value="qromo">Importati da Qromo</option><option value="qromo-revisione">Da revisionare · Qromo</option><option value="dc">Da completare</option><option value="ricetta">Da ricetta</option><option value="diretto">Prodotti diretti</option><option value="nascosti">Nascosti</option><option value="qualunque">Tutti i prodotti</option></select>
         <select id="pr-categoria-filtro" aria-label="Categoria del menu"><option value="">Tutte le categorie</option></select>
         <select id="pr-canale-filtro" aria-label="Canale del prezzo"><option value="">Banco e sala</option><option value="prezzo_banco">Con prezzo banco</option><option value="prezzo_tavolo">Con prezzo sala</option></select>
       </div>
-      <div class="row" style="margin:8px 0">
-        <button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
-        <button type="button" id="pr-diretto" class="sec">+ Prodotto che non produciamo</button>
-      </div>
+      </details>
       <div id="pr-scelta" class="card" hidden>
         <b>Scegli la ricetta</b>
         <input id="pr-cerca-r" type="search" placeholder="Cerca ricetta" aria-label="Cerca ricetta" style="margin-top:6px">
@@ -227,8 +228,10 @@
     </div>
     <div id="p-costiacq" hidden>
       <p class="msg">Prodotti <b>acquistati</b> da Acquaviva/Vandemoortele: costo di <b>un pezzo</b> = ultimo prezzo di fattura al kg × grammi del pezzo. Il margine è sul prezzo al banco e <b>non è l'utile netto</b> (mancano personale, affitto, imposte). Gli abbinamenti ai prodotti del banco sono da confermare.</p>
-      <label>Mostra<select id="ca-filtro"><option value="tutti">Tutti i prodotti acquistati</option><option value="banco">Solo quelli collegati al banco (con margine)</option><option value="controllo">Prezzo da controllare</option></select></label>
+      <details class="filtri-adattivi card"><summary>Filtri prodotti</summary><div class="filtri-griglia">
+<label>Mostra<select id="ca-filtro"><option value="tutti">Tutti i prodotti acquistati</option><option value="banco">Solo quelli collegati al banco (con margine)</option><option value="controllo">Prezzo da controllare</option></select></label>
       <label>Cerca<input id="ca-cerca" type="search" placeholder="es. cornetto, sfogliatella"></label>
+      </div></details>
       <div id="ca-box"></div>
     </div>
     <div id="p-ricette" hidden>
@@ -368,7 +371,8 @@
     </div>
     <div id="p-inserisci" hidden>
       <p class="muted">Registra a mano un'entrata o un'uscita. La registrazione va alla data del fatto e vale dal 01/01/2026 in poi.</p>
-      <div class="inv" style="grid-template-columns:1fr 1fr">
+      <details class="card modulo-compatto" id="modulo-inserisci"><summary>Nuova registrazione</summary>
+<div class="inv" style="grid-template-columns:1fr 1fr">
         <select id="ins-registro" aria-label="Registro">
           <option value="cassa">Prima Nota Cassa</option><option value="banca">Prima Nota Banca</option>
           <option value="sumup">Mastercard SumUp</option><option value="carta">Carte</option>
@@ -388,6 +392,7 @@
         <button type="button" id="ins-indietro" class="btn">Indietro</button>
         <button type="button" id="ins-salva" class="btn primary">Salva</button>
       </div>
+      </details>
       <h3 style="margin:.8rem 0 .2rem">Ultime registrazioni fatte a mano</h3>
       <p class="muted">Se hai sbagliato, «Annulla»: la riga non si cancella, resta annullata con la data. I corrispettivi e i versamenti in banca non si inseriscono qui: arrivano dai file del registratore e dall'estratto della banca.</p>
       <div id="ins-ultimi"></div>
@@ -430,13 +435,15 @@
     </div>
     <div id="p-listini" hidden>
       <p class="msg">Prezzi <b>indicativi</b> dai listini dei fornitori (catalogo bar di luglio 2026 e listino Acquaviva 2026), IVA esclusa. <b>Non sono prezzi pagati</b>: il prezzo pagato resta quello della fattura. Da confermare con i listini originali.</p>
-      <div class="row">
+      <details class="filtri-adattivi card"><summary>Filtri listini</summary><div class="filtri-griglia">
+<div class="row">
         <label>Fornitore<select id="li-forn"></select></label>
         <label>Categoria<select id="li-cat"></select></label>
       </div>
       <label>Nome nostro<select id="li-nn"><option value="">Tutti</option><option value="coll">Collegati al nome nostro</option><option value="prop">Collegamenti da confermare</option><option value="no">Non collegati</option></select></label>
       <label>Cerca<input id="li-cerca" type="search" placeholder="es. peroni, farina, CC-0155"></label>
       <label class="ck"><input id="li-conf" type="checkbox"> Confronta i fornitori: solo prodotti presenti in più listini</label>
+      </div></details>
       <div id="li-box"></div>
     </div>
     <div id="p-atti" hidden>
@@ -522,13 +529,14 @@
       <button id="bn-camera" class="btn small" type="button" hidden>Leggi con la fotocamera</button>
       <video id="bn-video" playsinline muted hidden style="width:100%;max-height:50vh;margin-top:.5rem;border-radius:10px;background:#000"></video>
       <p class="muted">Ogni QR si legge una sola volta: qui si scala il credito dell'albergo. Un QR già usato o annullato non scala nulla.</p>
-      <h3 style="margin:1rem 0 .4rem">Banco da tablet</h3>
+<details class="card modulo-compatto"><summary>Configura il banco da tablet</summary>      <h3 style="margin:1rem 0 .4rem">Banco da tablet</h3>
       <p class="muted">Il tablet del banco apre la pagina «banco.html» e legge i QR con un PIN del banco (6 cifre, scelto da te). Vede solo la lettura dei QR, nient'altro del gestionale.</p>
       <div class="inv" style="grid-template-columns:1fr auto">
         <input id="bn-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN del banco" aria-label="PIN del banco">
         <button id="bn-pin-salva" class="btn small" type="button">Imposta il PIN</button>
       </div>
       <p><a id="bn-link-tablet" class="btn small" href="banco.html" target="_blank" rel="noopener">Apri la pagina del tablet</a></p>
+</details>
       <h3 style="margin:1rem 0 .4rem">Ultime letture</h3>
       <div id="lista-bn"></div>
     </div>
@@ -610,9 +618,11 @@
         <div><span>Non pubblicati</span><b id="cq-no">–</b></div>
       </div>
       <p class="muted">La carta dei clienti si aggiorna da sola dal Menu: compaiono i prodotti sempre visibili o nel loro orario (ora italiana) con almeno un prezzo deciso. Gli allergeni si vedono solo se confermati.</p>
-      <div class="inv" style="grid-template-columns:1fr auto"><input id="cq-link" type="text" readonly aria-label="Indirizzo della carta"><button id="cq-copia" class="btn small" type="button">Copia</button></div>
+      <details class="card modulo-compatto"><summary>Apri, copia o stampa la carta e il QR</summary>
+<div class="inv" style="grid-template-columns:1fr auto"><input id="cq-link" type="text" readonly aria-label="Indirizzo della carta"><button id="cq-copia" class="btn small" type="button">Copia</button></div>
       <p><a id="cq-apri" class="btn small" href="carta.html" target="_blank" rel="noopener">Apri la carta</a> <button id="cq-stampa" class="btn small" type="button">Stampa il QR</button></p>
       <div id="cq-qr" style="width:200px;max-width:60vw;background:#fff;padding:8px;border-radius:10px"></div>
+      </details>
       <h3 style="margin:1rem 0 .4rem">Prodotti non pubblicati</h3>
       <div id="lista-cq"></div>
     </div>
@@ -1066,18 +1076,21 @@
     </div>
     <div id="p-lavmag" hidden>
       <div class="lavoro-barra"><a class="btn sec" href="#/s14/magazzino">Magazzino</a><a class="btn sec" id="lm-link" href="magazzino.html" target="_blank" rel="noopener">Apri sul tablet</a></div>
-      <div class="card">
+      <details class="card modulo-compatto" id="modulo-lavmag"><summary>Aggiungi alla lavagna</summary>
+<div class="card">
         <label for="lm-nome">Prodotto (nome nostro)</label><input id="lm-nome" type="text" list="lm-nomi" placeholder="Scrivi e scegli un nome nostro" autocomplete="off"><datalist id="lm-nomi"></datalist>
         <p id="lm-saldo" class="muted" role="status" hidden></p>
         <div class="row"><div><label for="lm-q">Quantità</label><input id="lm-q" type="text" inputmode="decimal" placeholder="Es. 2"></div><div><label for="lm-u">Unità</label><select id="lm-u"><option>kg</option><option>g</option><option>l</option><option>ml</option><option>pz</option></select></div></div>
         <details><summary>Promemoria senza scarico</summary><label for="lm-testo">Promemoria</label><input id="lm-testo" type="text" placeholder="Es. teglie del forno" autocomplete="off"></details>
         <div class="row" style="margin-top:8px"><button type="button" id="lm-aggiungi">Aggiungi alla lavagna</button></div>
       </div>
+      </details>
       <div id="lm-lista"></div>
     </div>
     <div id="p-scorte" hidden>
       <p class="muted">Per ogni prodotto: la scorta minima e che cosa ordinare quando scende sotto. Il magazzino scala da solo ad ogni produzione e ad ogni prelievo; sotto la soglia l'articolo scelto entra nel <b>carrello</b> (Ordini) con la quantità preimpostata. L'amministratore conferma o modifica e poi invia l'ordine, diviso per fornitore.</p>
-      <div class="card">
+      <details class="card modulo-compatto" id="modulo-scorte"><summary>Imposta una scorta minima</summary>
+<div class="card">
         <label for="sc-nome">Prodotto (nome nostro)</label><select id="sc-nome"></select>
         <div class="row"><div><label for="sc-fam">Si misura in</label><select id="sc-fam"><option value="massa">peso (grammi / kg)</option><option value="volume">volume (ml / litri)</option><option value="pezzi">pezzi</option></select></div><div><label for="sc-min">Scorta minima</label><input id="sc-min" type="text" inputmode="decimal" placeholder="Es. 5"></div><div><label for="sc-u">in</label><select id="sc-u"></select></div></div>
         <label for="sc-forn">Ordina da</label><select id="sc-forn"></select>
@@ -1085,6 +1098,7 @@
         <div class="row"><div><label for="sc-q">Quantità da ordinare</label><input id="sc-q" type="text" inputmode="decimal" placeholder="Es. 2"></div><div><label for="sc-qu">Unità dell'ordine (come in fattura)</label><input id="sc-qu" type="text" placeholder="Es. KG, CT, PZ"></div></div>
         <div class="row" style="margin-top:8px"><button type="button" id="sc-salva">Salva la scorta minima</button></div>
       </div>
+      </details>
       <div id="sc-lista"></div>
     </div>
     <div id="p-analitiche" hidden>
@@ -1127,6 +1141,7 @@
       <div id="ca-corpo"></div>
     </div>
     <div id="p-estrattitutti" hidden>
+      <div id="et-corpo"></div>
       <details class="card" id="bpm-importa">
         <summary>Importa movimenti Banco BPM</summary>
         <form id="bpm-form">
@@ -1140,7 +1155,7 @@
           <button type="button" id="bpm-conferma" hidden>Registra movimenti</button>
         </form>
       </details>
-      <div id="et-corpo"></div>
+
     </div>
     <div id="p-pacchetto" hidden>
       <h2 style="margin:.2rem 0">Pacchetto mensile per il commercialista</h2>
@@ -1256,6 +1271,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=2c09b664"></script>
+<script src="app.js?v=586bea2d"></script>
 </body>
 </html>
