@@ -1103,8 +1103,19 @@
       <div id="ca-corpo"></div>
     </div>
     <div id="p-estrattitutti" hidden>
-      <h2 style="margin:.2rem 0">Estratti</h2>
-      <p class="muted">Tutti gli estratti letti dal sistema (conti correnti, carte di credito, PayPal, SumUp, POS), per società e per mese, dal più vecchio al più recente. «Scarica» scarica il PDF originale dal Drive; «Apri» lo apre.</p>
+      <details class="card" id="bpm-importa">
+        <summary>Importa movimenti Banco BPM</summary>
+        <form id="bpm-form">
+          <label for="bpm-file">PDF «Saldo e movimenti C/C - On line»</label>
+          <div class="row">
+            <input id="bpm-file" type="file" accept=".pdf,application/pdf" required>
+            <button type="submit" id="bpm-leggi">Leggi PDF</button>
+          </div>
+          <p id="bpm-esito" role="status" aria-live="polite"></p>
+          <div id="bpm-anteprima"></div>
+          <button type="button" id="bpm-conferma" hidden>Registra movimenti</button>
+        </form>
+      </details>
       <div id="et-corpo"></div>
     </div>
     <div id="p-pacchetto" hidden>
@@ -1213,6 +1224,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=5eb5af65"></script>
+<script src="app.js?v=8670bd8c"></script>
 </body>
 </html>

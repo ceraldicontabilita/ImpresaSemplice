@@ -2116,13 +2116,101 @@
     });
   }
   // ── Estratti (20/11/2026): vista estratti_documenti, per società e mese crescente, con PDF da scaricare ──
+  let bpmAnteprima = null;
+  let bpmInCorso = false;
+  const bpmFile = $("bpm-file"), bpmForm = $("bpm-form"), bpmConferma = $("bpm-conferma");
+  const bpmStato = $("bpm-esito"), bpmRighe = $("bpm-anteprima"), bpmLeggi = $("bpm-leggi");
+
+  function azzeraImportazioneBpm() {
+    bpmAnteprima = null; bpmStato.textContent = ""; bpmRighe.replaceChildren();
+    bpmConferma.hidden = true;
+  }
+  bpmFile.addEventListener("change", azzeraImportazioneBpm);
+  bpmForm.addEventListener("submit", (ev) => { ev.preventDefault(); inviaPdfBpm("leggi"); });
+  bpmConferma.addEventListener("click", () => inviaPdfBpm("importa"));
+
+  async function inviaPdfBpm(azione) {
+    const file = bpmFile.files[0];
+    if (!file || bpmInCorso || (azione === "importa" && !bpmAnteprima)) return;
+    if (azione === "leggi") azzeraImportazioneBpm();
+    bpmInCorso = true;
+    [bpmFile, bpmLeggi, bpmConferma].forEach((e) => { e.disabled = true; });
+    bpmStato.textContent = azione === "leggi" ? "Leggo il PDF e verifico il saldo…" : "Registro i movimenti…";
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("azione", azione);
+      if (azione === "importa") {
+        form.append("sha", bpmAnteprima.sha);
+        form.append("attesi", String(bpmAnteprima.nuovi));
+      }
+      const { data: r, error } = await db.functions.invoke("movimenti-bpm-importa", { body: form });
+      if (error) {
+        const risposta = typeof error.context?.json === "function" ? await error.context.json().catch(() => null) : null;
+        throw new Error(risposta?.errore || "Importazione non disponibile. Riprova.");
+      }
+      if (!r || r.errore) throw new Error(r?.errore || "Importazione non disponibile.");
+      if (r.stato === "pronto" && azione === "leggi") {
+        bpmAnteprima = r;
+        bpmStato.textContent = "Conto …" + r.conto + " · " + data(r.dal) + " – " + data(r.al) +
+          " · Saldo verificato " + euro(r.saldo_pdf) + ". " + r.nuovi + " nuovi, " + r.esistenti + " già presenti.";
+        bpmRighe.replaceChildren();
+        if (r.righe.length) bpmRighe.append(el("details", {}, el("summary", {},
+          r.nuovi > r.righe.length ? "Vedi i primi " + r.righe.length + " movimenti nuovi" : "Vedi i movimenti nuovi"),
+          tabellaGC([{t: "Data", v: (x) => data(x.dc)}, {t: "Movimento", v: (x) => x.descr}, {t: "Importo", n: true, v: (x) => euro(x.imp)}], r.righe)));
+        bpmConferma.textContent = r.nuovi ? "Registra movimenti" : "Archivia il PDF";
+        bpmConferma.hidden = false;
+      } else {
+        azzeraImportazioneBpm();
+        if (r.stato === "importato") {
+          bpmStato.textContent = r.nuovi + " nuovi movimenti registrati. " + r.esistenti +
+            " già presenti. Saldo " + euro(r.saldo_calcolato) + ". Originale archiviato.";
+          bpmRighe.append(el("p", {}, el("a", {href: "#/s3/registrazioni"}, "Prima nota"), " · ",
+            el("a", {href: "#/s3/collegare"}, "Da collegare"), " · ",
+            el("a", {href: "archivio-originali.html"}, "Archivio originali")));
+          bpmForm.reset();
+          if (!$("p-estrattitutti").hidden) await caricaEstrattiTutti();
+        } else {
+          bpmStato.textContent = r.messaggio || "Verifica il PDF e rileggilo.";
+          if (r.saldo_calcolato != null && r.saldo_pdf != null) {
+            bpmStato.textContent += " PDF " + euro(r.saldo_pdf) + " · calcolato " + euro(r.saldo_calcolato) + ".";
+          }
+        }
+      }
+    } catch (e) {
+      azzeraImportazioneBpm();
+      bpmStato.textContent = e.message || "Importazione non disponibile.";
+    } finally {
+      [bpmFile, bpmLeggi, bpmConferma].forEach((e) => { e.disabled = false; });
+      bpmInCorso = false;
+    }
+  }
+
+  async function apriEstrattoBpm(percorso, nome, scarica) {
+    const finestra = scarica ? null : window.open("", "_blank");
+    try {
+      const r = await db.storage.from("archivio-originali").createSignedUrl(percorso, 90, scarica ? {download: nome} : {});
+      if (r.error || !r.data?.signedUrl) throw new Error("PDF non disponibile.");
+      if (finestra) { finestra.opener = null; finestra.location.href = r.data.signedUrl; }
+      else { const a = el("a", {href: r.data.signedUrl, rel: "noopener"}); a.click(); }
+    } catch (e) {
+      if (finestra) finestra.close();
+      avviso(e.message || "PDF non disponibile.");
+    }
+  }
+
   async function caricaEstrattiTutti() {
     avviso("");
-    const { data: d, error } = await tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id"));
+    const [{ data: d, error }, originali] = await Promise.all([
+      tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id")),
+      tutteLePagine(() => db.from("documenti").select("id,sha256").eq("sottotipo", "lista_movimenti_bpm").order("id")),
+    ]);
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const righe = d || [], c = $("et-corpo"); c.replaceChildren();
-    const senza = righe.filter((x) => !x.drive_id).length;
-    c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF su Drive", String(righe.length - senza)], ["PDF non su Drive", String(senza)]]));
+    const archiviati = new Map((originali.data || []).map((x) => [x.id, "altri/" + x.sha256 + ".pdf"]));
+    const conPdf = (x) => x.drive_id || archiviati.has(x.documento_id);
+    const senza = righe.filter((x) => !conPdf(x)).length;
+    c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF", String(righe.length - senza)], ["Senza PDF", String(senza)]]));
     // Genera estratto conto PayPal del mese, dai dati contabili (movimenti PayPal + fatture pagate associate): funzione paypal_estratto_mese
     const gen = el("details", { class: "card" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Genera estratto conto PayPal"),
       el("p", { class: "muted" }, "Sceglie un mese e crea un documento dai dati del gestionale: ogni pagamento PayPal con l'addebito sul conto BPM e la fattura pagata (o il motivo se non c'è). Si stampa o si salva in PDF."));
@@ -2140,12 +2228,12 @@
     const url = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
     function disegna() {
       lista.replaceChildren();
-      const f = righe.filter((x) => (!sel.value || x.gruppo + "|" + x.societa === sel.value) && (!anno.value || String(x.mese).startsWith(anno.value)) && (!soloSenza.firstChild.checked || !x.drive_id));
+      const f = righe.filter((x) => (!sel.value || x.gruppo + "|" + x.societa === sel.value) && (!anno.value || String(x.mese).startsWith(anno.value)) && (!soloSenza.firstChild.checked || !conPdf(x)));
       const per = new Map(); f.forEach((x) => { const k = x.gruppo + "|" + x.societa; if (!per.has(k)) per.set(k, []); per.get(k).push(x); });
       if (!per.size) { lista.append(el("p", { class: "muted" }, "Nessun estratto con questi filtri.")); return; }
       per.forEach((rr, k) => {
         const det = el("details", {}); if (sel.value || per.size === 1) det.open = true;
-        det.append(el("summary", {}, el("b", {}, k.split("|")[1]), (k.split("|")[1] === k.split("|")[0] ? "" : " · " + k.split("|")[0]) + " · " + rr.length + " estratti" + (rr.some((x) => !x.drive_id) ? " · " + rr.filter((x) => !x.drive_id).length + " senza PDF" : "")));
+        det.append(el("summary", {}, el("b", {}, k.split("|")[1]), (k.split("|")[1] === k.split("|")[0] ? "" : " · " + k.split("|")[0]) + " · " + rr.length + " estratti" + (rr.some((x) => !conPdf(x)) ? " · " + rr.filter((x) => !conPdf(x)).length + " senza PDF" : "")));
         det.append(tabellaGC([
           { t: "Mese", forte: true, v: (x) => String(x.mese).slice(0, 7).split("-").reverse().join("/") },
           { t: "Periodo", v: (x) => data(x.dal) + " – " + data(x.al) },
@@ -2153,7 +2241,10 @@
           { t: "Dati letti", v: (x) => x.dettaglio },
           { t: "PDF", az: true, v: (x) => x.drive_id
             ? el("span", {}, el("a", { class: "btn small", href: url(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica"), " ", el("a", { class: "btn small sec", href: url(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri"))
-            : etichettaGC("PDF non su Drive", "giallo") },
+            : archiviati.has(x.documento_id)
+              ? el("span", {}, pulsanteGC("Scarica", () => apriEstrattoBpm(archiviati.get(x.documento_id), x.nome_file, true)), " ",
+                pulsanteGC("Apri", () => apriEstrattoBpm(archiviati.get(x.documento_id), x.nome_file, false), "small sec"))
+              : etichettaGC("PDF non disponibile", "giallo") },
         ], rr));
         lista.append(det);
       });
@@ -3822,19 +3913,42 @@
     if (x.alert_5_giorni === true) return "Controlla nei primi 5 giorni";
     return vbProve(x).length ? "Importo e termine da verificare" : "Prova di pagamento da trovare";
   }
+  const chiaveNoleggio = (valore) => String(valore || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  async function esclusioniNoleggi() {
+    const [auto, verbali] = await Promise.all([
+      tutteLePagine(() => db.from("veicoli_personali").select("targa").order("targa")),
+      tutteLePagine(() => db.from("verbali_personali").select("numero_verbale").order("numero_verbale")),
+    ]);
+    const errore = auto.error || verbali.error;
+    if (errore) return { errore };
+    const targhe = new Set((auto.data || []).map((x) => chiaveNoleggio(x.targa)).filter(Boolean));
+    const numeri = new Set((verbali.data || []).map((x) => chiaveNoleggio(x.numero_verbale)).filter(Boolean));
+    return { targhe, numeri };
+  }
   async function caricaVerbali() {
     avviso(""); $("vb-corpo").textContent = "Carico verbali e ricevute…";
-    const [r, v, p, pec] = await Promise.all([
+    const [r, v, p, pec, personali] = await Promise.all([
       tutteLePagine(() => db.from("verbali_adempimenti_operativo").select("*").order("data_violazione", { ascending: false, nullsFirst: false }).order("numero")),
       tutteLePagine(() => db.from("verbali_altri").select("*").order("numero")),
       tutteLePagine(() => db.from("verbali_ricevute_operativo").select("*").order("data_pagamento", { ascending: false, nullsFirst: false }).order("documento_id")),
       tutteLePagine(() => db.from("verbali_pec_adempimenti").select("*").is("numero_collegato", null).in("stato", ["consegnata", "protocollata"]).order("data", { ascending: false }).order("message_id")),
+      esclusioniNoleggi(),
     ]);
-    const errore = r.error || v.error || p.error || pec.error;
+    const errore = r.error || v.error || p.error || pec.error || personali.errore;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); $("vb-corpo").textContent = ""; return; }
-    vbRighe = r.data || []; vbRicevute = p.data || []; vbPecSospese = pec.data || [];
+    const letture = [...(r.data || []), ...(v.data || [])];
+    for (const x of letture) {
+      const numero = chiaveNoleggio(x.numero);
+      if (numero && (x.veicolo_personale === true || personali.targhe.has(chiaveNoleggio(x.targa)))) personali.numeri.add(numero);
+    }
+    const aziendale = (x) => x.veicolo_personale !== true && !personali.targhe.has(chiaveNoleggio(x.targa)) &&
+      !personali.numeri.has(chiaveNoleggio(x.numero || x.numero_verbale || x.numero_citato));
+    vbRighe = (r.data || []).filter(aziendale);
+    vbRicevute = (p.data || []).filter(aziendale);
+    vbPecSospese = (pec.data || []).filter((x) => aziendale(x) &&
+      ![...personali.targhe].some((t) => chiaveNoleggio(x.oggetto).includes(t)));
     const letti = new Set(vbRighe.map((x) => String(x.numero)));
-    vbVecchi = (v.data || []).filter((x) => !letti.has(String(x.numero)));
+    vbVecchi = (v.data || []).filter((x) => aziendale(x) && !letti.has(String(x.numero)));
     const k = chiavePratica("verbali-dei-noleggi");
     if (!k) { vbFiltro = ""; vbCerca = ""; disegnaVerbali(); return; }
     const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() };
@@ -5331,7 +5445,7 @@
   let cdRighe = [], cdCerca = "";
   async function caricaConducenti() {
     avviso("");
-    const r = await db.from("veicoli_conducenti_elenco").select("*").order("verbali", { ascending: false, nullsFirst: false });
+    const r = await db.from("veicoli_conducenti_elenco").select("*").eq("veicolo_personale", false).order("verbali", { ascending: false, nullsFirst: false });
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } cdRighe = r.data || []; disegnaConducenti();
   }
   function disegnaConducenti() {
@@ -5690,8 +5804,18 @@
   let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [], vvContratti = [], vvOfferte = [], vvRic = [], vvFat = [], vvPag = [];
   async function caricaVeicoli() {
     avviso(""); vvVista = VV_MAP[ricorda("scheda_s8")] || "fascicoli";
-    const [a, b, c, o, r, f, pg] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200)]);
-    const err = a.error || b.error || c.error || o.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; vvContratti = c.data || []; vvOfferte = o.data || []; vvRic = r.data || []; vvFat = f.data || []; vvPag = pg.data || []; disegnaVeicoli();
+    const [a, b, c, o, r, f, pg, personali] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200), esclusioniNoleggi()]);
+    const err = a.error || b.error || c.error || o.error || r.error || f.error || pg.error || personali.errore;
+    if (err) { $("vv-corpo").replaceChildren(); avviso("Lettura non riuscita: " + err.message); return; }
+    const aziendale = (x) => !personali.targhe.has(chiaveNoleggio(x.targa));
+    vvVeicoli = (a.data || []).filter(aziendale);
+    vvDocs = (b.data || []).filter(aziendale);
+    vvContratti = (c.data || []).filter(aziendale);
+    vvOfferte = o.data || [];
+    vvRic = (r.data || []).filter(aziendale);
+    vvFat = (f.data || []).filter(aziendale);
+    vvPag = (pg.data || []).filter(aziendale);
+    disegnaVeicoli();
   }
   // Pagamenti Leasys e fatture di una targa (riconciliazione): cifre dalla vista, righe dalle tabelle.
   function riconciliazioneVeicolo(targa) {
@@ -5728,12 +5852,11 @@
       return;
     }
     if (vvVista === "fascicoli") {
-      box.append(cifreGC([["Veicoli", String(vvVeicoli.length)], ["Intestati a persone", String(vvVeicoli.filter((x) => x.intestatario_persona).length)], ["Documenti collegati", String(vvDocs.length)]]));
+      box.append(cifreGC([["Veicoli aziendali", String(vvVeicoli.length)], ["Documenti collegati", String(vvDocs.length)]]));
       box.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Intestatario", v: (x) => x.intestatari || "" },
         { t: "Noleggiatore", v: (x) => { const c = vvContratti.find((y) => y.targa === x.targa); return c ? (c.noleggiatore || "non scritto") + (c.marca_modello ? " · " + c.marca_modello : "") : ""; } },
         { t: "Verbali", n: true, v: (x) => x.verbali }, { t: "Periodo dei verbali", v: periodo }, { t: "Documenti del noleggio", n: true, v: (x) => x.documenti_noleggio },
-        { t: "Persona", v: (x) => (x.intestatario_persona ? etichettaGC("a nome di persona", "giallo") : "") },
       ], vvVeicoli, { dettaglio: (x, td) => { td.replaceChildren(); const d = vvDocs.filter((y) => y.targa === x.targa);
         td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, x.documenti_totali + " documenti citano la targa " + x.targa + (x.documenti_totali > d.length ? " (qui i " + d.length + " di noleggio, assicurazioni, PEC, cartelle, verbali e PagoPA)" : "") + "."),
           d.length ? tabellaGC([{ t: "Documento", forte: true, v: (y) => y.nome_file }, { t: "Tipo", v: (y) => y.categoria }, { t: "Originale", az: true, v: (y) => skOriginale(y) }], d.slice(0, 80)) : el("p", { class: "muted" }, "Nessun documento collegato.")));
