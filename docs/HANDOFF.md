@@ -1,3 +1,11 @@
+## 01/12/2026 — Verifica Produzione, Magazzino, Lavagna e Menu
+
+- La ricevuta del lotto separa gli scarichi riusciti dagli ingredienti rimasti senza scarico. L’anteprima mostra i lotti più vecchi esclusi dal periodo già previsto e legge le conversioni documentate delle forniture. La referenza di fior di latte di Laricogar del 30/11 è stata collegata alla riga XML effettiva. Le produzioni storiche conservano i movimenti registrati.
+- In Magazzino si invia il prodotto canonico alla Lavagna. La richiesta rimane aperta se il tablet non riesce a scaricare. Menu Lotti riordinato in quattro gruppi, con Richieste e Confronto prezzi dentro Ordini.
+- Collegati 10 prodotti in vendita alle schede ricetta univoche, lasciando intatti i listini. Babà ha una scheda nascosta con allergeni già confermati e richiede un riscontro prima di trasferire il legame al prodotto in vendita. Il controllo degli allergeni è un passaggio esplicito.
+- La stima nutrizionale ricalcola con il nome canonico. Sul database le righe pesate con un valore di riferimento sono passate da 729 a 881. Il file nutrizionale esterno richiede un’importazione per singola referenza e fonte. I risultati parziali restano stime interne.
+- Fatture e chiusure RT condividono la pagina Importa, con XML, P7M e ZIP. Il collegamento agli estratti apre il percorso di caricamento BPM. La scomposizione dei tempi lato server resta da misurare su import reali.
+
 ## 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
 
 - Confrontati gli 11 PDF del 1° dicembre con il lotto Qromo: 775 righe commerciali su 472 schede. L'unico prezzo base da aggiornare è l'Espresso (Kimbo, Miscela Extreme), a € 1,30 al Banco e € 2,50 in Sala. Lo storico conserva il precedente prezzo Banco di € 1,20 e il riferimento alla pagina 1 del PDF Banco - Bar & Dolci. La riga Comunicazioni ha natura informativa.

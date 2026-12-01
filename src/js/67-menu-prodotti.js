@@ -39,7 +39,7 @@
       if (f === "qromo-revisione") return nascosto && importato === "inserito";
       if (f === "nascosti") return nascosto;
       if (f === "qualunque") return true;
-      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length : x.origine === f));
+      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length : f === "ricetta" ? Boolean(x.ricetta_id) : !x.ricetta_id));
     });
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
@@ -47,7 +47,7 @@
       { t: "Prodotto", forte: true, v: (x) => x.nome },
       { t: "Categoria", v: (x) => x.categoria || "Senza categoria" },
       { t: "Codice", v: (x) => x.codice },
-      { t: "Origine", v: (x) => [x.origine === "ricetta" ? "Da ricetta" : "Prodotto diretto",
+      { t: "Origine", v: (x) => [x.ricetta_id ? "Ricetta collegata" : "Prodotto diretto",
         importatiQromo.has(String(x.id)) ? "Qromo" : "",
         x.visibilita === "nascosto" && importatiQromo.get(String(x.id)) === "inserito" ? "Da revisionare" : x.visibilita !== "sempre" ? x.visibilita : ""].filter(Boolean).join(" · ") },
       { t: "Da completare", v: (x) => { const t = el("span", {}); lista(x.da_completare).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
@@ -108,14 +108,14 @@
     $("pp-sala").checked = x.sala; $("pp-asporto").checked = x.asporto; $("pp-bb").checked = x.bb;
     const scelti = new Set(x.allergeni || []), proposti = new Set(x.allergeni_proposti || []);
     $("pp-all-nota").textContent = x.allergeni === null || !x.allergeni_confermati
-      ? (x.origine === "ricetta" ? "Non ancora confermati. Tratteggiati: proposti dagli ingredienti della ricetta, da controllare." : "Non ancora compilati: un dato mancante non vuol dire «nessun allergene».")
+      ? (x.ricetta_id ? "Proposte tratteggiate. Verifica le schede degli ingredienti prima di confermare." : "Allergeni da documentare.")
       : (scelti.size ? "Confermati." : "Confermato: nessun allergene.");
     if (x.allergeni === null) proposti.forEach((a) => scelti.add(a));
     const ch = $("pp-all"); ch.replaceChildren();
     allergeniElenco.forEach((a) => {
       const b = el("button", { type: "button", "data-codice": a.codice }, a.nome);
       b.classList.toggle("on", scelti.has(a.codice)); b.classList.toggle("prop", proposti.has(a.codice));
-      b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = true; }); ch.append(b);
+      b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = false; }); ch.append(b);
     });
     $("pp-all-ok").checked = !!(x.allergeni_confermati && x.allergeni !== null);
   }

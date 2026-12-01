@@ -723,8 +723,8 @@
     sc.addEventListener("change", mostra); lp.append(skFiltro(["Motivo", sc]), fuori); mostra();
   }
   // ── Produzione: anteprima (dosi, scarichi FIFO, scadenza), registrazione con lotto P…, storico e annullamento con storno ──
-  const ESITO_PR = { scaricato: ["Si scarica dal magazzino", ""], insufficiente: ["Giacenza insufficiente: segnalato, scarico a mano", "giallo"], senza_nome: ["Senza nome nostro: scarico a mano", "giallo"],
-    senza_quantita: ["Senza quantità nella ricetta", "giallo"], nessuna_unita: ["Senza unità nella ricetta", "giallo"], non_convertibile: ["Unità non convertibile: scarico a mano", "giallo"], saltato: ["Non conta (acqua, ghiaccio)", ""] };
+  const ESITO_PR = { scaricato: ["Pronto allo scarico", ""], insufficiente: ["Giacenza utilizzabile insufficiente", "giallo"], senza_nome: ["Da associare al magazzino", "giallo"],
+    senza_quantita: ["Quantità da compilare", "giallo"], nessuna_unita: ["Unità da compilare", "giallo"], non_convertibile: ["Unità da verificare", "giallo"], saltato: ["Senza scarico", ""] };
   let prRicette = [], prRichiesta = null, prAnte = null, prDaScheda = null, prVersione = 0, prScelte = {}, prSalvataggio = false;
   const prNum = (n) => n == null || !Number.isFinite(Number(n)) ? "–" : num(n);
   const prUnita = (u) => ({ l: "l", kg: "kg", pz: "pz" })[u] || u || "pz";
@@ -898,15 +898,21 @@
     const dosi = Number(ris.dosi) * (Number(ricetta?.dosi_base) || 1);
     c.append(el("h3", {}, "Anteprima · " + prNum(arg.p_quantita) + " " + arg.p_unita + " · " + prNum(dosi) + (dosi === 1 ? " dose" : " dosi")),
       el("p", {}, scaricabili + (scaricabili === 1 ? " ingrediente da scaricare" : " ingredienti da scaricare") + " · " + manuali.length + " da verificare"));
-    if (manuali.length) c.append(el("p", { class: "msg" }, "Restano da verificare: " + manuali.map((i) => i.testo).join(", ") + "."));
-    (ris.ingredienti || []).forEach((i) => {
+    const pronti = el("details", { class: "pr-dettagli" }, el("summary", {}, "Dosi e lotti selezionati"));
+    const daVerificare = el("div", { class: "pr-eccezioni" });
+    c.append(daVerificare, pronti);
+    righe.forEach((i) => {
       const [testo, colore] = ESITO_PR[i.esito] || [i.esito, ""];
       const r = el("div", { class: "inv" + (colore === "giallo" ? " giallo" : "") });
       const t = el("span", { class: "f" }, i.testo);
       t.append(el("span", { class: "tag " + (colore || "info") }, testo));
       const um = i.famiglia === "massa" ? "g" : i.famiglia === "volume" ? "ml" : "pz";
       r.append(t, el("span", { class: "a" }, i.richiesto_base == null ? "–" : prNum(i.richiesto_base) + " " + um));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (i.nome_nostro ? "Nome nostro: " + i.nome_nostro : "Nessun nome nostro") + (i.disponibile_base !== null && i.disponibile_base !== undefined ? " · in magazzino " + prNum(i.disponibile_base) + " " + um : "") + (i.esito !== "saltato" ? " · conservazione " + (i.giorni ? i.giorni + " giorni" : "non scritta") : "")));
+      if (i.esito === "insufficiente") {
+        const riscontro = ["Utilizzabili " + prNum(i.disponibile_base) + " " + um];
+        if (i.lotti_precedenti) riscontro.push("Ci sono lotti a magazzino con fattura prima del " + data(i.dal));
+        r.append(el("span", { class: "m", style: "grid-column:1/-1" }, riscontro.join(" · ")));
+      }
       if (i.modificabile) {
         const dettaglio = el("details", { "data-ingrediente": i.chiave, "data-previsto": i.previsto_base, style: "grid-column:1/-1;min-width:0" });
         dettaglio.append(el("summary", {}, "Quantità effettiva e lotto"));
@@ -927,7 +933,7 @@
         if (o) r.append(el("div", { class: "m", style: "grid-column:1/-1" }, prNum(m.base) + " " + um + " · " + o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non rilevato nell’XML") + " · fattura " + o.fattura + " del " + data(o.data)));
       });
       if (i.nome_nostro_id && i.esito !== "saltato" && !i.giorni) {
-        const riga = el("div", { class: "row", style: "grid-column:1/-1" });
+        const riga = el("details", { style: "grid-column:1/-1" }, el("summary", {}, "Imposta durata di conservazione"));
         const inp = el("input", { type: "number", inputmode: "numeric", min: "1", max: "90", placeholder: "Giorni di conservazione (" + arg.p_modalita + ")", "aria-label": "Giorni di conservazione" });
         const b = el("button", { class: "btn small sec", type: "button" }, "Salva durata");
         b.addEventListener("click", async () => {
@@ -937,12 +943,12 @@
           if (error) { avvisoProduzione("Non salvata: " + error.message); return; }
           await anteprimaProduzione();
         });
-        riga.append(inp, b); r.append(riga);
+        riga.append(el("div", { class: "row" }, inp, b)); r.append(riga);
       }
-      c.append(r);
+      (manuali.includes(i) ? daVerificare : pronti).append(r);
     });
     const sc = ris.scadenza || {};
-    c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire: manca la durata di conservazione di almeno un ingrediente (scrivila sopra) o la ricetta non ha ingredienti."));
+    c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire. Verifica le durate di conservazione nei dettagli."));
     const reg = el("button", { type: "button", style: "display:flex;margin:10px auto" }, "Registra produzione");
     reg.addEventListener("click", async () => {
       if (!$("pr-dest").value) { avvisoProduzione("Scegli la destinazione della produzione."); $("pr-dest").focus(); return; }
@@ -958,6 +964,8 @@
         azzeraAnteprima(); $("pr-q").value = ""; $("pr-misurate").value = "";
         const ricevuta = $("pr-ricevuta");
         ricevuta.replaceChildren(el("h3", {}, "Produzione registrata · " + out.lotto));
+        ricevuta.append(el("p", {}, "Scarico registrato per " + scaricabili + (scaricabili === 1 ? " ingrediente." : " ingredienti.")));
+        if (manuali.length) ricevuta.append(el("p", { class: "msg" }, "Senza scarico: " + manuali.map((i) => i.testo).join(", ") + "."));
         ricevuta.append(azioniLottoProduzione(out.lotto, destinazione));
         await caricaProduzione();
         ricevuta.scrollIntoView({ block: "center" });
@@ -970,7 +978,7 @@
       const accetto = el("input", { type: "checkbox" });
       reg.disabled = true;
       accetto.addEventListener("change", () => { reg.disabled = !accetto.checked || modifichePendenti; });
-      c.append(el("label", {}, accetto, " Ho verificato gli ingredienti che resteranno senza scarico automatico."));
+      c.append(el("label", {}, accetto, " Confermo la registrazione con " + manuali.length + (manuali.length === 1 ? " ingrediente senza scarico." : " ingredienti senza scarico.")));
     }
     c.append(reg);
     box.append(c);
@@ -6158,29 +6166,6 @@
     box.append(el("p", { class: "muted" }, "I modelli sono ricavati dal testo dei contratti già archiviati dal titolare: sono cambiati solo i dati della persona e le cifre, che nel testo sono segnaposto. Nel modello a tempo indeterminato la tabella retributiva del CCNL è quella del 2018 e non si ripropone: si completa a mano."));
     box.append(tabellaGC([{ t: "Modello", forte: true, v: (m) => m.nome }, { t: "Tipo", v: (m) => m.tipo }, { t: "Lunghezza", n: true, v: (m) => String(m.testo.length).replace(/\B(?=(\d{3})+$)/g, ".") + " caratteri" }], ctModelli, { dettaglio: (m, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" }); ctParagrafi(m.testo).forEach((p) => d.append(el("p", {}, p.trim()))); td.append(d); } }));
   }
-  async function caricaLavMag() {
-    avviso("");
-    const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"))]);
-    if (lv.error || nn.error) { avviso("Lettura non riuscita: " + (lv.error || nn.error).message); return; }
-    nomiNostri = nn.data || []; const dl = $("lm-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
-    const l = $("lm-lista"); l.replaceChildren();
-    if ((lv.data || []).length) l.append(tabellaGC([
-      { t: "Promemoria", forte: true, v: (v) => v.testo },
-      { t: "Quantità", n: true, v: (v) => prNum(v.quantita) + " " + v.unita },
-      { t: "Stato", v: (v) => v.stato === "da_prendere" ? etichettaGC("Da prendere", "giallo") : v.stato === "preso" ? etichettaGC("Preso", "fatto") : etichettaGC("Annullata", "neutro") },
-      { t: "Chi e quando", v: (v) => (v.stato === "preso" ? "Preso da " + v.preso_da + " il " + new Date(v.preso_il).toLocaleString("it-IT") : "") + (v.nota ? (v.stato === "preso" ? " · " : "") + v.nota : "") },
-      { t: "Azione", az: true, v: (v) => v.stato === "da_prendere" ? pulsanteGC("Annulla", async () => { await db.rpc("lavagna_annulla", { p_id: v.id }); await caricaLavMag(); }, "small sec") : "" },
-    ], lv.data, { classe: (v) => v.stato === "da_prendere" ? "giallo" : "" }));
-    if (!(lv.data || []).length) l.append(el("p", { class: "muted" }, "La lavagna è vuota."));
-  }
-  $("lm-aggiungi").addEventListener("click", async () => {
-    const nome = $("lm-nome").value.trim(), n = nomiNostri.find((x) => x.nome.toLowerCase() === nome.toLowerCase());
-    const q = Number($("lm-q").value.replace(",", ".")); if (!(q > 0)) { avviso("Scrivi la quantità."); return; }
-    if (nome && !n) { avviso("Il prodotto deve essere un nome nostro del dizionario, oppure scrivi un promemoria libero."); return; }
-    const testo = $("lm-testo").value.trim(); if (!n && !testo) { avviso("Scegli un prodotto o scrivi un promemoria."); return; }
-    const { error } = await db.rpc("lavagna_aggiungi", { p_nome: n ? n.id : null, p_testo: n ? null : testo, p_quantita: q, p_unita: $("lm-u").value });
-    if (error) { avviso(error.message); return; } ["lm-nome", "lm-q", "lm-testo"].forEach((i) => { $(i).value = ""; }); await caricaLavMag();
-  });
   let scFornitori = [], scArticoli = [];
   async function caricaScorte() {
     avviso("");
@@ -7515,7 +7500,9 @@
         {t:"Giacenza totale",n:true,v:({saldo}) => el("b",{},prNum(saldo.giacenza) + " " + (saldo.unita_saldo || "") + (saldo.formato ? " · formato da verificare" : ""))},
         {t:"Fornitori",n:true,v:({saldo}) => String(saldo.fornitori)},
         {t:"Lotti",n:true,v:({saldo}) => String(saldo.lotti)},
-        {t:"Azioni",az:true,v:(_,apri) => pulsanteGC("Vedi forniture",apri,"small sec")}
+        {t:"Azioni",az:true,v:({saldo},apri) => el("div", {class:"row"},
+          pulsanteGC("Vedi forniture",apri,"small sec"),
+          pulsanteGC("Invia alla lavagna",() => apriLavagnaDaMagazzino(saldo),"small sec"))}
       ],conFonti.slice(0,80),{dettaglio:({fonti},det) => {
         det.replaceChildren();
         if (fonti.length) tabellaFornitureMagazzino(fonti,det);
@@ -7560,6 +7547,70 @@
   $("mg-cerca").addEventListener("input", () => { clearTimeout(mgTimer); mgTimer = setTimeout(disegnaMagazzino, 250); });
   let mgTimer = null;
 
+  // Lotti: richieste di prelievo sullo stesso nome canonico del magazzino.
+  let lmNomi = [], lmSaldi = null, lmDaMagazzino = null;
+  const lmTrovaNome = () => lmNomi.find((x) => norm2(x.nome) === norm2($("lm-nome").value.trim()));
+  function lmTestoSaldo(id) {
+    if (!lmSaldi) return "Giacenza non disponibile";
+    return (lmSaldi.get(String(id)) || []).join(" · ") || "Nessuna giacenza registrata";
+  }
+  function lmMostraSaldo() {
+    const n = lmTrovaNome(), saldo = $("lm-saldo");
+    saldo.hidden = !n;
+    saldo.textContent = n ? lmTestoSaldo(n.id) : "";
+  }
+  function apriLavagnaDaMagazzino(saldo) {
+    lmDaMagazzino = saldo;
+    vaiAPannello("lavmag");
+  }
+  async function caricaLavMag() {
+    avviso("");
+    const [lv, nn, saldi] = await Promise.all([
+      db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200),
+      tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id")),
+      tutteLePagine(() => db.from("magazzino_saldi_canonici").select("nome_nostro_id,unita_saldo,giacenza,formato").order("nome_nostro_id").order("unita_saldo").order("formato")),
+    ]);
+    if (lv.error || nn.error) { avviso("Lettura non riuscita: " + (lv.error || nn.error).message); return; }
+    lmNomi = nn.data || []; $("lm-nomi").replaceChildren(...lmNomi.map((n) => el("option", { value: n.nome })));
+    lmSaldi = saldi.error ? null : new Map();
+    if (lmSaldi) for (const s of saldi.data || []) {
+      const id = String(s.nome_nostro_id);
+      if (!lmSaldi.has(id)) lmSaldi.set(id, []);
+      lmSaldi.get(id).push(prNum(s.giacenza) + " " + s.unita_saldo + (s.formato ? " (formato da verificare)" : ""));
+    }
+    if (lmDaMagazzino) {
+      $("lm-nome").value = lmDaMagazzino.nome_nostro;
+      if ([...$("lm-u").options].some((o) => o.value === lmDaMagazzino.unita_saldo)) $("lm-u").value = lmDaMagazzino.unita_saldo;
+      $("lm-q").value = "";
+      $("lm-testo").value = "";
+      lmDaMagazzino = null;
+      if (!$("p-lavmag").hidden) $("lm-q").focus();
+    }
+    lmMostraSaldo();
+    const l = $("lm-lista"); l.replaceChildren();
+    if ((lv.data || []).length) l.append(tabellaGC([
+      { t: "Promemoria", forte: true, v: (v) => v.testo },
+      { t: "Quantità", n: true, v: (v) => prNum(v.quantita) + " " + v.unita },
+      { t: "Stato", v: (v) => v.stato === "da_prendere" ? etichettaGC("Da prendere", "giallo") : v.stato === "preso" ? etichettaGC("Preso", "fatto") : etichettaGC("Annullata", "neutro") },
+      { t: "Giacenza", v: (v) => v.stato === "da_prendere" && v.nome_nostro_id ? lmTestoSaldo(v.nome_nostro_id) : "" },
+      { t: "Chi e quando", v: (v) => (v.stato === "preso" ? "Preso da " + v.preso_da + " il " + new Date(v.preso_il).toLocaleString("it-IT") : "") + (v.nota ? (v.stato === "preso" ? " · " : "") + v.nota : "") },
+      { t: "Azione", az: true, v: (v) => v.stato === "da_prendere" ? pulsanteGC("Annulla", async () => { await db.rpc("lavagna_annulla", { p_id: v.id }); await caricaLavMag(); }, "small sec") : "" },
+    ], lv.data, { classe: (v) => v.stato === "da_prendere" ? "giallo" : "" }));
+    if (!(lv.data || []).length) l.append(el("p", { class: "muted" }, "La lavagna è vuota."));
+  }
+  $("lm-nome").addEventListener("input", lmMostraSaldo);
+  $("lm-aggiungi").addEventListener("click", async () => {
+    const nome = $("lm-nome").value.trim(), n = lmTrovaNome();
+    const q = Number($("lm-q").value.replace(",", ".")); if (!(q > 0)) { avviso("Scrivi la quantità."); return; }
+    if (nome && !n) { avviso("Il prodotto deve essere un nome nostro del dizionario, oppure scrivi un promemoria libero."); return; }
+    const testo = $("lm-testo").value.trim(); if (!n && !testo) { avviso("Scegli un prodotto o scrivi un promemoria."); return; }
+    const salva = $("lm-aggiungi"); salva.disabled = true;
+    try {
+      const { error } = await db.rpc("lavagna_aggiungi", { p_nome: n ? n.id : null, p_testo: n ? null : testo, p_quantita: q, p_unita: $("lm-u").value });
+      if (error) { avviso(error.message); return; }
+      ["lm-nome", "lm-q", "lm-testo"].forEach((i) => { $(i).value = ""; }); await caricaLavMag();
+    } finally { salva.disabled = false; }
+  });
   // ── Banco: lettura del QR ospite ──
   let bancoOccupato = false, bancoVideo = null, bancoCicli = 0;
   async function caricaBbBanco() {
@@ -8690,7 +8741,7 @@
       if (f === "qromo-revisione") return nascosto && importato === "inserito";
       if (f === "nascosti") return nascosto;
       if (f === "qualunque") return true;
-      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length : x.origine === f));
+      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length : f === "ricetta" ? Boolean(x.ricetta_id) : !x.ricetta_id));
     });
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
@@ -8698,7 +8749,7 @@
       { t: "Prodotto", forte: true, v: (x) => x.nome },
       { t: "Categoria", v: (x) => x.categoria || "Senza categoria" },
       { t: "Codice", v: (x) => x.codice },
-      { t: "Origine", v: (x) => [x.origine === "ricetta" ? "Da ricetta" : "Prodotto diretto",
+      { t: "Origine", v: (x) => [x.ricetta_id ? "Ricetta collegata" : "Prodotto diretto",
         importatiQromo.has(String(x.id)) ? "Qromo" : "",
         x.visibilita === "nascosto" && importatiQromo.get(String(x.id)) === "inserito" ? "Da revisionare" : x.visibilita !== "sempre" ? x.visibilita : ""].filter(Boolean).join(" · ") },
       { t: "Da completare", v: (x) => { const t = el("span", {}); lista(x.da_completare).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
@@ -8759,14 +8810,14 @@
     $("pp-sala").checked = x.sala; $("pp-asporto").checked = x.asporto; $("pp-bb").checked = x.bb;
     const scelti = new Set(x.allergeni || []), proposti = new Set(x.allergeni_proposti || []);
     $("pp-all-nota").textContent = x.allergeni === null || !x.allergeni_confermati
-      ? (x.origine === "ricetta" ? "Non ancora confermati. Tratteggiati: proposti dagli ingredienti della ricetta, da controllare." : "Non ancora compilati: un dato mancante non vuol dire «nessun allergene».")
+      ? (x.ricetta_id ? "Proposte tratteggiate. Verifica le schede degli ingredienti prima di confermare." : "Allergeni da documentare.")
       : (scelti.size ? "Confermati." : "Confermato: nessun allergene.");
     if (x.allergeni === null) proposti.forEach((a) => scelti.add(a));
     const ch = $("pp-all"); ch.replaceChildren();
     allergeniElenco.forEach((a) => {
       const b = el("button", { type: "button", "data-codice": a.codice }, a.nome);
       b.classList.toggle("on", scelti.has(a.codice)); b.classList.toggle("prop", proposti.has(a.codice));
-      b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = true; }); ch.append(b);
+      b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = false; }); ch.append(b);
     });
     $("pp-all-ok").checked = !!(x.allergeni_confermati && x.allergeni !== null);
   }
@@ -9234,23 +9285,28 @@
       box.append(c);
     }
     const n = rn.data;
+    if (rn.error) box.append(el("p", { class: "msg" }, "Valori nutrizionali non disponibili: " + rn.error.message));
     if (n && n.peso_totale_g) {
-      const c = el("div", { class: "card" }); c.append(el("h4", { style: "margin:0 0 .3rem" }, "Valori nutrizionali per 100 g"));
+      const c = el("div", { class: "card" }); c.append(el("h4", { style: "margin:0 0 .3rem" }, "Stima nutrizionale della ricetta"));
       const cop = Number(n.copertura_pct);
-      c.append(el("span", { class: "tag " + (cop >= 100 ? "fatto" : "giallo") }, "calcolati sul " + cop + "% del peso"));
+      const pesoIncompleto = n.righe_pesate < n.righe_totali;
+      c.append(el("span", { class: "tag info" }, "Copertura delle quantità in grammi: " + cop + "%"));
+      if (pesoIncompleto) c.append(el("p", { class: "msg" }, "Peso da verificare per " + (n.righe_totali - n.righe_pesate) + " ingredienti."));
       const f1 = (v) => (v === null || v === undefined ? "—" : String(v).replace(".", ","));
       if (n.kcal_100g === null) c.append(el("p", { class: "muted" }, "Nessun ingrediente ha un valore nutrizionale: non si può calcolare."));
       else {
+        c.append(el("p", { class: "muted" }, cop < 100 || pesoIncompleto ? "Per 100 g dei soli ingredienti con dati disponibili." : "Per 100 g di ingredienti prima della preparazione."));
         c.append(kv("Energia", n.kcal_100g + " kcal"), kv("Grassi", f1(n.grassi_100g) + " g (di cui saturi " + f1(n.saturi_100g) + " g)"),
           kv("Carboidrati", f1(n.carboidrati_100g) + " g (di cui zuccheri " + f1(n.zuccheri_100g) + " g)"), kv("Fibre", f1(n.fibre_100g) + " g"),
           kv("Proteine", f1(n.proteine_100g) + " g"), kv("Sale", f1(n.sale_100g) + " g"));
-        if (n.kcal_pezzo !== null) c.append(kv("Energia per pezzo", n.kcal_pezzo + " kcal"));
+        if (n.kcal_pezzo !== null && cop >= 100 && !pesoIncompleto) c.append(kv("Energia per pezzo", n.kcal_pezzo + " kcal"));
         else if (n.e_variante) c.append(el("p", { class: "muted" }, "Variante: i valori per pezzo richiedono anche la base."));
         if (cop < 100) c.append(el("p", { class: "msg" }, "Solo il " + cop + "% del peso ha un valore nutrizionale: i numeri sono parziali. Gli ingredienti non coperti non contano."));
       }
-      c.append(el("p", { class: "muted" }, "Valori medi USDA, indicativi: da confermare con le schede tecniche dei prodotti usati."));
+      c.append(el("p", { class: "muted" }, "Per un’etichetta definitiva verifica le schede delle referenze usate e il peso del prodotto finito."));
       box.append(c);
     }
+    if (n && !n.peso_totale_g) box.append(el("p", { class: "muted" }, "Stima nutrizionale sospesa. Servono ingredienti con quantità in grammi o chilogrammi."));
   }
   $("ri-variante-chiudi").addEventListener("click", () => $("ri-variante").close());
   $("ri-cerca").addEventListener("input", disegnaRicette); $("ri-filtro").addEventListener("change", disegnaRicette);
@@ -9368,9 +9424,9 @@
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
-      { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna" },
+      { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna", nascosta: true },
       { id: "cataloghi", nome: "Cataloghi fornitori", pannello: "cataloghi" },
-      { id: "comparatore", nome: "Confronto prezzi", pannello: "ordini", tab: "confronta" },
+      { id: "comparatore", nome: "Confronto prezzi", pannello: "ordini", tab: "confronta", nascosta: true },
       { id: "scorte", nome: "Scorte minime", pannello: "scorte" } ] },
     { id: "s15", nome: "HACCP e Lotti: registri e controlli", schede: [
       { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
@@ -9442,6 +9498,12 @@
     { nome: "Noleggi e veicoli", voci: ["s8/fascicoli-noleggio", "s8/auto-e-conducenti", "s8/verbali-dei-noleggi"] },
     { nome: "Controlli e assistenza", voci: ["s9/controlli-e-consulente"] },
     { nome: "Impostazioni", voci: ["s10/utenti", "s10/collegamenti", "s10/sistema", "s10/fonti-dati", "s10/mittenti"] } ];
+  const MENU_LOTTI = [
+    { nome: "Produzione", voci: ["s14/produzione", "s14/ricette", "s15/archivio", "s15/etichette", "s17/home-reparti"] },
+    { nome: "Magazzino e ordini", voci: ["s14/magazzino", "s14/ricezione", "s14/lavagna", "s14/ordini"] },
+    { nome: "HACCP e allergeni", voci: ["s15/haccp", "s15/allergeni", "s15/smaltimenti", "s16/impostazioni-haccp"] },
+    { nome: "Fornitori e scorte", voci: ["s14/associa", "s14/costiacq", "s14/cataloghi", "s14/scorte"] },
+  ];
   const areaDi = (zid) => AREE.find((x) => x.sezioni.includes(zid)) || AREE[0];
   const inizioArea = (x) => (x.id === "erp" ? "s1/cose-da-guardare" : x.sezioni[0]);
   // le schede costruite; se una sezione non ne ha ancora, quelle segnaposto
@@ -9483,10 +9545,11 @@
       gruppi.push(gruppo);
       m.append(gruppo);
     };
-    if (area.id === "erp") {
-      // Area ERP per lavoro da fare; gli indirizzi (#/sN/scheda) restano quelli di prima.
+    const struttura = area.id === "erp" ? MENU_ERP : area.id === "lotti" ? MENU_LOTTI : null;
+    if (struttura) {
+      // I gruppi cambiano il menu laterale senza cambiare gli indirizzi delle pagine.
       const usate = new Set(), cerca = (k) => { const [zid, sid] = k.split("/"), zz = SEZIONI.find((x) => x.id === zid), ss = zz && zz.schede.find((x) => x.id === sid && x.pannello); return zz && ss ? [zz, ss] : null; };
-      MENU_ERP.forEach((g) => {
+      struttura.forEach((g) => {
         const voci = g.voci.map(cerca).filter(Boolean);
         voci.forEach(([zz, ss]) => usate.add(zz.id + "/" + ss.id));
         aggiungiGruppo(g.nome, voci);
@@ -9705,19 +9768,20 @@
   }
   async function importaFatture() {
     const files = [...$("im-file").files]; const out = $("im-esito"); const btn = $("im-avvia");
-    if (!files.length) { out.textContent = "Scegli almeno un file XML o ZIP."; return; }
+    if (!files.length) { out.textContent = "Scegli almeno un file XML, P7M o ZIP."; return; }
     btn.disabled = true; out.textContent = "Preparo i file…";
+    let fatti = 0;
     try {
       const voci = [];
       for (const f of files) {
         if (/\.zip$/i.test(f.name)) {
           if (!window.JSZip) throw new Error("lettore ZIP non caricato: ricaricate la pagina");
           const z = await window.JSZip.loadAsync(await f.arrayBuffer());
-          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.xml$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
-        } else voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
+          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.(xml|p7m)$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
+        } else if (/\.(xml|p7m)$/i.test(f.name)) voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
       }
-      if (!voci.length) { out.textContent = "Nessun file XML trovato."; return; }
-      const conteggio = {}; const problemi = []; let fatti = 0;
+      if (!voci.length) { out.textContent = "Nessun file XML o P7M trovato."; return; }
+      const conteggio = {}; const problemi = [];
       for (let i = 0; i < voci.length; i += 4) {
         const gruppo = await Promise.all(voci.slice(i, i + 4).map(async (v) => ({ nome: v.nome, base64: bytesInBase64(await v.leggi()) })));
         const r = await chiamaFunzione("fatture-carica", { file: gruppo });
@@ -9725,8 +9789,8 @@
         fatti += gruppo.length; out.textContent = "Letti " + fatti + " di " + voci.length + "…";
       }
       out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") : "");
-    } catch (err) { out.textContent = "Non riuscito: " + err.message; }
-    btn.disabled = false;
+    } catch (err) { out.textContent = "Importazione interrotta dopo " + fatti + " file elaborati. " + err.message; }
+    finally { btn.disabled = false; }
   }
 
   // ── Dashboard e Alert (sola lettura: funzioni dashboard_riepilogo e alert_riepilogo) ──

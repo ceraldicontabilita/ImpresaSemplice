@@ -82,6 +82,8 @@
       const j = await chiama({ azione: "prendi", token, voce: v.id });
       if (j.sessione_scaduta) { token = null; aggiornaSessione(); inAttesa = { v, bt }; bt.disabled = false; apriPin(); return; }
       if (j.esito === "preso") msg("Preso da " + j.nome + ": " + fmt(v) + (j.nota ? " (" + j.nota + ")" : ""), j.nota ? "avv" : "ok");
+      else if (j.esito === "giacenza_insufficiente" || j.esito === "unita_non_valida") msg(j.nota || "Prelievo da verificare.", "avv");
+      else if (j.esito === "errore") msg(j.motivo || "Prelievo non riuscito.", "err");
       else msg("Questa voce non è più disponibile.", "avv");
     } catch (e) { msg(e.message, "err"); bt.disabled = false; }
     await carica();

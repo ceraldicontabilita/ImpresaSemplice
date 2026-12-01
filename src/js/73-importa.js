@@ -5,19 +5,20 @@
   }
   async function importaFatture() {
     const files = [...$("im-file").files]; const out = $("im-esito"); const btn = $("im-avvia");
-    if (!files.length) { out.textContent = "Scegli almeno un file XML o ZIP."; return; }
+    if (!files.length) { out.textContent = "Scegli almeno un file XML, P7M o ZIP."; return; }
     btn.disabled = true; out.textContent = "Preparo i file…";
+    let fatti = 0;
     try {
       const voci = [];
       for (const f of files) {
         if (/\.zip$/i.test(f.name)) {
           if (!window.JSZip) throw new Error("lettore ZIP non caricato: ricaricate la pagina");
           const z = await window.JSZip.loadAsync(await f.arrayBuffer());
-          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.xml$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
-        } else voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
+          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.(xml|p7m)$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
+        } else if (/\.(xml|p7m)$/i.test(f.name)) voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
       }
-      if (!voci.length) { out.textContent = "Nessun file XML trovato."; return; }
-      const conteggio = {}; const problemi = []; let fatti = 0;
+      if (!voci.length) { out.textContent = "Nessun file XML o P7M trovato."; return; }
+      const conteggio = {}; const problemi = [];
       for (let i = 0; i < voci.length; i += 4) {
         const gruppo = await Promise.all(voci.slice(i, i + 4).map(async (v) => ({ nome: v.nome, base64: bytesInBase64(await v.leggi()) })));
         const r = await chiamaFunzione("fatture-carica", { file: gruppo });
@@ -25,7 +26,7 @@
         fatti += gruppo.length; out.textContent = "Letti " + fatti + " di " + voci.length + "…";
       }
       out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") : "");
-    } catch (err) { out.textContent = "Non riuscito: " + err.message; }
-    btn.disabled = false;
+    } catch (err) { out.textContent = "Importazione interrotta dopo " + fatti + " file elaborati. " + err.message; }
+    finally { btn.disabled = false; }
   }
 

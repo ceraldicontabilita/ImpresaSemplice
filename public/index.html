@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=cf0b3314">
+<link rel="stylesheet" href="stile.css?v=acce50d4">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -194,6 +194,7 @@
     </div>
     </div>
     <div id="p-prodotti" hidden>
+      <div class="lavoro-barra"><a class="btn sec" href="#/s14/ricette">Ricettario</a></div>
       <div class="tot">
         <div><span>Prodotti</span><b id="pr-n">–</b></div>
         <div><span>Da completare</span><b id="pr-dc">–</b></div>
@@ -391,13 +392,13 @@
       <div id="ins-ultimi"></div>
     </div>
     <div id="p-importa" hidden>
-      <p class="muted">Carica fatture elettroniche con data documento del 2026 (XML o ZIP con XML). Le fatture già presenti vengono riconosciute e non si duplicano. I PDF, gli estratti e gli F24 arrivano da Drive, nella cartella «00 DA LEGGERE»: il sistema li legge da solo ogni 5 minuti.</p>
-      <label>File XML o ZIP<input id="im-file" type="file" accept=".xml,.zip" multiple></label>
-      <div class="inv" style="grid-template-columns:1fr 1fr">
-        <button type="button" id="im-avvia" class="btn primary">Importa</button>
-        <span></span>
+      <div class="card">
+        <h3>Fatture e corrispettivi</h3>
+        <label>File XML, P7M o ZIP<input id="im-file" type="file" accept=".xml,.p7m,.zip" multiple></label>
+        <button type="button" id="im-avvia" class="btn">Importa file</button>
+        <p id="im-esito" class="muted" role="status"></p>
       </div>
-      <p id="im-esito" class="muted"></p>
+      <div class="lavoro-barra"><a class="btn sec" href="#/s3/estratti-tutti">Estratti e movimenti BPM</a><a class="btn sec" href="archivio-originali.html">Archivio originali</a></div>
     </div>
     <div id="p-dashboard" hidden>
       <p class="muted">Riepilogo dell'attività. Ogni numero rimanda alla pagina che lo produce.</p>
@@ -408,7 +409,7 @@
       <div id="al-box"></div>
     </div>
     <div id="p-corrispettivi" hidden>
-      <p class="muted">Importazione delle chiusure del registratore di cassa del 2026. <a href="archivio-originali.html?tipo=corrispettivi&amp;carica=1">Carica XML corrispettivi o fatture</a></p>
+      <div class="lavoro-barra"><a class="btn sec" href="#/s1/importa">Importa chiusure del registratore</a></div>
       <div id="cor-box"></div>
     </div>
     <div id="p-righeacquisti" hidden>
@@ -1047,11 +1048,12 @@
       <div id="hc-corpo"></div>
     </div>
     <div id="p-lavmag" hidden>
-      <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
+      <div class="lavoro-barra"><a class="btn sec" href="#/s14/magazzino">Magazzino</a><a class="btn sec" id="lm-link" href="magazzino.html" target="_blank" rel="noopener">Apri sul tablet</a></div>
       <div class="card">
         <label for="lm-nome">Prodotto (nome nostro)</label><input id="lm-nome" type="text" list="lm-nomi" placeholder="Scrivi e scegli un nome nostro" autocomplete="off"><datalist id="lm-nomi"></datalist>
+        <p id="lm-saldo" class="muted" role="status" hidden></p>
         <div class="row"><div><label for="lm-q">Quantità</label><input id="lm-q" type="text" inputmode="decimal" placeholder="Es. 2"></div><div><label for="lm-u">Unità</label><select id="lm-u"><option>kg</option><option>g</option><option>l</option><option>ml</option><option>pz</option></select></div></div>
-        <label for="lm-testo">Oppure scrivi un promemoria libero (senza scarico)</label><input id="lm-testo" type="text" placeholder="Es. teglie del forno" autocomplete="off">
+        <details><summary>Promemoria senza scarico</summary><label for="lm-testo">Promemoria</label><input id="lm-testo" type="text" placeholder="Es. teglie del forno" autocomplete="off"></details>
         <div class="row" style="margin-top:8px"><button type="button" id="lm-aggiungi">Aggiungi alla lavagna</button></div>
       </div>
       <div id="lm-lista"></div>
@@ -1233,6 +1235,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=592646d7"></script>
+<script src="app.js?v=4af267ee"></script>
 </body>
 </html>
