@@ -214,6 +214,40 @@ async function leggi(inizio: number, limite: number) {
   return { ok: true, in_coda: coda.length, fatti, conteggi };
 }
 
+// Legge solo gli originali del registro DDT e non cambia lo stato della coda fatture.
+async function leggiDdt(inizio: number, limite: number, dopo: string | null) {
+  const token = await tokenGoogle();
+  const coda = await db("rpc/ddt_originali_drive_coda", {
+    method: "POST", body: JSON.stringify({ p_dopo: dopo, p_limite: limite }),
+  }) as Array<{ documento_id: string; drive_id: string }>;
+  const conteggi: Record<string, number> = {};
+  let cursore = dopo;
+  let fatti = 0;
+  for (let i=0; i<coda.length; i+=6) {
+    if (Date.now() - inizio > BUDGET_MS) break;
+    const gruppo = coda.slice(i,i+6);
+    const esiti = await Promise.all(gruppo.map(async f => {
+      try {
+        const url = "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(f.drive_id) + "?alt=media&supportsAllDrives=true";
+        const r = await fetch(url, { headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(10_000) });
+        if (!r.ok) return "drive_" + r.status;
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        if (bytes.length > 10_000_000) return "dimensione";
+        const result = await db("rpc/ddt_originale_drive_leggi", {
+          method: "POST", body: JSON.stringify({ p_documento: f.documento_id, p_base64: encodeBase64(bytes) }),
+        });
+        return String(result.esito);
+      } catch {
+        return "errore_tecnico";
+      }
+    }));
+    for (const esito of esiti) conteggi[esito] = (conteggi[esito] ?? 0) + 1;
+    cursore = gruppo[gruppo.length-1].documento_id;
+    fatti += gruppo.length;
+  }
+  return { ok: true, fatti, conteggi, dopo: cursore, finito: coda.length < limite && fatti === coda.length };
+}
+
 Deno.serve(async (req: Request) => {
   const inizio = Date.now();
   try {
@@ -226,6 +260,13 @@ Deno.serve(async (req: Request) => {
     if (azione === "inventario") return risposta(await inventario(inizio));
     if (azione === "nuovi") return risposta(await nuovi(inizio));
     if (azione === "leggi") return risposta(await leggi(inizio, limite));
+    if (azione === "ddt") {
+      const dopo = typeof corpo.dopo === "string" ? corpo.dopo : null;
+      if (dopo && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(dopo)) {
+        return risposta({ ok: false, errore: "cursore non valido" }, 400);
+      }
+      return risposta(await leggiDdt(inizio, Number.isFinite(limite) ? Math.trunc(limite) : 20, dopo));
+    }
     return risposta({ ok: false, errore: "azione non valida" }, 400);
   } catch (e) {
     return risposta({ ok: false, errore: String((e as Error).message ?? e).slice(0, 400) }, 500);
