@@ -2415,3 +2415,6 @@ Migrazioni applicate: `20261201205143_banco_lotti_finiti_collegati.sql`, `202612
 
 **Confini residui:** consegna ordini Menu e consumo del singolo prodotto finito non vengono dedotti automaticamente dal pagamento; abbinamenti incassi e riporto iniziale richiedono prove effettive. Non dichiarare chiuso l’intero audit del gestionale: questa voce chiude i cinque flussi richiesti, con i controlli sopra descritti.
 
+### 01/12/2026 — Conta fisica per lotto e unità sul tablet
+
+Aggiunta la conferma della quantità contata in Magazzino, con storico per lotto e differenza nei movimenti. Il tablet mostra in parallelo i saldi nelle unità disponibili e indica i pezzi interi. Riscontrato il prelievo dalla Lavagna di 3 pezzi di tonno Callipo sul lotto della fattura 1/10378.
