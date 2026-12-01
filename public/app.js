@@ -902,7 +902,10 @@
     const daVerificare = el("div", { class: "pr-eccezioni" });
     c.append(daVerificare, pronti);
     righe.forEach((i) => {
-      const [testo, colore] = ESITO_PR[i.esito] || [i.esito, ""];
+      const formati = i.formati_da_verificare || [];
+      const [testo, colore] = formati.length && i.esito === "insufficiente"
+        ? ["Conversione mancante", "giallo"]
+        : ESITO_PR[i.esito] || [i.esito, ""];
       const r = el("div", { class: "inv" + (colore === "giallo" ? " giallo" : "") });
       const t = el("span", { class: "f" }, i.testo);
       t.append(el("span", { class: "tag " + (colore || "info") }, testo));
@@ -912,6 +915,13 @@
         const riscontro = ["Utilizzabili " + prNum(i.disponibile_base) + " " + um];
         if (i.lotti_precedenti) riscontro.push("Ci sono lotti a magazzino con fattura prima del " + data(i.dal));
         r.append(el("span", { class: "m", style: "grid-column:1/-1" }, riscontro.join(" · ")));
+        if (formati.length) {
+          const acquisti = el("details", { class: "pr-dettagli", style: "grid-column:1/-1;min-width:0" });
+          acquisti.append(el("summary", {}, "Confezioni da verificare"));
+          formati.forEach((f) => acquisti.append(el("div", { class: "m" },
+            [f.descrizione, f.unita, f.fornitore, "Fattura " + f.fattura + " del " + data(f.data)].filter(Boolean).join(" · "))));
+          r.append(acquisti);
+        }
       }
       if (i.modificabile) {
         const dettaglio = el("details", { "data-ingrediente": i.chiave, "data-previsto": i.previsto_base, style: "grid-column:1/-1;min-width:0" });

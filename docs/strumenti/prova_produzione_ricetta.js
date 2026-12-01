@@ -32,7 +32,9 @@ window.supabase.createClient = () => {
       return {data:{dosi:1,impronta:"piano-"+q,scadenza:{stato:"da_definire"},ingredienti:[
         {chiave:"burro",testo:"Burro",nome_nostro:"Burro",famiglia:"massa",previsto_base:100,richiesto_base:q,esito:"scaricato",modificabile:true,
           lotti:[{riga:2,descrizione:"Burro",fornitore:"Latteria",lotto:"L22",fattura:"F2",data:"2026-11-23",disponibile:1000}],prelievi:[{riga:2,base:q}]},
-        {chiave:"pane",testo:"Pangrattato",esito:"senza_nome",lotti:[],prelievi:[]}]},error:null};
+        {chiave:"pane",testo:"Pangrattato",esito:"senza_nome",lotti:[],prelievi:[]},
+        {chiave:"pelati",testo:"Pomodori pelati",esito:"insufficiente",famiglia:"massa",richiesto_base:400,disponibile_base:0,
+          formati_da_verificare:[{descrizione:"PELATI TORRENTE",unita:"CT",fornitore:"Fiorentino",fattura:"1/13894",data:"2026-11-24"}],lotti:[],prelievi:[]}]},error:null};
     }
     if (nome === "produzione_conferma_piano") { window.scrittureProduzione.push(arg); return {data:{lotto:"P-PROVA",esito:"registrata"},error:null}; }
     return rpc(nome,arg);
@@ -83,6 +85,9 @@ window.supabase.createClient = () => {
       const registra = p.getByRole("button",{name:"Registra produzione"});
       await registra.waitFor();
       assert.equal(await registra.isDisabled(),true);
+      await p.getByText("Conversione mancante",{exact:true}).waitFor();
+      await p.getByText("Confezioni da verificare",{exact:true}).click();
+      await p.getByText("PELATI TORRENTE · CT · Fiorentino · Fattura 1/13894 del 24/11/2026",{exact:true}).waitFor();
       await p.getByText("Dosi e lotti selezionati",{exact:true}).click();
       await p.getByText("Quantità effettiva e lotto").click();
       await p.getByLabel("Quantità usata (g)").fill("90");
@@ -94,7 +99,7 @@ window.supabase.createClient = () => {
       await p.locator("#pr-anteprima input[type=checkbox]").check();
       await registra.click();
       await p.getByText("Produzione registrata · P-PROVA",{exact:true}).waitFor();
-      await p.getByText("Senza scarico: Pangrattato.",{exact:true}).waitFor();
+      await p.getByText("Senza scarico: Pangrattato, Pomodori pelati.",{exact:true}).waitFor();
       const [chiamata] = await p.evaluate(() => window.scrittureProduzione);
       assert.equal(chiamata.p_dosi_misurate,1);
       assert.equal(chiamata.p_impronta,"piano-90");
