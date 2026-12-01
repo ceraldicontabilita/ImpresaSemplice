@@ -1,3 +1,9 @@
+## 01/12/2026 — Fatture e fornitori sulle etichette
+
+- Anteprima, browser ed Epson stampano una volta il nome dell’ingrediente. Sotto il nome compaiono le forniture degli scarichi registrati, con fattura, data, fornitore e lotto se presente. Una ricetta può attingere allo stesso canonico da più fornitori. Le fatture restano apribili a schermo.
+- Confrontata la lista del titolare con le referenze delle fatture dal 2026. Allineate 31 decisioni per il dizionario, riusando i nomi già adottati nelle ricette. Riunite sotto «Uova» le uova fresche dell’elenco e corretto il collegamento dell’olio di girasole. Le associazioni contrastanti per Hoplà e i dischi di cioccolato restano da verificare. Gli alias del ricettario provengono da righe prive di partita IVA.
+- Per la Millefoglie `P261201-002` sono documentati Farina 00 da ME.PA. (fattura 123833) e Zucchero a velo da Rondinella (fattura 1890). Il riferimento agli altri ingredienti va cercato negli scarichi della produzione.
+
 ## 01/12/2026 — Etichetta compatta e modifica ricetta
 
 - Anteprima, stampa dal browser e stampa Epson presentano in alto nome, lotto, date, conservazione e quantità. Ingredienti e allergeni hanno blocchi distinti. Le origini degli scarichi e le fatture sono consultabili a video sotto l’etichetta.

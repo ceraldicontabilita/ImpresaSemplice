@@ -150,6 +150,8 @@
   .et-label dt{font-size:10px;font-weight:700}
   .et-label dd,.et-label p{margin:0}
   .et-dichiarazione{margin-top:2mm}
+  .et-ingrediente{margin:1mm 0 1.5mm;break-inside:avoid}
+  .et-ingrediente p{padding-left:2mm}
   .et-label footer{margin-top:2mm;border-top:1px solid #222;padding-top:1.5mm;font-size:10px}
   .et-origini{margin:6px 0}
   @media print{
