@@ -2248,3 +2248,7 @@ Verificate dal vivo 108 destinazioni dei cinque menu. Per le azioni che scrivono
 ### 01/12/2026 — Stampa più leggibile e accesso alla modifica ricetta
 
 Etichetta compatta con ingredienti senza duplicati, dati del lotto in evidenza e tracciabilità delle materie prime consultabile a schermo. L’editor è raggiungibile da Ricettario ed Etichette. La prova Chromium copre l’anteprima, la stampa dal browser, il contenuto inviato alla Epson simulata e il salvataggio dell’ingrediente.
+
+### 01/12/2026 — Tracciabilità stampata e associazioni canoniche
+
+Trasferiti sull’etichetta i riferimenti di fornitura dei prelievi registrati. Il collaudo usa due fornitori dello stesso ingrediente, con due fatture e due lotti distinti. Verificate 31 decisioni dell’elenco del titolare nel dizionario delle fatture dal 2026. Il controllo dell’albero segnala una chiave esterna mancante su `fatture_estere.estratto_carta_riga`, estranea al flusso delle etichette.

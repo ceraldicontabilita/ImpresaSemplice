@@ -15,11 +15,17 @@
     aggiungi("Lotto " + d.lotto, "bold 27px Arial", 34);
     linea();
     d.righe.forEach(([k, v]) => aggiungi(k + ": " + v, "23px Arial", 29));
-    for (const [k, v] of d.dichiarazioni) {
-      linea();
-      aggiungi(k, "bold 24px Arial", 30);
-      aggiungi(v, "23px Arial", 29);
+    linea();
+    aggiungi(d.titoloIngredienti, "bold 24px Arial", 30);
+    for (const i of d.ingredientiConOrigine) {
+      aggiungi(i.testo, "bold 23px Arial", 29);
+      i.forniture.forEach((f) => aggiungi(f, "21px Arial", 26));
     }
+    if (d.ingredientiSenzaOrigine || !d.ingredientiConOrigine.length)
+      aggiungi(d.ingredientiSenzaOrigine || "Da indicare", "23px Arial", 29);
+    linea();
+    aggiungi("Allergeni", "bold 24px Arial", 30);
+    aggiungi(d.allergeni, "23px Arial", 29);
     linea();
     aggiungi(TESTO_PRODUTTORE, "20px Arial", 25);
     const H = blocchi.reduce((a, b) => a + b.h, 0) + 2 * P;
