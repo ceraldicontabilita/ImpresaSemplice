@@ -1,3 +1,36 @@
+## 01/12/2026 — Collegamenti operativi: missioni, presenze e consulente
+
+**Problema confermato:** Missioni conservava il periodo senza comunicarlo nel foglio presenze. Ora la griglia mostra Mi? (programmata) o Mi (conclusa) sui giorni interessati, preservando la causale esistente. Il riepilogo del consulente legge missioni, note, permessi mensili confermati e richieste orarie approvate da un unico calcolo nel database. Segnala sovrapposizioni e incompatibilità; non inventa ore lavorate né liquida rimborsi. Le spese sono riferite all'intera missione, senza duplicarle tra mesi.
+
+Ogni «Segna come inviato» conserva la copia del testo; il database rifiuta la registrazione se i dati sono cambiati dopo la lettura. Il comando registra una comunicazione effettuata dall'utente, non invia email. Anche missioni annullate, spostate fuori mese e prospetti diventati vuoti possono essere comunicati come rettifica. Caricamenti tardivi non sostituiscono il mese o la scheda corrente.
+
+**Altri collegamenti corretti:** modifica ingredienti/ricetta invalida la conferma allergeni del prodotto Menu; le 198 rate riscossione senza riscontro compaiono nel Calendario con dicitura «pagamento da riscontrare» (non sono dichiarate insolute). Il controllo dell'albero verifica correttamente tutte le colonne delle chiavi composte: nessuna nuova chiave duplicata.
+
+**Migrazioni applicate e versionate:** 20261201201727, 20261201201731, 20261201201734, 20261201202218, 20261201202221. Test SQL isolati: periodi fra mesi, annullamenti, permessi zero, snapshot e concorrenza, rettifiche ripetute stabili, allergeni e chiavi composte. Test frontend: causali conservate, testo canonico, errori; test browser sintetico aggiunto alla suite CI. Nessun dato aziendale creato dai test. La verifica locale non equivale a una sessione autenticata live; pubblicazione subordinata alla CI.
+
+### Controllo trasversale e interventi ancora aperti
+
+| Flusso | Evidenza / stato | Intervento necessario |
+| --- | --- | --- |
+| Cedolino → persona/documento | 1.607 cedolini collegati, automatismi attivi | Conservare precedenze e rettifiche documentali |
+| UNILAV → anagrafica/contratto | Import automatico presente | Non automatizzare cessazioni contro le regole esistenti |
+| Missioni → presenze → consulente | Collegamento e snapshot aggiunti | Verifica operativa del primo invio reale |
+| Ferie/assenze → presenze | Collegamento esistente | P1: impedire sovrascrittura silenziosa di causali incompatibili; gestire revoca coerente |
+| Turni / timbrature → presenze | Passaggio incompleto | P2: conflitti con assenze; proposta ore solo con timbrature valide, inclusi turni notturni |
+| XML → canonico → scorte → produzione FIFO | Collegamenti presenti | Preservare storni, esclusioni, provenienze e idempotenza |
+| Produzione/riserve → banco | Invio quantità, senza allocazione lotto finito | P1: allocare disponibilità e lotti; evitare doppio scarico ingredienti |
+| Ordini Menu → consegna / incasso | Stati e cronologia non completano il ciclo | P1: evento consegna e scarico finiti; collegare incasso effettivo senza duplicare RT |
+| B&B → wallet | Consumi idempotenti presenti | Ricariche non collegate a prima nota/scorte; non riattivare cron disabilitati senza verifica |
+| Ricetta → allergeni Menu | Invalidazione conferma aggiunta | Confermare nuovamente dopo modifiche; nessuna azzeratura storica indiscriminata |
+| Fatture / banca / F24 / POS | Collegamenti operativi presenti | Verificare residui minimi, ritenute su pagamenti parziali e abbinamenti RT con anno/registro |
+| Cassa → esercizio successivo | Anno 2026 codificato | P1 prima cambio anno: parametrizzare esercizio e riporto esplicito, non inventare saldo |
+| Riscossione → calendario | Aggiunte rate da riscontrare | Collegare ricevute prima di dichiarare pagamento o insoluto |
+| Noleggi → costo fattura | Associazione per numero potenzialmente ambigua | Usare identificativo fattura verificato con fornitore/data |
+| Protocollo → documento collegato | Navigazione solo per alcuni tipi | Completare risoluzione dei tipi ammessi |
+| Bilanci → contabilità | Vista documentale | Non presentare come prova di un libro giornale completo |
+
+Il controllo strutturale live non restituisce più errori di chiavi esterne; restano dati storici da riconciliare: 1 proposta categoria con documento assente, 2 righe paghe senza persona, 10 fatture estere e 80 preventivi con fornitore non risolto. Nessuna associazione incerta è stata forzata. Questa verifica non certifica che tutto il gestionale sia già collegato: le righe aperte richiedono implementazione e prove dei rispettivi eventi.
+
 ## 01/12/2026 — Tablet più rapido e richieste in Lavagna
 
 Dopo il PIN il tablet riceve nello stesso passaggio i nomi canonici. La giacenza FIFO si calcola sul singolo prodotto selezionato. «amarena 1 kg» cerca Amarena e imposta 1 kg, senza sostituire il prodotto con un articolo simile.
