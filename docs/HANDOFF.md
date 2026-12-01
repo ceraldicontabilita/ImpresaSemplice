@@ -1,3 +1,13 @@
+## 01/12/2026 — Valori nutrizionali Ceraldi nel motore Lotti
+
+Importate in Supabase 182 righe del prospetto Ceraldi, con dichiarazione originale, base, fonti e flag di verifica. Il collegamento riusa fornitore e chiave XML del dizionario Lotti. Riscontrate 180 corrispondenze, compreso lo strutto Unigrà da 25 kg la cui descrizione aveva caratteri danneggiati nel prospetto. La scheda Unigrà resta da confermare. Restano da identificare le due schede alternative Fulvi dei lotti 222–229.
+
+La vista `ricette_ingredienti_nutrizione` seleziona le schede documentali complete per 100 g quando l'ingrediente identifica la referenza o quando il canonico ha una sola referenza e il suo abbinamento è stato verificato. Negli altri casi continua a usare i profili generici esistenti. `ricette_nutrizione` mantiene l'indicatore di copertura e lascia vuota la fibra quando manca nella dichiarazione di una referenza usata. Le viste mantengono `security_invoker` e la tabella conserva le regole di accesso.
+
+Controllo Supabase: 74 profili storici conservati, 911 righe ingredienti pesate con profilo, quattro delle quali con schede del prospetto. Verificati ragù napoletano (Mutti), Francesina Ciocoolato (Caputo), cannolo siciliano grande (White Cream) e base arancini (La Torrente).
+
+Registrate nel repository le migrazioni nutrizionali `20261201183659`–`20261201183947` applicate in Supabase e le tre migrazioni Lotti `20261201141323`, `20261201141350` e `20261201141529` già applicate. Il modulo Ricette interroga le stesse viste.
+
 ## 01/12/2026 — Prime schermate Figma create: proposta grafica, non implementazione
 
 Figma nuovamente operativo. File: [ImpresaSemplice — Revisione grafica](https://www.figma.com/design/HCVF12EnqTty4Jly9DVZB7).

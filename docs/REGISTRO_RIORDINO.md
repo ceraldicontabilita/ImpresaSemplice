@@ -2313,3 +2313,9 @@ Direzione: salvia/crema, comandi leggibili, righe desktop compatte, schede su te
 
 **Da fare:** revisione completa degli stati e flussi, confronto con schermate autenticate, verifica delle altre larghezze e dei controlli touch, estensione a ERP/HR/Ordini/B&B; poi implementazione nei sorgenti e test. Nessun codice applicativo, database o deploy modificato in questa sessione. Le precedenti verifiche funzionali e le migrazioni da riallineare restano quelle documentate sotto.
 
+
+## 01/12/2026 — Schede nutrizionali nel motore Lotti
+
+- Origine registrata in `fonti_dati` come `lotti_nutrizione_ceraldi`. Conservate 182 schede; 180 abbinate al dizionario per fornitore e chiave XML. Le due righe da identificare sono annotate nel passaggio di consegne.
+- Le viste esistenti usano la dichiarazione della referenza quando l'abbinamento è univoco. I profili generici restano disponibili. Le stime, le soglie e le basi incompatibili sono conservate nel prospetto importato.
+- Verificati in Supabase 74 profili storici, 911 ingredienti pesati con profilo e 4 ingredienti calcolati da schede della nuova fonte. Aggiunte al registro Git le versioni già applicate `20261201141323`, `20261201141350`, `20261201141529` e `20261201183659`–`20261201183947`.
