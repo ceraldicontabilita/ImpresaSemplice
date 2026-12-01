@@ -9542,7 +9542,7 @@
         { t: "Scadenza", v: (x) => el("span", { class: "atti-data" }, x.scadenza ? data(x.scadenza) : "—") },
         { t: "Stato", v: (x) => attoChiuso(x) ? etichettaGC("Chiuso", "fatto") :
           x.scadenza && x.scadenza < oggi ? etichettaGC("Scaduto", "rosso") : etichettaGC("Da seguire", "giallo") },
-      ], {
+      ], righe, {
         dettaglio: (x, cella) => cella.replaceChildren(
           el("div", { class: "atti-dettaglio" },
             x.per ? el("p", {}, el("strong", {}, "In carico a "), x.per) : null,
