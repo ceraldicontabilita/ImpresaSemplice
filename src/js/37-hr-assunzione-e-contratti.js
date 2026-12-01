@@ -1703,12 +1703,13 @@
   }
 
   let cdRighe = [], cdCerca = "";
-  async function caricaConducenti() {
+  async function caricaConducenti(targaAperta = "", esito = "") {
     avviso("");
     const r = await db.from("veicoli_conducenti_elenco").select("*").eq("veicolo_personale", false).order("verbali", { ascending: false, nullsFirst: false });
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } cdRighe = r.data || []; disegnaConducenti();
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    cdRighe = r.data || []; disegnaConducenti(targaAperta, esito);
   }
-  function disegnaConducenti() {
+  function disegnaConducenti(targaAperta, esito) {
     const box = $("cd-corpo"); box.replaceChildren();
     const ce = el("input", { type: "search", placeholder: "Targa o intestatario", autocomplete: "off", "aria-label": "Cerca" }); ce.value = cdCerca; box.append(skFiltro(["Cerca", ce]));
     const out = el("div", {}); box.append(out);
@@ -1717,37 +1718,79 @@
       out.append(cifreGC([["Targhe", String(r.length)], ["Verbali", String(r.reduce((t, x) => t + Number(x.verbali || 0), 0))], ["Verbali senza conducente indicato", String(r.reduce((t, x) => t + Number(x.verbali_senza_conducente || 0), 0))]]));
       out.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa },
-        { t: "Intestato a", v: (x) => (x.intestatari || "—") + (x.veicolo_personale ? " (personale)" : "") },
+        { t: "Intestato a", v: (x) => x.intestatari || "—" },
         { t: "Verbali", n: true, v: (x) => x.verbali || 0 },
-        { t: "Conducente", v: (x) => (x.conducente_attuale ? etichettaGC(x.conducente_attuale, "fatto") : etichettaGC("non indicato", "giallo")) },
+        { t: "Conducente", v: (x) => vediConducente(x) },
         { t: "Senza conducente", n: true, v: (x) => x.verbali_senza_conducente || 0 },
-      ], r, { dettaglio: (x, td) => cdDettaglio(x, td) })); };
-    ce.addEventListener("input", vai); vai();
+      ], r, { aperta: (x) => x.targa === targaAperta, dettaglio: (x, td) => cdDettaglio(x, td, x.targa === targaAperta ? esito : "") })); };
+    ce.addEventListener("input", () => { targaAperta = ""; esito = ""; vai(); }); vai();
   }
-  async function cdDettaglio(x, td) {
+  function vediConducente(x) {
+    if (x.conducente_attuale) return etichettaGC(x.conducente_attuale, "fatto");
+    if (Number(x.assegnazioni) > 0) return etichettaGC("Vedi storico", "info");
+    return etichettaGC("Da indicare", "giallo");
+  }
+  async function cdDettaglio(x, td, esito) {
     td.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const r = await db.from("veicoli_conducenti").select("*").eq("targa", x.targa).is("annullato_il", null).order("dal", { ascending: false });
     if (r.error) { td.replaceChildren(el("p", { class: "muted" }, "Lettura non riuscita: " + r.error.message)); return; }
     const lista = r.data || [], dov = el("div", { class: "fp-dett" });
-    dov.append(el("p", { class: "muted" }, "I documenti dicono solo a chi è intestato il verbale, non chi guidava. Qui scrivi chi guidava, il periodo e da dove lo sai."));
     if (lista.length) dov.append(tabellaGC([
       { t: "Conducente", forte: true, v: (c) => c.conducente },
       { t: "Dal", v: (c) => data(c.dal) }, { t: "Al", v: (c) => (c.al ? data(c.al) : "in corso") },
       { t: "Fonte", v: (c) => c.fonte + (c.nota ? " · " + c.nota : "") },
       { t: "Azioni", az: true, v: (c) => { const w = el("span", {});
-        if (!c.al) w.append(pulsanteGC("Chiudi", async () => { const d = prompt("Fino a che giorno guidava? (aaaa-mm-gg)", new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })); if (!d) return; const e = await db.rpc("conducente_chiudi", { p_id: c.id, p_al: d }); if (e.error) { avviso("Non chiuso: " + e.error.message); return; } await caricaConducenti(); }, "btn small"), " ");
-        w.append(pulsanteGC("Annulla", async () => { const m = prompt("Perché annulli? (resta nello storico)"); if (!m) return; const e = await db.rpc("conducente_annulla", { p_id: c.id, p_motivo: m }); if (e.error) { avviso("Non annullato: " + e.error.message); return; } await caricaConducenti(); }, "btn small"));
+        if (!c.al) w.append(pulsanteGC("Chiudi", async () => { const d = prompt("Fino a che giorno guidava? (aaaa-mm-gg)", new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })); if (!d) return; const e = await db.rpc("conducente_chiudi", { p_id: c.id, p_al: d }); if (e.error) { avviso("Non chiuso: " + e.error.message); return; } await caricaConducenti(x.targa, "Periodo chiuso."); }, "btn small"), " ");
+        w.append(pulsanteGC("Annulla", async () => { const m = prompt("Perché annulli? (resta nello storico)"); if (!m) return; const e = await db.rpc("conducente_annulla", { p_id: c.id, p_motivo: m }); if (e.error) { avviso("Non annullato: " + e.error.message); return; } await caricaConducenti(x.targa, "Assegnazione annullata."); }, "btn small"));
         return w; } },
     ], lista));
     else dov.append(el("p", {}, "Nessun conducente scritto per questa targa."));
     const nome = el("input", { type: "text", placeholder: "Nome e cognome", "aria-label": "Conducente" }), dal = el("input", { type: "date", "aria-label": "Dal" }), al = el("input", { type: "date", "aria-label": "Al (vuoto = in corso)" }),
       fonte = el("input", { type: "text", placeholder: "Fonte: documento, messaggio, parola del titolare", "aria-label": "Fonte" }), nota = el("input", { type: "text", placeholder: "Nota (facoltativa)", "aria-label": "Nota" });
-    const salva = pulsanteGC("Salva conducente", async (b) => {
-      if (!nome.value.trim() || !dal.value || !fonte.value.trim()) { avviso("Servono nome, data di inizio e fonte."); return; }
-      b.disabled = true; const e = await db.rpc("conducente_assegna", { p_targa: x.targa, p_conducente: nome.value, p_dal: dal.value, p_al: al.value || null, p_fonte: fonte.value, p_nota: nota.value || null });
-      if (e.error) { b.disabled = false; avviso("Non salvato: " + e.error.message); return; }
-      avviso("Conducente salvato.", true); await caricaConducenti(); }, "btn small");
-    dov.append(el("h4", { style: "margin:.6rem 0 .3rem" }, "Aggiungi chi guidava"), skFiltro(["Conducente", nome], ["Dal", dal], ["Al (vuoto = in corso)", al], ["Fonte (obbligatoria)", fonte], ["Nota", nota]), salva);
+    const stato = el("p", { class: "msg", role: "status", "aria-atomic": "true" }, esito);
+    stato.hidden = !esito;
+    const mostraEsito = (testo) => { stato.hidden = false; stato.textContent = testo; };
+    const salva = el("button", { class: "btn small", type: "submit" }, "Salva conducente");
+    const modulo = el("form", {}, skFiltro(["Conducente", nome], ["Dal", dal], ["Al (vuoto = in corso)", al], ["Fonte (obbligatoria)", fonte], ["Nota", nota]), salva, stato);
+    modulo.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      if (salva.disabled) return;
+      const mancanti = [[nome, "il nome del conducente"], [dal, "la data di inizio"], [fonte, "la fonte"]].filter(([campo]) => !campo.value.trim());
+      if (mancanti.length) {
+        mostraEsito("Compila " + mancanti.map(([, voce]) => voce).join(", ") + ".");
+        mancanti[0][0].focus();
+        return;
+      }
+      if (al.value && al.value < dal.value) {
+        mostraEsito("La data di fine deve essere uguale o successiva alla data di inizio.");
+        al.focus();
+        return;
+      }
+      const sovrapposto = lista.find((c) => (!al.value || c.dal <= al.value) && (!c.al || c.al >= dal.value));
+      if (sovrapposto) {
+        mostraEsito("Periodo già assegnato a " + sovrapposto.conducente + " dal " + data(sovrapposto.dal) +
+          (sovrapposto.al ? " al " + data(sovrapposto.al) + "." : " ed è ancora in corso."));
+        return;
+      }
+      salva.disabled = true;
+      mostraEsito("Salvataggio in corso…");
+      try {
+        const { error } = await db.rpc("conducente_assegna", {
+          p_targa: x.targa, p_conducente: nome.value.trim(), p_dal: dal.value, p_al: al.value || null,
+          p_fonte: fonte.value.trim(), p_nota: nota.value.trim() || null,
+        });
+        if (error) throw error;
+      } catch (errore) {
+        mostraEsito("Salvataggio non riuscito. " + (errore.message || "Riprova tra poco."));
+        salva.disabled = false;
+        return;
+      }
+      modulo.reset();
+      mostraEsito("Conducente salvato.");
+      salva.disabled = false;
+      await caricaConducenti(x.targa, "Conducente salvato.");
+    });
+    dov.append(el("h4", { style: "margin:.6rem 0 .3rem" }, "Aggiungi chi guidava"), modulo);
     td.replaceChildren(dov);
   }
 
