@@ -9,6 +9,7 @@
   const hmNome = (id) => { const x = hmPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
   function disegnaHrMiss() {
     const box = $("hm-corpo"); box.replaceChildren(); const m = hmMod;
+    box.append(el("p", {class:"muted"}, "Le missioni salvate compaiono nel Foglio presenze e nel riepilogo per il consulente. Le programmate restano da confermare; le concluse sono distinte dalle annullate."), pulsanteGC("Apri presenze e riepilogo",()=>vaiA("s11/presenze"),"sec"));
     const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hmPers.filter((p) => p.attivo || (m && m.dipendente_id === p.id)).map((p) => el("option", { value: p.id }, p.nominativo))); pers.value = m ? m.dipendente_id : "";
     const dove = el("input", { type: "text", value: m ? m.destinazione : "", placeholder: "Per esempio Roma, fiera", autocomplete: "off", "aria-label": "Dove" }), motivo = el("input", { type: "text", value: m && m.motivo ? m.motivo : "", placeholder: "Facoltativo", autocomplete: "off", "aria-label": "Motivo" });
     const dal = el("input", { type: "date", value: m ? m.dal : hrOggi(), "aria-label": "Dal" }), al = el("input", { type: "date", value: m ? m.al : hrOggi(), "aria-label": "Al" });
@@ -34,6 +35,7 @@
       { t: "Motivo", v: (x) => x.motivo || "—" }, { t: "Spese", n: true, v: (x) => (x.spese !== null && x.spese !== undefined ? euro(x.spese) : "—") },
       { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "conclusa" ? "fatto" : x.stato === "programmata" ? "info" : "neutro") },
       { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); w.append(pulsanteGC("Modifica", () => { hmMod = x; disegnaHrMiss(); window.scrollTo({ top: 0 }); }, "small sec"));
-        if (x.stato === "programmata") w.append(" ", pulsanteGC("Conclusa", () => stato(x, "conclusa"), "small"), " ", pulsanteGC("Annulla", () => { if (confirm("Annullare questa missione?")) stato(x, "annullata"); }, "small sec")); return w; } },
+        if (x.stato === "programmata") w.append(" ", pulsanteGC("Conclusa", () => stato(x, "conclusa"), "small"));
+        if (x.stato !== "annullata") w.append(" ", pulsanteGC("Annulla", () => { if (confirm("Annullare questa missione? Se è già stata comunicata, invia al consulente il riepilogo aggiornato.")) stato(x, "annullata"); }, "small sec")); return w; } },
     ], lista));
   }

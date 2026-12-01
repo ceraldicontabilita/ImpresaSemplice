@@ -216,3 +216,6 @@
   }
   #p-assegnicarnet .gc-tw:not(.gc-cards) td:is([data-l="Dal"],[data-l="Al"]) { min-width:calc(10ch + 24px); text-align:center; }
 }
+
+/* La missione è una nota collegata, non sostituisce la causale del giorno. */
+.hp-c .hp-missione { display:block; font-size:.65rem; line-height:1.2; color:var(--ink); font-weight:700; }
