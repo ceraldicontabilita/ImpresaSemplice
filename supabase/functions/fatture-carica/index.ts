@@ -64,7 +64,9 @@ async function leggi(nome: string, base64: string) {
   if (analisi.categoria !== "altri" && analisi.ammessi === 0) {
     const data = categoria === "corrispettivi" ? "Data chiusura" : "Data documento";
     return { nome, categoria, esito: "fuori_periodo", archiviato: false,
-      motivo: data + " fuori dal 2026, assente o non valida", scartate_periodo: analisi.scartati };
+      motivo: categoria === "fatture"
+        ? "Data documento mancante, non valida o anteriore al 1° gennaio 2026"
+        : data + " fuori dal 2026, assente o non valida", scartate_periodo: analisi.scartati };
   }
   await conserva(nome, originale, firmato, categoria);
   const archiviato = { nome, archiviato: true, categoria };
@@ -100,7 +102,7 @@ async function leggi(nome: string, base64: string) {
     } catch { motivo = "Dati cedente da rileggere"; }
   }
   const scartate = Number(j.scartate_periodo) || 0;
-  const notaPeriodo = scartate === 1 ? "1 fattura esclusa dal filtro 2026" : `${scartate} fatture escluse dal filtro 2026`;
+  const notaPeriodo = scartate === 1 ? "1 fattura esclusa per data" : `${scartate} fatture escluse per data`;
   if (scartate) motivo = [motivo, notaPeriodo].filter(Boolean).join(". ");
   return { ...archiviato, esito, motivo, scartate_periodo: scartate, impronta_xml: await impronta(xml) };
 }

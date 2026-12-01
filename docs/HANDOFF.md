@@ -1,3 +1,9 @@
+## 01/12/2026 — Fatture dei prossimi anni e percorso Importa → Lotti
+
+- Il 1° gennaio 2026 è la data minima delle fatture, anche negli anni successivi. La regola di importazione dei corrispettivi RT è distinta.
+- Da Fatture si raggiunge la pagina Importa per XML, P7M e ZIP. Il riepilogo separa gli esiti e collega i prodotti delle fatture elaborate al dizionario, usando l’impronta dell’XML restituita dall’importatore anche per i P7M. Se serve, apre la classificazione dei fornitori. Il menu Lotti apre Produzione e il dizionario mostra prima «Da decidere», con azioni compatte.
+- Una fattura di prova del 2027 ha ripreso l’associazione Piselli e i 375 g per vaso. La nuova referenza è entrata in «Da decidere», un nuovo fornitore è emerso nel riepilogo, il corpo del 2025 è stato scartato e il caricamento ripetuto ha riconosciuto il duplicato. Il passaggio da PZ a CT ha richiesto la verifica del formato in Produzione. Le fatture di prova sono state annullate in transazione.
+
 ## 01/12/2026 — Piselli e giacenze per confezione in Produzione
 
 - Per 24 arancini 7 ingredienti scaricabili, acqua senza scarico e 5 da verificare. Test con 0,667 PZ di piselli effettivamente movimentati e successivo ripristino di produzione e giacenza. La conversione riguarda la referenza Fiorentino `039P` con 375 g sgocciolati per vaso e si applica anche a Frittatina di Bucatini e Sartù di Riso al Forno.

@@ -82,7 +82,7 @@
     $("campo-fornitore").hidden = !certificazione;
     $("fornitore").required = certificazione;
     $("file").accept = estensioni[tipo].map((ext) => "." + ext).join(",");
-    $("formati").textContent = (tipo === "auto" || tipo === "fatture" || tipo === "altri" ? "Importazione XML del 2026 per fatture e corrispettivi. " : "") +
+    $("formati").textContent = (tipo === "auto" || tipo === "fatture" || tipo === "altri" ? "Fatture dal 1° gennaio 2026 e chiusure RT del 2026. " : "") +
       estensioni[tipo].join(", ").toUpperCase() + " · fino a 20 MB per file";
   }
 

@@ -1,0 +1,287 @@
+-- Il filtro storico esclude le fatture precedenti al 2026 anche negli anni successivi.
+create or replace function public.data_fattura_ammessa_importazione(p_data text)
+returns boolean
+language sql stable
+set search_path to ''
+as $funzione$
+  select case when data_iso ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' and pg_input_is_valid(data_iso, 'date')
+              then data_iso::date >= date '2026-01-01'
+              else false end
+  from (select left(btrim(p_data), 10) as data_iso) d
+$funzione$;
+
+
+CREATE OR REPLACE FUNCTION public.carica_fattura_xml(p_nome text, p_base64 text, p_drive_id text DEFAULT NULL::text, p_percorso text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_bytes bytea := decode(p_base64, 'base64');
+  v_sha text := encode(sha256(v_bytes), 'hex');
+  v_md5 text := md5(v_bytes);
+  v_txt text; v_doc xml; v_docid uuid; v_soc text;
+  h record; b record; v_verso text; v_sogg uuid; v_fid uuid;
+  v_paese text; v_piva text; v_cf text; v_den text; v_ind text; v_cap text; v_com text; v_prov text;
+  v_imponibile numeric; v_imposta numeric; v_ritenuta numeric; v_totale numeric;
+  v_n int := 0; v_esito text; v_motivo text;
+  v_anno jsonb; v_scartate int := 0;
+begin
+  -- Verifica la data per corpo prima di registrare il documento o rileggere un duplicato.
+  begin
+    v_txt := ltrim(public.testo_da_bytes(v_bytes), U&'\FEFF' || E' \r\n\t');
+    if left(v_txt, 1) = '<' then v_doc := xmlparse(document v_txt); end if;
+  exception when data_exception then
+    v_doc := null;
+  end;
+  if v_doc is not null and (xpath('local-name(/*)', v_doc))[1]::text = 'FatturaElettronica' then
+    v_anno := public.controlla_anno_fattura_xml(v_doc);
+    v_scartate := (v_anno->>'scartati')::int;
+    if (v_anno->>'ammessi')::int = 0 then
+      return jsonb_build_object('esito', 'fuori_periodo', 'motivo', 'Data documento mancante, non valida o anteriore al 1° gennaio 2026',
+                                'sha256', v_sha, 'md5', v_md5, 'fatture', 0, 'scartate_periodo', v_scartate);
+    end if;
+  elsif v_doc is not null and (xpath('local-name(/*)', v_doc))[1]::text = 'DatiCorrispettivi'
+    and not public.controlla_anno_corrispettivo_xml(v_doc) then
+    return jsonb_build_object('esito', 'fuori_periodo', 'motivo', 'Data chiusura fuori dal 2026, assente o non valida',
+                              'sha256', v_sha, 'md5', v_md5, 'fatture', 0, 'scartate_periodo', 1);
+  end if;
+
+  -- Serializza i tentativi sul medesimo originale. Tutti i riferimenti conservano lo stesso ID.
+  perform pg_advisory_xact_lock(hashtextextended(v_sha, 0));
+  select id, esito_lettura into v_docid, v_esito from public.documenti where sha256=v_sha for update;
+  if found and v_esito <> 'errore' then
+    if p_drive_id is not null then
+      insert into public.documenti_posizioni(documento_id, drive_id, percorso, md5)
+      values (v_docid, p_drive_id, p_percorso, v_md5) on conflict (drive_id) do nothing;
+    end if;
+    if v_esito = 'letto' and v_scartate = 0 and exists (
+      select 1 from public.fatture where documento_id = v_docid and verso = 'ricevuta'
+    ) then
+      v_txt := ltrim(public.testo_da_bytes(v_bytes), U&'\FEFF' || E' \r\n\t');
+      perform public.aggiorna_lotti_fattura_originale(v_docid, xmlparse(document v_txt));
+    end if;
+    return jsonb_build_object('esito', 'gia_presente', 'documento_id', v_docid, 'sha256', v_sha, 'scartate_periodo', v_scartate);
+  end if;
+
+  select valore into strict v_soc from public.impostazioni where chiave = 'partita_iva_societa';
+
+  begin
+    if substring(v_bytes from 1 for 4)=decode('504b0304','hex') then
+      raise exception 'SCARTO:contenitore ZIP, da leggere con il lettore del formato originale';
+    end if;
+    v_txt := ltrim(public.testo_da_bytes(v_bytes), U&'\FEFF' || E' \r\n\t');
+    if left(v_txt, 1) <> '<' then
+      raise exception 'SCARTO:non è un XML leggibile (file firmato o altro formato)';
+    end if;
+    if v_doc is null then v_doc := xmlparse(document v_txt); end if;
+    if (xpath('local-name(/*)', v_doc))[1]::text <> 'FatturaElettronica' then
+      raise exception 'SCARTO:XML che non è una fattura elettronica (tipo: %)', left((xpath('local-name(/*)', v_doc))[1]::text, 60);
+    end if;
+
+    select * into strict h from xmltable(
+      ('/' || public.xp('FatturaElettronica/FatturaElettronicaHeader')) passing v_doc columns
+      ced_paese text path (public.xp('CedentePrestatore/DatiAnagrafici/IdFiscaleIVA/IdPaese')),
+      ced_piva  text path (public.xp('CedentePrestatore/DatiAnagrafici/IdFiscaleIVA/IdCodice')),
+      ced_cf    text path (public.xp('CedentePrestatore/DatiAnagrafici/CodiceFiscale')),
+      ced_den   text path (public.xp('CedentePrestatore/DatiAnagrafici/Anagrafica/Denominazione')),
+      ced_nome  text path (public.xp('CedentePrestatore/DatiAnagrafici/Anagrafica/Nome')),
+      ced_cogn  text path (public.xp('CedentePrestatore/DatiAnagrafici/Anagrafica/Cognome')),
+      ced_ind   text path (public.xp('CedentePrestatore/Sede/Indirizzo')),
+      ced_cap   text path (public.xp('CedentePrestatore/Sede/CAP')),
+      ced_com   text path (public.xp('CedentePrestatore/Sede/Comune')),
+      ced_prov  text path (public.xp('CedentePrestatore/Sede/Provincia')),
+      ces_paese text path (public.xp('CessionarioCommittente/DatiAnagrafici/IdFiscaleIVA/IdPaese')),
+      ces_piva  text path (public.xp('CessionarioCommittente/DatiAnagrafici/IdFiscaleIVA/IdCodice')),
+      ces_cf    text path (public.xp('CessionarioCommittente/DatiAnagrafici/CodiceFiscale')),
+      ces_den   text path (public.xp('CessionarioCommittente/DatiAnagrafici/Anagrafica/Denominazione')),
+      ces_nome  text path (public.xp('CessionarioCommittente/DatiAnagrafici/Anagrafica/Nome')),
+      ces_cogn  text path (public.xp('CessionarioCommittente/DatiAnagrafici/Anagrafica/Cognome')),
+      ces_ind   text path (public.xp('CessionarioCommittente/Sede/Indirizzo')),
+      ces_cap   text path (public.xp('CessionarioCommittente/Sede/CAP')),
+      ces_com   text path (public.xp('CessionarioCommittente/Sede/Comune')),
+      ces_prov  text path (public.xp('CessionarioCommittente/Sede/Provincia'))
+    );
+
+    if btrim(coalesce(h.ced_piva, '')) = v_soc or btrim(coalesce(h.ced_cf, '')) = v_soc then
+      v_verso := 'emessa';
+      v_paese := h.ces_paese; v_piva := h.ces_piva; v_cf := h.ces_cf;
+      v_den := coalesce(h.ces_den, nullif(btrim(concat_ws(' ', h.ces_nome, h.ces_cogn)), ''));
+      v_ind := h.ces_ind; v_cap := h.ces_cap; v_com := h.ces_com; v_prov := h.ces_prov;
+    elsif btrim(coalesce(h.ces_piva, '')) = v_soc or btrim(coalesce(h.ces_cf, '')) = v_soc then
+      v_verso := 'ricevuta';
+      v_paese := h.ced_paese; v_piva := h.ced_piva; v_cf := h.ced_cf;
+      v_den := coalesce(h.ced_den, nullif(btrim(concat_ws(' ', h.ced_nome, h.ced_cogn)), ''));
+      v_ind := h.ced_ind; v_cap := h.ced_cap; v_com := h.ced_com; v_prov := h.ced_prov;
+    else
+      raise exception 'SCARTO:fattura non intestata alla società né emessa dalla società';
+    end if;
+
+    v_paese := upper(coalesce(nullif(btrim(v_paese), ''), 'IT'));
+    v_piva := nullif(btrim(v_piva), ''); v_cf := nullif(btrim(v_cf), '');
+    if v_piva is null and v_cf is null then
+      raise exception 'SCARTO:controparte senza partita IVA né codice fiscale';
+    end if;
+    if v_den is null then
+      raise exception 'SCARTO:controparte senza denominazione';
+    end if;
+
+    if v_piva is not null then
+      select id into v_sogg from public.soggetti where paese = v_paese and partita_iva = v_piva;
+    else
+      select id into v_sogg from public.soggetti where partita_iva is null and codice_fiscale = v_cf;
+    end if;
+    if v_sogg is null then
+      insert into public.soggetti(paese, partita_iva, codice_fiscale, denominazione, indirizzo, cap, comune, provincia)
+      values (v_paese, v_piva, v_cf, btrim(v_den), v_ind, v_cap, v_com, v_prov) returning id into v_sogg;
+    end if;
+
+    insert into public.documenti(sha256, tipo, nome_file, mime, dimensione, letto_il, esito_lettura)
+    values (v_sha, 'fattura_xml', p_nome, 'application/xml', length(v_bytes), now(), 'letto')
+    on conflict (sha256) do update set tipo=excluded.tipo, mime=excluded.mime, letto_il=excluded.letto_il,
+      esito_lettura=excluded.esito_lettura, motivo=null
+    returning id into v_docid;
+
+    for b in
+      select * from xmltable(
+        ('/' || public.xp('FatturaElettronica/FatturaElettronicaBody')) passing v_doc columns
+        ord for ordinality,
+        corpo xml path '.',
+        tipo text path (public.xp('DatiGenerali/DatiGeneraliDocumento/TipoDocumento')),
+        divisa text path (public.xp('DatiGenerali/DatiGeneraliDocumento/Divisa')),
+        data text path (public.xp('DatiGenerali/DatiGeneraliDocumento/Data')),
+        numero text path (public.xp('DatiGenerali/DatiGeneraliDocumento/Numero')),
+        totale text path (public.xp('DatiGenerali/DatiGeneraliDocumento/ImportoTotaleDocumento')),
+        bollo text path (public.xp('DatiGenerali/DatiGeneraliDocumento/DatiBollo/ImportoBollo')),
+        causale text path (public.xp('DatiGenerali/DatiGeneraliDocumento/Causale') || '[1]')
+      )
+    loop
+      continue when not public.data_fattura_ammessa_importazione(b.data);
+      select sum(public.num(imp)), sum(public.num(iva)) into v_imponibile, v_imposta
+      from xmltable(('/*/' || public.xp('DatiBeniServizi/DatiRiepilogo')) passing b.corpo columns
+        imp text path (public.xp('ImponibileImporto')), iva text path (public.xp('Imposta')));
+      select sum(public.num(r)) into v_ritenuta
+      from xmltable(('/*/' || public.xp('DatiGenerali/DatiGeneraliDocumento/DatiRitenuta')) passing b.corpo columns
+        r text path (public.xp('ImportoRitenuta')));
+      v_totale := public.num(b.totale);
+
+      insert into public.fatture(documento_id, indice_corpo, verso, soggetto_id, tipo_documento, nota_credito,
+        numero, data, divisa, imponibile, imposta, totale, ritenuta, netto_da_pagare, bollo, causale,
+        denominazione_fornitore_xml)
+      values (v_docid, b.ord, v_verso, v_sogg, btrim(b.tipo), btrim(b.tipo) in ('TD04', 'TD08'),
+        btrim(b.numero), left(btrim(b.data), 10)::date, coalesce(nullif(btrim(b.divisa), ''), 'EUR'),
+        v_imponibile, v_imposta, v_totale, v_ritenuta,
+        case when v_totale is null then null else v_totale - coalesce(v_ritenuta, 0) end,
+        public.num(b.bollo), b.causale, case when v_verso = 'ricevuta' then btrim(v_den) end)
+      returning id into v_fid;
+
+      insert into public.fatture_righe(fattura_id, numero_linea, descrizione, quantita, unita_misura,
+        prezzo_unitario, prezzo_totale, aliquota_iva, natura, codici_articolo, lotti_xml)
+      select v_fid, coalesce(public.num(x.nl)::int, x.ord::int), public.ripara_mojibake(public.descrizione_decodificata(x.des)), public.num(x.q), x.um,
+             public.num(x.pu), public.num(x.pt), public.num(x.al), x.nat,
+             coalesce((select jsonb_agg(jsonb_build_object('tipo', btrim(c.tipo), 'valore', btrim(c.valore)) order by c.ord)
+                       from xmltable(('/*/' || public.xp('CodiceArticolo')) passing x.linea columns
+                         ord for ordinality, tipo text path (public.xp('CodiceTipo')),
+                         valore text path (public.xp('CodiceValore'))) c
+                      where nullif(btrim(c.valore), '') is not null), '[]'::jsonb),
+             case when v_verso = 'ricevuta' then public.fattura_lotti_da_xml(x.linea, v_paese, v_piva) else '[]'::jsonb end
+      from xmltable(('/*/' || public.xp('DatiBeniServizi/DettaglioLinee')) passing b.corpo columns
+        ord for ordinality,
+        linea xml path '.', nl text path (public.xp('NumeroLinea')), des text path (public.xp('Descrizione')),
+        q text path (public.xp('Quantita')), um text path (public.xp('UnitaMisura')),
+        pu text path (public.xp('PrezzoUnitario')), pt text path (public.xp('PrezzoTotale')),
+        al text path (public.xp('AliquotaIVA')), nat text path (public.xp('Natura'))) x;
+
+      insert into public.fatture_iva(fattura_id, aliquota_iva, natura, imponibile, imposta, esigibilita)
+      select v_fid, coalesce(public.num(x.al), 0), x.nat, public.num(x.imp), public.num(x.iva), x.es
+      from xmltable(('/*/' || public.xp('DatiBeniServizi/DatiRiepilogo')) passing b.corpo columns
+        al text path (public.xp('AliquotaIVA')), nat text path (public.xp('Natura')),
+        imp text path (public.xp('ImponibileImporto')), iva text path (public.xp('Imposta')),
+        es text path (public.xp('EsigibilitaIVA'))) x;
+
+      insert into public.fatture_scadenze(fattura_id, modalita, scadenza, importo, iban)
+      select v_fid, null, left(nullif(btrim(x.sc), ''), 10)::date, public.num(x.imp),
+             nullif(btrim(x.iban), '')
+      from xmltable(('/*/' || public.xp('DatiPagamento/DettaglioPagamento')) passing b.corpo columns
+        sc text path (public.xp('DataScadenzaPagamento')),
+        imp text path (public.xp('ImportoPagamento')), iban text path (public.xp('IBAN'))) x;
+
+      v_n := v_n + 1;
+    end loop;
+
+    if v_n = 0 then
+      raise exception 'SCARTO:fattura senza corpo';
+    end if;
+    v_esito := 'letto';
+  exception
+    when unique_violation then
+      v_esito := 'scartato'; v_motivo := 'stessa fattura già presente, letta da un altro file';
+    when others then
+      if sqlerrm like 'SCARTO:%' then
+        v_esito := 'conservato'; v_motivo := substr(sqlerrm, 8);
+      else
+        v_esito := 'errore'; v_motivo := sqlstate || ' ' || sqlerrm;
+      end if;
+  end;
+
+  if v_esito <> 'letto' then
+    insert into public.documenti(sha256, tipo, nome_file, mime, dimensione, letto_il, esito_lettura, motivo)
+    values (v_sha, case when v_motivo like 'XML che non è una fattura elettronica (tipo: DatiCorrispettivi)%' then 'corrispettivo_xml' else 'da_classificare' end,
+            p_nome, case when substring(v_bytes from 1 for 4)=decode('504b0304','hex') then 'application/zip' else 'application/xml' end,
+            length(v_bytes), now(), v_esito, v_motivo)
+    on conflict (sha256) do update set tipo=excluded.tipo, mime=excluded.mime, letto_il=excluded.letto_il,
+      esito_lettura=excluded.esito_lettura, motivo=excluded.motivo
+    returning id into v_docid;
+    v_n := 0;
+    if v_txt is not null then perform public.registra_testo(v_docid, v_txt, null); end if;
+    if v_motivo like 'XML che non è una fattura elettronica (tipo: DatiCorrispettivi)%' then
+      v_esito := public.carica_corrispettivo(v_docid);
+      select motivo into v_motivo from public.documenti where id = v_docid;
+    end if;
+  end if;
+
+  if p_drive_id is not null then
+    insert into public.documenti_posizioni(documento_id, drive_id, percorso, md5)
+    values (v_docid, p_drive_id, p_percorso, v_md5) on conflict (drive_id) do nothing;
+  end if;
+
+  begin perform public.fornitore_contatti_da_xml(p_base64); exception when others then null; end;
+
+  return jsonb_build_object('esito', v_esito, 'motivo', v_motivo, 'documento_id', v_docid,
+                            'sha256', v_sha, 'md5', v_md5, 'fatture', v_n, 'scartate_periodo', v_scartate);
+end
+$function$;
+
+CREATE OR REPLACE FUNCTION public.lotti_pendenti_import(p_impronte text[])
+ RETURNS uuid[]
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select coalesce(array_agg(distinct a.id),'{}'::uuid[])
+ from public.documenti d join public.fatture f on f.documento_id=d.id
+ join public.fatture_righe r on r.fattura_id=f.id
+ join public.lotti_fornitori lf on lf.soggetto_id=f.soggetto_id and lf.stato='merce'
+ join public.articoli_fornitore a on a.soggetto_id=f.soggetto_id and a.chiave=public.lotti_chiave(r.descrizione)
+ where public.ammesso() and d.sha256=any(p_impronte) and f.verso='ricevuta' and f.data>=date '2026-01-01'
+ and coalesce(r.prezzo_totale,0)<>0 and a.stato='da_associare';
+$function$;
+
+-- Il riepilogo usa solo le fatture comprese nell'importazione appena conclusa.
+create or replace function public.lotti_riepilogo_import(p_impronte text[])
+returns jsonb
+language sql stable
+set search_path to ''
+as $funzione$
+  select jsonb_build_object(
+    'articoli', public.lotti_pendenti_import(p_impronte),
+    'fornitori', (
+      select count(distinct f.soggetto_id)
+      from public.documenti d
+      join public.fatture f on f.documento_id=d.id
+      join public.lotti_fornitori lf on lf.soggetto_id=f.soggetto_id and lf.stato='da_decidere'
+      where public.ammesso() and d.sha256=any(p_impronte)
+        and f.verso='ricevuta' and f.data>=date '2026-01-01'
+    )
+  )
+$funzione$;

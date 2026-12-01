@@ -105,27 +105,29 @@
       l.append(el("p",{class:"muted"},"Prodotti da decidere nelle fatture appena importate: " + candidati.length + ". ",
         pulsanteGC("Mostra tutti",() => { asImportati=null; disegnaCoda(); },"small sec")));
     }
-    const vis = candidati.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
+    const vis = candidati.filter((x) => !q || [x.descrizione, x.fornitore].some((v) => (v || "").toLowerCase().includes(q)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, candidati.length ? "Nessun prodotto con questa ricerca." : asImportati ? "Nessun prodotto da decidere nelle fatture importate dal 1° gennaio 2026." : "Nessun prodotto da associare nelle fatture dal 1° gennaio 2026.")); return; }
-    l.append(el("p", { class: "muted" }, "Prodotti delle fatture dal 1° gennaio 2026."));
     vis.slice(0,100).forEach((x) => {
-      const r = el("div", { class: "inv" });
+      const r = el("div", { class: "inv as-riga" });
       r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "m", style: "text-align:right" }, x.righe + (x.righe === 1 ? " volta" : " volte")));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + (x.prima_data === x.ultima_data ? data(x.ultima_data) : "dal " + data(x.prima_data) + " al " + data(x.ultima_data)) + (x.unita_misura ? " · " + x.unita_misura : "")));
-      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico per includere il prodotto", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
-      r.append(campo);
-      const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
+      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico", "aria-label": "Nome canonico", autocomplete: "off" });
+      const bb = el("form", { class: "as-azioni" }, campo);
+      const suggerimenti = el("div", { class: "as-suggerimenti", hidden: true });
       // Calcolare le proposte per tutte le righe prima di mostrarle rallenta l'intera coda.
       campo.addEventListener("focus", async () => {
         const {data:riga,error} = await db.from("lotti_coda").select("proposte").eq("id",x.id).maybeSingle();
         if (error || !riga || !bb.isConnected) return;
         lista(riga.proposte).slice(0,3).forEach(nome => {
           const b = pulsanteGC(nome,() => { campo.value = nome; },"small sec");
-          bb.append(b);
+          suggerimenti.append(b);
         });
+        suggerimenti.hidden = !suggerimenti.childElementCount;
       },{once:true});
-      const ok = el("button", { type: "button", class: "small" }, "Includi in Ricette e Lotti");
-      ok.addEventListener("click", async () => {
+      const ok = el("button", { type: "submit", class: "small" }, "Associa");
+      bb.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        if (ok.disabled) return;
         const nome = campo.value.trim(); if (!nome) { avviso("Scegli o scrivi il nome canonico."); campo.focus(); return; }
         ok.disabled = no.disabled = true;
         const esiste = nomiNostri.find((n) => n.nome.toLowerCase() === nome.toLowerCase());
@@ -135,7 +137,7 @@
         await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
-      const no = el("button", { type: "button", class: "small sec" }, "Escludi da Ricette e Lotti");
+      const no = el("button", { type: "button", class: "small sec" }, "Escludi");
       no.addEventListener("click", async () => {
         ok.disabled = no.disabled = true;
         const { error } = await db.rpc("lotti_escludi", { p_articolo: x.id });
@@ -143,7 +145,7 @@
         await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
-      bb.append(ok, no); r.append(bb); l.append(r);
+      bb.append(ok, no); r.append(bb, suggerimenti); l.append(r);
     });
     if (vis.length>100) l.append(el("p",{class:"muted"},"Primi 100 di " + vis.length + ". Cerca il prodotto o il fornitore per restringere la lista."));
   }

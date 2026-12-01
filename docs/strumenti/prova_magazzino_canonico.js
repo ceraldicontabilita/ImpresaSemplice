@@ -27,6 +27,10 @@ function scenario() {
       return q;
     };
     client.rpc = async (nome,arg) => {
+      if (nome === "lotti_riepilogo_import") {
+        window.impronteControllate = arg.p_impronte;
+        return {data:{articoli:[0],fornitori:1},error:null};
+      }
       if (nome === "lavagna_aggiungi") {
         window.prelieviRichiesti.push(arg);
         return {error:null};
@@ -45,12 +49,38 @@ function scenario() {
     for (const width of [390,1280]) {
       const page = await browser.newPage({viewport:{width,height:850}});
       await page.route(/supabase-js|supabase\.min|@supabase/,r=>r.fulfill({contentType:"application/javascript",body:stub+";("+scenario.toString()+")()"}));
-      await page.goto("http://localhost:8790/index.html#/s14/associa");
+      await page.route("**/functions/v1/fatture-carica", async (r) => {
+        const headers = {"Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization,content-type"};
+        if (r.request().method() === "OPTIONS") { await r.fulfill({status:204,headers}); return; }
+        assert.deepEqual(r.request().postDataJSON().file.map((f) => f.nome), ["nuova.xml", "firmata.p7m", "vecchia.xml"]);
+        await r.fulfill({headers,json:{esiti:[
+          {nome:"nuova.xml",categoria:"fatture",esito:"letto",impronta_xml:"impronta-nuova"},
+          {nome:"firmata.p7m",categoria:"fatture",esito:"gia_presente",impronta_xml:"impronta-xml-interno"},
+          {nome:"vecchia.xml",categoria:"fatture",esito:"fuori_periodo"}
+        ]}});
+      });
+      await page.goto("http://localhost:8790/index.html#/s2/fatture");
+      await page.locator("#p-fatture").getByRole("link",{name:"Importa fatture"}).click();
+      await page.locator("#im-file").setInputFiles(["nuova.xml","firmata.p7m","vecchia.xml"].map((name) =>
+        ({name,mimeType:"application/octet-stream",buffer:Buffer.from(name)})));
+      await page.getByRole("button",{name:"Importa file",exact:true}).click();
+      await page.getByText("Registrati 1 · Già presenti 1 · Fuori periodo 1",{exact:true}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.impronteControllate),["impronta-nuova","impronta-xml-interno"]);
+      await page.getByText("Dettagli dei file",{exact:true}).click();
+      await page.getByText(/anteriore al 1° gennaio 2026/).waitFor();
+      assert.equal(await page.locator("#p-importa").evaluate((p)=>p.scrollWidth-p.clientWidth),0);
+      await page.getByRole("button",{name:"Classifica fornitori (1)",exact:true}).click();
+      await page.getByRole("button",{name:"Fornitori",pressed:true,exact:true}).waitFor();
+      await page.evaluate(()=>{location.hash="#/s1/importa"});
+      await page.getByRole("button",{name:"Decidi i prodotti (1)",exact:true}).click();
       const righe = page.locator("#as-lista-p .inv");
-      await righe.first().getByLabel("Nome nostro",{exact:true}).fill("Farina di mandorle");
-      await righe.first().getByRole("button",{name:"Includi in Ricette e Lotti"}).click();
+      await righe.first().getByText("Riga nuova A",{exact:true}).waitFor();
+      assert.equal(await righe.count(),1);
+      await righe.first().getByLabel("Nome canonico",{exact:true}).fill("Farina di mandorle");
+      await righe.first().getByRole("button",{name:"Associa",exact:true}).click();
       await page.getByRole("button",{name:"Da decidere (1)",exact:true}).waitFor();
-      await righe.last().getByRole("button",{name:"Escludi da Ricette e Lotti"}).click();
+      await page.getByRole("button",{name:"Mostra tutti",exact:true}).click();
+      await righe.last().getByRole("button",{name:"Escludi",exact:true}).click();
       await page.getByRole("button",{name:"Da decidere (0)",exact:true}).waitFor();
       assert.deepEqual(await page.evaluate(()=>window.decisioniProva),[["lotti_associa",{p_articolo:0,p_nome_nostro:"n1"}],["lotti_escludi",{p_articolo:1}]]);
       await page.evaluate(()=>{location.hash="#/s14/magazzino"});

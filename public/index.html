@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=babdd928">
+<link rel="stylesheet" href="stile.css?v=fe99851b">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -164,26 +164,34 @@
       <p class="muted">Netto per dipendente (13ª = tredicesima, 14ª = quattordicesima). I periodi di rapporto si leggono dai documenti già archiviati: ricevute UNILAV (assunzione, proroga, cessazione) e moduli di recesso (dimissioni). Il rapporto finisce il giorno prima della decorrenza delle dimissioni. Un mese senza cedolino <b>dentro</b> il rapporto è «manca» (da richiedere al consulente); <b>fuori</b> dal rapporto è «non in forza». Senza documenti per quel dipendente vale il vecchio controllo: «manca» tra il primo e l'ultimo cedolino. Cedolini da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
     </div>
     <div id="p-associa" hidden>
-      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="proposte">Proposte</button><button type="button" data-modo="schede">Schede tecniche</button><button type="button" data-modo="prodotti">Da decidere</button><button type="button" data-modo="dizionario">Dizionario</button></div>
-      <div id="as-fornitori">
+      <div class="tabs" id="as-modo" role="group" aria-label="Viste del dizionario">
+        <button type="button" data-modo="prodotti" aria-pressed="false">Da decidere</button>
+        <button type="button" data-modo="dizionario" aria-pressed="false">Dizionario</button>
+        <button type="button" data-modo="fornitori" aria-pressed="false">Fornitori</button>
+        <button type="button" data-modo="schede" aria-pressed="false">Schede tecniche</button>
+        <button type="button" data-modo="proposte" aria-pressed="false">Proposte</button>
+      </div>
+      <div id="as-fornitori" hidden>
         <div class="forn-banner"></div>
-        <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
         <div class="row"><select id="as-stato" aria-label="Fornitori"><option value="da_decidere">Da decidere</option><option value="merce">Merce</option><option value="non_merce">Non è merce</option></select>
           <input id="as-cerca-f" type="search" placeholder="Cerca fornitore" aria-label="Cerca fornitore"></div>
         <div id="as-lista-f"></div>
       </div>
       <div id="as-proposte" hidden>
-        <p class="muted">Per ogni nome del ricettario, gli articoli di fattura non ancora associati che lo contengono. Sono <b>proposte</b>: spunta solo quelli giusti e conferma. «Seleziona quelli che iniziano col nome» spunta i più probabili (es. «ZUCCHERO SUPERFINE…»), ma controlla sempre: «PASTA NIDI SEMOLA» non è semola.</p>
+        <details class="as-guida"><summary>Come confermare le proposte</summary><p>Controlla la descrizione XML prima di scegliere il nome canonico.</p></details>
         <input id="as-cerca-pr" type="search" placeholder="Cerca un nome o un articolo" aria-label="Cerca nelle proposte" autocomplete="off">
         <div id="as-lista-pr"></div>
       </div>
       <div id="as-schede" hidden>
-        <p class="muted">Per ogni prodotto che usi nelle ricette o che è entrato con fattura serve la <b>scheda tecnica</b> del fornitore: ingredienti, allergeni, additivi (coloranti, conservanti). Gli allergeni scritti qui entrano nella ricetta e sull'etichetta. Copia i dati dalla scheda (o dall'etichetta del prodotto): una scheda resta «da confermare» finché non la confermi.</p>
+        <details class="as-guida"><summary>Da dove prendere i dati</summary><p>Usa la scheda tecnica del fornitore o l&rsquo;etichetta del prodotto per ingredienti e allergeni.</p></details>
         <input id="as-cerca-sc" type="search" placeholder="Cerca un prodotto" aria-label="Cerca un prodotto" autocomplete="off">
         <div id="as-lista-sc"></div>
       </div>
       <div id="as-prodotti" hidden>
-        <input id="as-cerca-p" type="search" placeholder="Cerca prodotto o fornitore" aria-label="Cerca prodotto">
+        <div class="lavoro-barra">
+          <input id="as-cerca-p" type="search" placeholder="Cerca prodotto o fornitore" aria-label="Cerca in Da decidere" autocomplete="off">
+          <a class="btn sec" href="#/s1/importa">Importa fatture</a>
+        </div>
         <datalist id="as-nomi"></datalist>
         <div id="as-lista-p"></div>
       </div>
@@ -236,6 +244,7 @@
       <div class="row">
         <select id="mese" aria-label="Mese"></select>
         <input id="cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca">
+        <a class="btn sec" href="#/s1/importa">Importa fatture</a>
       </div>
       <div class="tot">
         <div><span>Fatture del mese</span><b id="n-mese">–</b></div>
@@ -245,14 +254,6 @@
       </div>
       <p id="nota-mese" class="muted"></p>
       <div id="lista"></div>
-      <details class="card" id="fc-box">
-        <summary style="font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center">Carica fatture XML del 2026 (anche uno ZIP)</summary>
-        <p class="muted">Per esempio l'esportazione «Fatture ricevute» dell'Agenzia delle Entrate. Ogni fattura già presente viene riconosciuta e non si duplica; un file che non è una fattura resta segnalato con il motivo.</p>
-        <input id="fc-file" type="file" accept=".xml,.zip,application/zip,text/xml,application/xml" multiple>
-        <div class="row" style="margin-top:10px"><button type="button" id="fc-avvia">Carica le fatture</button></div>
-        <p><a href="archivio-originali.html?carica=1">Carica XML fatture o corrispettivi</a></p>
-        <p id="fc-esito" class="muted"></p>
-      </details>
       <div class="forn-banner"></div>
     </div>
     <div id="p-cassa" hidden>
@@ -392,13 +393,23 @@
       <div id="ins-ultimi"></div>
     </div>
     <div id="p-importa" hidden>
-      <div class="card">
-        <h3>Fatture e corrispettivi</h3>
-        <label>File XML, P7M o ZIP<input id="im-file" type="file" accept=".xml,.p7m,.zip" multiple></label>
-        <button type="button" id="im-avvia" class="btn">Importa file</button>
-        <p id="im-esito" class="muted" role="status"></p>
-      </div>
-      <div class="lavoro-barra"><a class="btn sec" href="#/s3/estratti-tutti">Estratti e movimenti BPM</a><a class="btn sec" href="archivio-originali.html">Archivio originali</a></div>
+      <form class="card im-caricamento" id="im-form">
+        <div class="im-selezione">
+          <label for="im-file">Fatture e corrispettivi <span class="muted">XML, P7M o ZIP</span></label>
+          <input id="im-file" type="file" accept=".xml,.p7m,.zip" multiple required>
+        </div>
+        <button type="submit" id="im-avvia">Importa file</button>
+      </form>
+      <p id="im-esito" role="status"></p>
+      <div id="im-azioni"></div>
+      <details id="im-dettagli" hidden>
+        <summary>Dettagli dei file</summary>
+        <ul id="im-problemi"></ul>
+      </details>
+      <nav class="im-link" aria-label="Altri documenti">
+        <a href="#/s3/estratti-tutti">Estratti e movimenti BPM</a>
+        <a href="archivio-originali.html">Archivio originali</a>
+      </nav>
     </div>
     <div id="p-dashboard" hidden>
       <p class="muted">Riepilogo dell'attività. Ogni numero rimanda alla pagina che lo produce.</p>
@@ -1239,6 +1250,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=4e1da5bc"></script>
+<script src="app.js?v=2c09b664"></script>
 </body>
 </html>
