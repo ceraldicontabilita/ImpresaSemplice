@@ -1,3 +1,10 @@
+## 01/12/2026 — Importazione diretta BPM e veicoli personali
+
+- **Documenti e posta → Estratti → Importa movimenti Banco BPM**. Seleziona il PDF «Saldo e movimenti C/C - On line» con filtro «Tutti», leggi l’anteprima e conferma. L’IBAN individua il conto. Il sistema confronta il saldo e considera le occorrenze già registrate prima di accodare le righe nuove. Il medesimo PDF è riconosciuto dall’impronta. L’originale è conservato nell’archivio privato e si apre da Estratti quando contiene movimenti nuovi, oppure da Archivio originali.
+- La lista alimenta Prima Nota con le descrizioni del lettore BPM già usato per il CSV. Le prove e i candidati si consultano nelle pagine di riconciliazione esistenti. Fatture, soggetti e quietanze ambigui restano da verificare.
+- **Noleggi e veicoli** esclude i veicoli nella lista personale dai fascicoli, dai conducenti e dalle liste operative dei verbali. I verbali personali per numero e le ricevute o PEC riconducibili a quei riferimenti restano fuori dalle liste operative. Lo storico e gli originali si conservano. Il veicolo DW730ZF era già classificato come personale. Il controllo della vista dei fascicoli aziendali restituisce 10 veicoli.
+- La prova sul PDF BPM del 01/12 ha letto 31 righe. Per il conto …5462 il saldo riportato era 5.785,60 €. Il controllo del saldo respinge una differenza di un centesimo. La ripetizione del PDF già archiviato lascia invariato il registro.
+
 ## 01/12/2026 — Navigazione compatta e verifica delle fonti
 
 Il menu delle cinque aree apre il gruppo della pagina attiva. Le altre sezioni si aprono dalla loro intestazione. Le 109 destinazioni del menu mantengono gli indirizzi precedenti. In **Atti amministrativi** l’elenco mostra oggetto, tipo, scadenza e stato. Si apre su **Da seguire** e consente di cercare, filtrare e aprire il testo completo. Se esiste un documento collegato, il dettaglio apre la Scheda protocollo.

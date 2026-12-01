@@ -2216,3 +2216,7 @@ Confermate su `main` le PR #380, #381 e #382 e il relativo deploy operativo. Ver
 ### 01/12/2026 — Menu compatto, Atti amministrativi e verifica dei collegamenti
 
 Gruppi richiudibili nelle cinque aree e lista Atti amministrativi con filtri, descrizione completa su richiesta e apertura del documento collegato. Lasciati tracciati nell’handoff i conteggi della verifica di cartelle, F24, Prime Note, PayPal, cedolini e portale. Il riordino della navigazione e degli Atti agisce sulla consultazione.
+
+### 01/12/2026 — BPM e fascicoli aziendali
+
+Caricamento diretto del PDF della lista movimenti, anteprima con verifica del saldo, conferma con esclusione dei duplicati e archivio dell’originale. I fascicoli, i conducenti e i verbali aziendali escludono le posizioni personali riconosciute.

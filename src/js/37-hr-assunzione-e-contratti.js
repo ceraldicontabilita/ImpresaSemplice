@@ -173,19 +173,42 @@
     if (x.alert_5_giorni === true) return "Controlla nei primi 5 giorni";
     return vbProve(x).length ? "Importo e termine da verificare" : "Prova di pagamento da trovare";
   }
+  const chiaveNoleggio = (valore) => String(valore || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  async function esclusioniNoleggi() {
+    const [auto, verbali] = await Promise.all([
+      tutteLePagine(() => db.from("veicoli_personali").select("targa").order("targa")),
+      tutteLePagine(() => db.from("verbali_personali").select("numero_verbale").order("numero_verbale")),
+    ]);
+    const errore = auto.error || verbali.error;
+    if (errore) return { errore };
+    const targhe = new Set((auto.data || []).map((x) => chiaveNoleggio(x.targa)).filter(Boolean));
+    const numeri = new Set((verbali.data || []).map((x) => chiaveNoleggio(x.numero_verbale)).filter(Boolean));
+    return { targhe, numeri };
+  }
   async function caricaVerbali() {
     avviso(""); $("vb-corpo").textContent = "Carico verbali e ricevute…";
-    const [r, v, p, pec] = await Promise.all([
+    const [r, v, p, pec, personali] = await Promise.all([
       tutteLePagine(() => db.from("verbali_adempimenti_operativo").select("*").order("data_violazione", { ascending: false, nullsFirst: false }).order("numero")),
       tutteLePagine(() => db.from("verbali_altri").select("*").order("numero")),
       tutteLePagine(() => db.from("verbali_ricevute_operativo").select("*").order("data_pagamento", { ascending: false, nullsFirst: false }).order("documento_id")),
       tutteLePagine(() => db.from("verbali_pec_adempimenti").select("*").is("numero_collegato", null).in("stato", ["consegnata", "protocollata"]).order("data", { ascending: false }).order("message_id")),
+      esclusioniNoleggi(),
     ]);
-    const errore = r.error || v.error || p.error || pec.error;
+    const errore = r.error || v.error || p.error || pec.error || personali.errore;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); $("vb-corpo").textContent = ""; return; }
-    vbRighe = r.data || []; vbRicevute = p.data || []; vbPecSospese = pec.data || [];
+    const letture = [...(r.data || []), ...(v.data || [])];
+    for (const x of letture) {
+      const numero = chiaveNoleggio(x.numero);
+      if (numero && (x.veicolo_personale === true || personali.targhe.has(chiaveNoleggio(x.targa)))) personali.numeri.add(numero);
+    }
+    const aziendale = (x) => x.veicolo_personale !== true && !personali.targhe.has(chiaveNoleggio(x.targa)) &&
+      !personali.numeri.has(chiaveNoleggio(x.numero || x.numero_verbale || x.numero_citato));
+    vbRighe = (r.data || []).filter(aziendale);
+    vbRicevute = (p.data || []).filter(aziendale);
+    vbPecSospese = (pec.data || []).filter((x) => aziendale(x) &&
+      ![...personali.targhe].some((t) => chiaveNoleggio(x.oggetto).includes(t)));
     const letti = new Set(vbRighe.map((x) => String(x.numero)));
-    vbVecchi = (v.data || []).filter((x) => !letti.has(String(x.numero)));
+    vbVecchi = (v.data || []).filter((x) => aziendale(x) && !letti.has(String(x.numero)));
     const k = chiavePratica("verbali-dei-noleggi");
     if (!k) { vbFiltro = ""; vbCerca = ""; disegnaVerbali(); return; }
     const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() };
@@ -1682,7 +1705,7 @@
   let cdRighe = [], cdCerca = "";
   async function caricaConducenti() {
     avviso("");
-    const r = await db.from("veicoli_conducenti_elenco").select("*").order("verbali", { ascending: false, nullsFirst: false });
+    const r = await db.from("veicoli_conducenti_elenco").select("*").eq("veicolo_personale", false).order("verbali", { ascending: false, nullsFirst: false });
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } cdRighe = r.data || []; disegnaConducenti();
   }
   function disegnaConducenti() {
@@ -2041,8 +2064,18 @@
   let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [], vvContratti = [], vvOfferte = [], vvRic = [], vvFat = [], vvPag = [];
   async function caricaVeicoli() {
     avviso(""); vvVista = VV_MAP[ricorda("scheda_s8")] || "fascicoli";
-    const [a, b, c, o, r, f, pg] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200)]);
-    const err = a.error || b.error || c.error || o.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; vvContratti = c.data || []; vvOfferte = o.data || []; vvRic = r.data || []; vvFat = f.data || []; vvPag = pg.data || []; disegnaVeicoli();
+    const [a, b, c, o, r, f, pg, personali] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200), esclusioniNoleggi()]);
+    const err = a.error || b.error || c.error || o.error || r.error || f.error || pg.error || personali.errore;
+    if (err) { $("vv-corpo").replaceChildren(); avviso("Lettura non riuscita: " + err.message); return; }
+    const aziendale = (x) => !personali.targhe.has(chiaveNoleggio(x.targa));
+    vvVeicoli = (a.data || []).filter(aziendale);
+    vvDocs = (b.data || []).filter(aziendale);
+    vvContratti = (c.data || []).filter(aziendale);
+    vvOfferte = o.data || [];
+    vvRic = (r.data || []).filter(aziendale);
+    vvFat = (f.data || []).filter(aziendale);
+    vvPag = (pg.data || []).filter(aziendale);
+    disegnaVeicoli();
   }
   // Pagamenti Leasys e fatture di una targa (riconciliazione): cifre dalla vista, righe dalle tabelle.
   function riconciliazioneVeicolo(targa) {
@@ -2079,12 +2112,11 @@
       return;
     }
     if (vvVista === "fascicoli") {
-      box.append(cifreGC([["Veicoli", String(vvVeicoli.length)], ["Intestati a persone", String(vvVeicoli.filter((x) => x.intestatario_persona).length)], ["Documenti collegati", String(vvDocs.length)]]));
+      box.append(cifreGC([["Veicoli aziendali", String(vvVeicoli.length)], ["Documenti collegati", String(vvDocs.length)]]));
       box.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Intestatario", v: (x) => x.intestatari || "" },
         { t: "Noleggiatore", v: (x) => { const c = vvContratti.find((y) => y.targa === x.targa); return c ? (c.noleggiatore || "non scritto") + (c.marca_modello ? " · " + c.marca_modello : "") : ""; } },
         { t: "Verbali", n: true, v: (x) => x.verbali }, { t: "Periodo dei verbali", v: periodo }, { t: "Documenti del noleggio", n: true, v: (x) => x.documenti_noleggio },
-        { t: "Persona", v: (x) => (x.intestatario_persona ? etichettaGC("a nome di persona", "giallo") : "") },
       ], vvVeicoli, { dettaglio: (x, td) => { td.replaceChildren(); const d = vvDocs.filter((y) => y.targa === x.targa);
         td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, x.documenti_totali + " documenti citano la targa " + x.targa + (x.documenti_totali > d.length ? " (qui i " + d.length + " di noleggio, assicurazioni, PEC, cartelle, verbali e PagoPA)" : "") + "."),
           d.length ? tabellaGC([{ t: "Documento", forte: true, v: (y) => y.nome_file }, { t: "Tipo", v: (y) => y.categoria }, { t: "Originale", az: true, v: (y) => skOriginale(y) }], d.slice(0, 80)) : el("p", { class: "muted" }, "Nessun documento collegato.")));
