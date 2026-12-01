@@ -46,7 +46,7 @@ CanvasRenderingContext2D.prototype.fillText=function(testo,...argomenti){
   await p.getByText('P-COLLAUDO · Produzione di collaudo',{exact:true}).click();
   await p.getByText(/Riso da un kg.*PROVA-10.*ABC123/).waitFor();
   await p.goto('http://localhost:8790/index.html#/s15/etichette');
-  await p.locator('#et-lista summary').click();
+  await p.locator('#et-lista > details > summary').click();
   await p.locator('#et-modo').selectOption('epson');
   await p.getByText('Materie prime e lotti fornitore',{exact:true}).click();
   await p.getByText(/Riso da un kg.*lotto ABC123.*fattura PROVA-10/).waitFor();
