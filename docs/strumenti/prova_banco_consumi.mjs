@@ -45,7 +45,7 @@ try {
     begin
       if $3='pezzi' then return '{"esito":"giacenza_insufficiente"}'; end if;
       assert $3='massa', 'famiglia della conversione peso';
-      insert into magazzino_movimenti(riga_id,tipo,quantita,unita,metodo,origine,chiave,operatore)
+      insert into public.magazzino_movimenti(riga_id,tipo,quantita,unita,metodo,origine,chiave,operatore)
       values (50,'scarico',$2/1000,'kg','fifo',$4,$5,$6);
       return '{"esito":"scaricato"}';
     end $$;

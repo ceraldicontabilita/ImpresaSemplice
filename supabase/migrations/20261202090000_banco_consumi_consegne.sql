@@ -103,7 +103,8 @@ begin
    if v_risultato->>'esito'='giacenza_insufficiente' and v_canonico.grammi_pezzo is not null then
      v_risultato := public.magazzino_scarica_interna(v_canonico.nome_nostro_id,p_pezzi*v_canonico.grammi_pezzo,'massa',v_origine,v_consumo,v_operatore);
    end if;
-   if v_risultato->>'esito' is distinct from 'scaricato' then
+   if v_risultato->>'esito' is distinct from 'scaricato'
+      or not exists(select 1 from public.magazzino_movimenti where chiave=v_consumo and tipo='scarico') then
      raise exception 'Scorta insufficiente o unit� da documentare per �%� (% pezzi richiesti).',v_prodotto.nome,p_pezzi;
    end if;
    return;
