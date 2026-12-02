@@ -10,6 +10,7 @@
     docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
   };
+  const formatiStorici = {eml: "application/octet-stream", xls: "application/octet-stream"};
   const estensioni = {auto: Object.keys(formati), fatture: ["xml", "p7m", "pdf"], certificazioni: ["pdf", "p7m"], altri: Object.keys(formati)};
   const limiteByte = 20_000_000;
   const pagina = 50;
@@ -211,13 +212,14 @@
     return conservaOriginale(file, categoria, await impronta(file), file.name, fornitore);
   }
 
-  async function conservaOriginale(file, categoria, hash, nome, fornitore = "") {
+  async function conservaOriginale(file, categoria, hash, nome, fornitore = "", tipoStorico) {
     const ext = estensione(file.name);
     const percorso = `${categoria}/${hash}.${ext}`;
     const metadata = {nome: nome.slice(0, 255)};
     if (fornitore) metadata.fornitore = fornitore;
-    const corpo = new Blob([file], {type: formati[ext]});
-    const {error} = await deposito.upload(percorso, corpo, {contentType: formati[ext], upsert: false, metadata});
+    const tipo = tipoStorico || formati[ext];
+    const corpo = new Blob([file], {type: tipo});
+    const {error} = await deposito.upload(percorso, corpo, {contentType: tipo, upsert: false, metadata});
     if (!error) return {categoria, testo: "archiviato"};
     const presente = await db.from("archivio_originali").select("fornitore").eq("percorso", percorso).maybeSingle();
     if (!presente.data) throw new Error("caricamento non riuscito");
@@ -238,7 +240,8 @@
       for (let i = 0; i < file.length; i += 50) {
         const candidati = [];
         for (const f of file.slice(i, i + 50)) {
-          if (!Object.hasOwn(formati, estensione(f.name)) || f.size < 1 || f.size > 25_000_000) continue;
+          const ext = estensione(f.name);
+          if ((!Object.hasOwn(formati, ext) && !Object.hasOwn(formatiStorici, ext)) || f.size < 1 || f.size > 25_000_000) continue;
           try {
             const hash = await impronta(f);
             if (visti.has(hash)) continue;
@@ -257,7 +260,7 @@
               if (!d || Number(d.dimensione) !== f.size) return;
               try {
                 const categoria = d.tipo === "fattura_xml" ? "fatture" : "altri";
-                const esito = await conservaOriginale(f, categoria, hash, d.nome_file || f.name);
+                const esito = await conservaOriginale(f, categoria, hash, d.nome_file || f.name, "", formatiStorici[estensione(f.name)]);
                 if (esito.testo === "archiviato") archiviati++;
                 else presenti++;
               } catch { errori++; }
