@@ -2426,3 +2426,7 @@ Confermato il perimetro di magazzino per documento dal 1° settembre 2026 inclus
 ## 02/12/2026 — Dati di banco, etichette e ricette della carta
 
 Verificate 291 voci attive, registrate 247 schede di consultazione e 125 proposte o dichiarazioni di allergeni nel Menu. Le ricette operative sono state riusate e i prodotti con ricetta, prezzo o stato già registrati conservano quei dati. 53 schede riportano valori nutrizionali con base e fonte. Applicate in Supabase e salvate in Git le migrazioni `20261202014218`–`20261202014920`.
+
+### 02/12/2026 — Conferme Menu e Nutkao
+
+Registrati dieci esiti sugli allergeni del Menu dai documenti delle referenze, senza cambiare le conferme precedenti. Identificata la scheda Nutkao 41000317 / NP080 da 12 kg ricevuta da SAIMA e confermati i valori per 100 g. Provata due volte in transazione annullata e applicata in Supabase la migrazione `20261202020019_conferme_menu_e_nutrizione_nutkao_np080.sql`. La verifica live ha rilevato zero errori dell’albero.
