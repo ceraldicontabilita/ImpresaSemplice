@@ -42,6 +42,7 @@
     aggiornaModulo();
     $("stato-accesso").hidden = true;
     $("archivio").hidden = false;
+    $("recupero-originali").hidden = parametri.get("recupero") !== "1";
     await aggiornaElenco();
     try { await caricaFornitori(); }
     catch { $("fornitore").options[0].textContent = "Elenco non disponibile. Ricarica la pagina."; }
@@ -207,8 +208,13 @@
     if (ext === "pdf" && !/^%PDF-/.test(await file.slice(0, 5).text())) throw new Error("PDF non leggibile");
     if (ext === "xml" || (ext === "p7m" && categoria !== "certificazioni")) return importaXml(file);
     if (categoria === "auto") categoria = "altri";
-    const percorso = `${categoria}/${await impronta(file)}.${ext}`;
-    const metadata = {nome: file.name.slice(0, 255)};
+    return conservaOriginale(file, categoria, await impronta(file), file.name, fornitore);
+  }
+
+  async function conservaOriginale(file, categoria, hash, nome, fornitore = "") {
+    const ext = estensione(file.name);
+    const percorso = `${categoria}/${hash}.${ext}`;
+    const metadata = {nome: nome.slice(0, 255)};
     if (fornitore) metadata.fornitore = fornitore;
     const corpo = new Blob([file], {type: formati[ext]});
     const {error} = await deposito.upload(percorso, corpo, {contentType: formati[ext], upsert: false, metadata});
@@ -218,6 +224,54 @@
     if (fornitore && presente.data.fornitore !== fornitore) throw new Error("file già archiviato per un altro fornitore");
     return {categoria, testo: "già archiviato"};
   }
+
+  $("recupera").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const avvia = $("recupero-avvia");
+    const stato = $("recupero-stato");
+    const file = Array.from($("recupero-cartella").files);
+    const visti = new Set();
+    const totale = file.length;
+    let esaminati = 0, archiviati = 0, presenti = 0, errori = 0;
+    avvia.disabled = true;
+    try {
+      for (let i = 0; i < file.length; i += 50) {
+        const candidati = [];
+        for (const f of file.slice(i, i + 50)) {
+          if (!Object.hasOwn(formati, estensione(f.name)) || f.size < 1 || f.size > 25_000_000) continue;
+          try {
+            const hash = await impronta(f);
+            if (visti.has(hash)) continue;
+            visti.add(hash);
+            candidati.push({f, hash});
+          } catch { errori++; }
+        }
+        if (candidati.length) {
+          const {data: documenti, error} = await db.from("documenti")
+            .select("sha256,dimensione,nome_file,tipo").in("sha256", candidati.map(c => c.hash));
+          if (error) throw new Error("Verifica dei documenti non disponibile. Riprova dalla stessa cartella.");
+          const perImpronta = new Map((documenti || []).map(d => [d.sha256, d]));
+          for (let j = 0; j < candidati.length; j += 5) {
+            await Promise.all(candidati.slice(j, j + 5).map(async ({f, hash}) => {
+              const d = perImpronta.get(hash);
+              if (!d || Number(d.dimensione) !== f.size) return;
+              try {
+                const categoria = d.tipo === "fattura_xml" ? "fatture" : "altri";
+                const esito = await conservaOriginale(f, categoria, hash, d.nome_file || f.name);
+                if (esito.testo === "archiviato") archiviati++;
+                else presenti++;
+              } catch { errori++; }
+            }));
+          }
+        }
+        esaminati += Math.min(file.length - i, 50);
+        stato.textContent = `${esaminati}/${totale} esaminati · ${archiviati} archiviati · ${presenti} già presenti · ${errori} errori`;
+      }
+      await aggiornaElenco();
+    } catch (errore) {
+      stato.textContent = `${archiviati} archiviati. ${errore.message}`;
+    } finally { avvia.disabled = false; }
+  });
 
   $("carica").addEventListener("submit", async (evento) => {
     evento.preventDefault();

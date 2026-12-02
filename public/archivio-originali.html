@@ -7,7 +7,7 @@
   <title>Archivio originali · ImpresaSemplice</title>
   <link rel="stylesheet" href="archivio-originali.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script defer src="archivio-originali.js?v=periodo-fatture"></script>
+  <script defer src="archivio-originali.js?v=recupero-originali"></script>
 </head>
 <body>
   <header><a href="./">ImpresaSemplice</a><span>Ceraldi Group</span></header>
@@ -40,6 +40,15 @@
           <label>File<input id="file" type="file" multiple required></label>
           <p id="formati"></p>
           <button id="salva" type="submit">Carica</button>
+        </form>
+      </details>
+      <details id="recupero-originali" hidden>
+        <summary>Recupera originali da una cartella</summary>
+        <form id="recupera">
+          <label>Cartella con gli originali <input id="recupero-cartella" type="file" webkitdirectory multiple required></label>
+          <p>Vengono archiviati i file con la stessa impronta e dimensione di un documento già registrato.</p>
+          <button id="recupero-avvia" type="submit">Verifica e archivia</button>
+          <p id="recupero-stato" role="status"></p>
         </form>
       </details>
       <p id="messaggio" role="status" hidden></p>
