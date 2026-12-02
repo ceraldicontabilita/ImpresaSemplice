@@ -119,6 +119,10 @@
   const INDIRIZZI_VECCHI = { "s1/stanze": "s1/cose-da-guardare", "s1/dafare": "s1/cose-da-guardare", "s9/cose-da-guardare": "s1/cose-da-guardare", "s3/pagopa": "s5/pagopa", "s8/costi-dei-noleggi": "s8/fascicoli-noleggio", "s14/archivio-dolce": "s14/ricette" };
   function apriDaIndirizzo() {
     const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9._-]+))?$/i); if (!m) return false;
+    if (m[1] === "s18" && m[2] === "vetrina") {
+      $("pr-filtro").value = "prezzi";
+      m[2] = "prodotti";
+    }
     const alias = m[2] && INDIRIZZI_VECCHI[m[1] + "/" + m[2]]; if (alias) { m[1] = alias.split("/")[0]; m[2] = alias.split("/")[1]; }
     const z = SEZIONI.find((x) => x.id === m[1]); if (!z) return false;
     if (m[2] && z.schede.some((x) => x.id === m[2] && (x.pannello || x.vuota || z.tutte))) ricorda("scheda_" + z.id, m[2]);
@@ -166,7 +170,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "ricezionemerce", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "magazzino", "ricezionemerce", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
@@ -206,7 +210,6 @@
     else if (s.pannello === "bbalb") caricaBbAlb();
     else if (s.pannello === "bbospite") caricaBbOspite();
     else if (s.pannello === "cartaqr") caricaCartaQr();
-    else if (s.pannello === "vetrina") caricaVetrina();
     else if (s.pannello === "magazzino") caricaMagazzino();
     else if (s.pannello === "produzione") caricaProduzione();
     else if (s.pannello === "archivio") caricaArchivio();

@@ -7791,90 +7791,15 @@
     w.document.close(); w.focus(); w.print();
   });
 
-  // ── Prezzi: un solo scrittore per tutte le pagine (funzione prodotto_prezzi_salva) ──
-  const COLONNE_VETRINA = "id,codice,nome,categoria,origine,prezzo_banco,prezzo_tavolo,senza_prezzo,manca_tavolo,manca_banco,senza_descrizione,senza_foto,allergeni_da_confermare,visibilita";
-  const prezzoTesto = (v) => (v === null || v === undefined ? "" : Number(v).toFixed(2).replace(".", ","));
-  function leggiPrezzo(t) {
-    const x = String(t || "").trim().replace(/\s|€/g, "").replace(",", ".");
-    if (x === "") return { ok: true, v: null };
-    if (!/^\d+(\.\d{1,2})?$/.test(x)) return { ok: false };
-    const n = Number(x); return { ok: true, v: n === 0 ? null : n };
+  // ── Prezzi del Menu ─────────────────────────────────────────────────────────
+  function apriPrezzi(cerca = "") {
+    if ($("v-elenco").hidden) mostra("v-elenco");
+    $("pr-cerca").value = cerca;
+    $("pr-filtro").value = cerca ? "tutti" : "prezzi";
+    if (location.hash === "#/s18/prodotti") caricaProdotti();
+    else vaiA("s18/prodotti");
   }
-  // Riga con i due prezzi e «Salva»: dopo il salvataggio si rilegge il prodotto dal database e si mostra ciò che c'è davvero.
-  function rigaPrezzi(x, dopoSalva) {
-    const r = el("div", { class: "riga-prezzi" });
-    r.append(el("div", { class: "nome" }, x.nome + (x.categoria ? " · " + x.categoria : "")));
-    const b = el("input", { type: "text", inputmode: "decimal", placeholder: "non deciso", value: prezzoTesto(x.prezzo_banco), "aria-label": "Prezzo banco di " + x.nome });
-    const t = el("input", { type: "text", inputmode: "decimal", placeholder: "non deciso", value: prezzoTesto(x.prezzo_tavolo), "aria-label": "Prezzo tavolo di " + x.nome });
-    r.append(el("div", {}, el("label", {}, "Banco (€)"), b), el("div", {}, el("label", {}, "Tavolo (€)"), t));
-    const esito = el("div", { class: "esito muted" }, (x.codice || "") + (x.origine === "ricetta" ? " · da ricetta" : ""));
-    const salva = el("button", { type: "button", class: "btn small" }, "Salva i prezzi");
-    const vai = async () => {
-      const pb = leggiPrezzo(b.value), pt = leggiPrezzo(t.value);
-      if (!pb.ok || !pt.ok) { esito.textContent = "Prezzo non valido: scrivi un importo con al massimo due decimali (per esempio 1,30)."; return; }
-      salva.disabled = true; esito.textContent = "Salvo…";
-      const { error } = await db.rpc("prodotto_prezzi_salva", { p_id: x.id, p_banco: pb.v, p_tavolo: pt.v });
-      if (error) { esito.textContent = "Non salvato: " + error.message + " (i valori scritti restano qui)."; salva.disabled = false; return; }
-      const fresco = await db.from("menu_vetrina").select(COLONNE_VETRINA).eq("id", x.id).maybeSingle();
-      salva.disabled = false;
-      if (fresco.error || !fresco.data) { esito.textContent = "Salvato, ma non riesco a rileggere il prodotto: ricarica la pagina."; return; }
-      b.value = prezzoTesto(fresco.data.prezzo_banco); t.value = prezzoTesto(fresco.data.prezzo_tavolo);
-      esito.textContent = "✔ Salvato: banco " + (fresco.data.prezzo_banco === null ? "non deciso" : euro(fresco.data.prezzo_banco)) + " · tavolo " + (fresco.data.prezzo_tavolo === null ? "non deciso" : euro(fresco.data.prezzo_tavolo));
-      if (dopoSalva) dopoSalva(fresco.data);
-    };
-    salva.addEventListener("click", vai); [b, t].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") vai(); }));
-    r.append(salva, esito); return r;
-  }
-  let prezziDati = [];
-  async function apriPrezzi(cerca) {
-    $("prezzi-pannello").hidden = false; document.body.style.overflow = "hidden";
-    if (typeof cerca === "string") $("prezzi-cerca").value = cerca;
-    $("prezzi-avviso").hidden = true;
-    const r = await tutteLePagine(() => db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("nome").order("id"));
-    if (r.error) { $("prezzi-avviso").hidden = false; $("prezzi-avviso").textContent = "Lettura non riuscita: " + r.error.message; return; }
-    prezziDati = r.data || []; disegnaPrezzi();
-  }
-  function disegnaPrezzi() {
-    const q = $("prezzi-cerca").value.trim().toLowerCase(), f = $("prezzi-filtro").value, l = $("prezzi-lista"); l.replaceChildren();
-    const vis = prezziDati.filter((x) => (!q || x.nome.toLowerCase().includes(q) || (x.codice || "").toLowerCase().includes(q))
-      && (f === "tutti" || (f === "senza" && x.senza_prezzo) || (f === "tavolo" && x.manca_tavolo) || (f === "banco" && x.manca_banco)));
-    if (!prezziDati.length) l.append(el("p", { class: "muted" }, "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti."));
-    else if (!vis.length) l.append(el("p", { class: "muted" }, "Nessun prodotto con questa ricerca."));
-    const resta = (x) => f === "tutti" || (f === "senza" && x.senza_prezzo) || (f === "tavolo" && x.manca_tavolo) || (f === "banco" && x.manca_banco);
-    vis.slice(0, 60).forEach((x) => { const riga = rigaPrezzi(x, (n) => { Object.assign(x, n); if (!resta(x)) setTimeout(() => riga.remove(), 700); }); l.append(riga); });
-    if (vis.length > 60) l.append(el("p", { class: "muted" }, "Altri " + (vis.length - 60) + " prodotti: restringi la ricerca."));
-  }
-  function chiudiPrezzi() { $("prezzi-pannello").hidden = true; document.body.style.overflow = ""; const att = document.querySelector("#schede .on"); if (att) att.click(); }
   $("prezzi-fab").addEventListener("click", () => apriPrezzi());
-  $("prezzi-chiudi").addEventListener("click", chiudiPrezzi);
-  $("prezzi-cerca").addEventListener("input", disegnaPrezzi); $("prezzi-filtro").addEventListener("change", disegnaPrezzi);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("prezzi-pannello").hidden) chiudiPrezzi(); });
-
-  // ── Lotti · Vetrina Menu ──
-  // Vetrina Menu: solo ciò che i clienti vedono (niente basi e ingredienti, «nascosto») e solo i prodotti a cui manca un prezzo:
-  // quando il prezzo è salvato la riga sparisce (richiesta del titolare, 19/11/2026), così non si scorre sempre la stessa lista.
-  const manca_prezzo = (x) => x.senza_prezzo || x.manca_tavolo || x.manca_banco;
-  async function caricaVetrina() {
-    avviso("");
-    const r = await tutteLePagine(() => db.from("menu_vetrina").select(COLONNE_VETRINA).neq("visibilita", "nascosto").order("categoria", { nullsFirst: false }).order("nome").order("id"));
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
-    const d = r.data || [];
-    const conta = () => { $("vt-n").textContent = d.length; $("vt-sp").textContent = d.filter((x) => x.senza_prezzo).length; $("vt-mt").textContent = d.filter((x) => x.manca_tavolo).length; $("vt-sf").textContent = d.filter((x) => x.senza_foto).length; };
-    conta();
-    const l = $("lista-vt"); l.replaceChildren();
-    const vuoto = () => { if (!l.querySelector(".riga-prezzi")) l.replaceChildren(el("p", { class: "muted" }, d.length ? "Tutti i prezzi del Menu sono inseriti." : "Nessun prodotto nel Menu: aggiungilo da Menu › Prodotti o da una ricetta.")); };
-    d.filter(manca_prezzo).forEach((x) => {
-      const riga = rigaPrezzi(x, (n) => {
-        Object.assign(x, n); conta();
-        if (!manca_prezzo(x)) setTimeout(() => { riga.remove(); vuoto(); }, 700);
-      });
-      const problemi = [x.senza_prezzo ? "Nessun prezzo" : null, x.manca_tavolo ? "Prezzo tavolo da definire" : null, x.manca_banco ? "Prezzo banco da definire" : null].filter(Boolean);
-      if (problemi.length) riga.append(el("div", { class: "esito", style: "color:var(--warn)" }, problemi.join(" · ")));
-      l.append(riga);
-    });
-    vuoto();
-  }
-
   // ── Lotti · Magazzino (FIFO) ──
   let mgArt = [], mgSaldi = [], mgTab = "giacenze", mgFiltro = "tutti", mgCarrello = [];
   const giorniDa = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 86400000);
@@ -8449,7 +8374,7 @@
     ["Tributi", "Tributi, cartelle, F24 e scadenze.", [["Tributi", "s5/tributi"], ["Avvisi e cartelle", "s5/avvisi"], ["F24", "s6/f24"], ["Calendario", "s6/calendario"]]],
     ["Personale", "Collaboratori e paghe.", [["Paghe", "s12/cedolini"], ["Fascicolo paghe", "s12/fascicolo-paghe"], ["Anagrafica", "s11/anagrafica"]]],
     ["Laboratorio", "Magazzino, ricette, produzione e HACCP.", [["Magazzino", "s14/magazzino"], ["Ricette", "s14/ricette"], ["Produzione", "s14/produzione"], ["Ordini", "s14/ordini"], ["HACCP", "s15/haccp"]]],
-    ["Menu", "La carta, i prodotti e il QR.", [["Vetrina", "s18/vetrina"], ["Prodotti", "s18/prodotti"], ["Carta e QR", "s18/carta"]]],
+    ["Menu", "Catalogo, carta e ordini del locale.", [["Catalogo", "s18/prodotti"], ["Carta e QR", "s18/carta"], ["Ordini", "s18/ordini-locale"]]],
     ["B&B", "Colazioni per le strutture.", [["Ordini del giorno", "s19/ordini-del-giorno"], ["Strutture", "s19/strutture"], ["Camere", "s19/camere"], ["Incassi", "s19/incassi"]]]];
   async function caricaGuardare() {
     avviso(""); const box = $("p-guardare"); box.replaceChildren(el("p", { class: "muted" }, "Carico…"));
@@ -9413,11 +9338,19 @@
   }
   const nelCatalogoMenu = (x, importati) => importati.has(String(x.id)) ||
     Boolean(x.ricetta_id && x.visibilita !== "nascosto");
+  async function leggiRicetteVendibili() {
+    const { data, error } = await tutteLePagine(() => db.from("ricette_elenco")
+      .select("id,nome,catalogo").eq("nascosta", false).eq("semilavorato", false).order("id"));
+    if (error) return { error };
+    const attive = lista(data).filter((r) => !r.catalogo ||
+      (r.catalogo.ruolo === "vendibile" && !r.catalogo.consultazione));
+    return { data: new Map(attive.map((r) => [String(r.id), r])) };
+  }
   async function caricaProdotti() {
     const numero = ++letturaProdotti;
-    const [{ data: d, error }, qromo] = await Promise.all([
+    const [{ data: d, error }, qromo, ricettario] = await Promise.all([
       tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
-      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })), caricaCategorie(),
+      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })), leggiRicetteVendibili(), caricaCategorie(),
     ]);
     if (numero !== letturaProdotti) return;
     if (error) { avviso(ATTIVA + " (" + error.message + ")"); prodotti = []; disegnaProdotti(); return; }
@@ -9426,8 +9359,24 @@
       avviso("Impossibile leggere i prodotti importati da Qromo. Ricarica il Menu.");
       return;
     }
+    if (ricettario.error) {
+      prodotti = []; disegnaProdotti();
+      avviso("Impossibile leggere le ricette vendibili. Ricarica il catalogo.");
+      return;
+    }
     importatiQromo = qromo.data;
-    prodotti = lista(d).filter((x) => nelCatalogoMenu(x, importatiQromo));
+    prodotti = lista(d).flatMap((p) => {
+      const r = ricettario.data.get(String(p.ricetta_id));
+      const q = importatiQromo.has(String(p.id));
+      if (!r && !q) return [];
+      const famiglia = r && ricettario.data.get(String(r.catalogo?.padre || r.id));
+      return [{
+        ...p,
+        titolo: q ? p.nome : r?.catalogo?.nome || p.nome,
+        famiglia: famiglia?.catalogo?.nome || famiglia?.nome || "",
+        famigliaId: famiglia?.id || null,
+      }];
+    });
     const filtro = $("pr-categoria-filtro"), corrente = filtro.value;
     filtro.replaceChildren(el("option", { value: "" }, "Tutte le categorie"),
       ...categorie.map((c) => el("option", { value: c.id }, c.nome)));
@@ -9439,10 +9388,10 @@
     const q = normalizza($("pr-cerca").value.trim()), f = $("pr-filtro").value;
     const categoria = $("pr-categoria-filtro").value, canale = $("pr-canale-filtro").value;
     const inMenu = prodotti.filter((x) => x.visibilita !== "nascosto");
-    $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => lista(x.da_completare).length).length;
+    $("pr-n").textContent = prodotti.length; $("pr-dc").textContent = inMenu.filter((x) => lista(x.da_completare).length).length;
     const l = $("pr-lista"); l.replaceChildren();
     const vis = prodotti.filter((x) => {
-      if (q && !normalizza([x.nome,x.codice,x.categoria].join(" ")).includes(q)) return false;
+      if (q && !normalizza([x.titolo, x.nome, x.codice, x.categoria, x.famiglia].join(" ")).includes(q)) return false;
       if (categoria && String(x.categoria_id) !== categoria) return false;
       if (canale && x[canale] == null) return false;
       const nascosto = x.visibilita === "nascosto";
@@ -9450,14 +9399,15 @@
       if (f === "qromo") return Boolean(importato);
       if (f === "qromo-revisione") return nascosto && importato === "inserito";
       if (f === "nascosti") return nascosto;
-
-      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length :
-        f === "ricetta" && Boolean(x.ricetta_id) && !importato));
+      if (f === "ricetta") return Boolean(x.ricetta_id);
+      if (f === "prezzi") return x.prezzo_banco == null || x.prezzo_tavolo == null;
+      if (f === "dc") return !nascosto && lista(x.da_completare).length > 0;
+      return f === "tutti" || (f === "vendita" && !nascosto);
     });
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Le ricette da aggiungere si selezionano in Lotti › Ricette.")); return; }
-    vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
-    l.append(tabellaGC([
-      { t: "Prodotto", forte: true, v: (x) => x.nome },
+    vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.titolo.localeCompare(b.titolo));
+    const colonne = [
+      { t: "Prodotto", forte: true, v: (x) => x.titolo },
       { t: "Categoria", v: (x) => x.categoria || "Senza categoria" },
       { t: "Codice", v: (x) => x.codice },
       { t: "Origine", v: (x) => [x.ricetta_id ? "Ricetta collegata" : "Prodotto diretto",
@@ -9466,7 +9416,26 @@
       { t: "Da completare", v: (x) => { const t = el("span", {}); lista(x.da_completare).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
       { t: "Banco", n: true, v: (x) => el("b", {}, x.prezzo_banco ? euro(x.prezzo_banco) : "—") },
       { t: "Sala", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "—" },
-    ], vis, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto }));
+    ];
+    const tabella = (righe) => tabellaGC(colonne, righe, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto });
+    const gruppi = new Map();
+    for (const p of vis) {
+      const chiave = p.famigliaId ? "ricetta:" + p.famigliaId :
+        importatiQromo.has(String(p.id)) ? "qromo:" + normalizza(p.titolo) : "prodotto:" + p.id;
+      if (!gruppi.has(chiave)) gruppi.set(chiave, []);
+      gruppi.get(chiave).push(p);
+    }
+    const singoli = [];
+    for (const righe of gruppi.values()) {
+      if (righe.length === 1) { singoli.push(righe[0]); continue; }
+      const p = righe[0];
+      const scheda = el("details", { class: "card" },
+        el("summary", {}, (p.famiglia || p.titolo) + " · " + righe.length + (p.famigliaId ? " prodotti della famiglia" : " voci Qromo")),
+        tabella(righe));
+      scheda.open = Boolean(q);
+      l.append(scheda);
+    }
+    if (singoli.length) l.append(tabella(singoli));
   }
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
@@ -9487,6 +9456,7 @@
     categorie.forEach((k) => c.append(el("option", { value: k.id }, k.nome))); c.value = x.categoria_id ?? "";
     impostaCampo($("pp-banco"), x.prezzo_banco); impostaCampo($("pp-tavolo"), x.prezzo_tavolo);
     $("pp-vis").value = x.visibilita; $("pp-orario").hidden = x.visibilita !== "orario";
+    $("pp-vis").disabled = Boolean(x.ricetta_id && !daQromo && x.visibilita === "nascosto");
     $("pp-dalle").value = (x.dalle || "").slice(0, 5); $("pp-alle").value = (x.alle || "").slice(0, 5);
     $("pp-sala").checked = x.sala; $("pp-asporto").checked = x.asporto; $("pp-bb").checked = x.bb;
     const scelti = new Set(x.allergeni || []), proposti = new Set(x.allergeni_proposti || []);
@@ -9520,6 +9490,11 @@
       visibilita: $("pp-vis").value, dalle: $("pp-vis").value === "orario" ? $("pp-dalle").value || null : null, alle: $("pp-vis").value === "orario" ? $("pp-alle").value || null : null,
       sala: $("pp-sala").checked, asporto: $("pp-asporto").checked, bb: $("pp-bb").checked,
     };
+    if ($("pp-vis").disabled) {
+      delete campi.visibilita;
+      delete campi.dalle;
+      delete campi.alle;
+    }
     // Salvare un prezzo non conferma gli allergeni: si mandano solo se confermati.
     if ($("pp-all-ok").checked) campi.allergeni = [...$("pp-all").querySelectorAll("button.on")].map((b) => b.dataset.codice);
     if (campi.prezzo_banco !== null && Number(campi.prezzo_banco) <= 0) { avviso("Il prezzo banco deve essere maggiore di zero, oppure vuoto."); return; }
@@ -10186,11 +10161,10 @@
       { id: "impostazioni-haccp", nome: "Impostazioni HACCP", pannello: "imphaccp" } ] },
     { id: "s17", nome: "Home operativa dei reparti: tablet", schede: [
       { id: "home-reparti", nome: "Home reparti", pannello: "homerep" } ] },
-    { id: "s18", nome: "Menu digitale: carta e servizio", schede: [
-      { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
-      { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
-      { id: "carta", nome: "Carta e QR", pannello: "cartaqr" },
-      { id: "ordini-locale", nome: "Ordini del locale", pannello: "ordinilocale" } ] },
+    { id: "s18", nome: "Menu", schede: [
+      { id: "prodotti", nome: "Catalogo", pannello: "prodotti", gruppo: "menu-digitale" },
+      { id: "carta", nome: "Carta e QR", pannello: "cartaqr", gruppo: "menu-digitale" },
+      { id: "ordini-locale", nome: "Ordini del locale", pannello: "ordinilocale", gruppo: "menu-digitale" } ] },
     { id: "s19", nome: "Colazioni B&B: area del titolare", schede: [
       { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
       { id: "camere", nome: "Camere", pannello: "bbcamere" },
@@ -10349,6 +10323,10 @@
   const INDIRIZZI_VECCHI = { "s1/stanze": "s1/cose-da-guardare", "s1/dafare": "s1/cose-da-guardare", "s9/cose-da-guardare": "s1/cose-da-guardare", "s3/pagopa": "s5/pagopa", "s8/costi-dei-noleggi": "s8/fascicoli-noleggio", "s14/archivio-dolce": "s14/ricette" };
   function apriDaIndirizzo() {
     const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9._-]+))?$/i); if (!m) return false;
+    if (m[1] === "s18" && m[2] === "vetrina") {
+      $("pr-filtro").value = "prezzi";
+      m[2] = "prodotti";
+    }
     const alias = m[2] && INDIRIZZI_VECCHI[m[1] + "/" + m[2]]; if (alias) { m[1] = alias.split("/")[0]; m[2] = alias.split("/")[1]; }
     const z = SEZIONI.find((x) => x.id === m[1]); if (!z) return false;
     if (m[2] && z.schede.some((x) => x.id === m[2] && (x.pannello || x.vuota || z.tutte))) ricorda("scheda_" + z.id, m[2]);
@@ -10396,7 +10374,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "vetrina", "magazzino", "ricezionemerce", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "magazzino", "ricezionemerce", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
@@ -10436,7 +10414,6 @@
     else if (s.pannello === "bbalb") caricaBbAlb();
     else if (s.pannello === "bbospite") caricaBbOspite();
     else if (s.pannello === "cartaqr") caricaCartaQr();
-    else if (s.pannello === "vetrina") caricaVetrina();
     else if (s.pannello === "magazzino") caricaMagazzino();
     else if (s.pannello === "produzione") caricaProduzione();
     else if (s.pannello === "archivio") caricaArchivio();

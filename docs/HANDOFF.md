@@ -25,3 +25,10 @@ La tabella Magazzino ora consente di confermare la giacenza reale direttamente p
 Le decisioni aziendali e i documenti da richiedere si verificano nei [promemoria](PROMEMORIA_APERTI.md).
 
 Il Libro allergeni segnala le 165 voci ancora da verificare con «Può contenere allergeni · verifica aperta». La matrice dei 14 allergeni conserva gli esiti puntuali.
+
+## 02/12/2026 — Catalogo Menu unificato
+
+- Menu › Catalogo riunisce prodotti Qromo, ricette vendibili e gestione prezzi. La Vetrina precedente apre il filtro «Prezzi mancanti» del Catalogo. Carta e QR e Ordini sono schede nella stessa sezione.
+- Tutte le 776 righe di vendita dell'esportazione Qromo archiviata sono tracciate su 472 prodotti. I valori documentati per banco e tavolo coincidono con il gestionale. La console Qromo non era raggiungibile per un nuovo confronto.
+- Il catalogo ha 604 schede e include tutte le 143 ricette vendibili, 58 delle quali sono varianti. Due sfogliatelle mignon riscontrate su nome e ingredienti usano ora le schede Qromo con le ricette collegate. Omonimi con prezzi, ingredienti o indicazioni dietetiche diverse conservano le loro schede.
+- La spunta in Lotti resta la scelta per la carta. Verificate 314 voci pubbliche alle 12:00. Prezzi distinti per canale, salvati con lo storico comune. Collaudi desktop e mobile con Chromium e verifica sul database con rollback.

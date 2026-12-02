@@ -20,18 +20,6 @@
 <aside id="menu-lat" class="sidebar" aria-label="Navigazione delle pagine"></aside>
 <main id="main-content" tabindex="-1">
   <button id="prezzi-fab" type="button" hidden aria-label="Modifica i prezzi dei prodotti">Prezzi</button>
-  <div id="prezzi-pannello" hidden role="dialog" aria-label="Prezzi dei prodotti">
-    <div class="interno">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 style="margin:0">Prezzi dei prodotti</h1><button id="prezzi-chiudi" class="sec small" type="button">Chiudi</button></div>
-      <p class="muted">Un solo posto per i prezzi: valgono per Menu, Lotti, Cassa, Carta e B&amp;B. Prezzo banco = cassa; prezzo tavolo = servito in sala. Un prezzo lasciato vuoto resta «non deciso»: non si copia mai dall'altro.</p>
-      <div style="display:grid;grid-template-columns:1fr auto;gap:8px">
-        <input id="prezzi-cerca" type="search" placeholder="Cerca un prodotto o un codice" aria-label="Cerca un prodotto">
-        <select id="prezzi-filtro" aria-label="Filtro"><option value="tutti">Tutti</option><option value="senza">Senza prezzo</option><option value="tavolo">Manca il tavolo</option><option value="banco">Manca il banco</option></select>
-      </div>
-      <div id="prezzi-avviso" class="msg" hidden></div>
-      <div id="prezzi-lista"></div>
-    </div>
-  </div>
   <div id="avviso" class="msg" hidden></div>
 
   <!-- ACCESSO -->
@@ -205,19 +193,19 @@
     <div id="p-prodotti" hidden>
       <div class="lavoro-barra"><a class="btn sec" href="#/s14/ricette">Seleziona ricette in Lotti</a></div>
       <div class="tot">
-        <div><span>Prodotti</span><b id="pr-n">–</b></div>
+        <div><span>Nel catalogo</span><b id="pr-n">–</b></div>
         <div><span>Da completare</span><b id="pr-dc">–</b></div>
       </div>
       <details class="filtri-adattivi card"><summary>Cerca e filtra prodotti</summary>
 <div class="row">
         <input id="pr-cerca" type="search" placeholder="Cerca prodotto o codice" aria-label="Cerca prodotto">
-        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">In vendita</option><option value="qromo">Importati da Qromo</option><option value="qromo-revisione">Da revisionare · Qromo</option><option value="dc">Da completare</option><option value="ricetta">Aggiunti da Lotti</option><option value="nascosti">Nascosti · Qromo</option></select>
+        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">Tutto il catalogo</option><option value="vendita">In vendita</option><option value="qromo">Importati da Qromo</option><option value="qromo-revisione">Da revisionare · Qromo</option><option value="ricetta">Ricette vendibili di Lotti</option><option value="prezzi">Prezzi mancanti</option><option value="dc">In vendita da completare</option><option value="nascosti">Fuori carta</option></select>
         <select id="pr-categoria-filtro" aria-label="Categoria del menu"><option value="">Tutte le categorie</option></select>
         <select id="pr-canale-filtro" aria-label="Canale del prezzo"><option value="">Banco e sala</option><option value="prezzo_banco">Con prezzo banco</option><option value="prezzo_tavolo">Con prezzo sala</option></select>
       </div>
       </details>
       <div id="pr-lista"></div>
-      <p class="muted">Il Menu mostra le voci importate da Qromo e quelle aggiunte con «Mostra nel Menu» in Lotti › Ricette.</p>
+      <p class="muted">Il catalogo riunisce i prodotti Qromo e le ricette vendibili. Per aggiungere una ricetta alla carta, usa «Mostra nel Menu» in Lotti.</p>
     </div>
     <div id="p-costiacq" hidden>
       <p class="msg">Prodotti <b>acquistati</b> da Acquaviva/Vandemoortele: costo di <b>un pezzo</b> = ultimo prezzo di fattura al kg × grammi del pezzo. Il margine è sul prezzo al banco e <b>non è l'utile netto</b> (mancano personale, affitto, imposte). Gli abbinamenti ai prodotti del banco sono da confermare.</p>
@@ -624,16 +612,6 @@
       </details>
       <h3 style="margin:1rem 0 .4rem">Prodotti non pubblicati</h3>
       <div id="lista-cq"></div>
-    </div>
-    <div id="p-vetrina" hidden>
-      <div class="tot">
-        <div><span>Prodotti</span><b id="vt-n">–</b></div>
-        <div><span>Senza prezzo</span><b id="vt-sp">–</b></div>
-        <div><span>Manca il tavolo</span><b id="vt-mt">–</b></div>
-        <div><span>Senza foto</span><b id="vt-sf">–</b></div>
-      </div>
-      <p class="muted">Prodotti del Menu a cui manca un prezzo. Scrivi il prezzo e tocca «Salva i prezzi»: la riga sparisce. Un prezzo lasciato vuoto resta «non deciso». Basi e ingredienti non compaiono.</p>
-      <div id="lista-vt"></div>
     </div>
     <div id="p-magazzino" hidden>
       <div class="mg-sintesi">
@@ -1285,6 +1263,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=5bad80ef"></script>
+<script src="app.js?v=2b6a0f54"></script>
 </body>
 </html>
