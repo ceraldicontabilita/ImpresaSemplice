@@ -1,19 +1,10 @@
 # ImpresaSemplice
 
-Nuovo gestionale, indipendente da GestionaleCloud.
+Gestionale Ceraldi Group per contabilità, personale, Menu, Lotti e B&B. [Apri il gestionale](https://impresasemplice.onrender.com/).
 
-- **Database**: progetto Supabase «ImpresaSemplice» (Francoforte). Tabelle vere con vincoli:
-  documenti (un originale una volta sola, SHA-256), soggetti (partita IVA), fatture, righe, IVA, scadenze.
-- **Dati**: solo dagli originali di Drive (XML/PDF). Niente copiato dal vecchio database.
-- **Lettura di Drive**: funzione Supabase `drive-fatture` (sola lettura), chiamata dal database a intervalli.
-  Il lettore degli XML è la funzione SQL `public.carica_fattura_xml`: tutto o niente per ogni file.
-- **Pagine**: `public/index.html`, sito statico su Render. [Apri ImpresaSemplice](https://impresasemplice.onrender.com/). Accesso con email e password (Supabase Auth);
-  legge solo chi è in `public.utenti_ammessi`. Nessuna chiave segreta nelle pagine.
+- [Documentazione operativa](docs/INDICE.md)
+- [Regole del progetto](docs/AGENT_RULES.md)
+- [Archivio e acquisizione documenti](docs/PERCORSO_DOCUMENTI.md)
+- [Sorgenti e build](src/LEGGIMI.md)
 
-Il codice del database sta in `supabase/migrations/`; le funzioni (lettori di Drive, posta, pagamenti, banco e albergatore) in
-`supabase/functions/`, per esempio `drive-fatture`, `drive-p7m`, `drive-leggi-altri`. Gli strumenti per i cedolini sono in `strumenti/`.
-L'elenco di tutti i documenti è in `docs/INDICE.md`. Fa fede quello che è applicato nel progetto Supabase:
-ogni modifica va applicata lì e salvata qui nello stesso passo.
-
-Regole di lavoro: dati solo dagli originali; il dato mancante resta vuoto, mai zero;
-ogni area si chiude quando i totali coincidono con gli originali; una modifica per volta, con la prova.
+Il sito gira su Render. Supabase gestisce accessi, dati e archivio degli originali caricati dal gestionale. Le migrazioni sono in `supabase/migrations/` e le Edge Functions in `supabase/functions/`.
