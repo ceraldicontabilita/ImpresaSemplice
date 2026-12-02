@@ -2434,3 +2434,9 @@ Base commerciale da Qromo. In Lotti › Ricette, «Mostra nel Menu» aggiunge e 
 ### 02/12/2026 — Giacenza reale nella tabella Magazzino
 
 Giacenze per prodotto e Dettaglio forniture mostrano i campi Giacenza reale accanto al saldo del gestionale. Si conferma nella riga e il cursore passa al lotto successivo senza aprire Conta fisica. Verificate 303 fatture dei fornitori, con un solo XML mancante registrato dall’importatore ufficiale.
+
+### 02/12/2026 — Riscossione: ricevute e movimenti collegati alle rate AdER
+
+- Piano AR071-812706: 17 rate riscontrate per 13.283,69 €. Per ogni rata coincidono codice CBILL del modulo AdER, importo senza commissione della contabile BPM e addebito in banca. Ogni rata conserva i due collegamenti.
+- La rata 12 resta da riscontrare perché l'anteprima del modulo originale si interrompe prima del codice della rata. Per 180 rate dei tre piani 2015–2022 è stata ritrovata la lettera di accoglimento, senza prova indicizzata per la singola rata.
+- Nel Calendario restano 181 rate da riscontrare (prima 198). Controllati i 17 abbinamenti nel database e l'albero delle relazioni (zero errori). Migrazione `20261202022138_riscossione_rate_812706_riscontri.sql`.
