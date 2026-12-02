@@ -102,9 +102,8 @@
     r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (conForn ? (orFornTutti.get(x.soggetto_id) || {}).denominazione + " · " : "") + "fattura " + x.fattura + " del " + data(x.data_fattura) + (vecchio ? " · prezzo vecchio: controlla" : "") + (x.prezzo_confronto ? " · " + orEuro(x.prezzo_confronto) + " " + x.unita_confronto.replace("€", "") : " · non confrontabile")));
     if (blocco) { r.append(sceltaFornitoreConveniente(blocco)); return r; }
     const q = el("input", { type: "text", inputmode: "decimal", value: "1", "aria-label": "Quantità", style: "width:80px;min-height:40px" });
-    const b = el("button", { type: "button", class: "btn small", disabled: !!blocco, title: testoBloccoPrezzo(blocco) }, blocco ? "Bloccato" : "+ Carrello");
+    const b = el("button", { type: "button", class: "btn small" }, "+ Carrello");
     b.addEventListener("click", async () => {
-      if (blocco) { avviso(testoBloccoPrezzo(blocco)); return; }
       const n = Number(q.value.replace(",", ".")); if (!(n > 0)) { avviso("Scrivi una quantità maggiore di zero."); return; }
       b.disabled = true; const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave, p_descrizione: x.descrizione, p_unita: x.unita, p_quantita: n, p_prezzo: x.prezzo_unitario, p_nota: null });
       b.disabled = false; if (error) { avviso(error.message); return; }
