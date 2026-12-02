@@ -2418,3 +2418,7 @@ Migrazioni applicate: `20261201205143_banco_lotti_finiti_collegati.sql`, `202612
 ### 01/12/2026 — Conta fisica per lotto e unità sul tablet
 
 Aggiunta la conferma della quantità contata in Magazzino, con storico per lotto e differenza nei movimenti. Il tablet mostra in parallelo i saldi nelle unità disponibili e indica i pezzi interi. Riscontrato il prelievo dalla Lavagna di 3 pezzi di tonno Callipo sul lotto della fattura 1/10378.
+
+### 02/12/2026 — Catalogo per la conta fisica
+
+Confermato il perimetro di magazzino per documento dal 1° settembre 2026 incluso. Nessun lotto precedente con saldo attivo. Conta fisica con elenco A–Z, filtro e ordinamento per categoria, lotti e quantità modificabili direttamente nella scheda.

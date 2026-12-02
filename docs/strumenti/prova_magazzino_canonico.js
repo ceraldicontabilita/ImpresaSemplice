@@ -24,7 +24,7 @@ function scenario() {
     window.prelieviRichiesti = [];
     client.from = t => {
       const q = from(t);
-      const righe = {lotti_coda:coda,nomi_nostri:[{id:"n1",nome:canonico}],magazzino_articoli:fonti,
+      const righe = {lotti_coda:coda,nomi_nostri:[{id:"n1",nome:canonico},{id:"n2",nome:"Zucchero"},{id:"n3",nome:"Acqua"}],magazzino_articoli:fonti,
         magazzino_saldi_canonici:[{nome_nostro_id:"n1",nome_nostro:canonico,unita_saldo:"kg",formato:"",giacenza:lottoConta.giacenza+5,lotti:2,fornitori:2,righe:[100,101]}],
         magazzino_lotti:[lottoConta]}[t];
       if (righe) q.then = (ok,ko) => Promise.resolve({data:righe,count:righe.length,error:null}).then(ok,ko);
@@ -115,10 +115,21 @@ function scenario() {
       await lista.getByRole("button",{name:"Conta fisica",exact:true}).click();
       const conta = page.locator("#mg-conta");
       await conta.getByText("L-1",{exact:true}).waitFor();
-      await conta.getByRole("button",{name:"Conta lotto",exact:true}).click();
-      await conta.getByLabel("Quantità contata (kg)",{exact:true}).fill("8");
-      await conta.getByRole("button",{name:"Conferma quantità contata",exact:true}).click();
-      await conta.getByText("8 kg",{exact:true}).waitFor();
+      const catalogo = conta.locator("#mg-conta-risultati");
+      await catalogo.getByRole("button",{name:/^Acqua/}).waitFor();
+      assert.equal(await catalogo.locator("button b").first().textContent(),"Acqua");
+      await conta.locator("#mg-conta-ordine").selectOption("categoria");
+      await catalogo.getByRole("heading",{name:"Bevande e caffè",exact:true}).waitFor();
+      await conta.locator("#mg-conta-categoria").selectOption("Farine, pasta e cereali");
+      await catalogo.getByRole("button",{name:/^Farina di mandorle/}).waitFor();
+      assert.equal(await catalogo.getByRole("button",{name:/^Acqua/}).count(),0);
+      const q = conta.locator("[data-mg-quantita]");
+      await conta.getByRole("button",{name:"Scrivi 0",exact:true}).click();
+      assert.equal(await q.inputValue(),"0");
+      assert.equal(await page.evaluate(()=>window.conteggiProva.length),0);
+      await q.fill("8");
+      await q.press("Enter");
+      await conta.getByText("Giacenza: 8 kg",{exact:true}).waitFor();
       const [registrata] = await page.evaluate(()=>window.conteggiProva);
       assert.equal(registrata.p_riga,100);
       assert.equal(registrata.p_attesa,10);
@@ -128,6 +139,6 @@ function scenario() {
       await lista.getByText("13 kg",{exact:true}).waitFor();
       await page.close();
     }
-    console.log("Decisioni nuove referenze e saldo comune con entrambe le forniture verificati.");
+    console.log("Decisioni nuove referenze, giacenza canonica e conta fisica per categoria verificate.");
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
