@@ -111,7 +111,7 @@ function pie(fg: Foglio, titolo: string) {
   const n = fg.pagine.length;
   fg.pagine.forEach((p, i) => p.drawText(fg.pulisci(titolo + " - Ceraldi Group S.r.l. - pagina " + (i + 1) + " di " + n), { x: M, y: M - 12, size: 7, font: fg.f, color: rgb(0.4, 0.4, 0.4) }));
 }
-const AVVISO = "Non è il PDF ufficiale: è il documento fatto dai dati contabili del gestionale. Il PDF ufficiale è su Drive e, dove c'è, è indicato qui sotto.";
+const AVVISO = "Non è il PDF ufficiale: è il documento fatto dai dati contabili del gestionale. Il riferimento al PDF ufficiale, dove disponibile, è indicato qui sotto.";
 
 // ───────────────────────── Nexi: estratto della carta di credito
 export async function pdfNexi(docu: Rec, anno: number, mese: number, generatoIl: string): Promise<Uint8Array> {
