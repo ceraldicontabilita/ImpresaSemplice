@@ -128,7 +128,7 @@ async function carica(percorso: string, tipo: string, nome: string, bytes: Uint8
   throw new Error(`Scrittura Storage: HTTP ${r.status}`);
 }
 
-async function copia(d: Originale, token: string, candidato?: string) {
+async function copia(d: Originale, ottieniToken: () => Promise<string>, candidato?: string) {
   let esito: Record<string, unknown>;
   try {
     if (!/^[0-9a-f]{64}$/.test(d.sha256) || d.dimensione <= 0 || d.dimensione > massimo) {
@@ -139,7 +139,7 @@ async function copia(d: Originale, token: string, candidato?: string) {
       if (candidato && valido?.[2] === d.sha256 && await verificaStorage(candidato, d)) {
         esito = { stato: "verificato", percorso: candidato, motivo: null, verificato_il: new Date().toISOString() };
       } else {
-        const origine = await daDrive(d, token);
+        const origine = await daDrive(d, await ottieniToken());
         if (!origine.bytes) {
           esito = {
             stato: origine.ripetere && d.tentativi < 5 ? "attesa" : "da_verificare",
@@ -176,7 +176,8 @@ Deno.serve(async (req: Request) => {
     }
     const body = await req.json().catch(() => ({}));
     const limite = Math.max(1, Math.min(48, Math.trunc(Number(body.limite) || 24)));
-    const token = await tokenGoogle();
+    let token: Promise<string> | undefined;
+    const ottieniToken = () => token ??= tokenGoogle();
     const righeDaCopiare = await db<Originale[]>("rpc/originali_storage_prendi", "POST", { p_limite: limite });
     const pp = new Map<string, string>();
     if (righeDaCopiare.length) {
@@ -187,9 +188,10 @@ Deno.serve(async (req: Request) => {
       for (const r of candidati) pp.set(r.documento_id, r.percorso);
     }
     const conteggi: Record<string, number> = {};
-    for (let i = 0; i < righeDaCopiare.length; i += 6) {
-      const gruppo = righeDaCopiare.slice(i, i + 6);
-      const stati = await Promise.allSettled(gruppo.map(r => copia(r, token, pp.get(r.documento_id))));
+    const paralleli = 10;
+    for (let i = 0; i < righeDaCopiare.length; i += paralleli) {
+      const gruppo = righeDaCopiare.slice(i, i + paralleli);
+      const stati = await Promise.allSettled(gruppo.map(r => copia(r, ottieniToken, pp.get(r.documento_id))));
       for (const r of stati) {
         const stato = r.status === "fulfilled" ? r.value : "esito_da_salvare";
         conteggi[stato] = (conteggi[stato] ?? 0) + 1;
