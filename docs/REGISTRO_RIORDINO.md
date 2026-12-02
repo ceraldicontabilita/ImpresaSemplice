@@ -2431,8 +2431,14 @@ Verificate 291 voci attive, registrate 247 schede di consultazione e 125 propost
 
 Base commerciale da Qromo. In Lotti › Ricette, «Mostra nel Menu» aggiunge e toglie la scheda collegata. Il riallineamento nasconde 37 voci estranee all'importazione. Ricette, schede commerciali e prezzi sono conservati. La carta alle 12:00 contiene 314 voci Qromo.
 
+### 02/12/2026 — Giacenza reale nella tabella Magazzino
+
+Giacenze per prodotto e Dettaglio forniture mostrano i campi Giacenza reale accanto al saldo del gestionale. Si conferma nella riga e il cursore passa al lotto successivo senza aprire Conta fisica. Verificate 303 fatture dei fornitori, con un solo XML mancante registrato dall’importatore ufficiale.
+
 ## 02/12/2026 — Consegne Menu e B&B, allergeni e confezioni
 
 Applicate le migrazioni 20261202021253, 20261202020019 e 20261202020037. Registrati consumi e storni alla consegna, 10 conferme allergeni, scheda NP080 e 8 fattori documentati su 14 lotti.
 
 La migrazione 20261202022137 protegge la conta fisica durante lo storno di una consegna Menu con prodotti diretti.
+
+Riscontrate anche 17 rate AR071-812706 con copia della contabile e addebito BPM corrispondente. Migrazione 20261202022138.

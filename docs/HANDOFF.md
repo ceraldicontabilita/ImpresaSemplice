@@ -1,4 +1,4 @@
-## 02/12/2026 — Menu Qromo e scelta delle ricette da Lotti
+## 02/12/2026 — Giacenza reale direttamente nella tabella Magazzino
 
 ## 02/12/2026 — Consegne Menu e B&B, allergeni e confezioni
 
@@ -8,6 +8,17 @@ La consegna usa FIFO sui lotti finiti del banco. I prodotti diretti usano il mag
 - Confermati 10 prodotti Menu e la scheda Nutkao NP080 dalla dichiarazione SAIMA. Migrazione 20261202020019 applicata.
 - Registrati 8 fattori documentati su 14 lotti e corretto il canonico di Caputo Pizzeria in Farina 00. Migrazione 20261202020037 applicata.
 - Verificate nella sessione aziendale le schermate Ordini, Banco B&B, Foglio presenze e Invii al consulente. Nessun invio presente. La prova Epson ha ricevuto un rifiuto della connessione HTTPS.
+
+- La base della carta è l'importazione Qromo per ID di prodotto. Su 472 schede riconducibili a Qromo, la carta alle 12:00 ne mostra 314 con le condizioni di vendita attive. Le voci Qromo già nascoste restano consultabili nei filtri di importazione.
+- Nascondi 37 schede fuori importazione nel riallineamento iniziale. Il totale rimane 777. Verificata l'impronta di tutti gli altri dati di prodotto prima e dopo.
+- In Lotti › Ricette, «Mostra nel Menu» aggiunge o toglie una ricetta vendibile con il ponte esistente. Categoria e prezzi regolano la comparsa in carta. Le voci Qromo collegate hanno la loro provenienza e la scheda Menu. Nessun aggiornamento di giacenze o ordini già registrati.
+- Migrazione applicata `20261202015853_menu_qromo_e_selezione_ricette.sql`. Collaudi Chromium su dati simulati e prova lato database con rollback per selezione, ripetizione, rimozione e tutela di Qromo.
+- Riscontrate 17 rate AR071-812706 con contabili e addebiti BPM, per 13.283,69 euro. Migrazione 20261202022138 applicata. Il calendario mantiene da riscontrare le rate prive di una prova univoca.
+
+- Giacenze per prodotto e Dettaglio forniture affiancano alla quantità del gestionale i campi Giacenza reale per i lotti mostrati, nell’unità della fornitura. La conferma usa il salvataggio già in uso per Conta fisica: storico, controllo di concorrenza, chiave anti-doppio invio e aggiornamento dei saldi effettivi. Invio passa al prossimo campo visibile senza ridisegnare la tabella.
+- Riletti 303 XML consegnati dal titolare per il confronto: 302 già presenti, importata ME.PA. n. 175455 del 30/11/2026 con 11 righe merce. Il periodo delle giacenze resta dalla data documento 01/09/2026.
+
+## 02/12/2026 — Menu Qromo e scelta delle ricette da Lotti
 
 - La base della carta è l'importazione Qromo per ID di prodotto. Su 472 schede riconducibili a Qromo, la carta alle 12:00 ne mostra 314 con le condizioni di vendita attive. Le voci Qromo già nascoste restano consultabili nei filtri di importazione.
 - Nascondi 37 schede fuori importazione nel riallineamento iniziale. Il totale rimane 777. Verificata l'impronta di tutti gli altri dati di prodotto prima e dopo.
