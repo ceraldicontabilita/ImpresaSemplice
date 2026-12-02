@@ -31,4 +31,22 @@ await p.unroute('https://192.168.1.66/**');await p.route('https://192.168.1.66/*
 const altra=await b.newPage();await altra.exposeFunction('cassaRPC',rpc);await altra.route(/supabase-js|supabase\.min|@supabase/,r=>r.fulfill({contentType:'application/javascript',body:stub+extra}));await altra.goto('http://localhost:8790/index.html#/s14/cassa-pasticceria');await altra.locator('.cp-tasto').waitFor();assert.equal(await altra.evaluate(()=>localStorage.getItem('cassa_pasticceria_v1')),null);assert.match(await altra.locator('.cp-tasto').innerText(),/2,50/);
 await altra.getByRole('button',{name:'Configura pulsanti',exact:true}).click();config.versione='99';await altra.getByRole('button',{name:'Salva configurazione',exact:true}).click();await altra.getByText(/Configurazione non salvata: Modificata/).waitFor();assert.equal(config.tasti.length,1);
 await altra.reload();await altra.getByRole('button',{name:'Configura pulsanti',exact:true}).click();await altra.getByRole('button',{name:'Elimina',exact:true}).click();await altra.getByRole('button',{name:'Salva configurazione',exact:true}).click();await altra.getByText('Pulsanti salvati nel gestionale.',{exact:true}).waitFor();await altra.reload();await altra.getByText('La tua tastiera prodotti',{exact:true}).waitFor();assert.equal(config.tasti.length,0);
+config = {versione:'peso', tasti:['Zeppola','Pasticceria a peso','Babà'].map(nome => ({nome, centesimi:100, categoria:'Pasticceria', colore:'#267548'}))};
+await altra.reload();
+await altra.locator('.cp-tasto').first().waitFor();
+assert.deepEqual(await altra.locator('.cp-tasto strong').allTextContents(), ['Babà','Pasticceria a peso','Zeppola']);
+const peso = altra.getByRole('button',{name:/Importo libero.*Pasticceria a peso/});
+const dialogo = altra.getByRole('dialog');
+async function digitaPrezzo(valore) {
+  await peso.click();
+  for (const cifra of valore) await dialogo.getByRole('button',{name:cifra,exact:true}).click();
+}
+await digitaPrezzo('20,50');
+await dialogo.getByRole('button',{name:'Aggiungi al conto'}).click();
+await digitaPrezzo('2,15');
+await dialogo.getByRole('button',{name:'Aggiungi al conto'}).click();
+await digitaPrezzo('8');
+await dialogo.getByRole('button',{name:'Annulla'}).click();
+assert.equal(await altra.locator('.cp-riga').count(),2);
+assert.match(await altra.locator('.cp-totale').innerText(),/22,65/);
 offline=true;await altra.reload();await altra.getByRole('button',{name:'Riprova',exact:true}).waitFor();assert.equal(await altra.locator('.cp-tasto').count(),0);console.log('PASS cassa: configurazione, persistenza, centesimi, quattro larghezze, XML e errore stampa');}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

@@ -1615,6 +1615,47 @@
     const b = el('button',{type:'button',class:classe},t); b.disabled=cpOccupata; b.addEventListener('click',f); return b;
   }
   function cpTotale() { return cpRighe.reduce((s,r)=>s+r.centesimi*r.quantita,0); }
+  const cpOrdine = new Intl.Collator('it', {sensitivity:'base', numeric:true});
+  function cpChiediImporto(nome, aggiungi) {
+    const finestra = el('dialog', {class:'cp-importo', 'aria-label':nome});
+    const display = el('output', {'aria-label':'Importo', 'aria-live':'polite'});
+    const numeri = el('div', {class:'cp-numeri'});
+    let valore = '';
+    function centesimi() {
+      const [euroInteri, decimali = ''] = valore.split(',');
+      return Number(euroInteri) * 100 + Number(decimali.padEnd(2, '0'));
+    }
+    function digita(tasto) {
+      if (tasto === '⌫') valore = valore.slice(0, -1);
+      else {
+        const prossimo = (valore || (tasto === ',' ? '0' : '')) + tasto;
+        if (!/^\d{1,4}(,\d{0,2})?$/.test(prossimo)) return;
+        valore = prossimo.replace(/^0(?=\d)/, '');
+      }
+      display.textContent = (valore || '0') + ' €';
+      conferma.disabled = centesimi() <= 0;
+    }
+    const conferma = cpBottone('Aggiungi al conto', () => {
+      const prezzo = centesimi();
+      if (prezzo <= 0 || !finestra.open) return;
+      finestra.close();
+      aggiungi(prezzo);
+    });
+    for (const tasto of ['7','8','9','4','5','6','1','2','3',',','0','⌫']) {
+      numeri.append(cpBottone(tasto, () => digita(tasto), 'cp-numero'));
+    }
+    finestra.addEventListener('keydown', e => {
+      if (/^[0-9.,]$/.test(e.key) || e.key === 'Backspace') {
+        e.preventDefault();
+        digita(e.key === 'Backspace' ? '⌫' : e.key.replace('.', ','));
+      }
+    });
+    finestra.append(el('h3', {}, nome), display, numeri, conferma, cpBottone('Annulla', () => finestra.close()));
+    finestra.addEventListener('close', () => finestra.remove(), {once:true});
+    $('cp-corpo').append(finestra);
+    digita('⌫');
+    finestra.showModal();
+  }
   function cpDisegna() {
     const box = $('cp-corpo'); box.replaceChildren();
     const comandi = el('div', {class:'cp-barra'}, el('strong', {}, 'CERALDI · Cassa pasticceria'),
@@ -1631,18 +1672,25 @@
       const b = cpBottone(c, () => { cpCategoria = c; cpDisegna(); }, 'cp-reparto');
       b.setAttribute('aria-pressed', String(cpCategoria === c)); reparti.append(b);
     });
-    cpConfig.tasti.forEach((t, i) => {
+    const ordinati = cpConfig.tasti.map((t, i) => ({t, i})).sort((a, b) =>
+      cpOrdine.compare(a.t.nome, b.t.nome) || a.t.centesimi - b.t.centesimi);
+    ordinati.forEach(({t, i}) => {
       if (cpCategoria !== 'Tutti' && (t.categoria || 'Pasticceria') !== cpCategoria) return;
-      const b = cpBottone('', () => {
+      const variabile = cpOrdine.compare(t.nome.trim(), 'Pasticceria a peso') === 0;
+      const aggiungi = centesimi => {
         const q = Number(cpQuantita || 1);
         if (!Number.isInteger(q) || q < 1 || q > 999) return avviso('Indica una quantità da 1 a 999.');
-        const r = cpRighe.find(r => r.indice === i && r.nome === t.nome && r.centesimi === t.centesimi);
+        const r = cpRighe.find(r => r.indice === i && r.nome === t.nome && r.centesimi === centesimi);
         if (r && r.quantita + q > 999) return avviso('Quantità massima per prodotto: 999.');
-        if (r) r.quantita += q; else cpRighe.push({...t, indice:i, quantita:q});
+        if (r) r.quantita += q; else cpRighe.push({...t, centesimi, indice:i, quantita:q});
         cpQuantita = ''; cpDisegna();
+      };
+      const b = cpBottone('', () => {
+        if (variabile) cpChiediImporto(t.nome, aggiungi);
+        else aggiungi(t.centesimi);
       }, 'cp-tasto');
       b.style.setProperty('--cp-colore', CP_COLORI.includes(t.colore) ? t.colore : CP_COLORI[i % CP_COLORI.length]);
-      b.append(el('span', {class:'cp-prezzo'}, euro(t.centesimi / 100)), el('strong', {}, t.nome)); tastiera.append(b);
+      b.append(el('span', {class:'cp-prezzo'}, variabile ? 'Importo libero' : euro(t.centesimi / 100)), el('strong', {}, t.nome)); tastiera.append(b);
     });
     if (!cpConfig.tasti.length) tastiera.append(el('div', {class:'cp-vuoto'}, el('strong', {}, 'La tua tastiera prodotti'), el('p', {}, 'Imposta dicitura, prezzo, reparto e colore per ogni pulsante.'), cpBottone('Aggiungi pulsante', cpModifica)));
     prodotti.append(reparti, tastiera);
