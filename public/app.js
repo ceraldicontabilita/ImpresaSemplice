@@ -1268,13 +1268,57 @@
     });
   }
   ["al-cerca"].forEach((id) => $(id).addEventListener("input", disegnaAllergeni)); ["al-stato", "al-con", "al-vista"].forEach((id) => $(id).addEventListener("change", disegnaAllergeni));
-  $("al-stampa").addEventListener("click", () => {
-    const aperti = [...document.querySelectorAll("#al-lista details")]; aperti.forEach((d) => { d.dataset.era = d.open ? "1" : ""; d.open = true; });
+  async function preparaStampaLibro(pubblico) {
+    const [menu, comp, qromo] = await Promise.all([
+      tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
+      tutteLePagine(() => db.from("prodotti").select("id,ingredienti_libro,aggiornato_il").order("id")),
+      leggiImportatiQromo()
+    ]);
+    if (menu.error || comp.error) throw Error((menu.error || comp.error).message);
+    const testi = new Map(comp.data.map(x => [x.id,x]));
+    const inclusi = menu.data.filter(x => x.visibilita !== "nascosto" && nelCatalogoMenu(x,qromo));
+    if (!inclusi.length || !alAll.length) throw Error("Assortimento o legenda allergeni non disponibili.");
+    const schede = inclusi.map(x => {
+      const c = testi.get(x.id), manca = [];
+      if (!c || c.aggiornato_il !== x.aggiornato_il) throw Error("Una scheda è cambiata. Ripeti il controllo.");
+      if (!c.ingredienti_libro?.trim()) manca.push("composizione per il pubblico");
+      if (!x.allergeni_confermati || !Array.isArray(x.allergeni)) manca.push("conferma allergeni");
+      if (!x.allergeni_fonte?.trim()) manca.push("fonte");
+      if (!Array.isArray(x.tracce)) manca.push("dichiarazione delle tracce");
+      return {x, ingredienti:c.ingredienti_libro, manca};
+    });
+    const listaLibro = $("al-lista"), incomplete = schede.filter(s => s.manca.length);
+    listaLibro.replaceChildren();
+    if (pubblico && incomplete.length) {
+      listaLibro.append(el("h3", {}, "Libro da esporre · "+incomplete.length+" schede da completare"));
+      for (const {x,manca} of incomplete) {
+        const apri = el("button",{type:"button",class:"small sec"},"Apri scheda");
+        apri.onclick=async()=>{try{await caricaCategorie();importatiQromo=qromo;apriProdotto(x);}catch(e){avviso(e.message);}};
+        listaLibro.append(el("div",{class:"card"},el("strong",{},x.nome),el("p",{},manca.join(", ")),apri));
+      }
+      return;
+    }
+    const nomi = codici => codici.map(c => alAll.find(a=>a.codice===c)?.nome || c).join(", ");
+    listaLibro.append(el("h2",{},pubblico?"Ceraldi Caffè · Libro ingredienti e allergeni":"Bozza interna · Ingredienti e allergeni"));
+    for (const {x,ingredienti,manca} of schede) {
+      const voce=el("section",{class:"card"},el("h3",{},x.nome));
+      if (manca.length) voce.append(el("p",{},"Da completare: "+manca.join(", ")));
+      if (ingredienti) voce.append(el("p",{},"Ingredienti: "+ingredienti));
+      if (x.allergeni_confermati && Array.isArray(x.allergeni)) voce.append(el("p",{},"Allergeni: "+(nomi(x.allergeni)||"nessuno dichiarato")));
+      if (Array.isArray(x.tracce)) voce.append(el("p",{},"Possibili tracce: "+(nomi(x.tracce)||"nessuna dichiarata")));
+      listaLibro.append(voce);
+    }
     document.body.classList.add("stampa-libro");
-    const fine = () => { document.body.classList.remove("stampa-libro"); aperti.forEach((d) => { d.open = d.dataset.era === "1"; }); window.removeEventListener("afterprint", fine); };
-    window.addEventListener("afterprint", fine); window.print();
-  });
-
+    window.addEventListener("afterprint",()=>{document.body.classList.remove("stampa-libro");disegnaAllergeni();},{once:true});
+    window.print();
+  }
+  for(const [id,pubblico] of [["al-stampa",false],["al-esponi",true]]) {
+    $(id).addEventListener("click",async()=>{
+      $("al-stampa").disabled=$("al-esponi").disabled=true;
+      try{await preparaStampaLibro(pubblico);}catch(e){avviso("Stampa interrotta: "+e.message);}
+      finally{$("al-stampa").disabled=$("al-esponi").disabled=false;}
+    });
+  }
   // ── Etichette dei lotti prodotti: anteprima, stampa e ristampa registrate ──
   let etProd = [], etStampe = new Map(), etOrig = new Map(), etIngr = new Map(), etProdotti = new Map(), etSchede = new Map();
   let etDaArchivio = null, etLettura = 0;
@@ -9079,6 +9123,22 @@
     ricorda("associa_modo", m);
     if (m === "fornitori") caricaFornitoriLotti(); else if (m === "dizionario") caricaDizionario(); else if (m === "proposte") caricaProposte(); else if (m === "schede") caricaSchede(); else caricaCoda();
   }
+
+  let esclusioniImport = [];
+  function mostraEsclusioniImport(){
+    const cerca=$("as-esclusi-cerca").value.trim().toLocaleLowerCase("it");
+    const visibili=esclusioniImport.filter(x=>(x.descrizione_xml+" "+x.fonte).toLocaleLowerCase("it").includes(cerca));
+    const box=$("as-esclusi-elenco");box.replaceChildren(el("p",{},visibili.length+" decisioni"));
+    box.append(tabellaGC([{t:"Descrizione XML",v:x=>x.descrizione_xml},{t:"Motivo o fonte della decisione",v:x=>x.fonte||"Da documentare"}],visibili));
+  }
+  $("as-esclusi").addEventListener("toggle",async()=>{
+    if(!$("as-esclusi").open)return;
+    const r=await tutteLePagine(()=>db.from("lotti_decisioni_import").select("soggetto_id,chiave,descrizione_xml,fonte")
+      .eq("attiva",true).is("nome_nostro_id",null).order("descrizione_xml").order("soggetto_id").order("chiave"));
+    if(r.error){$("as-esclusi-elenco").textContent=r.error.message;return;}
+    esclusioniImport=r.data||[];mostraEsclusioniImport();
+  });
+  $("as-esclusi-cerca").addEventListener("input",mostraEsclusioniImport);
   // ── Proposte del dizionario (vista dizionario_proposte): conferma a gruppi, mai in automatico per i casi dubbi ──
   let proposte = [];
   async function caricaProposte() {
@@ -9474,6 +9534,28 @@
   }
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
+    const sezioneLibro = $("pp-libro"), salvaLibro = $("pp-libro-salva");
+    sezioneLibro.open = false; salvaLibro.disabled = true;
+    $("pp-libro-ingredienti").value = ""; $("pp-libro-fonte").value = x.allergeni_fonte || "";
+    const selezione = $("pp-libro-tracce"); selezione.replaceChildren();
+    allergeniElenco.forEach(a => { const o = new Option(a.nome,a.codice); o.selected=(x.tracce||[]).includes(a.codice);selezione.add(o); });
+    $("pp-libro-tracce-ok").checked = Array.isArray(x.tracce);
+    db.from("prodotti").select("ingredienti_libro,aggiornato_il").eq("id",x.id).single().then(({data,error})=>{
+      if(prodottoAperto !== x)return;
+      if(error||data.aggiornato_il!==x.aggiornato_il){avviso("Riapri la scheda per aggiornare la composizione.");return;}
+      $("pp-libro-ingredienti").value=data.ingredienti_libro||"";salvaLibro.disabled=false;
+    });
+    salvaLibro.onclick=async()=>{
+      if(!$("pp-libro-tracce-ok").checked){avviso("Verifica le tracce sulla fonte prima di salvare.");return;}
+      salvaLibro.disabled=true;
+      try{
+        const {error}=await db.rpc("libro_salva_composizione",{p_id:x.id,p_letto:x.aggiornato_il,p_ingredienti:$("pp-libro-ingredienti").value,
+          p_fonte:$("pp-libro-fonte").value,p_tracce:Array.from(selezione.selectedOptions,o=>o.value)});
+        if(error)throw error;
+        await caricaProdotti(); const nuova=prodotti.find(p=>p.id===x.id);if(nuova)apriProdotto(nuova);
+        avviso("Composizione salvata. Verifica lo stato degli allergeni.",true);
+      }catch(e){avviso(e.message);}finally{if(prodottoAperto===x)salvaLibro.disabled=false;}
+    };
     const t = $("pp-testa"); t.replaceChildren(el("h1", {}, x.nome));
     const daQromo = importatiQromo.has(String(x.id));
     t.append(el("p", { class: "muted" }, [x.codice, daQromo ? "Scheda prodotto da Qromo" : ""].filter(Boolean).join(" · ")));
@@ -9531,6 +9613,7 @@
       delete campi.alle;
     }
     // Salvare un prezzo non conferma gli allergeni: si mandano solo se confermati.
+    if ($("pp-all-ok").checked && x.allergeni_fonte) campi.allergeni_fonte=x.allergeni_fonte;
     if ($("pp-all-ok").checked) campi.allergeni = [...$("pp-all").querySelectorAll("button.on")].map((b) => b.dataset.codice);
     if (campi.prezzo_banco !== null && Number(campi.prezzo_banco) <= 0) { avviso("Il prezzo banco deve essere maggiore di zero, oppure vuoto."); return; }
     if (campi.prezzo_tavolo !== null && Number(campi.prezzo_tavolo) <= 0) { avviso("Il prezzo tavolo deve essere maggiore di zero, oppure vuoto."); return; }
@@ -11094,13 +11177,14 @@
   async function mostraProtocollo(id) {
     const richiesta = ++protocolloRichiesta;
     const box = $("pr-scheda"); box.textContent = "Carico…";
-    const [d, pos, rif, txt, colleg, avvisi] = await Promise.all([
+    const [d, pos, rif, txt, colleg, avvisi, copia] = await Promise.all([
       db.from("documenti").select("nome_file,tipo,mime,dimensione,categoria,esito_lettura,motivo,anno_riferimento,creato_il,letto_il,guardato_il").eq("id", id).maybeSingle(),
       db.from("documenti_posizioni").select("drive_id,percorso,visto_il").eq("documento_id", id),
       db.from("documenti_riferimenti").select("tipo,valore").eq("documento_id", id),
       db.from("documenti_testo").select("testo,pagine").eq("documento_id", id).maybeSingle(),
       db.from("documenti_collegati").select("altro_documento_id,relazione,altro_tipo,altro_id,nota").eq("documento_id", id),
       protocolloDaAvvisi(id),
+      db.from("documenti_originali_storage").select("percorso").eq("documento_id", id).eq("stato", "verificato").maybeSingle(),
     ]);
     if (richiesta !== protocolloRichiesta) return;
     const err = [d, pos, rif, txt].find((x) => x.error);
@@ -11110,16 +11194,26 @@
     const riga = protocolloRiga;
     const originali = new Map();
     for (const p of lista(pos.data)) if (/^[A-Za-z0-9_-]+$/.test(p.drive_id || "")) originali.set(p.drive_id, p.percorso);
-    const apriOriginali = [...originali].map(([driveId, percorso]) => el("a", {
-      class: "btn small", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(driveId) + "/view",
-    }, originali.size > 1 && percorso ? "Apri su Drive · " + percorso : "Apri originale su Drive"));
+    const percorsoStorage = copia.data?.percorso;
+    let apriOriginali;
+    if (copia.error) {
+      apriOriginali = [el("span", { class: "muted" }, "Verifica dell’originale temporaneamente non disponibile.")];
+    } else if (percorsoStorage) {
+      apriOriginali = [pulsanteGC("Apri originale", () => apriOriginaleStorage(percorsoStorage, x.nome_file, false), "btn small")];
+    } else {
+      apriOriginali = [...originali].map(([driveId, percorso]) => el("a", {
+        class: "btn small", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(driveId) + "/view",
+      }, originali.size > 1 && percorso ? "Recupera da Drive · " + percorso : "Recupera originale da Drive"));
+      if (!apriOriginali.length) apriOriginali = [el("span", { class: "muted" }, "Originale da recuperare.")];
+    }
     box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, x.nome_file || "(senza nome)"),
       el("div", { class: "row" }, ...apriOriginali), el("h3", {}, "Provenienza e lettura"),
       riga("Tipo", x.tipo), riga("Formato", x.mime), riga("Categoria", x.categoria), riga("Esito lettura", x.esito_lettura), riga("Motivo", x.motivo),
       riga("Anno di riferimento", x.anno_riferimento), riga("Acquisito", x.creato_il), riga("Letto", x.letto_il), riga("Visto dal titolare", x.guardato_il)));
     box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Archiviazione"),
+      percorsoStorage ? riga("Supabase Storage", "Copia verificata") : null,
       ...(pos.data || []).map((p) => riga(p.percorso || "(senza percorso)", p.visto_il ? "visto " + p.visto_il : "")),
-      !(pos.data || []).length ? el("p", { class: "muted" }, "Nessuna posizione archiviata.") : el("span")));
+      !percorsoStorage && !(pos.data || []).length ? el("p", { class: "muted" }, "Nessuna posizione archiviata.") : null));
     box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Collegamenti"),
       ...(rif.data || []).map((r) => riga(r.tipo, r.valore)),
       !(rif.data || []).length ? el("p", { class: "muted" }, "Nessun collegamento.") : el("span")));
@@ -11160,6 +11254,79 @@
   }
   window.apriDocumento = apriDocumento;
 
+  // Pratiche e prove: le cifre e gli stati provengono dalle viste operative.
+  let paginaPratiche=0, letturaPratiche=0, letturaProve=0, timerPratiche;
+  async function caricaPraticheProtocollo(){
+    const versione=++letturaPratiche, area=$("pr-area").value, box=$("pr-pratiche-elenco");
+    ++letturaProve;$("pr-pratica-dettaglio").replaceChildren();box.textContent="Lettura del registro…";
+    let query=db.from("protocollo_pratiche").select("*").eq("area",area);
+    if($("pr-solo-verifica").checked)query=query.not("verifica","is",null);
+    const cerca=$("pr-pratica-filtro").value.trim();
+    if(cerca)query=query.ilike("titolo","%"+cerca.replace(/[\\%_]/g,"\\$&")+"%");
+    const dal=paginaPratiche*25;
+    const r=await query.order("data_evento",{ascending:false,nullsFirst:false}).order("chiave").range(dal,dal+25);
+    if(versione!==letturaPratiche)return;
+    if(r.error){box.textContent=r.error.message;return;}
+    const righe=r.data||[];box.replaceChildren();
+    if(!righe.length)box.append(el("p",{class:"muted"},"Nessuna pratica con questi filtri."));
+    for(const x of righe.slice(0,25)){
+      const b=pulsanteGC(x.titolo,()=>provePraticaProtocollo(x),"btn small sec");
+      box.append(el("div",{class:"row"},b,el("span",{},x.stato||"Stato da verificare"),el("span",{},x.data_evento?data(x.data_evento):"")));
+    }
+    const nav=el("div",{class:"row"});
+    if(paginaPratiche>0)nav.append(pulsanteGC("Precedenti",()=>{paginaPratiche--;caricaPraticheProtocollo();},"btn small sec"));
+    if(righe.length>25)nav.append(pulsanteGC("Successive",()=>{paginaPratiche++;caricaPraticheProtocollo();},"btn small sec"));
+    box.append(nav);
+  }
+  async function provePraticaProtocollo(x){
+    const turno=++letturaProve, box=$("pr-pratica-dettaglio");
+    box.replaceChildren(el("h3",{},x.titolo),protocolloRiga("Stato nel registro",x.stato),protocolloRiga("Fonte",x.fonte||"Da documentare"));
+    if(x.importo!=null)box.append(protocolloRiga("Importo",euro(x.importo)));
+    if(x.pagato!=null)box.append(protocolloRiga("Pagamento riscontrato",euro(x.pagato)));
+    if(x.verifica)box.append(el("p",{class:"msg"},x.verifica));
+    box.scrollIntoView({block:"start"});
+    const p=await db.rpc("protocollo_prove_pratica",{p_area:x.area,p_chiave:x.chiave});
+    if(turno!==letturaProve)return;
+    if(p.error){box.append(el("p",{},p.error.message));return;}
+    const prove=p.data||[], ids=[...new Set(prove.map(v=>v.documento).filter(Boolean))];
+    const copie=new Map(), metadati=new Map();
+    for(let i=0;i<ids.length;i+=75){
+      const gruppo=ids.slice(i,i+75);
+      const [cop,doc]=await Promise.all([
+        db.from("documenti_originali_storage").select("documento_id,percorso").in("documento_id",gruppo).eq("stato","verificato"),
+        db.from("documenti").select("id,nome_file,sha256").in("id",gruppo)]);
+      if(turno!==letturaProve)return;
+      if(cop.error||doc.error){box.append(el("p",{},"Lettura dei documenti incompleta."));return;}
+      cop.data.forEach(c=>copie.set(c.documento_id,c.percorso));doc.data.forEach(d=>metadati.set(d.id,d));
+    }
+    if(!prove.length)box.append(el("p",{class:"muted"},"Nessuna prova documentale collegata."));
+    for(const v of prove){
+      const item=el("div",{class:"row"},el("strong",{},v.etichetta),el("span",{},v.evento||"")), id=v.documento, d=metadati.get(id);
+      if(id){
+        const percorso=copie.get(id);
+        if(percorso)item.append(pulsanteGC("Apri "+v.etichetta.toLocaleLowerCase("it"),()=>apriOriginaleStorage(percorso,d?.nome_file,false),"btn small"));
+        item.append(pulsanteGC(percorso?"Scheda documento":"Verifica originale",()=>mostraProtocollo(id),"btn small sec"));
+      }
+      box.append(item);
+    }
+    if(x.area!=="posta"&&metadati.size){
+      const hashes=[...new Set(Array.from(metadati.values(),d=>d.sha256).filter(Boolean))], messaggi=new Set();
+      for(let i=0;i<hashes.length;i+=50){
+        const m=await db.from("posta_allegati").select("message_id").in("sha256",hashes.slice(i,i+50)).is("cestinato_il",null);
+        if(turno!==letturaProve)return;
+        if(m.error){box.append(el("p",{},"Provenienza dalla posta da verificare."));return;}
+        m.data.forEach(x=>messaggi.add(x.message_id));
+      }
+      for(const mid of messaggi)box.append(pulsanteGC("Apri posta di provenienza",async()=>{
+        const m=await db.from("protocollo_pratiche").select("*").eq("area","posta").eq("chiave",mid).maybeSingle();
+        if(turno!==letturaProve)return;
+        if(m.data)provePraticaProtocollo(m.data);else avviso(m.error?.message||"Messaggio da recuperare.");
+      },"btn small sec"));
+    }
+  }
+  $("pr-pratiche").addEventListener("toggle",()=>{if($("pr-pratiche").open)caricaPraticheProtocollo();});
+  for(const id of ["pr-area","pr-solo-verifica"])$(id).onchange=()=>{paginaPratiche=0;caricaPraticheProtocollo();};
+  $("pr-pratica-filtro").oninput=()=>{clearTimeout(timerPratiche);paginaPratiche=0;timerPratiche=setTimeout(caricaPraticheProtocollo,250);};
   // ── Verifica prima nota (sola lettura) ──
   async function caricaVerificaPN() {
     const box = $("vp-box"); box.textContent = "Carico…";

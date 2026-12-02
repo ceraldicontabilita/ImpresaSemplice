@@ -113,6 +113,28 @@
   }
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
+    const sezioneLibro = $("pp-libro"), salvaLibro = $("pp-libro-salva");
+    sezioneLibro.open = false; salvaLibro.disabled = true;
+    $("pp-libro-ingredienti").value = ""; $("pp-libro-fonte").value = x.allergeni_fonte || "";
+    const selezione = $("pp-libro-tracce"); selezione.replaceChildren();
+    allergeniElenco.forEach(a => { const o = new Option(a.nome,a.codice); o.selected=(x.tracce||[]).includes(a.codice);selezione.add(o); });
+    $("pp-libro-tracce-ok").checked = Array.isArray(x.tracce);
+    db.from("prodotti").select("ingredienti_libro,aggiornato_il").eq("id",x.id).single().then(({data,error})=>{
+      if(prodottoAperto !== x)return;
+      if(error||data.aggiornato_il!==x.aggiornato_il){avviso("Riapri la scheda per aggiornare la composizione.");return;}
+      $("pp-libro-ingredienti").value=data.ingredienti_libro||"";salvaLibro.disabled=false;
+    });
+    salvaLibro.onclick=async()=>{
+      if(!$("pp-libro-tracce-ok").checked){avviso("Verifica le tracce sulla fonte prima di salvare.");return;}
+      salvaLibro.disabled=true;
+      try{
+        const {error}=await db.rpc("libro_salva_composizione",{p_id:x.id,p_letto:x.aggiornato_il,p_ingredienti:$("pp-libro-ingredienti").value,
+          p_fonte:$("pp-libro-fonte").value,p_tracce:Array.from(selezione.selectedOptions,o=>o.value)});
+        if(error)throw error;
+        await caricaProdotti(); const nuova=prodotti.find(p=>p.id===x.id);if(nuova)apriProdotto(nuova);
+        avviso("Composizione salvata. Verifica lo stato degli allergeni.",true);
+      }catch(e){avviso(e.message);}finally{if(prodottoAperto===x)salvaLibro.disabled=false;}
+    };
     const t = $("pp-testa"); t.replaceChildren(el("h1", {}, x.nome));
     const daQromo = importatiQromo.has(String(x.id));
     t.append(el("p", { class: "muted" }, [x.codice, daQromo ? "Scheda prodotto da Qromo" : ""].filter(Boolean).join(" · ")));
@@ -170,6 +192,7 @@
       delete campi.alle;
     }
     // Salvare un prezzo non conferma gli allergeni: si mandano solo se confermati.
+    if ($("pp-all-ok").checked && x.allergeni_fonte) campi.allergeni_fonte=x.allergeni_fonte;
     if ($("pp-all-ok").checked) campi.allergeni = [...$("pp-all").querySelectorAll("button.on")].map((b) => b.dataset.codice);
     if (campi.prezzo_banco !== null && Number(campi.prezzo_banco) <= 0) { avviso("Il prezzo banco deve essere maggiore di zero, oppure vuoto."); return; }
     if (campi.prezzo_tavolo !== null && Number(campi.prezzo_tavolo) <= 0) { avviso("Il prezzo tavolo deve essere maggiore di zero, oppure vuoto."); return; }

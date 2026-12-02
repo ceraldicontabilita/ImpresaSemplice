@@ -10,6 +10,7 @@ const documenti = ["Documento di partenza", "Documento diretto", "Modello F24", 
 const fixtures = {
   documenti,
   documenti_posizioni: documenti.map((d, i) => ({ documento_id: d.id, drive_id: `file-qa-${i + 1}`, percorso: d.nome_file })),
+  documenti_originali_storage: [{ documento_id: doc(4), stato: "verificato", percorso: "fatture/fattura-qa.xml" }],
   documenti_riferimenti: [],
   documenti_testo: [],
   documenti_collegati: [
@@ -58,6 +59,12 @@ function installaFixture(dati) {
       };
       return q;
     };
+    client.storage.from = (bucket) => ({
+      createSignedUrl: async (percorso, durata) => {
+        window.__originaleFirmato = { bucket, percorso, durata };
+        return { data: { signedUrl: new URL("/originale-qa.xml", location.origin).href }, error: null };
+      },
+    });
     return client;
   };
 }
@@ -81,7 +88,7 @@ function installaFixture(dati) {
       await pagina.locator("#pr-risultati").getByRole("button", { name: new RegExp(nome) }).click();
       await scheda.getByRole("heading", { name: nome, exact: true }).waitFor();
     };
-    const originale = () => scheda.getByRole("link", { name: "Apri originale su Drive", exact: true });
+    const originale = () => scheda.getByRole("link", { name: "Recupera originale da Drive", exact: true });
     await apri("Documento di partenza");
     assert.equal(await originale().getAttribute("href"), "https://drive.google.com/file/d/file-qa-1/view");
     assert.equal(await scheda.getByText("Stesso documento", { exact: false }).count(), 0);
@@ -90,7 +97,21 @@ function installaFixture(dati) {
     for (const [nome, n] of diretti) {
       await scheda.getByRole("button", { name: new RegExp(nome) }).click();
       await scheda.getByRole("heading", { name: nome, exact: true }).waitFor();
-      assert.equal(await originale().getAttribute("href"), `https://drive.google.com/file/d/file-qa-${n}/view`);
+      if (n === 4) {
+        assert.equal(await originale().count(), 0);
+        await pagina.context().route("**/originale-qa.xml", (r) => r.fulfill({ contentType: "text/plain", body: "Originale verificato" }));
+        const [finestra] = await Promise.all([
+          pagina.waitForEvent("popup"),
+          scheda.getByRole("button", { name: "Apri originale", exact: true }).click(),
+        ]);
+        await finestra.getByText("Originale verificato").waitFor();
+        assert.deepEqual(await pagina.evaluate(() => window.__originaleFirmato), {
+          bucket: "archivio-originali", percorso: "fatture/fattura-qa.xml", durata: 90,
+        });
+        await finestra.close();
+      } else {
+        assert.equal(await originale().getAttribute("href"), `https://drive.google.com/file/d/file-qa-${n}/view`);
+      }
       await apri("Documento di partenza");
     }
 
@@ -128,7 +149,7 @@ function installaFixture(dati) {
       assert.ok(await pagina.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2), `pagina senza scorrimento orizzontale a ${width} px`);
     }
     assert.deepEqual(errori, []);
-    console.log("PASS Protocollo: apertura degli otto tipi, originali Drive, prove valide, collegamenti senza file e layout mobile/desktop.");
+    console.log("PASS Protocollo: apertura degli otto tipi, originali Supabase e recupero Drive, prove valide, collegamenti senza file e layout mobile/desktop.");
   } finally {
     await browser.close();
   }

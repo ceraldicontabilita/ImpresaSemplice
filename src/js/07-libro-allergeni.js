@@ -66,10 +66,54 @@
     });
   }
   ["al-cerca"].forEach((id) => $(id).addEventListener("input", disegnaAllergeni)); ["al-stato", "al-con", "al-vista"].forEach((id) => $(id).addEventListener("change", disegnaAllergeni));
-  $("al-stampa").addEventListener("click", () => {
-    const aperti = [...document.querySelectorAll("#al-lista details")]; aperti.forEach((d) => { d.dataset.era = d.open ? "1" : ""; d.open = true; });
+  async function preparaStampaLibro(pubblico) {
+    const [menu, comp, qromo] = await Promise.all([
+      tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
+      tutteLePagine(() => db.from("prodotti").select("id,ingredienti_libro,aggiornato_il").order("id")),
+      leggiImportatiQromo()
+    ]);
+    if (menu.error || comp.error) throw Error((menu.error || comp.error).message);
+    const testi = new Map(comp.data.map(x => [x.id,x]));
+    const inclusi = menu.data.filter(x => x.visibilita !== "nascosto" && nelCatalogoMenu(x,qromo));
+    if (!inclusi.length || !alAll.length) throw Error("Assortimento o legenda allergeni non disponibili.");
+    const schede = inclusi.map(x => {
+      const c = testi.get(x.id), manca = [];
+      if (!c || c.aggiornato_il !== x.aggiornato_il) throw Error("Una scheda è cambiata. Ripeti il controllo.");
+      if (!c.ingredienti_libro?.trim()) manca.push("composizione per il pubblico");
+      if (!x.allergeni_confermati || !Array.isArray(x.allergeni)) manca.push("conferma allergeni");
+      if (!x.allergeni_fonte?.trim()) manca.push("fonte");
+      if (!Array.isArray(x.tracce)) manca.push("dichiarazione delle tracce");
+      return {x, ingredienti:c.ingredienti_libro, manca};
+    });
+    const listaLibro = $("al-lista"), incomplete = schede.filter(s => s.manca.length);
+    listaLibro.replaceChildren();
+    if (pubblico && incomplete.length) {
+      listaLibro.append(el("h3", {}, "Libro da esporre · "+incomplete.length+" schede da completare"));
+      for (const {x,manca} of incomplete) {
+        const apri = el("button",{type:"button",class:"small sec"},"Apri scheda");
+        apri.onclick=async()=>{try{await caricaCategorie();importatiQromo=qromo;apriProdotto(x);}catch(e){avviso(e.message);}};
+        listaLibro.append(el("div",{class:"card"},el("strong",{},x.nome),el("p",{},manca.join(", ")),apri));
+      }
+      return;
+    }
+    const nomi = codici => codici.map(c => alAll.find(a=>a.codice===c)?.nome || c).join(", ");
+    listaLibro.append(el("h2",{},pubblico?"Ceraldi Caffè · Libro ingredienti e allergeni":"Bozza interna · Ingredienti e allergeni"));
+    for (const {x,ingredienti,manca} of schede) {
+      const voce=el("section",{class:"card"},el("h3",{},x.nome));
+      if (manca.length) voce.append(el("p",{},"Da completare: "+manca.join(", ")));
+      if (ingredienti) voce.append(el("p",{},"Ingredienti: "+ingredienti));
+      if (x.allergeni_confermati && Array.isArray(x.allergeni)) voce.append(el("p",{},"Allergeni: "+(nomi(x.allergeni)||"nessuno dichiarato")));
+      if (Array.isArray(x.tracce)) voce.append(el("p",{},"Possibili tracce: "+(nomi(x.tracce)||"nessuna dichiarata")));
+      listaLibro.append(voce);
+    }
     document.body.classList.add("stampa-libro");
-    const fine = () => { document.body.classList.remove("stampa-libro"); aperti.forEach((d) => { d.open = d.dataset.era === "1"; }); window.removeEventListener("afterprint", fine); };
-    window.addEventListener("afterprint", fine); window.print();
-  });
-
+    window.addEventListener("afterprint",()=>{document.body.classList.remove("stampa-libro");disegnaAllergeni();},{once:true});
+    window.print();
+  }
+  for(const [id,pubblico] of [["al-stampa",false],["al-esponi",true]]) {
+    $(id).addEventListener("click",async()=>{
+      $("al-stampa").disabled=$("al-esponi").disabled=true;
+      try{await preparaStampaLibro(pubblico);}catch(e){avviso("Stampa interrotta: "+e.message);}
+      finally{$("al-stampa").disabled=$("al-esponi").disabled=false;}
+    });
+  }

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tirocini · ImpresaSemplice</title><link rel="stylesheet" href="stile.css">
+<style>main{max-width:70rem;margin:auto;padding:1rem} section,details,article{margin-block:1rem} label{display:grid;gap:.3rem;margin:.5rem 0} input,select{max-width:100%} .campi{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.5rem 1rem} button,a{margin:.25rem} .scheda{border-top:1px solid #ccc;padding-block:.5rem} summary{cursor:pointer} output{display:block}</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script defer src="hr-tirocini.js"></script></head>
+<body><main><a href="./#/s11/contratti">Assunzione e contratti</a><h1>Tirocini</h1><p role="status" id="esito"></p>
+<form id="accesso-hr" hidden><label>Email aziendale autorizzata<input id="hr-email" type="email" autocomplete="username" required></label><label>Password del gestionale<input id="hr-password" type="password" autocomplete="current-password" required></label><button type="submit">Accedi ai tirocini</button> <a href="./">Gestisci o recupera l’accesso</a></form>
+<section id="area" hidden><label>Fascicolo<select id="elenco"></select></label>
+<details id="nuovo"><summary>Crea fascicolo</summary><form id="crea"><div class="campi">
+<label>Persona in anagrafica HR<select required id="persona"></select></label>
+<label>Data di inizio<input required type="date" name="inizio"></label><label>Data di fine<input type="date" name="fine"></label>
+<label>Ente promotore<input name="promotore"></label><label>Tutor aziendale<input name="tutor_azienda"></label><label>Tutor del promotore<input name="tutor_promotore"></label>
+</div><button>Crea fascicolo</button></form></details><div id="dettaglio"></div></section></main></body></html>

@@ -185,6 +185,10 @@
         <div id="as-lista-p"></div>
       </div>
     <div id="as-dizionario" hidden>
+        <details id="as-esclusi"><summary>Esclusi · decisioni di importazione</summary>
+          <label>Cerca nella descrizione XML <input type="search" id="as-esclusi-cerca"></label>
+          <div id="as-esclusi-elenco" role="status"></div>
+        </details>
       <input id="diz-cerca" type="search" placeholder="Cerca un nome nostro" aria-label="Cerca nel dizionario">
       <div id="diz-lista"></div>
       <p class="muted">Ogni nome nostro unisce i prodotti di più fornitori: il magazzino li scarica insieme, dalla fattura più vecchia. «Togli» rimette il prodotto in coda.</p>
@@ -446,6 +450,12 @@
       <div id="at-box"></div>
     </div>
     <div id="p-protocollo" hidden>
+      <details id="pr-pratiche"><summary>Pratiche, pagamenti e posta</summary>
+        <div class="row"><label>Registro <select id="pr-area"><option value="verbali">Verbali</option><option value="cartelle">Cartelle</option><option value="rate">Rate</option><option value="f24">F24</option><option value="tributi">Fascicoli dei tributi</option><option value="pagamenti">Pagamenti di prima nota</option><option value="posta">Posta</option></select></label>
+        <label>Cerca nella pratica <input type="search" id="pr-pratica-filtro"></label>
+        <label><input type="checkbox" id="pr-solo-verifica"> Da verificare</label></div>
+        <div id="pr-pratiche-elenco" aria-live="polite"></div><div id="pr-pratica-dettaglio" aria-live="polite"></div>
+      </details>
       <p class="muted">Il percorso di un singolo documento: da dove arriva, come è stato letto, dove è archiviato e a che cosa è collegato (sola lettura).</p>
       <label>Cerca il documento per nome<input id="pr-cerca-doc" type="search" placeholder="almeno 3 lettere"></label>
       <div id="pr-risultati"></div>
@@ -710,7 +720,8 @@
         <select id="al-stato" aria-label="Stato"><option value="tutti">Tutti</option><option value="confermati">Confermati</option><option value="proposti">Da confermare (proposti)</option><option value="mancanti">Dato mancante</option></select>
         <select id="al-con" aria-label="Allergene"><option value="">Qualsiasi allergene</option></select>
         <select id="al-vista" aria-label="Vista"><option value="elenco">Elenco</option><option value="tabella">Tabella</option></select>
-        <button type="button" class="sec small" id="al-stampa">Stampa il libro</button>
+        <button type="button" class="sec small" id="al-stampa">Bozza interna</button>
+        <button type="button" class="sec small" id="al-esponi">Libro da esporre</button>
       </div>
       <div class="tot">
         <div><span>Prodotti</span><b id="al-n">–</b></div>
@@ -918,6 +929,7 @@
     <div id="p-hrcontr" hidden>
       <p class="muted">I dati del rapporto di ogni collaboratore, letti dall'ultimo cedolino (livello, mansione, codice CNEL, paga oraria) e dal contratto archiviato (mansione, livello, qualifica, CCNL, ore, paga, inizio e fine). Dato mancante = «—». «Genera contratto» compila uno dei modelli del titolare con i dati della persona: è una bozza da far controllare al consulente del lavoro prima della firma.</p>
       <div class="tabs" id="ct-tabs" role="group" aria-label="Viste di assunzione e contratti"></div>
+      <p><a class="btn" href="hr-tirocini.html">Tirocini</a></p>
       <div id="ct-corpo"></div>
     </div>
     <div id="p-hrportale" hidden>
@@ -1205,6 +1217,13 @@
       <label>Allergeni</label>
       <p class="muted" id="pp-all-nota" style="margin:0"></p>
       <div class="chips" id="pp-all"></div>
+      <details id="pp-libro"><summary>Composizione per il Libro ingredienti</summary>
+        <label>Ingredienti da esporre<textarea id="pp-libro-ingredienti"></textarea></label>
+        <label>Fonte verificata<input id="pp-libro-fonte" type="text"></label>
+        <label>Possibili tracce<select multiple id="pp-libro-tracce"></select></label>
+        <label><input id="pp-libro-tracce-ok" type="checkbox"> Ho verificato la dichiarazione delle tracce, anche quando assenti</label>
+        <button type="button" class="sec" id="pp-libro-salva">Salva composizione e tracce</button>
+      </details>
       <label class="ck"><input id="pp-all-ok" type="checkbox"> Confermo questi allergeni (nessuno selezionato = nessun allergene)</label>
       <div class="row" style="margin-top:12px"><button type="button" id="pp-salva">Salva</button></div>
     </div>
@@ -1263,6 +1282,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=1f1f9008"></script>
+<script src="app.js?v=7283d738"></script>
 </body>
 </html>
