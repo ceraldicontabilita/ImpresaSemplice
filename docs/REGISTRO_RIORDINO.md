@@ -2433,4 +2433,4 @@ Base commerciale da Qromo. In Lotti › Ricette, «Mostra nel Menu» aggiunge e 
 
 ## 02/12/2026 — Integrazione ricette, allergeni e nutrizione nel Ricettario
 
-- Aggiunti 28 riscontri al Ricettario, 24 con dati nutrizionali, compresi tre calcoli energetici di riferimento. Aggiornata la proposta allergeni del Croissant Lampone. Annotati i dati di banco mancanti per l’Aspritz.
+- Aggiunti 34 riscontri al Ricettario, 30 con dati nutrizionali, compresi tre calcoli energetici di riferimento. Aggiornata la proposta allergeni del Croissant Lampone. Annotati i dati di banco mancanti per l’Aspritz.
