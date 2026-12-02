@@ -1482,3 +1482,29 @@
  #p-bancov .inv .a {text-align:left;}
  #p-bancov .inv>.row {grid-column:1!important;}
 }
+
+/* Magazzino · catalogo per la conta fisica */
+@media screen {
+  .mg-conta-filtri { align-items:end; }
+  .mg-conta-filtri label { display:grid; gap:4px; min-width:0; }
+  .mg-conta-filtri label:first-child { flex:1 1 16rem; }
+  .mg-conta-filtri input, .mg-conta-filtri select { min-width:0; margin:0; }
+  .mg-conta-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:16px; }
+  .mg-conta-catalogo, #mg-conta-lotti { min-width:0; }
+  #mg-conta-risultati { display:grid; gap:4px; max-height:62vh; overflow:auto; padding:2px; }
+  .mg-conta-prodotto { display:flex; flex-direction:column; align-items:start; gap:3px; min-height:44px; width:100%; padding:6px 10px; text-align:left; overflow-wrap:anywhere; }
+  .mg-conta-prodotto small { font-weight:400; }
+  .mg-conta-prodotto[aria-pressed=true] { outline:2px solid currentColor; outline-offset:-2px; }
+  .mg-conta-gruppo { margin:8px 0 2px; }
+  .mg-conta-lotto { min-width:0; overflow-wrap:anywhere; }
+  .mg-conta-lotto p { margin:4px 0; }
+  .mg-conta-comandi { align-items:end; }
+  .mg-conta-comandi label { display:grid; gap:4px; min-width:0; }
+  .mg-conta-comandi input { width:min(10rem,100%); }
+  .mg-conta-form details { margin-top:6px; }
+  .mg-conta-form [role=status]:empty { display:none; }
+  @media (max-width:760px) {
+    .mg-conta-layout { grid-template-columns:minmax(0,1fr); }
+    #mg-conta-risultati { max-height:35vh; }
+  }
+}
