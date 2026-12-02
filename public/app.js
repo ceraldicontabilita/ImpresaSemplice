@@ -2427,7 +2427,7 @@
     }
   }
 
-  async function apriEstrattoBpm(percorso, nome, scarica) {
+  async function apriEstrattoStorage(percorso, nome, scarica) {
     const finestra = scarica ? null : window.open("", "_blank");
     try {
       const r = await db.storage.from("archivio-originali").createSignedUrl(percorso, 90, scarica ? {download: nome} : {});
@@ -2449,7 +2449,14 @@
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const righe = d || [], c = $("et-corpo"); c.replaceChildren();
     const archiviati = new Map((originali.data || []).map((x) => [x.id, "altri/" + x.sha256 + ".pdf"]));
-    const conPdf = (x) => x.drive_id || archiviati.has(x.documento_id);
+    const ids = [...new Set(righe.map((x) => x.documento_id).filter(Boolean))];
+    for (let i = 0; i < ids.length; i += 100) {
+      const copie = await db.from("documenti_originali_storage")
+        .select("documento_id,percorso").in("documento_id", ids.slice(i, i + 100)).eq("stato", "verificato");
+      if (copie.error) { avviso("Stato degli originali verificati temporaneamente non disponibile."); break; }
+      for (const copia of copie.data || []) archiviati.set(copia.documento_id, copia.percorso);
+    }
+    const conPdf = (x) => archiviati.has(x.documento_id) || x.drive_id;
     const senza = righe.filter((x) => !conPdf(x)).length;
     c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF", String(righe.length - senza)], ["Senza PDF", String(senza)]]));
     // Genera estratto conto PayPal del mese, dai dati contabili (movimenti PayPal + fatture pagate associate): funzione paypal_estratto_mese
@@ -2480,11 +2487,12 @@
           { t: "Periodo", v: (x) => data(x.dal) + " – " + data(x.al) },
           { t: "Documento", v: (x) => x.tipo + " · " + x.conto },
           { t: "Dati letti", v: (x) => x.dettaglio },
-          { t: "PDF", az: true, v: (x) => x.drive_id
-            ? el("span", {}, el("a", { class: "btn small", href: url(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica"), " ", el("a", { class: "btn small sec", href: url(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri"))
-            : archiviati.has(x.documento_id)
-              ? el("span", {}, pulsanteGC("Scarica", () => apriEstrattoBpm(archiviati.get(x.documento_id), x.nome_file, true)), " ",
-                pulsanteGC("Apri", () => apriEstrattoBpm(archiviati.get(x.documento_id), x.nome_file, false), "small sec"))
+          { t: "PDF", az: true, v: (x) => archiviati.has(x.documento_id)
+            ? el("span", {}, pulsanteGC("Scarica", () => apriEstrattoStorage(archiviati.get(x.documento_id), x.nome_file, true)), " ",
+              pulsanteGC("Apri", () => apriEstrattoStorage(archiviati.get(x.documento_id), x.nome_file, false), "small sec"))
+            : x.drive_id
+              ? el("span", {}, el("a", { class: "btn small", href: url(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica"), " ",
+                el("a", { class: "btn small sec", href: url(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri"))
               : etichettaGC("PDF non disponibile", "giallo") },
         ], rr));
         lista.append(det);
