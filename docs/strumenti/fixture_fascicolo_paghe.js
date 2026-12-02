@@ -1,4 +1,4 @@
-// Dati sintetici per il partitario. Un pagamento di novembre copre una busta di ottobre.
+// Dati sintetici: un cedolino di ottobre e bonifici intestati alla stessa persona a novembre.
 (() => {
   const createClient = window.supabase.createClient;
   const persona = { dipendente_id: "paghe-prova", dipendente: "Persona paghe di prova", nel_perimetro: true };
@@ -6,9 +6,13 @@
   const scritture = {
     paghe_cedolini: [{ ...persona, partitario_id: 501, anno: 2026, mese: 10, netto: 100, dovuto: 100 }],
     paghe_pagamenti: [
-      pagamento(601, "2026-11-08", 60, { certezza: "certo" }),
+      pagamento(601, "2026-10-25", 60, { certezza: "certo", mov_data: "2026-11-08" }),
       pagamento(602, "2026-11-18", 20, { certezza: "certo" }),
       pagamento(603, "2026-11-20", 5, { escluso: true }),
+    ],
+    paghe_bonifici_estratto: [
+      pagamento(null, "2026-11-23", 15, { riferimento_banca: "bpm:prova:1", fonti: "Banco BPM", escluso: true }),
+      pagamento(null, "2026-11-27", 9, { riferimento_banca: "bpm:prova:2", fonti: "Banco BPM", natura: "stipendio", escluso: false }),
     ],
     cedolini_abbinamenti: [
       { id: 1, cedolino_id: 501, pagamento_id: 601, importo: 40, valido: true, metodo: "somma" },
@@ -21,6 +25,7 @@
     const from = client.from;
     client.from = (table) => {
       if (!Object.hasOwn(scritture, table)) return from(table);
+      window.__chiamate.push(table);
       let rows = scritture[table];
       const query = {
         select: () => query,

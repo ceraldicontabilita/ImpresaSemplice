@@ -1061,6 +1061,8 @@ Richiesta del titolare (06/11/2026): scheda dividendi per socio con il link all'
 - Mese senza cedolino emesso (anche con soli fogli senza importo): si guardano i periodi documentati (UNILAV, recesso, `periodi_documentati`). Fuori rapporto: «Cedolino non dovuto: non in forza». Dentro il rapporto: «documento mancante», da richiedere al consulente e controllare con UNILAV e documenti.
 
 ## Stipendio: pagamento e prova
+
+**Regola del titolare del 2 dicembre 2026.** Il partitario espone tutti i bonifici intestati alla persona, per data bancaria. I cedolini non si associano ai singoli bonifici. Il saldo paghe considera i pagamenti classificati come stipendio. Gli altri bonifici e quelli con natura da verificare compaiono comunque nel partitario. L’identità del beneficiario deve risultare dalle fonti bancarie o da un’associazione documentata.
 - Cedolino dice quanto va pagato, bonifico quanto è stato disposto, banca quanto è stato addebitato. Solo la catena completa dà PAGATO E RICONCILIATO.
 - Un solo motore associa bonifico e stipendio. Niente "primo movimento con importo vicino e nome simile". L'identità deve essere certa. Per i bonifici dalla decorrenza con identità certa (regola sotto) il periodo è quello scritto in causale o dichiarato, altrimenti il mese della data contabile; per il pregresso senza periodo scritto o dichiarato il pagamento conta alla sua data contabile e resta «mese da attribuire».
 - Bonifici ai collaboratori riconosciuti dalla causale (regola del titolare 06/11/2026, `hr_pagamenti_deposito.identita_regola_titolare`). Nella causale i collaboratori ci sono sempre con nome e cognome completi (es. Ceraldi Vincenzo, Ceraldi Valerio, Ceraldi Antonietta).
@@ -1837,7 +1839,7 @@ Ricavate dai vecchi `PASSAGGIO_DI_CONSEGNE.md` (12/11/2026) e `HANDOFF_2026-11-1
 - Caricamento fatture XML/ZIP: riquadro «Carica fatture XML» in Acquisti e vendite › Fatture, con conservazione dell’originale e controllo delle copie.
 
 
-- Cambio regola salari (titolare 20/11/2026): il partitario contiene TUTTI i cedolini storici (dal 2011) e i bonifici (dal 2018); la regola del 06/11/2026 (perimetro da dicembre 2022) non esclude più i dati ma è un FILTRO (`nel_perimetro`, casella «Solo da dicembre 2022»). Prima del 2018 i bonifici non sono registrati: quei cedolini non contano nel residuo. Ogni cedolino si aggancia ai bonifici con `abbina_cedolini_pagamenti()` (esatto, somma di due, finestra).
+- Cambio regola salari (titolare 20/11/2026): il partitario contiene TUTTI i cedolini storici (dal 2011) e i bonifici (dal 2018); la regola del 06/11/2026 (perimetro da dicembre 2022) non esclude più i dati ma è un FILTRO (`nel_perimetro`, casella «Solo da dicembre 2022»). Prima del 2018 i bonifici non sono registrati: quei cedolini non contano nel residuo. I bonifici confluiscono nel partitario della persona per data bancaria. I cedolini determinano il dovuto mensile.
 
 ## Liste movimenti = documenti ufficiali (titolare, 20/11/2026)
 - La lista movimenti scaricata dall'home banking (CSV con virgola o con punto e virgola, PDF «Saldo e movimenti C/C - On line», zip con i PDF a parti: file «MovimentiCC_OnLine…») è un documento ufficiale della banca. I formati diversi dello stesso scarico sono la stessa cosa (un solo movimento).
