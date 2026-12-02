@@ -35,4 +35,8 @@ Gli originali disponibili sul PC possono essere recuperati tramite la modalità 
 
 I due lettori della posta salvano gli allegati nel deposito privato di Storage. La coda `posta_storage_inbox` fa leggere PDF, fatture XML e P7M ai lettori già in uso e conserva la provenienza. Le schermate di Posta ed Estratti aprono le copie associate con un accesso autorizzato. La prova su PDF e XML già censiti ha riscontrato il collegamento al documento esistente, senza nuove righe contabili.
 
+## PDF mensili generati dal gestionale
+
+I cron mensili di PayPal, Nexi e SumUp conservano i PDF nel deposito privato. Il gestionale collega il documento in Estratti dopo avere riletto e verificato l’originale. Le versioni precedenti si conservano nell’archivio.
+
 La copia dei file di Supabase Storage si verifica a parte rispetto al backup del database.
