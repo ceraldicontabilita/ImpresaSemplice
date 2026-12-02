@@ -19,9 +19,9 @@
 
 Le fatture XML e ZIP si possono caricare nella pagina Fatture. Il lettore `fatture-carica` salva gli originali nel bucket. Anche il caricamento dedicato degli estratti BPM usa lo stesso deposito. Le fatture provenienti da altri canali conservano i propri riferimenti.
 
-## Lettori Drive ancora configurati
+## Passaggio dai lettori Drive a Storage
 
-Al 2 dicembre 2026 risultano attivi in produzione `drive-fatture-nuovi`, `giro-fatture` e `giro-estratti`. I primi due richiamano `drive-fatture`, il terzo `drive-estratti`. Le definizioni si verificano in `cron.job` e gli esiti in `cron.job_run_details`, nei log delle funzioni e nei documenti acquisiti. La sezione Estratti supporta sia file in Storage sia collegamenti Drive già registrati.
+Il 2 dicembre 2026 sono stati disattivati `drive-fatture-nuovi`, `giro-fatture` e `giro-estratti`. Le definizioni restano in `cron.job` per un eventuale ripristino. Le code Drive erano senza file da leggere ed entrambi i lettori della posta avevano acquisito allegati reali in Storage. La sezione Estratti usa la copia verificata in Storage quando è disponibile e conserva il collegamento storico su Drive per i documenti ancora da recuperare.
 
 Per completare il passaggio di un flusso a Storage, confronta gli originali per impronta, mantieni i collegamenti e verifica l’apertura dal gestionale con un account ammesso. Controlla poi che il lettore sostitutivo acquisisca e colleghi una nuova prova. La copertura si misura per singolo documento e per flusso.
 
@@ -29,7 +29,7 @@ Per completare il passaggio di un flusso a Storage, confronta gli originali per 
 
 Il lavoro temporaneo `originali-drive-verso-storage` prende i documenti dalla coda `documenti_originali_storage`. Mantiene gli ID e le posizioni esistenti. La copia si considera verificata quando il file in Storage è leggibile e coincide per SHA-256 e dimensione con il documento censito. Il lavoro si spegne a fine coda. I casi `da_verificare` richiedono un originale accessibile o un riscontro sull’impronta.
 
-La disattivazione dei lettori di fatture ed estratti richiede che la posta e gli altri ingressi abbiano un percorso operativo in Storage e che i documenti si aprano dalle schermate interessate. Il conteggio della copia dello storico e l’esito di queste prove sono verifiche distinte.
+Gli originali disponibili sul PC possono essere recuperati tramite la modalità guidata in Archivio originali. Il browser confronta impronta e dimensione con il documento censito. Il lavoro temporaneo rilegge l'oggetto in Storage e aggiorna il collegamento dopo la verifica.
 
 ## Nuovi documenti ricevuti per posta
 
