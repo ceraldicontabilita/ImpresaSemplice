@@ -38,8 +38,8 @@
     assegniProposte.forEach((p) => perMovimento.set(p.movimento_id, [...(perMovimento.get(p.movimento_id) || []), p]));
     const confDi = (x) => asConfermaPendente(x, assegniConferme);
     const colonne = [
+      { t: "Data", forte: true, v: (x) => data(x.data) },
       { t: "Numero", forte: true, v: (x) => x.numero },
-      { t: "Addebito", v: (x) => data(x.data) },
       { t: "Stato", v: (x) => { const [testo, colore] = STATO_ASSEGNO[x.stato] || [x.stato, ""]; const conf = assegniConferme.get(x.movimento_id); const t = el("span", {});
         t.append(confDi(x) ? etichettaGC("Associazione da confermare", "giallo") : etichettaGC(testo, colore || "fatto"));
         if (conf && conf.confermato_il) t.append(etichettaGC("Confermata", "fatto")); return t; } },
