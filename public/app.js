@@ -9338,19 +9338,17 @@
   }
   const nelCatalogoMenu = (x, importati) => importati.has(String(x.id)) ||
     Boolean(x.ricetta_id && x.visibilita !== "nascosto");
-  async function leggiRicetteVendibili() {
+  async function leggiRicetteCatalogo() {
     const { data, error } = await tutteLePagine(() => db.from("ricette_elenco")
-      .select("id,nome,catalogo").eq("nascosta", false).eq("semilavorato", false).order("id"));
+      .select("id,nome,catalogo,nascosta,semilavorato").order("id"));
     if (error) return { error };
-    const attive = lista(data).filter((r) => !r.catalogo ||
-      (r.catalogo.ruolo === "vendibile" && !r.catalogo.consultazione));
-    return { data: new Map(attive.map((r) => [String(r.id), r])) };
+    return { data: new Map(lista(data).map((r) => [String(r.id), r])) };
   }
   async function caricaProdotti() {
     const numero = ++letturaProdotti;
     const [{ data: d, error }, qromo, ricettario] = await Promise.all([
       tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
-      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })), leggiRicetteVendibili(), caricaCategorie(),
+      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })), leggiRicetteCatalogo(), caricaCategorie(),
     ]);
     if (numero !== letturaProdotti) return;
     if (error) { avviso(ATTIVA + " (" + error.message + ")"); prodotti = []; disegnaProdotti(); return; }
@@ -9368,7 +9366,9 @@
     prodotti = lista(d).flatMap((p) => {
       const r = ricettario.data.get(String(p.ricetta_id));
       const q = importatiQromo.has(String(p.id));
-      if (!r && !q) return [];
+      const vendibile = r && !r.nascosta && !r.semilavorato &&
+        (!r.catalogo || (r.catalogo.ruolo === "vendibile" && !r.catalogo.consultazione));
+      if (!vendibile && !q) return [];
       const famiglia = r && ricettario.data.get(String(r.catalogo?.padre || r.id));
       return [{
         ...p,
