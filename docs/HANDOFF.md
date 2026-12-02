@@ -23,3 +23,5 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 La tabella Magazzino ora consente di confermare la giacenza reale direttamente per lotto. Nel prossimo collaudo operativo verificare inserimento in sequenza, storico e saldo dopo aggiornamento.
 
 Le decisioni aziendali e i documenti da richiedere si verificano nei [promemoria](PROMEMORIA_APERTI.md).
+
+Il Libro allergeni segnala le 165 voci ancora da verificare con «Può contenere allergeni · verifica aperta». La matrice dei 14 allergeni conserva gli esiti puntuali.
