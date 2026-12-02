@@ -63,6 +63,7 @@ try {
     insert into banco_invio_lotti values (1,1,2),(2,3,99);
   `);
   await db.exec(readFileSync(new URL('../../supabase/migrations/20261202021253_banco_consumi_consegne.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../../supabase/migrations/20261202022137_storno_menu_serializza_conta_fisica.sql', import.meta.url), 'utf8'));
   await db.exec(`
     insert into menu_ordini (id,stato,pagato) values (1,'pronto',true),(2,'pronto',false),(3,'pronto',false),(4,'pronto',false);
     insert into menu_ordini_righe values
@@ -87,6 +88,13 @@ try {
   assert.equal(await valore('select pagato from menu_ordini where id=1'), true);
   await db.exec("select ordine_stato(3,'completato'); select ordine_stato(3,'storna_consegna','consegna errata');");
   assert.equal(Number(await valore("select quantita from magazzino_movimenti where tipo='storno'")), 0.06);
+  await db.exec(`insert into menu_ordini (id,stato,pagato) values (5,'pronto',false);
+    insert into menu_ordini_righe values (8,5,4,'Diretto con peso',1);
+    select ordine_stato(5,'completato');
+    insert into magazzino_conteggi values (50,clock_timestamp());`);
+  await assert.rejects(db.exec("select ordine_stato(5,'storna_consegna','dopo la conta')"), /già ricontata/);
+  assert.equal(await valore('select stato from menu_ordini where id=5'), 'completato');
+  assert.equal(await valore("select count(*)::int from magazzino_movimenti where tipo='storno'"), 1);
   await db.exec("select ordine_stato(4,'completato');");
   assert.equal(Number(await valore(`select consegnati from banco_vendite_registrate where ricetta_id=${ricettaPeso}`)), 0.18);
 

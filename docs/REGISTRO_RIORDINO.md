@@ -2434,3 +2434,5 @@ Base commerciale da Qromo. In Lotti › Ricette, «Mostra nel Menu» aggiunge e 
 ## 02/12/2026 — Consegne Menu e B&B, allergeni e confezioni
 
 Applicate le migrazioni 20261202021253, 20261202020019 e 20261202020037. Registrati consumi e storni alla consegna, 10 conferme allergeni, scheda NP080 e 8 fattori documentati su 14 lotti.
+
+La migrazione 20261202022137 protegge la conta fisica durante lo storno di una consegna Menu con prodotti diretti.

@@ -2,7 +2,7 @@
 
 ## 02/12/2026 — Consegne Menu e B&B, allergeni e confezioni
 
-La consegna usa FIFO sui lotti finiti del banco. I prodotti diretti usano il magazzino del nome canonico. Le righe ancora senza associazione restano da verificare. L’asporto usa le quantità consegnate e la lettura del QR si registra una volta. Lo storno Menu conserva storico e motivo e richiede che i prodotti siano rimasti al banco. Una chiusura o una conta successiva richiede la verifica prima del rientro.
+La consegna usa FIFO sui lotti finiti del banco. I prodotti diretti usano il magazzino del nome canonico. Le righe ancora senza associazione restano da verificare. L’asporto usa le quantità consegnate e la lettura del QR si registra una volta. Lo storno Menu conserva storico e motivo e richiede che i prodotti siano rimasti al banco. Lo storno automatico si ferma dopo la chiusura della giornata o una conta fisica successiva. La riapertura di una giornata chiusa non è disponibile. La migrazione 20261202022137 sincronizza lo storno e la conta fisica sul magazzino.
 
 - Migrazione Banco 20261202021253 applicata e verificata. Superati i controlli su database isolato e la suite Chromium sul primo ramo. Nessun movimento aziendale creato da prove.
 - Confermati 10 prodotti Menu e la scheda Nutkao NP080 dalla dichiarazione SAIMA. Migrazione 20261202020019 applicata.
