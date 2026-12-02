@@ -13,6 +13,7 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 | HR › Presenze e consulente | Al primo invio reale verificare missioni, assenze, timbrature, conflitti, rettifiche e coerenza con il foglio presenze. |
 | Noleggi | Verificare il collegamento del costo alla fattura esatta usando fornitore, data e documento. |
 | Contabilità | Riscontrare sui documenti le fatture estere, i preventivi, le righe paghe e i collegamenti storici rimasti incerti. Per Cassa e incassi verificare anno, riporto e prove mancanti. |
+| Fornitori › Assegni, fatture e DDT | Recuperate e riconciliate le due fatture Kimbo di aprile e maggio con XML, riferimenti DDT e addebiti. Proseguire la verifica sui documenti senza originale recuperato e sugli assegni che richiedono una prova del beneficiario o del riparto. |
 | Archivio documenti | Misurare la copertura del passaggio a Storage per flusso, provare l’apertura dalle pagine operative e verificare la copia indipendente dei file. Vedi [Percorso dei documenti](PERCORSO_DOCUMENTI.md). |
 
 La tabella Magazzino ora consente di confermare la giacenza reale direttamente per lotto. Nel prossimo collaudo operativo verificare inserimento in sequenza, storico e saldo dopo aggiornamento.

@@ -1801,7 +1801,8 @@
   // ── Ordini ai fornitori sul database di ImpresaSemplice: catalogo dalle fatture, carrello, invio, lavagna, confronto prezzi ──
   let orTab = "ordina", orForn = [], orFornTutti = new Map(), orArt = [], orCarrello = [], orRichieste = [], orInviati = [], orConfrontoAll = [];
   const orEuro = (n) => euro(Number(n));
-  const orMetrichePrezzo = [["prezzo_per_pezzo","€/pezzo"],["prezzo_per_kg","€/kg"],["prezzo_per_litro","€/litro"],["prezzo_per_collo","€/collo"],["prezzo_per_cartone","€/cartone"],["prezzo_per_confezione","€/confezione"]];
+  const orMetricheOrdine = [["prezzo_per_pezzo","€/pezzo"],["prezzo_per_kg","€/kg"],["prezzo_per_litro","€/litro"]];
+  const orMetrichePrezzo = [...orMetricheOrdine,["prezzo_per_collo","€/collo"],["prezzo_per_cartone","€/cartone"],["prezzo_per_confezione","€/confezione"]];
   function differenzaPrezzo(x, campo, righe) {
     if (x[campo] == null) return null;
     const concorrenti = righe.filter(y => y.soggetto_id !== x.soggetto_id && Number(y[campo]) > 0);
@@ -1817,7 +1818,7 @@
     if (!corrente || !corrente.nome_nostro_id) return null;
     const gruppo = righe.filter(y => y.nome_nostro_id === corrente.nome_nostro_id &&
       orForn.some(f => f.soggetto_id === y.soggetto_id));
-    for (const [campo, unita] of orMetrichePrezzo) {
+    for (const [campo, unita] of orMetricheOrdine) {
       const diff = differenzaPrezzo(corrente, campo, gruppo);
       if (diff) return { ...diff, unita, prodotto: corrente.prodotto };
     }
