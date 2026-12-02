@@ -1,9 +1,11 @@
-// Stampa un'unica query di collaudo di sola lettura con dati sintetici.
-// Usare il percorso della migrazione SQL come argomento, anche prima dell'applicazione.
+// Verifica le viste delle ritenute su un database isolato con soli dati sintetici.
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
-const migration = fs.readFileSync(process.argv[2], "utf8");
+const { join } = require("node:path");
+
+const migrazione = join(__dirname, "../../supabase/migrations/20261202023943_ritenute_pagamenti_documentati.sql");
+const migration = fs.readFileSync(process.argv[2] || migrazione, "utf8");
 function vista(nome) {
   const inizio = "create or replace view public." + nome + "\nwith (security_invoker = true) as\n";
   const comandi = migration.split(inizio);
@@ -85,7 +87,7 @@ attesi(id, stato, data_saldo, documentato) as (values
         is distinct from (a.stato, a.data_saldo, a.documentato)
 )`;
 
-process.stdout.write(`with ${fixture},
+const query = `with ${fixture},
 fixture_ritenute_fatture as (${vista("ritenute_fatture")}),
 fixture_ritenute_mese as (${vista("ritenute_mese")}),
 ${attesi}
@@ -98,4 +100,24 @@ select (select count(*) from errori) as errori_fatture,
         from fixture_ritenute_mese where (anno, mese) in ((2025, 12), (2026, 1))) as confine_anno_ok,
        (select n_fatture = 2 and ritenute_fatture = 40 and n_fatture_da_verificare = 3
         from fixture_ritenute_mese where anno = 2026 and mese = 3) as riparti_movimenti_ok;
-`);
+`;
+
+async function prova() {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const db = new PGlite();
+  try {
+    const { rows: [esito] } = await db.query(query);
+    assert.equal(Number(esito.errori_fatture), 0);
+    assert.equal(esito.confronto_febbraio_ok, true);
+    assert.equal(esito.confine_anno_ok, true);
+    assert.equal(esito.riparti_movimenti_ok, true);
+    console.log("Ritenute: saldi, parziali, passaggio d'anno e prove verificati.");
+  } finally {
+    await db.close();
+  }
+}
+
+prova().catch((errore) => {
+  console.error(errore);
+  process.exitCode = 1;
+});
