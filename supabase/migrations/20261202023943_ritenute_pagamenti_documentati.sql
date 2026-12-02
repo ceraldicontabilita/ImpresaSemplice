@@ -135,7 +135,7 @@ with mesi_fattura as (
   select extract(year from mese_rif)::integer as anno, extract(month from mese_rif)::integer as mese,
          (count(*) filter (where attribuita))::integer as n_fatture,
          sum(ritenuta) filter (where attribuita) as ritenute_fatture,
-         string_agg(fornitore || ' ' || numero, '; ' order by data, fattura_id)
+         string_agg(fornitore || ' ' || numero, '; ' order by pagata_il, fattura_id)
            filter (where attribuita) as fatture,
          (count(*) filter (where not attribuita))::integer as n_fatture_da_verificare
   from mesi_fattura
@@ -164,7 +164,7 @@ select anno, mese, n_fatture, ritenute_fatture::numeric(12,2), fatture, dovuto_f
        fonte_scadenza, n_quietanze, protocolli, n_fatture_da_verificare
 from riscontro;
 
--- Il resoconto originale conferma il pagamento già dichiarato. Il riferimento
+-- Il resoconto originale conferma il pagamento gi� dichiarato. Il riferimento
 -- identifica il movimento esatto, e la prova collega la riga al documento.
 with candidati as (
   select p.id, p.riferimento, m.codice, d.id as documento_id
