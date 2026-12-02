@@ -4,7 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const sorgente = fs.readFileSync(path.join(__dirname, "../../src/js/13-ordini-ai-fornitori-sul-database-di-im.js"), "utf8");
-const fineFunzioni = sorgente.indexOf("  const orGiorni");
+const fineFunzioni = sorgente.indexOf("  // nome del prodotto senza misure e confezioni");
 assert.ok(fineFunzioni > 0);
 
 const righe = [
@@ -17,7 +17,7 @@ const righe = [
 
 function el(tipo, attributi, ...figli) {
   return {
-    tipo, figli, ...attributi,
+    tipo, figli, ...attributi, disabled: Object.hasOwn(attributi ?? {}, "disabled"),
     append(...nodi) { this.figli.push(...nodi); },
     addEventListener(evento, funzione) { this[evento] = funzione; },
   };
@@ -32,6 +32,7 @@ const db = {
 (async () => {
   const contesto = {
     assert, righe, el, db, euro: String, data: String, disegnaCarrelloOrdini() {},
+    $: () => ({ querySelectorAll: () => [] }),
   };
   await vm.runInNewContext(sorgente.slice(0, fineFunzioni) + `
     (async () => {
@@ -41,6 +42,11 @@ const db = {
       assert.equal(blocco.unita, "€/kg");
       assert.equal(blocco.migliore.chiave, "mandolpan-15kg");
       assert.equal(bloccoOrdinePrezzo(righe[1]), null);
+      const articolo = rigaArticolo({ ...righe[1], descrizione: "MANDOLPAN 15 kg", prezzo_unitario: 52.72727 }, false);
+      const rigaComandi = articolo.figli.find(nodo => nodo.tipo === "div");
+      const pulsante = rigaComandi.figli.find(nodo => nodo.tipo === "button");
+      assert.equal(pulsante.figli[0], "+ Carrello");
+      assert.equal(pulsante.disabled, false);
       assert.equal(differenzaPrezzo(righe[1], "prezzo_per_confezione", righe).minimo, 14.63);
       assert.equal(bloccoOrdinePrezzo(righe[2]).migliore.soggetto_id, "rondinella");
       const scheda = sceltaFornitoreConveniente(blocco);
