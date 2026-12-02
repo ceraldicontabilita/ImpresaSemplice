@@ -1,21 +1,32 @@
   // ── Menu: prodotti ────────────────────────────────────────────────────────
   const ATTIVA = "Questa pagina si attiva quando le tabelle del Menu sono nel database.";
-  let prodotti = [], ricette = [], categorie = [], allergeniElenco = [], prodottoAperto = null, importatiQromo = new Map(), letturaProdotti = 0;
+  let prodotti = [], categorie = [], allergeniElenco = [], prodottoAperto = null, importatiQromo = new Map(), letturaProdotti = 0;
   async function caricaCategorie() {
     const [c, a] = await Promise.all([db.from("menu_categorie").select("*").order("ordine"), db.from("allergeni").select("*").order("ordine")]);
     categorie = c.data || []; allergeniElenco = a.data || [];
   }
+  async function leggiImportatiQromo() {
+    const { data, error } = await db.rpc("menu_importati_qromo");
+    if (error) throw error;
+    return new Map(lista(data).map((x) => [String(x.prodotto_id), x.esito]));
+  }
+  const nelCatalogoMenu = (x, importati) => importati.has(String(x.id)) ||
+    Boolean(x.ricetta_id && x.visibilita !== "nascosto");
   async function caricaProdotti() {
     const numero = ++letturaProdotti;
-    $("pr-scelta").hidden = true;
     const [{ data: d, error }, qromo] = await Promise.all([
       tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
-      db.rpc("menu_importati_qromo"), caricaCategorie(),
+      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })), caricaCategorie(),
     ]);
     if (numero !== letturaProdotti) return;
     if (error) { avviso(ATTIVA + " (" + error.message + ")"); prodotti = []; disegnaProdotti(); return; }
-    prodotti = d || [];
-    importatiQromo = new Map(lista(qromo.data).map((x) => [String(x.prodotto_id), x.esito]));
+    if (qromo.error) {
+      prodotti = []; importatiQromo = new Map(); disegnaProdotti();
+      avviso("Impossibile leggere i prodotti importati da Qromo. Ricarica il Menu.");
+      return;
+    }
+    importatiQromo = qromo.data;
+    prodotti = lista(d).filter((x) => nelCatalogoMenu(x, importatiQromo));
     const filtro = $("pr-categoria-filtro"), corrente = filtro.value;
     filtro.replaceChildren(el("option", { value: "" }, "Tutte le categorie"),
       ...categorie.map((c) => el("option", { value: c.id }, c.nome)));
@@ -38,10 +49,11 @@
       if (f === "qromo") return Boolean(importato);
       if (f === "qromo-revisione") return nascosto && importato === "inserito";
       if (f === "nascosti") return nascosto;
-      if (f === "qualunque") return true;
-      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length : f === "ricetta" ? Boolean(x.ricetta_id) : !x.ricetta_id));
+
+      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length :
+        f === "ricetta" && Boolean(x.ricetta_id) && !importato));
     });
-    if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
+    if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Le ricette da aggiungere si selezionano in Lotti › Ricette.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
     l.append(tabellaGC([
       { t: "Prodotto", forte: true, v: (x) => x.nome },
@@ -54,36 +66,6 @@
       { t: "Banco", n: true, v: (x) => el("b", {}, x.prezzo_banco ? euro(x.prezzo_banco) : "—") },
       { t: "Sala", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "—" },
     ], vis, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto }));
-  }
-  async function sceltaRicetta() {
-    const box = $("pr-scelta"); box.hidden = !box.hidden; if (box.hidden) return;
-    const { data: d, error } = await db.from("ricette_elenco").select("id,nome,base_nome,semilavorato,prodotto_id,catalogo").is("prodotto_id", null).eq("semilavorato", false).eq("nascosta", false).order("nome");
-    if (error) { avviso(ATTIVA + " (" + error.message + ")"); return; }
-    ricette = lista(d).filter((r) => !r.catalogo || (!r.catalogo.consultazione && r.catalogo.ruolo === "vendibile"))
-      .map((r) => ({ ...r, nome: r.catalogo?.nome || r.nome }));
-    disegnaSceltaRicetta();
-  }
-  function disegnaSceltaRicetta() {
-    const q = $("pr-cerca-r").value.trim().toLowerCase(), l = $("pr-lista-r"); l.replaceChildren();
-    const vis = ricette.filter((r) => !q || r.nome.toLowerCase().includes(q));
-    if (!vis.length) { l.append(el("p", { class: "muted" }, ricette.length ? "Nessuna ricetta con questa ricerca." : "Tutte le ricette sono già nel Menu (le preparazioni interne non ci vanno).")); return; }
-    vis.slice(0, 60).forEach((r) => {
-      const b = el("button", { type: "button", class: "inv" }); b.append(el("span", { class: "f" }, r.nome), el("span", { class: "m" }, r.base_nome ? "da " + r.base_nome : ""));
-      b.addEventListener("click", async () => {
-        b.disabled = true;
-        const { data: id, error } = await db.rpc("menu_da_ricetta", { p_ricetta: r.id });
-        if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
-        await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
-      });
-      l.append(b);
-    });
-  }
-  async function nuovoDiretto() {
-    const nome = prompt("Nome del prodotto (per esempio: Caffè, Coca-Cola 33 cl)");
-    if (!nome || !nome.trim()) return;
-    const { data: id, error } = await db.rpc("menu_nuovo_diretto", { p_nome: nome.trim() });
-    if (error) { avviso("Non salvato: " + error.message); return; }
-    await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
   }
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
@@ -159,6 +141,4 @@
   $("pr-cerca").addEventListener("input", disegnaProdotti); $("pr-filtro").addEventListener("change", disegnaProdotti);
   $("pr-categoria-filtro").addEventListener("change", disegnaProdotti);
   $("pr-canale-filtro").addEventListener("change", disegnaProdotti);
-  $("pr-da-ricetta").addEventListener("click", sceltaRicetta); $("pr-cerca-r").addEventListener("input", disegnaSceltaRicetta);
-  $("pr-diretto").addEventListener("click", nuovoDiretto);
 
