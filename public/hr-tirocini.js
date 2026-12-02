@@ -83,12 +83,25 @@
     }catch(e){esito(e.message);}finally{b.disabled=false;}
   };
   $("elenco").onchange=()=>dettaglio().catch(e=>esito(e.message));
+  const accesso=$("accesso-hr");
+  accesso.onsubmit=async ev=>{
+    ev.preventDefault();
+    const bottone=accesso.querySelector("button");
+    bottone.disabled=true;
+    try{
+      const risposta=await db.auth.signInWithPassword({email:$("hr-email").value.trim(),password:$("hr-password").value});
+      if(risposta.error)throw Error("Accesso non riuscito. Controlla email e password o apri il recupero dell’accesso.");
+      await avvia();
+    }catch(e){esito(e.message);}finally{$("hr-password").value="";bottone.disabled=false;}
+  };
   async function avvia(){
+    accesso.hidden=false;
+    $("area").hidden=true;
     if(!(await db.auth.getSession()).data.session){esito("Accedi a ImpresaSemplice con l’account HR autorizzato.");return;}
     if(!await dati(db.rpc("hr_tirocini_ammesso"))){esito("Questo account non è autorizzato ai fascicoli HR.");return;}
     persone=new Map((await dati(db.rpc("hr_tirocini_persone"))).map(x=>[x.id,x.nominativo]));
     $("persona").replaceChildren(new Option("Seleziona la persona",""),...Array.from(persone,([id,n])=>new Option(n,id)));
-    await elenco();$("area").hidden=false;
+    await elenco();accesso.hidden=true;$("area").hidden=false;esito("");
   }
   avvia().catch(e=>esito(e.message));
 })();
