@@ -5,6 +5,12 @@
 - 39 schede mostrano dati nutrizionali documentati o riferimenti espliciti a una base, a una porzione o a un singolo ingrediente. Le viste di calcolo delle ricette esistenti forniscono almeno un valore con copertura per 41 voci. Il cocktail Aspritz richiede le dosi di banco, la composizione del bitter e l’etichetta dell’Asprinio per una scheda completa.
 - Origine registrata in `fonti_dati` con `ricette_menu_riscontri_20261202`. Migrazioni Supabase `20261202014218`–`20261202014426`. Verifica su database reale: nessun errore dell’albero o nuova scheda collegata ai movimenti. La sessione autenticata del titolare resta da verificare a schermo.
 
+## 02/12/2026 — Catalogo per la conta rapida del magazzino
+
+- Acquisti inclusi dalla data documento 01/09/2026: il confine è già applicato su magazzino_lotti. Verificati 943 lotti con saldo nel periodo e zero saldi antecedenti. Non occorre un movimento di azzeramento per gli acquisti anteriori.
+- Magazzino › Conta fisica apre il catalogo in ordine A–Z anche prima della ricerca. I filtri mostrano le categorie operative ricavate dai nomi canonici e le forniture da associare. La scelta apre i lotti in linea con saldo, unità e fattura.
+- La quantità si conferma per lotto con Invio o pulsante. Scrivi 0 compila il campo prima della conferma. La scheda resta aperta dopo il salvataggio, con il saldo aggiornato, e il gestionale passa al campo successivo. Lo storico e il controllo del saldo concorrente usano l’operazione già in uso.
+
 ## 01/12/2026 — Conta fisica per lotto e unità sul tablet
 
 - Magazzino › Conta fisica. Dalla riga del prodotto o dal dettaglio della fornitura si sceglie il lotto, si inserisce la quantità contata nella sua unità e si conferma. La conferma è conservata nello storico anche se il valore coincide. Solo la differenza entra nei movimenti: aumento con tipo storno, riduzione con tipo scarico, metodo manuale e causale Conta fisica. La conferma scaduta richiede il saldo aggiornato, il ritentativo con la stessa chiave resta unico.

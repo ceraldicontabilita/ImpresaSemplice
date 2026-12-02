@@ -7759,7 +7759,8 @@
     mgTab = t; $("mg-tab").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
     $("mg-giacenze").hidden = t !== "giacenze" && t !== "forniture"; $("mg-carrello").hidden = t !== "carrello"; $("mg-movimenti").hidden = t !== "movimenti";
     $("mg-conta").hidden = t !== "conta";
-    if (t === "giacenze" || t === "forniture") disegnaMagazzino();
+    if (t !== "conta" && mgContaDaAggiornare) aggiornaMagazzinoDopoConta();
+    else if (t === "giacenze" || t === "forniture") disegnaMagazzino();
     if (t === "conta") caricaNomiContaMagazzino();
   }
   $("mg-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) mostraTabMg(b.dataset.t); });
@@ -7841,91 +7842,172 @@
   let mgTimer = null;
 
 
-  // Conta fisica: si conferma l'unità riportata sul lotto e si conserva la differenza nei movimenti.
-  let mgNomiConta = null, mgSelezioneConta = null;
+  // Le categorie sono per orientarsi nella conta. Le associazioni di fattura restano nel dizionario.
+  const mgCategorieConta = [
+    ["Pane, colazione e salati", /^(?:baby calise|caruso|ciambell|coda d.aragosta|cornett|croissant|crostin|gran cornett|pizz|sfogliatell|sof(i|ì)a|sandwich|saltimbocc|pan[ei]|panuozz|palatell|piadin|mini piadin|rosett|tappi|tartellet|cannol|buccia cannolo)\b|^(?:ciambell|cornett|croissant|sfogliatell|tartellet|panuozz)\w+/],
+    ["Pasticceria e gelateria", /\b(?:cacao|cioccolat\w*|nutella|crem\w*|candit\w*|arom\w*|essenz\w*|vanigli\w*|glasse?|fondant|gelatin\w*|topping|variegat\w*|marzapan\w*|sciropp\w*|gelat[oi]|sorbett\w*|farcitur\w*|decorazion\w*|colorant\w*|pannacrema|semicandit\w*|glucosio|destrosio|miele|dolcificant\w*|confettur\w*|deliziosa|biscott\w*|savoiard\w*|lievit\w*|migliorator\w*)\b|^basi? .*pasticceria/],
+    ["Pesce", /\b(?:tonno|pesce|acciugh\w*|salmone|baccala|alici)\b/],
+    ["Carne e salumi", /\b(?:carne|suino|bovino|pollo|tacchino|salum\w*|salame|bacon|bresaola|capicollo|cicciol\w*|guanciale|pancetta|mortadella|prosciutto|salsiccia|soppressata|speck|wurstel|wurst|porchetta|macinat\w*|cervellatina)\b/],
+    ["Uova e latticini", /\b(?:uov\w*|album\w*|tuorl\w*|panna|latt[ei]|burro|yogurt|budino|ricott\w*|mascarpone|formagg\w*|gorgonzola|mozzarell\w*|pecorin\w*|parm[ei]g\w*|emmental\w*|caciotta|feta|fontina|fiordilatte|fior di latte|grana|granapadano|scamorza|provol\w*|philadelphia|cream cheese|sottilette)\b/],
+    ["Frutta, verdura e legumi", /\b(?:frutt\w*|aglio|cipoll\w*|pomodor\w*|aranc\w*|limon\w*|fragol\w*|amarena|amarene|visciol\w*|albicocc\w*|ananas|anguria|avocado|banan\w*|carciof\w*|carot\w*|cavol\w*|ceci|cetriol\w*|ciliegi\w*|fagiol\w*|friariell\w*|funghi|insalat\w*|kiwi|lime|mandarin\w*|mango|mel\w*|mirtill\w*|patat\w*|peperon\w*|pere|pesc\w*|pisell\w*|pompelm\w*|prugn\w*|radicchio|rucola|scarol\w*|sedano|spinaci|uva|uvett\w*|zucc\w*|brocco\w*|scalogno)\b/],
+    ["Farine, pasta e cereali", /\b(?:farin\w*|pasta|riso|semola|amido|fecola|grano|mais|orzo|gnocchi|bucatini|fettuccine|mezzani|penne|rigatoni|spaghetti|ziti|pangrattato)\b/],
+    ["Condimenti e dispensa", /\b(?:zuccher\w*|olio|aceto|sale|pepe|peperoncino|arachi\w*|mandorl\w*|nocciol\w*|pistacch\w*|pinol\w*|sesamo|semi|capperi|condiment\w*|sals[ae]|olive|dad[oi]|ketchup|maionese|pesto|basilico|cannella|cumino|origano|prezzemolo|rosmarino|salvia|zafferano|zenzero|strutto|sugna|margarina|bicarbonato)\b/],
+    ["Bevande e caffè", /\b(?:acqua|caffe|bevande?|vino|birra|succo|tisan\w*|te|rum|strega)\b/],
+    ["Materiali e monouso", /\b(?:monouso|bocchett\w*|sacchett\w*|carta da forno|sac a poche)\b/],
+  ];
+
+  function mgCategoriaProdotto(nome) {
+    const chiave = norm2(nome);
+    if (/^(?:latte di mandorla|bevanda|succo|orzo solubile)\b/.test(chiave)) return "Bevande e caffè";
+    return mgCategorieConta.find(([,regola]) => regola.test(chiave))?.[0] || "Altri prodotti";
+  }
+
+  let mgNomiConta = null, mgLetturaConta = null, mgSelezioneConta = null, mgContaDaAggiornare = false;
   const mgTentativiConta = new Map();
   const mgNumConta = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 5 });
+  const mgOrdinaConta = new Intl.Collator("it", { sensitivity:"base", numeric:true });
+
+  async function aggiornaMagazzinoDopoConta() {
+    mgContaDaAggiornare = false;
+    await caricaMagazzino();
+  }
 
   async function caricaNomiContaMagazzino() {
     if (mgNomiConta === null) {
-      const r = await tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"));
-      if (r.error) { avviso("Ricerca dei prodotti non riuscita: " + r.error.message); return; }
-      mgNomiConta = r.data || [];
+      if (mgLetturaConta) return;
+      $("mg-conta-totale").textContent = "Caricamento prodotti…";
+      mgLetturaConta = Promise.all([
+        tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id")),
+        tutteLePagine(() => db.from("magazzino_lotti").select("riga_id,descrizione,fornitore,unita")
+          .is("nome_nostro_id",null).order("riga_id")),
+      ]);
+      try {
+        const [canonici, senzaNome] = await mgLetturaConta;
+        const errore = canonici.error || senzaNome.error;
+        if (errore) throw errore;
+        const forniture = new Map();
+        for (const l of senzaNome.data || []) {
+          const chiave = JSON.stringify([l.descrizione,l.fornitore,l.unita]);
+          if (!forniture.has(chiave)) forniture.set(chiave,{nome:l.descrizione,fornitore:l.fornitore,righe:[],categoria:"Da associare"});
+          forniture.get(chiave).righe.push(l.riga_id);
+        }
+        mgNomiConta = [...(canonici.data || []).map(p => ({...p,categoria:mgCategoriaProdotto(p.nome)})), ...forniture.values()];
+        mgNomiConta.sort((a,b) => mgOrdinaConta.compare(a.nome,b.nome));
+        const opzioni = [...new Set(mgNomiConta.map(p=>p.categoria))].sort(mgOrdinaConta.compare);
+        for (const c of opzioni) $("mg-conta-categoria").append(el("option",{value:c},c));
+      } catch (e) {
+        $("mg-conta-totale").textContent = "Prodotti non disponibili: " + e.message;
+        return;
+      } finally { mgLetturaConta = null; }
     }
     disegnaRicercaContaMagazzino();
   }
 
   function disegnaRicercaContaMagazzino() {
-    const box = $("mg-conta-risultati"); box.replaceChildren();
-    const testo = norm2(ricercaPulita($("mg-conta-cerca")));
-    if (testo.length < 2 || !mgNomiConta) return;
-    if (mgSelezioneConta && norm2(mgSelezioneConta.nome) === testo) return;
-    const nomi = mgNomiConta.filter(n => norm2(n.nome).includes(testo));
-    if (!nomi.length) {
-      box.append(el("p", {class:"muted"}, "Nessun prodotto trovato. Puoi contare una fornitura dal suo dettaglio."));
-      return;
+    if (!mgNomiConta) return;
+    const cerca = norm2(ricercaPulita($("mg-conta-cerca")));
+    const categoria = $("mg-conta-categoria").value;
+    const perCategoria = $("mg-conta-ordine").value === "categoria";
+    const prodotti = mgNomiConta.filter(p => (!categoria || p.categoria===categoria) &&
+      norm2(p.nome + " " + (p.fornitore || "")).includes(cerca));
+    if (perCategoria) prodotti.sort((a,b) => mgOrdinaConta.compare(a.categoria,b.categoria) || mgOrdinaConta.compare(a.nome,b.nome));
+    const box = $("mg-conta-risultati");
+    $("mg-conta-totale").textContent = prodotti.length ? prodotti.length + (prodotti.length===1?" prodotto":" prodotti") : "Nessun prodotto trovato.";
+    const frammento = document.createDocumentFragment();
+    let gruppo;
+    for (const p of prodotti) {
+      if (perCategoria && gruppo!==p.categoria) {
+        gruppo=p.categoria;
+        frammento.append(el("h3",{class:"mg-conta-gruppo"},gruppo));
+      }
+      const attivo = mgSelezioneConta && (p.id ? p.id===mgSelezioneConta.id : p.righe[0]===mgSelezioneConta.righe?.[0]);
+      const b = el("button",{type:"button",class:"mg-conta-prodotto", "aria-pressed":String(Boolean(attivo))},
+        el("b",{},p.nome), el("small",{},p.fornitore || p.categoria));
+      b.addEventListener("click",() => apriContaMagazzino(p,b));
+      frammento.append(b);
     }
-    const azioni = el("div", {class:"row"});
-    nomi.slice(0,15).forEach(n => azioni.append(pulsanteGC(n.nome, () => apriContaMagazzino(n), "small sec")));
-    box.append(azioni);
-    if (nomi.length > 15) box.append(el("p", {class:"muted"}, "Aggiungi qualche lettera per restringere la ricerca."));
+    box.replaceChildren(frammento);
   }
 
-  $("mg-conta-cerca").addEventListener("input", () => {
-    mgSelezioneConta = null; $("mg-conta-lotti").replaceChildren();
-    disegnaRicercaContaMagazzino();
-  });
+  for (const id of ["mg-conta-cerca","mg-conta-categoria","mg-conta-ordine"]) {
+    $(id).addEventListener(id==="mg-conta-cerca" ? "input" : "change",disegnaRicercaContaMagazzino);
+  }
 
-  function apriContaMagazzino(prodotto) {
+  function apriContaMagazzino(prodotto, bottone) {
     mgSelezioneConta = prodotto;
-    $("mg-conta-cerca").value = prodotto.nome;
-    mostraTabMg("conta");
+    if (mgTab !== "conta") mostraTabMg("conta");
+    else if (bottone) {
+      $("mg-conta-risultati").querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false");
+      bottone.setAttribute("aria-pressed","true");
+    }
     caricaLottiContaMagazzino(prodotto);
+    const lotti = $("mg-conta-lotti");
+    lotti.focus({preventScroll:true});
+    if (window.matchMedia("(max-width: 760px)").matches) lotti.scrollIntoView({block:"start"});
   }
 
   async function caricaLottiContaMagazzino(prodotto) {
     const box = $("mg-conta-lotti");
-    box.replaceChildren(el("p", {class:"muted"}, "Caricamento dei lotti…"));
+    const titolo = el("h3",{},prodotto.nome);
+    box.replaceChildren(titolo,el("p",{class:"muted"},"Caricamento dei lotti…"));
     const lotti = await tutteLePagine(() => {
       const q = db.from("magazzino_lotti")
         .select("riga_id,descrizione,fornitore,numero,data_fattura,lotto_fornitore,unita,giacenza")
-        .order("data_fattura", { ascending:false }).order("riga_id", { ascending:false });
-      return prodotto.id ? q.eq("nome_nostro_id", prodotto.id) : q.in("riga_id", prodotto.righe);
+        .order("data_fattura",{ascending:false}).order("riga_id",{ascending:false});
+      return prodotto.id ? q.eq("nome_nostro_id",prodotto.id) : q.in("riga_id",prodotto.righe);
     });
-    if (mgSelezioneConta !== prodotto) return;
-    if (lotti.error) { box.textContent = lotti.error.message; return; }
+    if (mgSelezioneConta!==prodotto) return;
+    box.replaceChildren(titolo);
+    if (lotti.error) { box.append(el("p",{role:"alert"},lotti.error.message)); return; }
     const righe = lotti.data || [];
-    box.replaceChildren();
     if (!righe.length) {
-      box.append(el("p", {class:"muted"}, "Per questo prodotto non risultano lotti da contare."));
+      box.append(el("p",{class:"muted"},"Per questo prodotto non risultano lotti da contare."));
       return;
     }
-    box.append(el("p", {class:"muted"}, "Scegli il lotto che hai contato e inserisci la quantità presente nell’unità indicata."));
-    box.append(tabellaGC([
-      { t:"Lotto", forte:true, v:x => x.lotto_fornitore || "Fattura " + x.numero },
-      { t:"Prodotto e fornitore", v:x => x.descrizione + " · " + x.fornitore },
-      { t:"Fattura", v:x => x.numero + " del " + data(x.data_fattura) },
-      { t:"Giacenza", n:true, v:x => mgNumConta.format(Number(x.giacenza)) + " " + (x.unita || "") },
-      { t:"Azione", az:true, v:(x, apri) => x.unita ? pulsanteGC("Conta lotto", apri, "small") : "Unità da verificare" },
-    ],righe,{ dettaglio: (x, det) => disegnaContaLotto(x,det,prodotto) }));
+    const liste = righe.map(x=>disegnaContaLotto(x));
+    box.append(...liste.map(l=>l.card));
+    if (document.activeElement===box) liste.find(l=>l.qta)?.qta.focus({preventScroll:true});
+    caricaUltimeConte(liste);
   }
 
-  function disegnaContaLotto(x,det,prodotto) {
-    const form = el("form",{class:"lavoro-campi"});
-    const qta = el("input",{type:"text",inputmode:"decimal",required:true,autocomplete:"off"});
+  async function caricaUltimeConte(liste) {
+    const perRiga = new Map(liste.filter(l=>l.ultima).map(l=>[String(l.riga),l.ultima]));
+    if (!perRiga.size) return;
+    const r = await db.from("magazzino_conteggi").select("riga_id,contata,unita,contato_il")
+      .in("riga_id",[...perRiga.keys()]).order("contato_il",{ascending:false}).limit(Math.max(100,perRiga.size*5));
+    if (r.error) return;
+    for (const c of r.data || []) {
+      const campo = perRiga.get(String(c.riga_id));
+      if (!campo) continue;
+      perRiga.delete(String(c.riga_id));
+      if (campo.isConnected && !campo.textContent) {
+        campo.textContent="Ultima conta: "+mgNumConta.format(Number(c.contata))+" "+c.unita+
+          " · "+new Date(c.contato_il).toLocaleString("it-IT");
+      }
+    }
+  }
+
+  function disegnaContaLotto(x) {
+    const saldo = el("p",{class:"mg-conta-saldo"});
+    const aggiornaSaldo = () => { saldo.textContent="Giacenza: "+mgNumConta.format(Number(x.giacenza))+" "+(x.unita || ""); };
+    aggiornaSaldo();
+    const card = el("section",{class:"card mg-conta-lotto"},
+      el("b",{},x.lotto_fornitore || "Fattura "+x.numero),
+      el("p",{class:"muted"},x.descrizione+" · "+x.fornitore+" · Fattura "+x.numero+" del "+data(x.data_fattura)),saldo);
+    if (!x.unita) {
+      card.append(el("p",{class:"muted"},"Unità da verificare"));
+      return {card,riga:x.riga_id};
+    }
+    const form = el("form",{class:"mg-conta-form"});
+    const qta = el("input",{type:"text",inputmode:"decimal",required:true,autocomplete:"off", "data-mg-quantita":"", placeholder:"Quantità"});
     const nota = el("input",{type:"text",maxlength:"200",autocomplete:"off"});
     const b = el("button",{type:"submit",class:"btn"},"Conferma quantità contata");
+    const zero = pulsanteGC("Scrivi 0",()=>{ qta.value="0"; qta.focus(); },"small sec");
     const esito = el("p",{role:"status",class:"lavoro-intero"});
-    form.append(el("label",{},"Quantità contata ("+x.unita+")",qta),el("label",{},"Nota facoltativa",nota),b,esito);
-    const ultima = el("p",{class:"muted"});
-    det.replaceChildren(ultima,form);
-    db.from("magazzino_conteggi").select("contata,unita,contato_il")
-      .eq("riga_id",x.riga_id).order("contato_il",{ascending:false}).limit(1).maybeSingle().then(r => {
-        if (!r.error && r.data && ultima.isConnected) {
-          ultima.textContent="Ultima conta: "+mgNumConta.format(Number(r.data.contata))+" "+r.data.unita+
-            " · "+new Date(r.data.contato_il).toLocaleString("it-IT");
-        }
-      });
+    const ultima = el("small",{class:"muted"});
+    const note = el("details",{},el("summary",{},"Aggiungi nota"),el("label",{},"Nota facoltativa",nota));
+    form.append(el("div",{class:"row mg-conta-comandi"},el("label",{},"Quantità contata ("+x.unita+")",qta),zero,b),note,esito);
+    card.append(form,ultima);
     form.addEventListener("submit",async e => {
       e.preventDefault();
       if (b.disabled) return;
@@ -7938,8 +8020,8 @@
       const comando = JSON.stringify([x.riga_id,x.giacenza,contata,testo]);
       if (!mgTentativiConta.has(comando)) mgTentativiConta.set(comando,crypto.randomUUID());
       const chiave = mgTentativiConta.get(comando);
-      let registrata = false;
-      b.disabled=qta.disabled=nota.disabled=true; esito.textContent="";
+      b.disabled=qta.disabled=nota.disabled=zero.disabled=true;
+      esito.textContent="";
       try {
         const { data:j,error } = await db.rpc("magazzino_conta_fisica",{
           p_riga:x.riga_id,p_attesa:x.giacenza,p_contata:contata,p_nota:testo,p_chiave:chiave
@@ -7947,8 +8029,9 @@
         if (error) { esito.textContent=error.message; return; }
         if (j.esito==="giacenza_cambiata") {
           mgTentativiConta.delete(comando);
-          await caricaLottiContaMagazzino(prodotto);
-          avviso("La giacenza del lotto è cambiata. Controlla il saldo aggiornato prima di confermare.");
+          x.giacenza=j.giacenza; aggiornaSaldo();
+          esito.textContent="La giacenza del lotto è cambiata. Controlla il saldo prima di confermare.";
+          mgContaDaAggiornare=true;
           return;
         }
         if (j.esito!=="ok") {
@@ -7959,19 +8042,23 @@
           return;
         }
         mgTentativiConta.delete(comando);
-        registrata = true;
+        x.giacenza=j.giacenza; aggiornaSaldo();
+        mgContaDaAggiornare=true;
         const differenza=Number(j.differenza);
-        const risultato="Conta registrata: "+mgNumConta.format(Number(j.giacenza))+" "+x.unita+
+        const qtaTesto=mgNumConta.format(Number(j.giacenza))+" "+x.unita;
+        esito.textContent="Conta registrata: "+qtaTesto+
           (differenza ? " ("+(differenza>0?"+":"")+mgNumConta.format(differenza)+" "+x.unita+")" : ".");
-        esito.textContent=risultato;
-        await caricaMagazzino();
-        if (mgSelezioneConta===prodotto) await caricaLottiContaMagazzino(prodotto);
-        avviso(risultato,true);
+        ultima.textContent="Ultima conta: "+qtaTesto+" · "+new Date().toLocaleString("it-IT");
+        qta.value=nota.value=""; note.open=false;
+        if (card.isConnected && mgTab==="conta") {
+          const campi=[...$("mg-conta-lotti").querySelectorAll("[data-mg-quantita]")];
+          campi.slice(campi.indexOf(qta)+1).find(c=>!c.disabled)?.focus();
+        } else if (mgTab!=="conta") aggiornaMagazzinoDopoConta();
       } catch {
-        if (registrata) avviso("Conta registrata. Ricarica la pagina per aggiornare il saldo.",true);
-        else esito.textContent="Collegamento interrotto. Riprova con la stessa quantità.";
-      } finally { b.disabled=qta.disabled=nota.disabled=false; }
+        esito.textContent="Collegamento interrotto. Riprova con la stessa quantità.";
+      } finally { b.disabled=qta.disabled=nota.disabled=zero.disabled=false; }
     });
+    return {card,qta,ultima,riga:x.riga_id};
   }
   // Lotti: richieste di prelievo sullo stesso nome canonico del magazzino.
   let lmNomi = [], lmSaldi = null, lmDaMagazzino = null;

@@ -2419,6 +2419,10 @@ Migrazioni applicate: `20261201205143_banco_lotti_finiti_collegati.sql`, `202612
 
 Aggiunta la conferma della quantità contata in Magazzino, con storico per lotto e differenza nei movimenti. Il tablet mostra in parallelo i saldi nelle unità disponibili e indica i pezzi interi. Riscontrato il prelievo dalla Lavagna di 3 pezzi di tonno Callipo sul lotto della fattura 1/10378.
 
+### 02/12/2026 — Catalogo per la conta fisica
+
+Confermato il perimetro di magazzino per documento dal 1° settembre 2026 incluso. Nessun lotto precedente con saldo attivo. Conta fisica con elenco A–Z, filtro e ordinamento per categoria, lotti e quantità modificabili direttamente nella scheda.
+
 ## 02/12/2026 — Dati di banco, etichette e ricette della carta
 
 Verificate 291 voci attive, registrate 247 schede di consultazione e 121 proposte o dichiarazioni di allergeni nel Menu. Le ricette operative sono state riusate e i prodotti con ricetta, prezzo o stato già registrati conservano quei dati. 39 schede riportano valori nutrizionali con base e fonte. Applicate in Supabase e salvate in Git le migrazioni `20261202014218`–`20261202014426`.
