@@ -119,6 +119,41 @@
       fornApri = x.soggetto_id; await caricaFornitori();
     });
     f.append(sv, el("div", {}, esito)); d.append(f);
+    const collegati = el("div", { style: "margin-top:12px" });
+    const esitoCollegati = el("div", { role: "status" });
+    const mostra = pulsanteGC("Mostra preventivi e acconti collegati", async (b) => {
+      b.disabled = true;
+      esitoCollegati.textContent = "Caricamento…";
+      const { data: pratiche, error } = await tutteLePagine(() => db.from("preventivi_pagamenti")
+        .select("id,numero,tipo,importo,documenti,fatture!preventivi_pagamenti_fattura_id_albero_fk!inner(numero,documento_id)")
+        .eq("fatture.soggetto_id", x.soggetto_id)
+        .eq("fatture.verso", "ricevuta")
+        .order("id", { ascending: false }));
+      if (error) {
+        esitoCollegati.textContent = "Lettura dei collegamenti non riuscita. Riprova.";
+        b.disabled = false;
+        return;
+      }
+      b.remove();
+      esitoCollegati.textContent = pratiche.length
+        ? pratiche.length + (pratiche.length === 1 ? " pratica collegata alla fattura ricevuta" : " pratiche collegate alle fatture ricevute")
+        : "Nessun preventivo o acconto collegato alle fatture di questo fornitore.";
+      if (!pratiche.length) return;
+      collegati.append(tabellaGC([
+        { t: "Pratica", forte: true, v: (p) => [p.tipo, p.numero].filter(Boolean).join(" ") || "Rif. " + p.id },
+        { t: "Importo pratica", n: true, v: (p) => euro(p.importo) },
+        { t: "Documenti della pratica", az: true, v: (p) => {
+          const ids = [...new Set(lista(p.documenti).filter(Boolean))];
+          return ids.length ? el("div", {}, ...ids.map((id, i) =>
+            pulsanteGC("Apri documento" + (ids.length > 1 ? " " + (i + 1) : ""), () => apriDocumento(id)))) : "—";
+        } },
+        { t: "Fattura collegata", az: true, v: (p) => p.fatture.documento_id
+          ? pulsanteGC("Apri fattura" + (p.fatture.numero ? " " + p.fatture.numero : ""), () => apriDocumento(p.fatture.documento_id))
+          : p.fatture.numero || "—" },
+      ], pratiche));
+    }, "small sec");
+    collegati.append(mostra, esitoCollegati);
+    d.append(collegati);
     return d;
   }
   $("fo-cerca").addEventListener("input", disegnaFornitori); $("fo-filtro").addEventListener("change", disegnaFornitori);
