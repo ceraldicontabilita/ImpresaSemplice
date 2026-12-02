@@ -1,24 +1,28 @@
-# Il percorso di un documento (tappa 4 della riprogettazione, 23/11/2026)
+# Percorso dei documenti
 
-Un solo percorso, scritto qui e nel database (`fonti_dati`, pagina «Da dove arrivano i dati», `#/s10/fonti-dati`; 30 fonti in 9 gruppi). La regola non cambia: **il tipo di un documento si decide solo dal CONTENUTO letto, mai dal nome del file**; se il testo manca si legge l'immagine; se non è stato letto il file resta dov'è e si segna «da leggere».
+## Dove sono i file
 
-## 1. Entrata
-- **Posta** (Gmail): `posta-leggi` scarica tutto, `posta-parole` legge oggetto, testo e allegati a parole chiave.
-- **Drive**: cartella «00 DA LEGGERE» (e le altre cartelle registrate in `cartelle_drive`); `drive-fatture-nuovi` cerca le fatture nuove.
-- **API**: PayPal e SumUp (`paypal-sync`, `sumup-sync`).
-- **Un file nuovo ricevuto in chat** va messo su Drive nella cartella giusta e collegato in `documenti_posizioni`.
+| Elemento | Dove si verifica |
+| --- | --- |
+| File caricati attraverso Archivio originali e lettori che scrivono nello stesso deposito | Supabase Storage, bucket privato `archivio-originali`. La pagina [Archivio originali](../public/archivio-originali.html) consulta la vista autorizzata `archivio_originali`. |
+| Documenti già censiti con un riferimento Google Drive | `documenti_posizioni.drive_id` e la pagina che apre l’originale. Alcuni estratti usano ancora questo collegamento. |
+| Dati estratti, relazioni, stati e riconciliazioni | Database Supabase del progetto ImpresaSemplice. Le tabelle del dominio conservano i risultati della lettura e i collegamenti. |
+| Provenienza e lettore previsti per un dato | Pagina «Da dove arrivano i dati» e tabella `fonti_dati`. |
 
-## 2. Testo
-`giro-fatture` e `giro-estratti` mettono in coda e leggono i PDF: il testo va in `documenti_testo`. Un PDF senza testo (scansione) **non si butta**: resta in `99 Copie da eliminare/Scansioni senza testo` con la nota «DA LEGGERE» in `censimento_contenuto` (`0659`) finché non è letto come immagine.
+## Come si lavora
 
-## 3. Riconoscimento dal contenuto
-`riconosci-documenti` (ogni 5 minuti) decide il tipo dal testo (`documenti.tipo`, `categoria`, `sottotipo`). Il censimento `censimento_contenuto` confronta tipo letto e cartella (`docs/CENSIMENTO_CONTENUTO.md`).
+1. Recepisci il documento attraverso il caricamento previsto, la posta o il lettore della fonte già in uso.
+2. Identifica il tipo e i dati dal testo o dall’immagine dell’originale. Registra l’impronta, la provenienza e l’esito di lettura.
+3. Usa il lettore e la registrazione previsti per la categoria. Fattura, prova di pagamento, movimento e scrittura contabile conservano le proprie identità.
+4. Verifica che il record punti all’originale corretto e che «Apri» o «Scarica» recuperino il file. Un riferimento presente richiede questa prova.
+5. Se manca un file, controlla il deposito, le provenienze collegate, la posta acquisita e le code di lettura prima di richiederlo.
 
-## 4. Lettori per tipo (lavori pianificati: `docs/LAVORI_PIANIFICATI.md`)
-Fatture e corrispettivi, estratti e movimenti di banca, F24 e quietanze, cedolini e ratei, UNILAV, cartelle e rateizzi, PayPal, SumUp, assegni, carte personali. Ogni lettore scrive nelle sue tabelle e in `fonti_dati`.
+Le fatture XML e ZIP si possono caricare nella pagina Fatture. Il lettore `fatture-carica` salva gli originali nel bucket. Anche il caricamento dedicato degli estratti BPM usa lo stesso deposito. Le fatture provenienti da altri canali conservano i propri riferimenti.
 
-## 5. Pagine
-Ogni dato si vede in una pagina e si associa agli altri dati come scritto nell'albero delle relazioni (`albero_tabelle`, `albero_relazioni`).
+## Lettori Drive ancora configurati
 
-## Scansioni senza testo (1.254 PDF)
-Lette come immagine il 23/11/2026 con l'OCR del connettore Drive, a lotti da 26: ogni file ha una nota «letto come immagine 23/11/2026: tipo; data; soggetto; numero e importo» in `censimento_contenuto.nota` (migrazioni `0660` e seguenti, file in `supabase/migrations/`). Nessun file è stato spostato, rinominato o cancellato: la cartella `99 Copie da eliminare` la svuota solo il titolare. I file «NON LETTO» (nessun testo estratto) restano da guardare a mano.
+Al 2 dicembre 2026 risultano attivi in produzione `drive-fatture-nuovi`, `giro-fatture` e `giro-estratti`. I primi due richiamano `drive-fatture`, il terzo `drive-estratti`. Le definizioni si verificano in `cron.job` e gli esiti in `cron.job_run_details`, nei log delle funzioni e nei documenti acquisiti. La sezione Estratti supporta sia file in Storage sia collegamenti Drive già registrati.
+
+Per completare il passaggio di un flusso a Storage, confronta gli originali per impronta, mantieni i collegamenti e verifica l’apertura dal gestionale con un account ammesso. Controlla poi che il lettore sostitutivo acquisisca e colleghi una nuova prova. La copertura si misura per singolo documento e per flusso.
+
+La copia dei file di Supabase Storage si verifica a parte rispetto al backup del database.
