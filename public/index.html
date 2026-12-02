@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=3e327a57">
+<link rel="stylesheet" href="stile.css?v=3b66d983">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -662,17 +662,21 @@
       </section>
     </div>
     <div id="p-produzione" hidden>
+      <p class="registro-nota">Per creare un lotto, apri Nuova produzione, scegli la ricetta e controlla ingredienti, scarico e scadenza nell’anteprima.</p>
       <div class="lavoro-barra">
-        <button type="button" id="pr-nuova" class="btn">Nuova produzione</button>
+        <button type="button" id="pr-nuova" class="btn" disabled>Nuova produzione</button>
+        <a class="btn sec" href="#/s14/ricette">Ricettario</a>
+        <a class="btn sec" href="#/s14/banco">Banco e vendite</a>
         <button type="button" id="pr-apri-lotti" class="btn sec">Archivio lotti</button>
       </div>
+      <p id="pr-stato-ricette" role="status" hidden></p>
       <div id="pr-ricevuta" aria-live="polite"></div>
       <h3 class="lavoro-titolo">Produzioni registrate</h3>
       <div id="pr-storico"></div>
       <dialog id="pr-dialogo" class="lavoro-dialogo" aria-labelledby="pr-titolo">
         <div class="lavoro-barra"><h2 id="pr-titolo">Nuova produzione</h2><button type="button" id="pr-chiudi" class="btn sec">Chiudi</button></div>
         <div class="lavoro-campi">
-          <label class="lavoro-intero">Ricetta<select id="pr-ricetta"></select></label>
+          <label class="lavoro-intero">Ricetta<select id="pr-ricetta" required></select></label>
           <div id="pr-resa" class="muted lavoro-intero" aria-live="polite"></div>
           <label><span id="pr-quantita-label">Quanto vuoi produrre?</span><input id="pr-q" type="number" inputmode="decimal" min="0" step="any" placeholder="Es. 2"></label>
           <label>Unità<select id="pr-u"><option value="kg">Chili (kg)</option><option value="pz">Pezzi</option><option value="l">Litri (l)</option></select></label>
@@ -833,13 +837,13 @@
       <datalist id="hr-ruoli"></datalist>
     </div>
     <div id="p-fascpaghe" hidden>
-      <p class="muted">Un solo calcolo per tutte le schede. Dovuto = netto del cedolino più l'acconto trattenuto in busta; pagato = bonifici che sono stipendio (prestiti, utili e conciliazioni restano fuori e si vedono in «Pagamenti effettuati»). Ci sono tutti i cedolini dal 2011 e tutti i bonifici dal 2018 (prima del 2018 i bonifici non sono registrati). Il filtro «Solo da dicembre 2022» applica la regola del 06/11/2026. La scheda «Cedolini e bonifici» aggancia ogni cedolino ai suoi bonifici.</p>
+      <p class="muted">Il dovuto comprende il netto del cedolino e l’acconto trattenuto in busta. Il saldo usa il registro dei bonifici dal 2018. Il partitario mostra le quote collegate alle buste paga del mese e i movimenti per data bancaria.</p>
       <div class="fp-filtri">
         <div><label for="fp-dip">Persona</label><select id="fp-dip"></select></div>
         <div><label for="fp-dal">Dal mese</label><input type="month" id="fp-dal"></div>
         <div><label for="fp-al">Al mese</label><input type="month" id="fp-al"></div>
         <button type="button" class="sec" id="fp-azzera">Tutto il periodo</button>
-        <label class="fp-peri"><input type="checkbox" id="fp-peri"> Solo da dicembre 2022 (regola del 06/11/2026)</label>
+        <label class="fp-peri"><input type="checkbox" id="fp-peri"> Solo da dicembre 2022</label>
       </div>
       <div class="tabs" id="fp-tabs" role="group" aria-label="Viste del fascicolo"></div>
       <div id="fp-cifre"></div>
@@ -1119,9 +1123,13 @@
     <div id="p-bancov" hidden>
       <p class="muted">Ciò che mandi al banco, e la sera (o il giorno dopo) quanti ne hai <b>venduti</b>: la differenza è lo scarto. Da questi dati nascono classifica, scarto medio e medie in Analitiche › Ricette più vendute. Le produzioni «al banco» compaiono da sole; il resto (dalle riserve) lo registri con «Manda al banco».</p>
       <div class="row"><div><label for="bv-data">Giorno</label><input id="bv-data" type="date"></div><div style="align-self:end"><button type="button" class="small sec" id="bv-ieri">Ieri</button> <button type="button" class="small sec" id="bv-oggi">Oggi</button></div></div>
+      <div class="lavoro-barra">
+        <a class="btn sec" href="#/s14/produzione">Vai a Produzione</a>
+        <button type="button" id="bv-apri-invio" disabled>Manda al banco dalle riserve</button>
+      </div>
       <h3 style="margin:1rem 0 .3rem">Mandati al banco</h3>
       <div id="bv-lista"></div>
-      <details class="card" style="margin-top:12px"><summary><b>Manda al banco</b> (dai lotti disponibili in riserve)</summary>
+      <details id="bv-invio" class="card" style="margin-top:12px" hidden><summary><b>Manda al banco</b> (dai lotti disponibili in riserve)</summary>
         <input id="bv-cerca" type="search" list="bv-ricette" placeholder="Prodotto (scrivi e scegli)" autocomplete="off" aria-label="Prodotto">
         <datalist id="bv-ricette"></datalist>
         <div class="row"><div><label for="bv-q">Quantità</label><input id="bv-q" type="text" inputmode="decimal" placeholder="Es. 10"></div><div><label for="bv-u">Unità</label><select id="bv-u"><option value="pz">pezzi</option><option value="kg">kg</option></select></div></div>
@@ -1282,6 +1290,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=7283d738"></script>
+<script src="app.js?v=d4b25b47"></script>
 </body>
 </html>

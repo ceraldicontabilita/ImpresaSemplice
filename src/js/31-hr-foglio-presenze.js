@@ -87,6 +87,10 @@
   }
   function hpFoglio(m, box) {
     if (!hpPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in questo mese.")); return; }
+    if (!hpMie.size) box.append(el("div", { class: "msg" },
+      el("strong", {}, "Nessuna presenza registrata per " + nomeMese(m + "-01") + "."),
+      el("p", {}, "Per inserire una presenza, seleziona il giorno nella riga della persona."),
+      hpStu.size ? pulsanteGC("Apri il foglio dello studio", () => { hpVista = "studio"; disegnaHrPresenze(); }, "sec") : null));
     box.append(hpGriglia(m, (p, d) => {
       const x = hpMie.get(p.id + "|" + d), i = x ? hpIdx(x.voce) : -1;
       const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : "") + (hpSel && hpSel.dip === p.id && hpSel.data === d ? " sel" : ""), "aria-label": p.nominativo + " " + d + (x ? " " + x.voce : " vuoto"), title: x && x.nota ? x.nota : "" }, i >= 0 ? HP_VOCI[i][1] : "");

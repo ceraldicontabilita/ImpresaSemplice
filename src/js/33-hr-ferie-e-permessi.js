@@ -28,7 +28,14 @@
   const hfNome = (id) => { const x = hfPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
   function hfCalendario(box) {
     const m = hfMese(), n = hpGiorni(m);
-    const attesa = hfRich.filter((x) => x.stato === "in attesa");
+    const delMese = hfRich.filter((x) => x.dal <= hpData(m, n) && x.al >= m + "-01");
+    const attesa = delMese.filter((x) => x.stato === "in attesa");
+    if (!hfPres.size && !delMese.some((x) => ["in attesa", "approvata"].includes(x.stato))) {
+      box.append(el("div", { class: "msg" },
+        el("strong", {}, "Nessuna assenza a calendario per " + nomeMese(m + "-01") + ". "),
+        pulsanteGC("Inserisci richiesta", () => { hfVista = "nuova"; disegnaHrFerie(); })));
+      return;
+    }
     box.append(el("p",{class:"muted"},"Le richieste orarie approvate compaiono nel Foglio presenze e nel riepilogo come dettaglio separato; le ore del periodo non sono replicate ogni giorno."), hpLegenda(), el("p", { class: "muted" }, "Il «?» è una richiesta ancora da approvare."));
     if (!hfPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
     const salvo = hpPers; hpPers = hfPers.filter(p=>p.attivo || [...hfPres.keys()].some(k=>k.startsWith(p.id + "|")) || hfRich.some(x=>x.dipendente_id===p.id && x.dal<=hpData(m,n) && x.al>=m+"-01"));

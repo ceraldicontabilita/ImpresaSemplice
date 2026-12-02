@@ -28,31 +28,38 @@
   }
   async function caricaProduzione() {
     avviso("");
+    const stato = $("pr-stato-ricette");
+    const mostraStato = (testo) => { stato.textContent = testo; stato.hidden = !testo; };
+    $("pr-nuova").disabled = true;
+    mostraStato("Caricamento delle ricette…");
     const [ri, st] = await Promise.all([
       tutteLePagine(() => db.from("ricette").select("id,nome,semilavorato,nascosta,porzioni,peso_pezzo_g,dosi_base,catalogo:web_dati->ricettario_unico").eq("nascosta", false).order("nome").order("id")),
       db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,prodotto_registrato:web_dati->>product,conservazione_numero:web_dati->>storageEquipment,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito,scaricato_quantita,scaricato_unita)").order("id", { ascending: false }).limit(50),
     ]);
-    const errore = ri.error || st.error;
-    if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
+    if (ri.error) { mostraStato("Ricette non disponibili. Riprova riaprendo Produzione."); avviso("Lettura ricette non riuscita: " + ri.error.message); return; }
     prRicette = (ri.data || []).filter((x) => !x.catalogo?.consultazione).map((x) => ({ ...x, nome: x.catalogo?.nome || x.nome }));
     prRicette.sort((a, b) => a.nome.localeCompare(b.nome, "it", { sensitivity: "base" }));
     const sel = $("pr-ricetta"); const corrente = sel.value; sel.replaceChildren();
-    if (!prRicette.length) sel.append(el("option", { value: "" }, "Nessuna ricetta: inseriscile in Lotti › Ricette"));
+    sel.append(el("option", { value: "" }, "Scegli una ricetta"));
     prRicette.forEach((x) => sel.append(el("option", { value: x.id }, x.nome + (x.semilavorato ? " (preparazione interna)" : ""))));
     const scelta = prDaScheda;
-    if (scelta || corrente) sel.value = scelta || corrente;
+    sel.value = prRicette.some((x) => String(x.id) === (scelta || corrente)) ? scelta || corrente : "";
+    $("pr-nuova").disabled = !prRicette.length;
+    mostraStato(prRicette.length ? "" : "Nessuna ricetta disponibile. Apri il Ricettario per preparare la prima.");
     if (scelta) {
       prDaScheda = null;
       azzeraAnteprima();
       $("pr-ricevuta").replaceChildren();
       const r = prRicette.find((x) => String(x.id) === sel.value);
       suggerisciUnitaProduzione(r);
-      if (!$("p-produzione").hidden) mostraProduzione();
+      if (r && !$("p-produzione").hidden) mostraProduzione();
+      if (!r) mostraStato("La ricetta selezionata non è disponibile per la produzione.");
     }
-    if (!scelta && !corrente) suggerisciUnitaProduzione(prRicette[0]);
+    if (!scelta && !corrente) suggerisciUnitaProduzione();
     mostraResaProduzione();
     if (!$("pr-data").value) $("pr-data").value = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
-    disegnaStoricoProduzione(st.data || []);
+    if (st.error) $("pr-storico").replaceChildren(el("p", { class: "msg" }, "Storico non disponibile. " + st.error.message));
+    else disegnaStoricoProduzione(st.data || []);
   }
   function azioniLottoProduzione(lotto, destinazione) {
     const azioni = el("div", { class: "row" });
@@ -269,7 +276,16 @@
     c.append(reg);
     box.append(c);
   }
-  $("pr-nuova").addEventListener("click", mostraProduzione);
+  $("pr-nuova").addEventListener("click", () => {
+    $("pr-ricetta").value = "";
+    $("pr-dest").value = "";
+    $("pr-conservazione-numero").value = "";
+    suggerisciUnitaProduzione();
+    azzeraAnteprima();
+    mostraResaProduzione();
+    mostraProduzione();
+    $("pr-ricetta").focus();
+  });
   $("pr-apri-lotti").addEventListener("click", () => {
     $("ar-cerca").value = "";
     $("ar-filtro").value = "tutti";

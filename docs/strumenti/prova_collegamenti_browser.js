@@ -18,7 +18,7 @@ function routeFor(panel){
   const context=await browser.newContext({viewport:{width:390,height:900},timezoneId:'Europe/Rome'});
   // Data fissa rende stabile il test anche quando cambia l'anno della macchina CI.
   await context.addInitScript(()=>{const RealDate=Date;window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:['2026-12-01T10:00:00Z']));}static now(){return new RealDate('2026-12-01T10:00:00Z').getTime();}};});
-  const stub=read('stub_righe.txt').replace('${JSON.stringify(modo)}','"pieno"')+'\n'+['fixture_missioni_presenze.js','fixture_hr_collegamenti.js','fixture_banco_lotti.js','fixture_incassi_cassa.js'].map(read).join('\n');
+  const stub=read('stub_righe.txt').replace('${JSON.stringify(modo)}','"pieno"')+'\n'+['fixture_missioni_presenze.js','fixture_hr_collegamenti.js','fixture_banco_lotti.js','fixture_incassi_cassa.js','fixture_fascicolo_paghe.js'].map(read).join('\n');
   await context.route(/supabase-js|supabase\.min|@supabase/,r=>r.fulfill({contentType:'application/javascript',body:stub}));
   await context.route(/https:\/\/[^/]+\.supabase\.co\//,r=>r.abort());
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
@@ -26,6 +26,19 @@ function routeFor(panel){
   const navigate=async route=>{await page.evaluate(hash=>{location.hash='#/'+hash;},route);};
   const changed=async(selector,value)=>{await page.locator(selector).fill(value);await page.locator(selector).dispatchEvent('change');};
   await page.goto(base+'/index.html#/s11/presenze');await changed('#hp-mese','2026-12');
+  await navigate('s12/fascicolo-paghe');
+  await page.getByRole('button',{name:'Partitario',exact:true}).click();
+  const ottobre=page.locator('#fp-corpo tr.gc-r').filter({hasText:'ottobre 2026'});
+  const novembre=page.locator('#fp-corpo tr.gc-r').filter({hasText:'novembre 2026'});
+  assert.match(await ottobre.locator('[data-l="Abbinato ai cedolini"]').innerText(),/40,00/);
+  assert.match(await novembre.locator('[data-l="Bonifici per data banca"]').innerText(),/80,00/);
+  await page.getByRole('button',{name:'Apri ottobre 2026',exact:true}).click();
+  await page.getByText(/Bonifico del .*quota abbinata 40,00/).waitFor();
+  await page.getByRole('button',{name:'Pagamenti effettuati',exact:true}).click();
+  const competenze=page.locator('#fp-corpo td[data-l="Cedolini collegati"]');
+  await competenze.getByText(/ottobre 2026/).waitFor();
+  await competenze.getByText('Da abbinare a un cedolino',{exact:true}).waitFor();
+  await navigate('s11/presenze');
   await page.locator('#hp-corpo .hp-grid').waitFor();
   await page.waitForFunction(()=>document.querySelectorAll('#hp-corpo .hp-grid thead th').length===4);
   await page.getByRole('button',{name:'Giorni successivi',exact:true}).click();
@@ -63,7 +76,7 @@ function routeFor(panel){
   await page.waitForFunction(()=>document.querySelector('[aria-label="Riepilogo da inviare"]')?.value.includes('202 REVOCATA'));
   // Trasferimento banco: due lotti reali della fixture, poi storno senza cancellare i legami storici.
   await navigate(bancoRoute);await page.locator('#bv-lista').getByText(/13 pz mandati/).waitFor();
-  await page.locator('#p-bancov > details > summary').click();
+  await page.getByRole('button',{name:'Manda al banco dalle riserve',exact:true}).click();
   await page.locator('#bv-cerca').fill('Cornetto di prova');await page.locator('#bv-q').fill('7');await page.locator('#bv-u').selectOption('pz');await page.locator('#bv-manda').click();
   await page.waitForFunction(()=>window.__bancoProva.invii.length===2);
   await page.locator('#bv-lista').getByText(/20 pz mandati/).waitFor();

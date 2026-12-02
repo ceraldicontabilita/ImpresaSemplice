@@ -1,7 +1,7 @@
   // ── HR: Assunzione e contratti ──
   // Dati: vista rapporti_dettaglio (cedolino più recente e contratto archiviato), modelli: tabella contratti_modelli (testo dei contratti del titolare, migrazione 0373).
   const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
-  let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
+  let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {}, ctStato = "attivi";
   /* PAGINE DELLO SCHELETRO COLLEGATE AL DATABASE NUOVO (19/11/2026): IVA, INPS, Verbali dei noleggi, PayPal, Soci */
   const schermoFiltri = window.matchMedia("(max-width:900px)");
   function filtroAdattivo(griglia) {
@@ -2346,9 +2346,19 @@
   }
   const ctDataIt = (d) => (d ? hrData(String(d).slice(0, 10)) : "");
   function ctRapporti(box) {
-    const righe = ctRap.map((r) => ({ r, a: ctAna.get(r.dipendente_id) || {} })).sort((x, y) => (x.a.attivo === y.a.attivo ? (x.r.nominativo < y.r.nominativo ? -1 : 1) : x.a.attivo ? -1 : 1));
+    const tutte = ctRap.map((r) => ({ r, a: ctAna.get(r.dipendente_id) || {} })).sort((x, y) => String(x.r.nominativo || "").localeCompare(String(y.r.nominativo || ""), "it"));
+    const gruppi = { attivi: tutte.filter((x) => x.a.attivo === true), archivio: tutte.filter((x) => x.a.attivo !== true) };
+    const righe = gruppi[ctStato];
+    const filtri = el("div", { class: "tabs", role: "group", "aria-label": "Stato dei rapporti" });
+    for (const [k, nome] of [["attivi", "In forza"], ["archivio", "Archiviati e da verificare"]]) {
+      const b = pulsanteGC(nome + " (" + gruppi[k].length + ")", () => { ctStato = k; disegnaHrContr(); }, k === ctStato ? "on" : "");
+      b.setAttribute("aria-pressed", String(k === ctStato));
+      filtri.append(b);
+    }
+    box.append(filtri);
+    if (!righe.length) { box.append(el("p", { class: "registro-nota" }, "Nessun rapporto in questa vista.")); return; }
     box.append(tabellaGC([
-      { t: "Persona", forte: true, v: (x) => x.r.nominativo + (x.a.attivo ? "" : " (cessato)") },
+      { t: "Persona", forte: true, v: (x) => x.r.nominativo + (x.a.attivo === false ? " (cessato)" : x.a.attivo === true ? "" : " (stato da verificare)") },
       { t: "Contratto", v: (x) => [x.a.contratto, x.a.orario].filter(Boolean).join(" · ") || "—" },
       { t: "Mansione", v: (x) => x.r.contratto_mansione || x.r.mansione_cedolino || "—" },
       { t: "Livello", v: (x) => x.r.livello_cedolino || (x.r.contratto_livello ? "livello " + x.r.contratto_livello + (x.r.contratto_qualifica ? " qualifica " + x.r.contratto_qualifica : "") : "—") },
