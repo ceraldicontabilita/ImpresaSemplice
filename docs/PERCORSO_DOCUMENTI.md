@@ -5,7 +5,7 @@
 | Elemento | Dove si verifica |
 | --- | --- |
 | File caricati attraverso Archivio originali e lettori che scrivono nello stesso deposito | Supabase Storage, bucket privato `archivio-originali`. La pagina [Archivio originali](../public/archivio-originali.html) consulta la vista autorizzata `archivio_originali`. |
-| Documenti già censiti con un riferimento Google Drive | `documenti_posizioni.drive_id` e la pagina che apre l’originale. Alcuni estratti usano ancora questo collegamento. |
+| Documenti pregressi mancanti in Storage | Google Drive è una fonte di solo recupero. Il riferimento storico resta in `documenti_posizioni.drive_id`. La copia recuperata viene salvata e verificata in Supabase Storage. |
 | Dati estratti, relazioni, stati e riconciliazioni | Database Supabase del progetto ImpresaSemplice. Le tabelle del dominio conservano i risultati della lettura e i collegamenti. |
 | Provenienza e lettore previsti per un dato | Pagina «Da dove arrivano i dati» e tabella `fonti_dati`. |
 

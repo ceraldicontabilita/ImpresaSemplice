@@ -45,7 +45,7 @@ consolidated_source: single-agent-rules
 
 - Il progetto Supabase operativo di ImpresaSemplice è `qswbzkfyphpzivjogthe`. Il database conserva dati strutturati, relazioni, stato e audit. Per i nomi effettivi di schemi, tabelle e funzioni si consulta il progetto corrente.
 - Il bucket privato `archivio-originali` in Supabase Storage conserva gli originali dei caricamenti, gli allegati della posta e i PDF mensili generati dal gestionale. Per i file pregressi si riscontrano SHA-256, dimensione e apertura con un account ammesso.
-- Le posizioni storiche si conservano per la provenienza e per il recupero dei file ancora da riscontrare. Usa il [percorso dei documenti](PERCORSO_DOCUMENTI.md) per leggere lo stato degli ingressi e dei cron.
+- Decisione del titolare del 02/12/2026. Supabase Storage è il deposito operativo di ImpresaSemplice per documenti e file di lavoro, inclusi gli Excel prodotti per il gestionale. Google Drive si usa esclusivamente per recuperare documenti pregressi mancanti in Supabase. Ogni recupero si chiude con il salvataggio e la verifica della copia in Storage. Le posizioni storiche restano come riferimenti di provenienza. Il [percorso dei documenti](PERCORSO_DOCUMENTI.md) descrive ingressi e cron.
 - Presenza del file, cartella e identificativo del provider sono riferimenti di provenienza. L’avvenuta acquisizione, l’esito di lettura e la riconciliazione si verificano nei rispettivi registri.
 - I fogli importati o esportati non diventano registri concorrenti. Credenziali e token si custodiscono nei meccanismi previsti dal servizio, con accessi minimi e senza esporli in URL o log.
 
