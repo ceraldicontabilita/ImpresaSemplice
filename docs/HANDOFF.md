@@ -26,3 +26,8 @@ La tabella Magazzino ora consente di confermare la giacenza reale direttamente p
 Le decisioni aziendali e i documenti da richiedere si verificano nei [promemoria](PROMEMORIA_APERTI.md).
 
 Il Libro allergeni segnala le 165 voci ancora da verificare con «Può contenere allergeni · verifica aperta». La matrice dei 14 allergeni conserva gli esiti puntuali.
+
+## Collaudo Tirocini e archivio allergeni
+
+- HR › Assunzione e contratti › Tirocini. Verificare in sessione HR l’apertura degli originali e la creazione di un secondo fascicolo. Le firme si confermano dopo il controllo della copia. Le prove con dati personali restano nel gestionale.
+- Archivio originali. Matrice Excel dei 14 allergeni caricata e scaricata. La copia recuperata coincide per dimensione e SHA-256 con quella caricata. Restano le verifiche di composizione sulle singole voci.
