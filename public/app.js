@@ -1491,8 +1491,12 @@
     return { cv, c, W, H };
   }
   function rasterizza(data, w, h, soglia) { const per = Math.ceil(w / 8), out = new Uint8Array(per * h); for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; const lum = data[i + 3] === 0 ? 255 : 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; if (lum < (soglia || 160)) out[y * per + (xx >> 3)] |= 0x80 >> (xx & 7); } return out; }
-  function xmlEpos(bytes, w, h) { let b = ""; for (let i = 0; i < bytes.length; i += 0x8000) b += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="' + EPOS_NS + '"><image width="' + w + '" height="' + h + '" color="color_1" mode="mono">' + btoa(b) + '</image><feed line="2"/><cut type="feed"/></epos-print></s:Body></s:Envelope>'; }
+  function eposImmagine(bytes, w, h) { let b = ""; for (let i = 0; i < bytes.length; i += 0x8000) b += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return '<image width="' + w + '" height="' + h + '" color="color_1" mode="mono">' + btoa(b) + '</image>';
+  }
+  function eposDocumentoImmagini(immagini) {
+    return '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="' + EPOS_NS + '">' + immagini.join('') + '<feed line="2"/><cut type="feed"/></epos-print></s:Body></s:Envelope>'; }
+  function xmlEpos(bytes, w, h) { return eposDocumentoImmagini([eposImmagine(bytes, w, h)]); }
   async function inviaEpos(ip, devid, xml) {
     if (!ip) throw new Error("Scrivi l'indirizzo IP della stampante.");
     if (!/^[A-Za-z0-9_.-]{1,30}$/.test(devid)) throw new Error("ID dispositivo ePOS non valido: solo lettere, cifre, «_», «.» e «-», al massimo 30 caratteri.");
@@ -1706,12 +1710,75 @@
       finally { controlli.forEach(c => c.disabled = false); }
     });box.append(form);box.scrollIntoView({block:'nearest'});
   }
+  // Una fascia per blocco mantiene continua la cornice anche sui conti lunghi.
+  function cpXmlConto() {
+    const larghezza = EPOS_LARGHEZZA;
+    const margine = 28;
+    const immagini = [];
+    function fascia(altezza, disegna, prima = false, ultima = false) {
+      const cv = document.createElement('canvas');
+      cv.width = larghezza;
+      cv.height = altezza;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, larghezza, altezza);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(6, 0, 3, altezza);
+      ctx.fillRect(larghezza - 9, 0, 3, altezza);
+      if (prima) ctx.fillRect(6, 0, larghezza - 12, 3);
+      if (ultima) ctx.fillRect(6, altezza - 3, larghezza - 12, 3);
+      ctx.textBaseline = 'middle';
+      ctx.letterSpacing = '1px';
+      disegna(ctx);
+      const punti = ctx.getImageData(0, 0, larghezza, altezza);
+      immagini.push(eposImmagine(rasterizza(punti.data, larghezza, altezza), larghezza, altezza));
+    }
+    function testo(ctx, valore, y, font, allineamento = 'left') {
+      ctx.font = font;
+      ctx.textAlign = allineamento;
+      const x = allineamento === 'center' ? larghezza / 2 : margine;
+      ctx.fillText(valore, x, y, larghezza - 2 * margine);
+    }
+    fascia(166, ctx => {
+      testo(ctx, 'CERALDI', 33, 'bold 42px Arial', 'center');
+      testo(ctx, 'Cassa pasticceria', 73, 'bold 30px Arial', 'center');
+      testo(ctx, 'CONTO NON FISCALE', 109, '24px Arial', 'center');
+      testo(ctx, new Date().toLocaleString('it-IT', {timeZone:'Europe/Rome'}), 140, '22px Arial', 'center');
+      ctx.fillRect(margine, 163, larghezza - 2 * margine, 2);
+    }, true);
+    for (const r of cpRighe) {
+      // Le parole lunghe vengono adattate alla larghezza da fillText.
+      const misura = document.createElement('canvas').getContext('2d');
+      misura.font = 'bold 32px Arial';
+      misura.letterSpacing = '1px';
+      const righe = righeCanvas(misura, r.nome, larghezza - 2 * margine);
+      fascia(56 + righe.length * 38, ctx => {
+        righe.forEach((nome, i) => testo(ctx, nome, 29 + i * 38, 'bold 32px Arial'));
+        const dettaglio = r.quantita + ' × ' + euro(r.centesimi / 100) + ' = ' + euro(r.quantita * r.centesimi / 100);
+        testo(ctx, dettaglio, 29 + righe.length * 38, '28px Arial');
+      });
+    }
+    fascia(112, ctx => {
+      ctx.fillRect(margine, 0, larghezza - 2 * margine, 3);
+      testo(ctx, 'TOTALE', 28, 'bold 26px Arial', 'center');
+      testo(ctx, euro(cpTotale() / 100), 75, 'bold 54px Arial', 'center');
+    }, false, true);
+    return eposDocumentoImmagini(immagini);
+  }
   async function cpStampa() {
-    if(cpOccupata||!cpRighe.length)return;cpOccupata=true;$('cp-config').hidden=true;cpDisegna();
-    const escapeXml=t=>String(t).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'})[c]);
-    const righe=['Ceraldi · Cassa pasticceria','CONTO NON FISCALE',new Date().toLocaleString('it-IT',{timeZone:'Europe/Rome'}),'',...cpRighe.flatMap(r=>[r.nome,r.quantita+' x '+euro(r.centesimi/100)+' = '+euro(r.quantita*r.centesimi/100)]),'','TOTALE '+euro(cpTotale()/100)];
-    const xml='<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="'+EPOS_NS+'"><text lang="it">'+escapeXml(righe.join('\n')+'\n')+'</text><feed line="3"/><cut type="feed"/></epos-print></s:Body></s:Envelope>';
-    try{await inviaEpos(cpConfig.ip,cpConfig.dispositivo,xml);avviso('La stampante ha confermato il comando di stampa.',true);}catch(e){avviso(e.message+' Il conto è conservato. Prima di riprovare controlla se è già uscito.');}finally{cpOccupata=false;cpDisegna();}
+    if (cpOccupata || !cpRighe.length) return;
+    cpOccupata = true;
+    $('cp-config').hidden = true;
+    cpDisegna();
+    try {
+      await inviaEpos(cpConfig.ip, cpConfig.dispositivo, cpXmlConto());
+      avviso('La stampante ha confermato il comando di stampa.', true);
+    } catch (e) {
+      avviso(e.message + ' Il conto è conservato. Prima di riprovare controlla se è già uscito.');
+    } finally {
+      cpOccupata = false;
+      cpDisegna();
+    }
   }
   // ── Fornitori: anagrafica unica (Fatture, Banca, Lotti) con richiesta dei dati mancanti ──
   let fornTutti = [], fornApri = null;
