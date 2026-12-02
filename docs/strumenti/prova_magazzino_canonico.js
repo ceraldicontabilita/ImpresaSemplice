@@ -112,8 +112,14 @@ function scenario() {
       await page.waitForFunction(()=>window.prelieviRichiesti.length===1);
       assert.deepEqual(await page.evaluate(()=>window.prelieviRichiesti),[{p_nome:"n1",p_testo:null,p_quantita:2,p_unita:"kg"}]);
       await page.evaluate(()=>{location.hash="#/s14/magazzino"});
-      await lista.getByRole("button",{name:"Conta fisica",exact:true}).click();
+      const inLinea = lista.locator(".mg-conta-in-linea [data-mg-quantita]").first();
+      await inLinea.fill("9");
+      await inLinea.press("Enter");
+      await lista.getByText("14 kg",{exact:true}).waitFor();
+      assert.equal(await page.locator("#mg-conta").isVisible(),false);
+      await page.locator("#mg-tab").getByRole("button",{name:"Conta fisica",exact:true}).click();
       const conta = page.locator("#mg-conta");
+      await conta.getByRole("button",{name:/^Farina di mandorle/}).click();
       await conta.getByText("L-1",{exact:true}).waitFor();
       const catalogo = conta.locator("#mg-conta-risultati");
       await catalogo.getByRole("button",{name:/^Acqua/}).waitFor();
@@ -126,19 +132,21 @@ function scenario() {
       const q = conta.locator("[data-mg-quantita]");
       await conta.getByRole("button",{name:"Scrivi 0",exact:true}).click();
       assert.equal(await q.inputValue(),"0");
-      assert.equal(await page.evaluate(()=>window.conteggiProva.length),0);
+      assert.equal(await page.evaluate(()=>window.conteggiProva.length),1);
       await q.fill("8");
       await q.press("Enter");
       await conta.getByText("Giacenza: 8 kg",{exact:true}).waitFor();
-      const [registrata] = await page.evaluate(()=>window.conteggiProva);
+      const [inline,registrata] = await page.evaluate(()=>window.conteggiProva);
+      assert.equal(inline.p_attesa,10);
+      assert.equal(inline.p_contata,9);
       assert.equal(registrata.p_riga,100);
-      assert.equal(registrata.p_attesa,10);
+      assert.equal(registrata.p_attesa,9);
       assert.equal(registrata.p_contata,8);
       assert.match(registrata.p_chiave,/^[0-9a-f-]{36}$/);
       await page.locator("#mg-tab").getByRole("button",{name:"Giacenze per prodotto",exact:true}).click();
       await lista.getByText("13 kg",{exact:true}).waitFor();
       await page.close();
     }
-    console.log("Decisioni nuove referenze, giacenza canonica e conta fisica per categoria verificate.");
+    console.log("Nuove referenze, saldi per prodotto e conta per lotto verificate.");
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
