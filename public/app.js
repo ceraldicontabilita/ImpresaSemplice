@@ -1268,13 +1268,57 @@
     });
   }
   ["al-cerca"].forEach((id) => $(id).addEventListener("input", disegnaAllergeni)); ["al-stato", "al-con", "al-vista"].forEach((id) => $(id).addEventListener("change", disegnaAllergeni));
-  $("al-stampa").addEventListener("click", () => {
-    const aperti = [...document.querySelectorAll("#al-lista details")]; aperti.forEach((d) => { d.dataset.era = d.open ? "1" : ""; d.open = true; });
+  async function preparaStampaLibro(pubblico) {
+    const [menu, comp, qromo] = await Promise.all([
+      tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
+      tutteLePagine(() => db.from("prodotti").select("id,ingredienti_libro,aggiornato_il").order("id")),
+      leggiImportatiQromo()
+    ]);
+    if (menu.error || comp.error) throw Error((menu.error || comp.error).message);
+    const testi = new Map(comp.data.map(x => [x.id,x]));
+    const inclusi = menu.data.filter(x => x.visibilita !== "nascosto" && nelCatalogoMenu(x,qromo));
+    if (!inclusi.length || !alAll.length) throw Error("Assortimento o legenda allergeni non disponibili.");
+    const schede = inclusi.map(x => {
+      const c = testi.get(x.id), manca = [];
+      if (!c || c.aggiornato_il !== x.aggiornato_il) throw Error("Una scheda è cambiata. Ripeti il controllo.");
+      if (!c.ingredienti_libro?.trim()) manca.push("composizione per il pubblico");
+      if (!x.allergeni_confermati || !Array.isArray(x.allergeni)) manca.push("conferma allergeni");
+      if (!x.allergeni_fonte?.trim()) manca.push("fonte");
+      if (!Array.isArray(x.tracce)) manca.push("dichiarazione delle tracce");
+      return {x, ingredienti:c.ingredienti_libro, manca};
+    });
+    const listaLibro = $("al-lista"), incomplete = schede.filter(s => s.manca.length);
+    listaLibro.replaceChildren();
+    if (pubblico && incomplete.length) {
+      listaLibro.append(el("h3", {}, "Libro da esporre · "+incomplete.length+" schede da completare"));
+      for (const {x,manca} of incomplete) {
+        const apri = el("button",{type:"button",class:"small sec"},"Apri scheda");
+        apri.onclick=async()=>{try{await caricaCategorie();importatiQromo=qromo;apriProdotto(x);}catch(e){avviso(e.message);}};
+        listaLibro.append(el("div",{class:"card"},el("strong",{},x.nome),el("p",{},manca.join(", ")),apri));
+      }
+      return;
+    }
+    const nomi = codici => codici.map(c => alAll.find(a=>a.codice===c)?.nome || c).join(", ");
+    listaLibro.append(el("h2",{},pubblico?"Ceraldi Caffè · Libro ingredienti e allergeni":"Bozza interna · Ingredienti e allergeni"));
+    for (const {x,ingredienti,manca} of schede) {
+      const voce=el("section",{class:"card"},el("h3",{},x.nome));
+      if (manca.length) voce.append(el("p",{},"Da completare: "+manca.join(", ")));
+      if (ingredienti) voce.append(el("p",{},"Ingredienti: "+ingredienti));
+      if (x.allergeni_confermati && Array.isArray(x.allergeni)) voce.append(el("p",{},"Allergeni: "+(nomi(x.allergeni)||"nessuno dichiarato")));
+      if (Array.isArray(x.tracce)) voce.append(el("p",{},"Possibili tracce: "+(nomi(x.tracce)||"nessuna dichiarata")));
+      listaLibro.append(voce);
+    }
     document.body.classList.add("stampa-libro");
-    const fine = () => { document.body.classList.remove("stampa-libro"); aperti.forEach((d) => { d.open = d.dataset.era === "1"; }); window.removeEventListener("afterprint", fine); };
-    window.addEventListener("afterprint", fine); window.print();
-  });
-
+    window.addEventListener("afterprint",()=>{document.body.classList.remove("stampa-libro");disegnaAllergeni();},{once:true});
+    window.print();
+  }
+  for(const [id,pubblico] of [["al-stampa",false],["al-esponi",true]]) {
+    $(id).addEventListener("click",async()=>{
+      $("al-stampa").disabled=$("al-esponi").disabled=true;
+      try{await preparaStampaLibro(pubblico);}catch(e){avviso("Stampa interrotta: "+e.message);}
+      finally{$("al-stampa").disabled=$("al-esponi").disabled=false;}
+    });
+  }
   // ── Etichette dei lotti prodotti: anteprima, stampa e ristampa registrate ──
   let etProd = [], etStampe = new Map(), etOrig = new Map(), etIngr = new Map(), etProdotti = new Map(), etSchede = new Map();
   let etDaArchivio = null, etLettura = 0;
@@ -9154,6 +9198,22 @@
     ricorda("associa_modo", m);
     if (m === "fornitori") caricaFornitoriLotti(); else if (m === "dizionario") caricaDizionario(); else if (m === "proposte") caricaProposte(); else if (m === "schede") caricaSchede(); else caricaCoda();
   }
+
+  let esclusioniImport = [];
+  function mostraEsclusioniImport(){
+    const cerca=$("as-esclusi-cerca").value.trim().toLocaleLowerCase("it");
+    const visibili=esclusioniImport.filter(x=>(x.descrizione_xml+" "+x.fonte).toLocaleLowerCase("it").includes(cerca));
+    const box=$("as-esclusi-elenco");box.replaceChildren(el("p",{},visibili.length+" decisioni"));
+    box.append(tabellaGC([{t:"Descrizione XML",v:x=>x.descrizione_xml},{t:"Motivo o fonte della decisione",v:x=>x.fonte||"Da documentare"}],visibili));
+  }
+  $("as-esclusi").addEventListener("toggle",async()=>{
+    if(!$("as-esclusi").open)return;
+    const r=await tutteLePagine(()=>db.from("lotti_decisioni_import").select("soggetto_id,chiave,descrizione_xml,fonte")
+      .eq("attiva",true).is("nome_nostro_id",null).order("descrizione_xml").order("soggetto_id").order("chiave"));
+    if(r.error){$("as-esclusi-elenco").textContent=r.error.message;return;}
+    esclusioniImport=r.data||[];mostraEsclusioniImport();
+  });
+  $("as-esclusi-cerca").addEventListener("input",mostraEsclusioniImport);
   // ── Proposte del dizionario (vista dizionario_proposte): conferma a gruppi, mai in automatico per i casi dubbi ──
   let proposte = [];
   async function caricaProposte() {
@@ -9505,6 +9565,28 @@
   }
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
+    const sezioneLibro = $("pp-libro"), salvaLibro = $("pp-libro-salva");
+    sezioneLibro.open = false; salvaLibro.disabled = true;
+    $("pp-libro-ingredienti").value = ""; $("pp-libro-fonte").value = x.allergeni_fonte || "";
+    const selezione = $("pp-libro-tracce"); selezione.replaceChildren();
+    allergeniElenco.forEach(a => { const o = new Option(a.nome,a.codice); o.selected=(x.tracce||[]).includes(a.codice);selezione.add(o); });
+    $("pp-libro-tracce-ok").checked = Array.isArray(x.tracce);
+    db.from("prodotti").select("ingredienti_libro,aggiornato_il").eq("id",x.id).single().then(({data,error})=>{
+      if(prodottoAperto !== x)return;
+      if(error||data.aggiornato_il!==x.aggiornato_il){avviso("Riapri la scheda per aggiornare la composizione.");return;}
+      $("pp-libro-ingredienti").value=data.ingredienti_libro||"";salvaLibro.disabled=false;
+    });
+    salvaLibro.onclick=async()=>{
+      if(!$("pp-libro-tracce-ok").checked){avviso("Verifica le tracce sulla fonte prima di salvare.");return;}
+      salvaLibro.disabled=true;
+      try{
+        const {error}=await db.rpc("libro_salva_composizione",{p_id:x.id,p_letto:x.aggiornato_il,p_ingredienti:$("pp-libro-ingredienti").value,
+          p_fonte:$("pp-libro-fonte").value,p_tracce:Array.from(selezione.selectedOptions,o=>o.value)});
+        if(error)throw error;
+        await caricaProdotti(); const nuova=prodotti.find(p=>p.id===x.id);if(nuova)apriProdotto(nuova);
+        avviso("Composizione salvata. Verifica lo stato degli allergeni.",true);
+      }catch(e){avviso(e.message);}finally{if(prodottoAperto===x)salvaLibro.disabled=false;}
+    };
     const t = $("pp-testa"); t.replaceChildren(el("h1", {}, x.nome));
     const daQromo = importatiQromo.has(String(x.id));
     t.append(el("p", { class: "muted" }, [x.codice, daQromo ? "Scheda prodotto da Qromo" : ""].filter(Boolean).join(" · ")));
@@ -9556,6 +9638,7 @@
       sala: $("pp-sala").checked, asporto: $("pp-asporto").checked, bb: $("pp-bb").checked,
     };
     // Salvare un prezzo non conferma gli allergeni: si mandano solo se confermati.
+    if ($("pp-all-ok").checked && x.allergeni_fonte) campi.allergeni_fonte=x.allergeni_fonte;
     if ($("pp-all-ok").checked) campi.allergeni = [...$("pp-all").querySelectorAll("button.on")].map((b) => b.dataset.codice);
     if (campi.prezzo_banco !== null && Number(campi.prezzo_banco) <= 0) { avviso("Il prezzo banco deve essere maggiore di zero, oppure vuoto."); return; }
     if (campi.prezzo_tavolo !== null && Number(campi.prezzo_tavolo) <= 0) { avviso("Il prezzo tavolo deve essere maggiore di zero, oppure vuoto."); return; }

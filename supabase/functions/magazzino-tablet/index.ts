@@ -34,6 +34,12 @@ Deno.serve(async (req: Request) => {
       const prodotti = await rpc("magazzino_tablet_catalogo", { p_token: String(c.token ?? "") });
       return risposta({ esito: "ok", prodotti });
     }
+    if (c.azione === "barcode" || c.azione === "associa_barcode") {
+      const associa = c.azione === "associa_barcode";
+      if (associa && (typeof c.prodotto !== "string" || !Number.isInteger(c.pezzi))) return risposta({esito:"formato_non_valido"},400);
+      return risposta(await rpc("magazzino_tablet_barcode", { p_token:String(c.token ?? ""), p_codice:String(c.codice ?? ""),
+        p_nome:associa ? c.prodotto : null, p_pezzi:associa ? c.pezzi : null }));
+    }
     if (c.azione === "saldo") {
       const saldi = await rpc("magazzino_tablet_saldo", { p_token: String(c.token ?? ""), p_nome: String(c.prodotto ?? "") });
       return risposta({ esito: "ok", saldi });

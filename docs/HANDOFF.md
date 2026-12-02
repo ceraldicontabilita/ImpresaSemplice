@@ -31,3 +31,9 @@ Il Libro allergeni segnala le 165 voci ancora da verificare con «Può contenere
 
 - HR › Assunzione e contratti › Tirocini. Verificare in sessione HR l’apertura degli originali e la creazione di un secondo fascicolo. Le firme si confermano dopo il controllo della copia. Le prove con dati personali restano nel gestionale.
 - Archivio originali. Matrice Excel dei 14 allergeni caricata e scaricata. La copia recuperata coincide per dimensione e SHA-256 con quella caricata. Restano le verifiche di composizione sulle singole voci.
+
+## Lotti, prelievi e libro ingredienti
+
+- Magazzino › Preleva dal magazzino: l'associazione registra il prodotto per ID e i pezzi per barcode. Il prelievo usa la sessione operatore, il saldo e la chiave di ripetizione già previsti. La lettura ottica da telefono richiede la prova sul dispositivo. Verificare fisicamente i saldi prima di ammettere i prodotti precedentemente esclusi.
+- Dizionario › Esclusi: descrizione XML e motivo o fonte delle decisioni attive. I riferimenti di lotto restano nei dati originari e il formato resta parte dell'identità del prodotto.
+- Libro allergeni: bozza interna e controllo dell'assortimento prima dell'esposizione. Una composizione pubblica modificata o una modifica agli ingredienti richiede una nuova verifica. Il registro delle attività aperte comprende ancora prove di stampa, fonti delle preparazioni e dichiarazioni sulle tracce.

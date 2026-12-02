@@ -63,13 +63,31 @@
       <button id="tablet-accedi" type="button">Inserisci PIN operatore</button>
     </div>
     <section id="tablet-prodotti" hidden>
+            <div class="prelievo-azioni">
+        <button type="button" class="sec" id="bc-live">Scansiona barcode</button>
+        <button type="button" class="sec" id="bc-scatta">Scatta foto</button>
+        <button type="button" class="sec" id="bc-foto">Leggi da foto</button>
+      </div>
+      <input id="bc-camera-file" hidden type="file" accept="image/*" capture="environment">
+      <input id="bc-image-file" hidden type="file" accept="image/*">
+      <video id="bc-video" playsinline muted hidden style="max-width:100%"></video>
+      <button id="bc-stop" type="button" hidden>Chiudi fotocamera</button>
+      <label for="bc-codice">Codice sulla confezione</label>
+      <input id="bc-codice" maxlength="128" autocomplete="off">
+      <button type="button" class="sec" id="bc-cerca">Cerca codice</button>
+      <p role="status" id="bc-esito"></p>
       <label for="tablet-cerca">Cerca prodotto</label>
       <input type="search" id="tablet-cerca" autocomplete="off" placeholder="Es. amarena 1 kg">
       <div id="tablet-elenco"></div>
     </section>
     <section id="tablet-dettaglio" aria-labelledby="tablet-nome" tabindex="-1" hidden>
       <h2 id="tablet-nome"></h2>
-      <p class="tenue" id="tablet-saldo"></p>
+      <p id="bc-formato"></p><div id="bc-associazione" hidden>
+      <label for="bc-pezzi">Pezzi per confezione (1 per la singola bottiglia)</label>
+      <input type="number" id="bc-pezzi" min="1" max="1000" step="1" value="1">
+      <button type="button" id="bc-salva">Conferma associazione</button>
+      <button type="button" id="bc-annulla">Annulla associazione</button></div>
+      <p class="tenue" id="tablet-saldo"></p><p id="tablet-residuo"></p>
       <label for="tablet-quantita">Quantità</label>
       <div class="prelievo-quantita">
         <button id="tablet-meno" class="sec" type="button" aria-label="Diminuisci quantità">−</button>
@@ -82,7 +100,7 @@
       <div class="prelievo-azioni">
         <button id="tablet-indietro" class="sec" type="button">Cambia prodotto</button>
         <button id="tablet-richiesta" type="button">Aggiungi alla lavagna</button>
-        <button id="tablet-conferma" class="sec" type="button" disabled>Preleva ora</button>
+        <button id="tablet-conferma" class="sec" type="button" disabled>Conferma prelievo</button>
       </div>
     </section>
   </section>
@@ -111,7 +129,72 @@
     if (classe) n.className = classe;
     return n;
   };
+  let codiceNuovo="", formatoBarcode="", cameraBarcode=null, revisioneCamera=0, richiestaBarcode=0;
+  function chiudiCameraBarcode(){
+    revisioneCamera++; if(cameraBarcode)cameraBarcode.getTracks().forEach(t=>t.stop());
+    cameraBarcode=null;$("bc-video").srcObject=null;$("bc-video").hidden=$("bc-stop").hidden=true;
+  }
+  async function cercaBarcode(raw){
+    const c=String(raw||"").trim(), richiesta=++richiestaBarcode, sessione=token;
+    codiceNuovo="";formatoBarcode="";$("bc-esito").textContent="";
+    if(!sessioneValida()||!c)return;
+    const j=await chiama({azione:"barcode",token,codice:c});
+    if(richiesta!==richiestaBarcode||sessione!==token||!sessioneValida())return;
+    if(j.esito==="sconosciuto"){
+      codiceNuovo=c;$("bc-esito").textContent="Codice nuovo: "+c+". Cerca e scegli il prodotto.";
+      $("tablet-cerca").focus();return;
+    }
+    const p=prodottiTablet.find(p=>p.nome_nostro_id===j.prodotto);
+    if(j.esito!=="ok"||!p)throw Error(j.motivo||"Associazione da verificare nel dizionario.");
+    formatoBarcode=j.pezzi===1?"Unità singola · 1 pezzo":"Confezione · "+j.pezzi+" pezzi";
+    scegliTablet(p,{quantita:String(j.pezzi),unita:"pz"});
+  }
+  async function salvaBarcode(){
+    if(!sceltoTablet || !codiceNuovo || !sessioneValida())return;
+    const pezzi=Number($("bc-pezzi").value), p=sceltoTablet, c=codiceNuovo;
+    if(!Number.isInteger(pezzi)||pezzi<1||pezzi>1000)throw Error("Inserisci da 1 a 1000 pezzi.");
+    if(!confirm("Collega "+c+" a "+p.nome+", "+pezzi+" pezzi per confezione?"))return;
+    const j=await chiama({azione:"associa_barcode",token,codice:c,prodotto:p.nome_nostro_id,pezzi});
+    if(j.esito!=="ok")throw Error(j.motivo||"Associazione non salvata.");
+    if(sceltoTablet!==p || codiceNuovo!==c || !sessioneValida())return;
+    codiceNuovo="";formatoBarcode=pezzi===1?"Unità singola · 1 pezzo":"Confezione · "+pezzi+" pezzi";
+    $("tablet-quantita").value=String(pezzi);$("tablet-unita").value="pz";p.unitaScelta=true;
+    $("bc-associazione").hidden=true;$("bc-formato").textContent=formatoBarcode;aggiornaGiacenzaTablet();
+  }
+  function lettoreBarcode(){
+    if(!window.BarcodeDetector)throw Error("La lettura ottica non è disponibile in questo browser. Inserisci il codice sulla confezione.");
+    return new BarcodeDetector();
+  }
+  async function leggiFotoBarcode(file){
+    if(!file || !sessioneValida())return;
+    const sessione=token,lettore=lettoreBarcode(),bitmap=await createImageBitmap(file);
+    try{const esiti=await lettore.detect(bitmap);
+      if(!esiti.length)throw Error("Nessun barcode leggibile nella foto.");
+      if(esiti.length!==1)throw Error("Inquadra un solo barcode.");
+      if(token===sessione && sessioneValida())await cercaBarcode(esiti[0].rawValue);
+    }finally{bitmap.close();}
+  }
+  async function avviaCameraBarcode(){
+    chiudiCameraBarcode();const ticket=revisioneCamera,lettore=lettoreBarcode();
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    if(ticket!==revisioneCamera||!sessioneValida()){stream.getTracks().forEach(t=>t.stop());return;}
+    cameraBarcode=stream;const video=$("bc-video");video.hidden=$("bc-stop").hidden=false;video.srcObject=stream;
+    try{await video.play();
+      while(ticket===revisioneCamera && sessioneValida()){
+        const codici=await lettore.detect(video);
+        if(ticket!==revisioneCamera)break;
+        if(codici.length===1){chiudiCameraBarcode();await cercaBarcode(codici[0].rawValue);break;}
+        await new Promise(resolve=>setTimeout(resolve,200));
+      }
+    }finally{if(ticket===revisioneCamera)chiudiCameraBarcode();}
+  }
+  function eventoBarcode(id,evento,azione){
+    $(id).addEventListener(evento,async()=>{
+      try{await azione();}catch(e){msg(e.message||"Impossibile leggere il barcode.","avv");}
+    });
+  }
   function chiudiTablet() {
+    chiudiCameraBarcode();richiestaBarcode++;codiceNuovo=formatoBarcode="";$("bc-codice").value=$("bc-esito").textContent="";
     prodottiTablet = []; sceltoTablet = null;
     $("tablet-cerca").value = "";
     $("tablet-elenco").replaceChildren();
@@ -141,7 +224,9 @@
     const valore = misure.map(u => numeroIt.format(sceltoTablet.saldi[u]) + " " + (u === "pz" && misure.length > 1 ? "pz interi" : u));
     $("tablet-saldo").textContent = sceltoTablet.erroreSaldo ? "Giacenza non disponibile. Puoi registrare la richiesta in lavagna." :
       saldo == null ? "Controllo giacenza…" : "Disponibile per il prelievo: " + valore.join(" · ");
-    $("tablet-conferma").disabled = operazioneTablet || !(saldo > 0);
+    const q=Number($("tablet-quantita").value.trim().replace(",","."));
+    $("tablet-residuo").textContent=saldo!=null && q>0 ? (q<=saldo?"Residuo previsto: "+numeroIt.format(saldo-q)+" "+unita:"Quantità superiore alla giacenza") : "";
+    $("tablet-conferma").disabled = operazioneTablet || !!codiceNuovo || !(saldo > 0);
   }
   async function caricaSaldoTablet(scelta) {
     const attiva = () => sceltoTablet === scelta && sessioneValida();
@@ -162,6 +247,7 @@
   function scegliTablet(p, ricerca) {
     const scelta = { ...p, unitaScelta: Boolean(ricerca.unita) };
     sceltoTablet = scelta;
+    chiudiCameraBarcode();$("bc-associazione").hidden=!codiceNuovo;$("bc-pezzi").value="1";$("bc-formato").textContent=codiceNuovo?"Da associare: "+codiceNuovo:formatoBarcode;
     $("tablet-nome").textContent = p.nome;
     $("tablet-quantita").value = ricerca.quantita || "1";
     $("tablet-unita").value = ricerca.unita || "pz";
@@ -191,7 +277,7 @@
     if (visibili.length > 40) lista.append(nuovo("p", "Aggiungi qualche lettera per restringere la ricerca.", "tenue"));
   }
   async function inviaTablet(azione) {
-    if (operazioneTablet || !sceltoTablet || !sessioneValida()) return;
+    if (operazioneTablet || codiceNuovo || !sceltoTablet || !sessioneValida()) return;
     const p = sceltoTablet, unita = $("tablet-unita").value;
     const scritto = $("tablet-quantita").value.trim().replace(",", ".");
     const quantita = Number(scritto);
@@ -307,9 +393,20 @@
     $("cambia-vista").textContent = "Apri lavagna"; $("cambia-vista").href = "magazzino.html";
     $("tablet").hidden = false;
     $("tablet-accedi").addEventListener("click", () => { msg("", ""); apriPin(); });
+    eventoBarcode("bc-live","click",avviaCameraBarcode);
+    eventoBarcode("bc-stop","click",chiudiCameraBarcode);
+    eventoBarcode("bc-cerca","click",()=>cercaBarcode($("bc-codice").value));
+    $("bc-codice").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("bc-cerca").click();}});
+    for(const [b,id] of [["bc-scatta","bc-camera-file"],["bc-foto","bc-image-file"]]){
+      $(b).onclick=()=>$(id).click();eventoBarcode(id,"change",async()=>{const f=$(id).files[0];$(id).value="";await leggiFotoBarcode(f);});
+    }
+    eventoBarcode("bc-salva","click",salvaBarcode);
+    $("bc-annulla").onclick=()=>{codiceNuovo="";$("bc-associazione").hidden=true;$("bc-formato").textContent="";aggiornaGiacenzaTablet();};
+    addEventListener("pagehide",chiudiCameraBarcode);
+    $("tablet-quantita").addEventListener("input",aggiornaGiacenzaTablet);
     $("tablet-cerca").addEventListener("input", disegnaTablet);
     $("tablet-indietro").addEventListener("click", () => {
-      sceltoTablet = null; $("tablet-dettaglio").hidden = true; $("tablet-prodotti").hidden = false;
+      formatoBarcode="";sceltoTablet = null; $("tablet-dettaglio").hidden = true; $("tablet-prodotti").hidden = false;
       disegnaTablet(); $("tablet-cerca").focus();
     });
     function spostaQuantita(passo) {
@@ -317,7 +414,7 @@
       const attuale = Number($("tablet-quantita").value.replace(",", ".")) || 0;
       const minima = $("tablet-unita").value === "pz" ? 1 : 0.001;
       const prossimo = Math.max(minima, attuale + passo);
-      $("tablet-quantita").value = String(Number(prossimo.toFixed(3))).replace(".", ",");
+      $("tablet-quantita").value = String(Number(prossimo.toFixed(3))).replace(".", ",");aggiornaGiacenzaTablet();
     }
     $("tablet-meno").addEventListener("click", () => spostaQuantita(-1));
     $("tablet-piu").addEventListener("click", () => spostaQuantita(1));
