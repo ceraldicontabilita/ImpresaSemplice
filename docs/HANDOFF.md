@@ -37,3 +37,15 @@ Il Libro allergeni segnala le 165 voci ancora da verificare con «Può contenere
 - Magazzino › Preleva dal magazzino: l'associazione registra il prodotto per ID e i pezzi per barcode. Il prelievo usa la sessione operatore, il saldo e la chiave di ripetizione già previsti. La lettura ottica da telefono richiede la prova sul dispositivo. Verificare fisicamente i saldi prima di ammettere i prodotti precedentemente esclusi.
 - Dizionario › Esclusi: descrizione XML e motivo o fonte delle decisioni attive. I riferimenti di lotto restano nei dati originari e il formato resta parte dell'identità del prodotto.
 - Libro allergeni: bozza interna e controllo dell'assortimento prima dell'esposizione. Una composizione pubblica modificata o una modifica agli ingredienti richiede una nuova verifica. Il registro delle attività aperte comprende ancora prove di stampa, fonti delle preparazioni e dichiarazioni sulle tracce.
+
+## Registro Protocollo · collaudi per pagina
+
+| Pagina | Funzione pubblicata o già presente | Riscontro operativo e verifica aperta |
+| --- | --- | --- |
+| Scheda protocollo | Cerca un documento, consulta la provenienza e apri la copia verificata in Storage. Pratiche e prove riutilizza le viste che alimentano le altre sezioni. | Verificare in browser ciascun originale dell’intero percorso. |
+| Verbali | Atto, esito esistente, pagamenti, prove di banca e PEC con numero collegato. | I casi con nessun pagamento trovato restano da riscontrare. Una proposta bancaria conserva la qualifica della fonte. |
+| Cartelle e rate | Atto, estratto del portale, sgravio, ricevuta, piano e addebito legati ai rispettivi identificativi. | 20 cartelle chiuse senza ricevuta individuale. 180 rate ancora da associare. I due conteggi misurano fatti diversi. |
+| F24 e fascicoli dei tributi | Il tipo di prova deriva dalla fonte letta del documento. L’esito del tributo proviene da tributi_fascicolo. | Confrontare le differenze nella vista Da verificare e recuperare gli originali assenti. |
+| Pagamenti | Prove valide di prima nota e relativo estratto. | Le prove mancanti sono indicate separatamente dallo stato in contabilità. |
+| Posta | Provenienza per identità del contenuto e collegamento ai documenti acquisiti. | Gli allegati privi di un documento censito restano da recuperare. |
+| Da verificare | Il filtro opera sul registro selezionato e ne conserva lo stato. | La verifica documentale aperta non viene trasformata in una nuova scrittura contabile. |

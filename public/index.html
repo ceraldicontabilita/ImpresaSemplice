@@ -462,6 +462,12 @@
       <div id="at-box"></div>
     </div>
     <div id="p-protocollo" hidden>
+      <details id="pr-pratiche"><summary>Pratiche, pagamenti e posta</summary>
+        <div class="row"><label>Registro <select id="pr-area"><option value="verbali">Verbali</option><option value="cartelle">Cartelle</option><option value="rate">Rate</option><option value="f24">F24</option><option value="tributi">Fascicoli dei tributi</option><option value="pagamenti">Pagamenti di prima nota</option><option value="posta">Posta</option></select></label>
+        <label>Cerca nella pratica <input type="search" id="pr-pratica-filtro"></label>
+        <label><input type="checkbox" id="pr-solo-verifica"> Da verificare</label></div>
+        <div id="pr-pratiche-elenco" aria-live="polite"></div><div id="pr-pratica-dettaglio" aria-live="polite"></div>
+      </details>
       <p class="muted">Il percorso di un singolo documento: da dove arriva, come è stato letto, dove è archiviato e a che cosa è collegato (sola lettura).</p>
       <label>Cerca il documento per nome<input id="pr-cerca-doc" type="search" placeholder="almeno 3 lettere"></label>
       <div id="pr-risultati"></div>
@@ -1298,6 +1304,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=7635238c"></script>
+<script src="app.js?v=46bb0296"></script>
 </body>
 </html>
