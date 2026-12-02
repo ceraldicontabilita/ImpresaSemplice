@@ -1016,13 +1016,14 @@
     const [o, p, s] = await Promise.all([db.from("menu_ordini").select("*").eq("giorno", olGiorno).order("numero_giorno", { ascending: true }).limit(500), tutteLePagine(() => db.from("menu_vetrina").select("id,nome,categoria,prezzo_banco,prezzo_tavolo,visibilita").neq("visibilita", "nascosto").order("nome").order("id")), db.from("menu_sale").select("*").order("nome")]);
     const err = o.error || p.error || s.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
     olOrdini = o.data || []; olProd = p.data || []; olSale = s.data || []; olRighe = new Map();
-    if (olOrdini.length) { const r = await db.from("menu_ordini_righe").select("*").in("ordine_id", olOrdini.map((x) => x.id)).order("id"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } (r.data || []).forEach((x) => { if (!olRighe.has(x.ordine_id)) olRighe.set(x.ordine_id, []); olRighe.get(x.ordine_id).push(x); }); }
+    if (olOrdini.length) { const r = await db.from("menu_ordini_righe").select("*,consumi:banco_consumi(esito,annullato_il)").in("ordine_id", olOrdini.map((x) => x.id)).order("id"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } (r.data || []).forEach((x) => { if (!olRighe.has(x.ordine_id)) olRighe.set(x.ordine_id, []); olRighe.get(x.ordine_id).push(x); }); }
     disegnaOrdiniLocale();
   }
   $("ol-giorno").addEventListener("change", () => { olGiorno = $("ol-giorno").value || hrOggi(); caricaOrdiniLocale(); });
   const olSposta = (d) => { const x = new Date(olGiorno + "T12:00:00"); x.setDate(x.getDate() + d); olGiorno = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); caricaOrdiniLocale(); };
   $("ol-prec").addEventListener("click", () => olSposta(-1)); $("ol-succ").addEventListener("click", () => olSposta(1));
   const olIn = (x, v) => (v === "aperti" ? x.stato === "nuovo" || x.stato === "in_corso" : x.stato === v);
+  const olConsumi = (x) => (olRighe.get(x.id) || []).flatMap((r) => [].concat(r.consumi || []));
   function disegnaOrdiniLocale() {
     const t = $("ol-tabs"); t.replaceChildren();
     OL_VISTE.forEach(([k, n]) => { const c = olOrdini.filter((x) => olIn(x, k)).length; const b = el("button", { type: "button", class: k === olVista ? "on" : "" }, n + " (" + c + ")"); b.addEventListener("click", () => { olVista = k; disegnaOrdiniLocale(); }); t.append(b); });
@@ -1039,9 +1040,14 @@
       { t: "Cosa", v: (x) => (olRighe.get(x.id) || []).map((y) => y.quantita + "× " + y.nome).join(", ") },
       { t: "Totale", n: true, v: (x) => euro(x.totale) },
       { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagamento dichiarato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
-      { t: "Stato", v: (x) => etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo") },
+      { t: "Stato", v: (x) => {
+        const stato = etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo");
+        return olConsumi(x).some((c) => !c.annullato_il && c.esito === "da_collegare")
+          ? el("div", {}, stato, el("div", { class: "muted" }, "Scorte da associare")) : stato;
+      } },
       { t: "Azioni", az: true, v: (x) => olAzioni(x) },
-    ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
+    ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : "") +
+        ([].concat(y.consumi || []).some((c) => !c.annullato_il && c.esito === "da_collegare") ? " · scorta da associare" : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
   }
   const olNomeStato = (s) => ({ nuovo: "nuovo", in_corso: "in preparazione", pronto: "pronto", completato: "consegnato", annullato: "annullato" })[s] || s;
   const olDove = (x) => { const sala = olSale.find((s) => s.id === x.sala_id); return (sala ? sala.nome : "Banco") + (x.tavolo ? " · tavolo " + x.tavolo : "") + (x.cliente ? " · " + x.cliente : ""); };
@@ -1057,6 +1063,14 @@
       w.append(m, pulsanteGC("Pagato", async () => { const r = await db.rpc("ordine_pagamento", { p_id: o.id, p_pagato: true, p_metodo: m.value }); if (r.error) { avviso("Non registrato: " + r.error.message); return; } await caricaOrdiniLocale(); }, "btn small"));
     }
     if (o.stato !== "annullato" && o.stato !== "completato") w.append(pulsanteGC("Annulla", () => { const motivo = window.prompt("Perché annulli l'ordine n. " + o.numero_giorno + "?"); if (!motivo || !motivo.trim()) return; olCambia(o, "annullato", motivo); }, "sec small"));
+    if (o.stato === "completato" && olConsumi(o).length) {
+      w.append(pulsanteGC("Storna consegna", () => {
+        const conferma = o.pagato ? "\nL’incasso rimane registrato come da verificare per un eventuale rimborso." : "";
+        if (!window.confirm("Storna solo se la consegna è stata segnata per errore e tutti i prodotti sono rimasti al banco." + conferma)) return;
+        const motivo = window.prompt("Motivo dello storno della consegna n. " + o.numero_giorno);
+        if (motivo?.trim()) olCambia(o, "storna_consegna", motivo.trim());
+      }, "sec small"));
+    }
     return w;
   }
   function olPrezzo(p, sala) { return sala ? p.prezzo_tavolo : p.prezzo_banco; }

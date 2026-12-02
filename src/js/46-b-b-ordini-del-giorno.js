@@ -6,7 +6,7 @@
     const ms = new Date(giorno + "T12:00:00Z").getTime();
     const da = new Date(ms - 36 * 3600000).toISOString(), a = new Date(ms + 36 * 3600000).toISOString();
     const [as, va, us] = await Promise.all([
-      db.from("bb_asporto").select("codice,ora,stato,impegnato,addebitato,nota,struttura:bb_strutture(nome),righe:bb_asporto_righe(nome,quantita,consegnata)").eq("giorno", giorno).order("ora"),
+      db.from("bb_asporto").select("codice,ora,stato,impegnato,addebitato,nota,struttura:bb_strutture(nome),righe:bb_asporto_righe(nome,quantita,consegnata,consumi:banco_consumi(esito))").eq("giorno", giorno).order("ora"),
       db.from("bb_voucher").select("codice,camera,scelta,importo,servizio,supplemento,creato_il,struttura:bb_strutture(nome)").eq("stato", "valido").order("creato_il", { ascending: false }).limit(300),
       db.from("bb_voucher").select("codice,usato_il").eq("stato", "usato").gte("usato_il", da).lte("usato_il", a).limit(500),
     ]);
@@ -29,7 +29,7 @@
       const c = el("div", { class: "inv" });
       const t = el("span", { class: "f" }, String(o.ora).slice(0, 5) + " · " + ((o.struttura && o.struttura.nome) || "–")); t.append(el("span", { class: "tag " + colore }, testo));
       c.append(t, el("span", { class: "a" }, euro(o.stato === "ordinato" ? o.impegnato : (o.addebitato ?? o.impegnato))));
-      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, lista(o.righe).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome).join(", ") + (o.nota ? " · " + o.nota : "")));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, lista(o.righe).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome + ([].concat(r.consumi || []).some((x) => x.esito === "da_collegare") ? " · scorta da associare" : "")).join(", ") + (o.nota ? " · " + o.nota : "")));
       if (o.stato === "ordinato") {
         const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Annulla l'ordine");
         b.addEventListener("click", async () => {

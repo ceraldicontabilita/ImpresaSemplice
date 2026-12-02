@@ -9,12 +9,13 @@
     bvDisponibilitaData=null; const richiesta = ++bvRichiesta, d = $("bv-data").value; const l = $("bv-lista"); l.replaceChildren(); if (!d) return;
     const r = await db.from("banco_giornata_elenco").select("*").eq("data", d).order("ricetta"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const inv = await db.from("banco_invii").select("*").eq("data", d).is("annullato_il", null).order("id");
-    const [gi, al] = await Promise.all([
+    const [gi, al, co] = await Promise.all([
       db.from("banco_lotti_disponibili").select("*").lte("data_produzione",d).gt("disponibile",0).order("data_produzione").order("produzione_id"),
-      db.from("banco_invio_lotti").select("invio_id,quantita,invio:banco_invii!inner(data),produzione:produzioni(lotto_codice,scadenza,scadenza_stato)").eq("invio.data",d)
+      db.from("banco_invio_lotti").select("invio_id,quantita,invio:banco_invii!inner(data),produzione:produzioni(lotto_codice,scadenza,scadenza_stato)").eq("invio.data",d),
+      db.from("banco_vendite_registrate").select("ricetta_id,unita,consegnati").eq("data",d)
     ]);
     if (richiesta !== bvRichiesta || d !== $("bv-data").value) return;
-    if (inv.error || gi.error || al.error) { bvLotti=[]; avviso("Lettura lotti non riuscita: " + (inv.error || gi.error || al.error).message); return; }
+    if (inv.error || gi.error || al.error || co.error) { bvLotti=[]; avviso("Lettura lotti non riuscita: " + (inv.error || gi.error || al.error || co.error).message); return; }
     bvDisponibilitaData=d;
     bvLotti=(gi.data || []).filter(x=>!x.scadenza || x.scadenza>=d);
     const riserve=el("details",{},el("summary",{},"Disponibilità in riserve e lotti finiti"));
@@ -27,10 +28,13 @@
     ],bvLotti));
     l.append(riserve);
     if (!(r.data || []).length) l.append(el("p", { class: "muted" }, "Nessun invio al banco in questo giorno. Le produzioni «al banco» compaiono da sole; per il resto usa «Manda al banco»."));
+    const consegne = new Map((co.data || []).map((x) => [x.ricetta_id + "/" + x.unita, Number(x.consegnati)]));
     (r.data || []).forEach((x) => {
+      const consegnati = consegne.get(x.ricetta_id + "/" + x.unita) || 0;
       const c = el("div", { class: "inv" + (x.chiuso ? "" : " giallo") }); c.append(el("span", { class: "f" }, x.ricetta), el("span", { class: "a" }, prNum(x.mandati) + " " + x.unita + " mandati"));
       if (x.chiuso) c.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Venduti " + prNum(x.venduti) + " · scarto " + prNum(x.scarto) + " " + x.unita + (x.mandati > 0 ? " (" + Math.round((x.scarto / x.mandati) * 100) + "%)" : "") + (x.nota ? " · " + x.nota : "")));
-      const q = el("input", { type: "text", inputmode: "decimal", value: x.chiuso ? prNum(x.venduti) : "", placeholder: "Venduti", "aria-label": "Venduti", style: "width:100px;min-height:40px" });
+      if (consegnati > 0) c.append(el("span", { class: "m", style: "grid-column:1/-1" }, prNum(consegnati) + " " + x.unita + " già consegnati tramite Menu e B&B"));
+      const q = el("input", { type: "text", inputmode: "decimal", value: x.chiuso ? prNum(x.venduti) : consegnati > 0 ? prNum(consegnati) : "", placeholder: "Venduti", "aria-label": "Venduti", style: "width:100px;min-height:40px" });
       const reg = async (n) => { const { data: j, error } = await db.rpc("banco_chiusura_registra", { p_data: d, p_ricetta: x.ricetta_id, p_unita: x.unita, p_venduti: n, p_nota: null }); if (error) { avviso(error.message); return; } avviso("Registrato: venduti " + prNum(j.venduti) + ", scarto " + prNum(j.scarto) + " " + x.unita + ".", true); await disegnaBancoV(); };
       const b = el("button", { type: "button", class: "small" }, x.chiuso ? "Correggi" : "Registra venduti"); b.addEventListener("click", () => { const n = Number(q.value.replace(",", ".")); if (q.value.trim() === "" || !(n >= 0)) { avviso("Scrivi quanti ne hai venduti."); return; } reg(n); });
       const t = el("button", { type: "button", class: "small sec" }, "Tutti venduti"); t.addEventListener("click", () => reg(Number(x.mandati)));

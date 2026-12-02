@@ -2426,3 +2426,7 @@ Confermato il perimetro di magazzino per documento dal 1° settembre 2026 inclus
 ## 02/12/2026 — Dati di banco, etichette e ricette della carta
 
 Verificate 291 voci attive, registrate 247 schede di consultazione e 125 proposte o dichiarazioni di allergeni nel Menu. Le ricette operative sono state riusate e i prodotti con ricetta, prezzo o stato già registrati conservano quei dati. 53 schede riportano valori nutrizionali con base e fonte. Applicate in Supabase e salvate in Git le migrazioni `20261202014218`–`20261202014920`.
+
+## 02/12/2026 — Consumi da Menu e B&B
+
+Predisposti lo scarico alla consegna e lo storno documentato del Menu, l’uso delle quantità effettive per l’asporto e il prodotto consegnato per QR. Tracciate le referenze ancora senza associazione né ricetta. Aggiornata la chiusura Banco con le quantità dei lotti finiti già consegnate.

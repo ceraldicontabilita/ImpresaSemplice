@@ -30,7 +30,9 @@ jobs:
           node-version: 22
       - name: Installa Playwright e Chromium
         run: |
-          npm install --no-save --no-package-lock playwright@1.49.1
+          npm install --no-save --no-package-lock playwright@1.49.1 @electric-sql/pglite@0.5.14
           npx playwright install --with-deps chromium
+      - name: Prova consegne Menu e consumi B&B su database isolato
+        run: node docs/strumenti/prova_banco_consumi.mjs
       - name: Controlli
         run: bash strumenti/controlla.sh

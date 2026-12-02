@@ -76,7 +76,7 @@
     const box = $("esito"); box.replaceChildren();
     const d = document.createElement("div"), b = document.createElement("b"), p = document.createElement("div");
     const dove = (e.struttura || "") + (e.camera ? " · camera " + e.camera : "");
-    if (e.esito === "consumato") { d.className = "esito ok"; b.textContent = "✔ Consegna: " + (e.scelta || "la colazione"); p.textContent = dove + " · " + euro(Number(e.importo) + Number(e.supplemento || 0));
+    if (e.esito === "consumato") { d.className = "esito ok"; b.textContent = "✔ Consegna: " + (e.scelta || "la colazione"); p.textContent = dove + " · " + euro(Number(e.importo) + Number(e.supplemento || 0)) + (e.scorte_da_collegare > 0 ? " · " + e.scorte_da_collegare + " referenze con scorta da associare" : "");
       const sv = document.createElement("div"); sv.style.cssText = "font-weight:700;margin-top:.3rem"; sv.textContent = e.servizio === "tavolo" ? "SERVIZIO AL TAVOLO (camera " + (e.camera || "") + ")" : "AL BANCO"; d.append(sv); }
     else if (e.esito === "usato") { d.className = "esito avv"; b.textContent = "Già usato"; p.textContent = dove + " · nessun credito scalato"; }
     else if (e.esito === "annullato") { d.className = "esito avv"; b.textContent = "QR annullato"; p.textContent = dove + " · non consegnare"; }
@@ -130,7 +130,13 @@
           const titolo = document.createElement("b"); titolo.textContent = "✔ Consegnato";
           const dettaglio = document.createElement("div");
           dettaglio.textContent = "Addebitati " + euro(x.addebitato) + (x.tornano > 0 ? " · tornano " + euro(x.tornano) + " nel credito (l'albergatore è avvisato)" : "");
-          e.append(titolo, dettaglio); box.replaceChildren(e);
+          e.append(titolo, dettaglio);
+          if (x.scorte_da_collegare > 0) {
+            const scorte = document.createElement("div");
+            scorte.textContent = x.scorte_da_collegare + " referenze con scorta da associare";
+            e.append(scorte);
+          }
+          box.replaceChildren(e);
         } else if (["consegnato", "annullato", "non_ritirato", "sconosciuto"].includes(x.esito)) {
           asporto({ ...a, esito: x.esito });
         } else {

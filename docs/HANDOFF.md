@@ -1,5 +1,13 @@
 ## 02/12/2026 — Riscontri di ricette, allergeni e nutrizione per le voci Menu
 
+## 02/12/2026 — Consegne Menu e consumazioni B&B con scorte
+
+La consegna usa FIFO sui lotti finiti del banco. Le quantità dei prodotti diretti seguono il nome canonico e le conversioni disponibili. I prodotti ancora senza associazione sono evidenziati e la scorta resta da associare. I coperti non sono merce. L’asporto addebita e scarica le sole quantità consegnate, il QR si registra una volta e la chiusura del Banco mostra il venduto già documentato.
+
+Lo storno Menu richiede un motivo e che i prodotti siano ancora al banco. Una chiusura già registrata o una conta fisica successiva richiede la verifica del dato prima del rientro. L’eventuale rimborso dell’incasso segue il riscontro già presente.
+
+Build e sintassi verificate in locale. Prova con database isolato e controlli Chromium in CI. Nessun movimento aziendale creato dal collaudo.
+
 - Esaminate 291 voci attive dell’elenco Ceraldi. Nel Ricettario aggiunte 247 schede di consultazione, mentre 44 voci corrispondono a 39 ricette operative esistenti. Le nuove schede si leggono nel Ricettario e restano fuori da ordini, produzione e scarichi. Le dosi di riferimento dei cocktail sono indicate come tali. Ricetta e marchio da acquisire restano visibili in scheda.
 - Nel Menu registrati riscontri per 125 voci. Esempi: Aspritz (solfiti dallo spumante), Nutellotto (nocciole, latte, soia), Negroni Sour (uova e solfiti), Succo di Pomodoro Condito (orzo e pesce dalla Worcestershire riscontrata). Le conferme già registrate sono preservate. Per le nuove proposte resta attivo lo stato di verifica. Assenza documentata per Chivas Regal e nella scheda tecnica di Ramazzotti, da confrontare con l’etichetta effettiva.
 - 53 schede mostrano dati nutrizionali documentati o riferimenti espliciti a una base, a una porzione o a un singolo ingrediente. Le viste di calcolo delle ricette esistenti forniscono almeno un valore con copertura per 41 voci. Incrociate anche le schede Acquaviva e i succhi con le referenze delle fatture. Nel cornetto vegano alla melagrana il glutine è presente e latte/uova sono possibili tracce. Il cocktail Aspritz richiede le dosi di banco, la composizione del bitter e l’etichetta dell’Asprinio per una scheda completa.
