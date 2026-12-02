@@ -2,6 +2,8 @@
 
 Rispondi in italiano con frasi brevi. Parti dalle regole e verifica il comportamento sul progetto attuale.
 
+Per il lavoro corrente usa i documenti del ramo di lavoro confrontato con `main`. Apri le revisioni storiche solo per ricostruire una decisione o una prova specifica. Le istruzioni operative si verificano sempre sui file correnti e sul gestionale.
+
 1. [Regole operative](docs/AGENT_RULES.md)
 2. [Indice](docs/INDICE.md)
 3. [Collaudi e lavori aperti](docs/HANDOFF.md)
