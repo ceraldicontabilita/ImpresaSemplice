@@ -41,8 +41,8 @@ function inventarioConfigurato() {
       });
     }
   }
-  // La Vetrina è confluita nel Catalogo Menu.
-  const numeroSchedeAtteso = 126;
+  // La Vetrina è confluita nel Catalogo Menu; aggiunta Cassa pasticceria.
+  const numeroSchedeAtteso = 127;
   if (voci.length !== numeroSchedeAtteso) throw new Error('Configurazione menu: attese ' + numeroSchedeAtteso + ' schede, trovate ' + voci.length);
   return voci;
 }
