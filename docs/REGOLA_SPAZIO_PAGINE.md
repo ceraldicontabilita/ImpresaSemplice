@@ -6,4 +6,4 @@
 - A 390 px, lascia entro 250 px dal bordo inferiore della barra fino al primo dato e mantieni accessibili i comandi da touch.
 - Verifica a 390, 840, 1280 e 1600 px, con dati presenti, lista vuota ed errore. Distingui la prova con dati sintetici dalla sessione autenticata.
 
-Le misure storiche e i risultati del primo collaudo sono nella [versione originale](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/REGOLA_SPAZIO_PAGINE.md).
+Gli stili del gestionale sono in [src/css](../src/css) e confluiscono in `public/stile.css` durante la build.

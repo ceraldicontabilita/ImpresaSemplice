@@ -9,7 +9,7 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 | Menu › Prodotti e allergeni | Confermare le schede ancora da verificare sulla referenza effettivamente servita. Dimostrare che una modifica di ingredienti o ricetta richieda una nuova conferma. |
 | Lotti › Dizionario e associazioni | Risolvere le associazioni XML–canonico e le inclusioni o esclusioni rimaste incerte. Verificare la riapplicazione su una nuova fattura e le provenienze sulla ricetta. |
 | Lotti › Produzione e confezioni | Confermare conversioni mancanti tra pezzi, cartoni e peso. Provare scarico FIFO su più lotti e fornitori dello stesso canonico, anche dopo uno storno. |
-| Ricette › Valori nutrizionali | Confermare le referenze ancora ambigue e la copertura delle schede, con unità e base di calcolo. Mantenere visibili i dati non disponibili. |
+| Ricette › Valori nutrizionali | Per le 291 voci esaminate, 83 hanno una scheda o un riferimento e 41 una stima del Ricettario. Per completare le altre 167 servono le etichette delle referenze effettive o le dosi e la resa delle ricette. Per Aspritz servono composizione e dosi dell’infuso, referenza dello spumante e millilitri per calice. |
 | HR › Presenze e consulente | Al primo invio reale verificare missioni, assenze, timbrature, conflitti, rettifiche e coerenza con il foglio presenze. |
 | Ritenute › Compensi pagati in parte | Provare a schermo le fatture con pagamenti in mesi diversi e il confronto con le quietanze F24. Il riparto richiede la base o la trattenuta della singola quota. |
 | Noleggi | Verificare il collegamento del costo alla fattura esatta usando fornitore, data e documento. |
@@ -18,4 +18,4 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 
 La tabella Magazzino ora consente di confermare la giacenza reale direttamente per lotto. Nel prossimo collaudo operativo verificare inserimento in sequenza, storico e saldo dopo aggiornamento.
 
-Il [passaggio di consegne precedente](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/HANDOFF.md) conserva le prove, le migrazioni e i dettagli dei collaudi eseguiti. Le decisioni aziendali e i documenti da richiedere si verificano nei [promemoria](PROMEMORIA_APERTI.md).
+Le decisioni aziendali e i documenti da richiedere si verificano nei [promemoria](PROMEMORIA_APERTI.md).
