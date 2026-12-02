@@ -11200,13 +11200,14 @@
   async function mostraProtocollo(id) {
     const richiesta = ++protocolloRichiesta;
     const box = $("pr-scheda"); box.textContent = "Carico…";
-    const [d, pos, rif, txt, colleg, avvisi] = await Promise.all([
+    const [d, pos, rif, txt, colleg, avvisi, copia] = await Promise.all([
       db.from("documenti").select("nome_file,tipo,mime,dimensione,categoria,esito_lettura,motivo,anno_riferimento,creato_il,letto_il,guardato_il").eq("id", id).maybeSingle(),
       db.from("documenti_posizioni").select("drive_id,percorso,visto_il").eq("documento_id", id),
       db.from("documenti_riferimenti").select("tipo,valore").eq("documento_id", id),
       db.from("documenti_testo").select("testo,pagine").eq("documento_id", id).maybeSingle(),
       db.from("documenti_collegati").select("altro_documento_id,relazione,altro_tipo,altro_id,nota").eq("documento_id", id),
       protocolloDaAvvisi(id),
+      db.from("documenti_originali_storage").select("percorso").eq("documento_id", id).eq("stato", "verificato").maybeSingle(),
     ]);
     if (richiesta !== protocolloRichiesta) return;
     const err = [d, pos, rif, txt].find((x) => x.error);
@@ -11216,16 +11217,26 @@
     const riga = protocolloRiga;
     const originali = new Map();
     for (const p of lista(pos.data)) if (/^[A-Za-z0-9_-]+$/.test(p.drive_id || "")) originali.set(p.drive_id, p.percorso);
-    const apriOriginali = [...originali].map(([driveId, percorso]) => el("a", {
-      class: "btn small", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(driveId) + "/view",
-    }, originali.size > 1 && percorso ? "Apri su Drive · " + percorso : "Apri originale su Drive"));
+    const percorsoStorage = copia.data?.percorso;
+    let apriOriginali;
+    if (copia.error) {
+      apriOriginali = [el("span", { class: "muted" }, "Verifica dell’originale temporaneamente non disponibile.")];
+    } else if (percorsoStorage) {
+      apriOriginali = [pulsanteGC("Apri originale", () => apriOriginaleStorage(percorsoStorage, x.nome_file, false), "btn small")];
+    } else {
+      apriOriginali = [...originali].map(([driveId, percorso]) => el("a", {
+        class: "btn small", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(driveId) + "/view",
+      }, originali.size > 1 && percorso ? "Recupera da Drive · " + percorso : "Recupera originale da Drive"));
+      if (!apriOriginali.length) apriOriginali = [el("span", { class: "muted" }, "Originale da recuperare.")];
+    }
     box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, x.nome_file || "(senza nome)"),
       el("div", { class: "row" }, ...apriOriginali), el("h3", {}, "Provenienza e lettura"),
       riga("Tipo", x.tipo), riga("Formato", x.mime), riga("Categoria", x.categoria), riga("Esito lettura", x.esito_lettura), riga("Motivo", x.motivo),
       riga("Anno di riferimento", x.anno_riferimento), riga("Acquisito", x.creato_il), riga("Letto", x.letto_il), riga("Visto dal titolare", x.guardato_il)));
     box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Archiviazione"),
+      percorsoStorage ? riga("Supabase Storage", "Copia verificata") : null,
       ...(pos.data || []).map((p) => riga(p.percorso || "(senza percorso)", p.visto_il ? "visto " + p.visto_il : "")),
-      !(pos.data || []).length ? el("p", { class: "muted" }, "Nessuna posizione archiviata.") : el("span")));
+      !percorsoStorage && !(pos.data || []).length ? el("p", { class: "muted" }, "Nessuna posizione archiviata.") : null));
     box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Collegamenti"),
       ...(rif.data || []).map((r) => riga(r.tipo, r.valore)),
       !(rif.data || []).length ? el("p", { class: "muted" }, "Nessun collegamento.") : el("span")));
