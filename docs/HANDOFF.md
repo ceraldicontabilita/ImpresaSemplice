@@ -6,7 +6,7 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 | --- | --- |
 | Menu › Ordini | Collegamento alla consegna e storno tracciato prima della chiusura, con prove isolate superate e pagina autenticata verificata. Restano il collaudo con una consegna reale e la rettifica a giornata chiusa. [PR #418](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/418) |
 | B&B › Banco e consumazioni | Scarico per le quantità effettive di QR e asporto, con incassi già collegati. La pagina autenticata si apre. Per la prova con consumazioni reali servono offerte attive e prodotti associati alla scorta. [PR #418](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/418) |
-| Menu › Prodotti e allergeni | Registrate 10 conferme documentate. Restano 248 schede visibili da verificare sulla referenza effettivamente servita. |
+| Menu › Prodotti e allergeni | Riesaminate le 167 voci richieste con una matrice dei 14 allergeni, fonti e riscontri nel Ricettario. Aggiornate 15 proposte Menu. Restano da confrontare confezioni effettive, tracce, preparazioni variabili e fonti discordanti. Verificare che un cambio di ingredienti o ricetta richieda una nuova conferma. Registrate 10 conferme documentate nel lavoro operativo. Restano 248 schede visibili da confermare. |
 | Lotti › Dizionario e associazioni | Restano 30 decisioni di inclusione o esclusione. Verificare su una nuova fattura la riapplicazione delle associazioni già confermate e le provenienze sulla ricetta. |
 | Lotti › Produzione e confezioni | Applicati 8 fattori documentati su 14 lotti. Restano 17 referenze con almeno una conversione richiesta dalle ricette ancora da documentare. |
 | Ricette › Valori nutrizionali | Per le 291 voci esaminate, 83 hanno una scheda o un riferimento e 41 una stima del Ricettario. Per completare le altre 167 servono le etichette delle referenze effettive o le dosi e la resa delle ricette. Per Aspritz servono composizione e dosi dell’infuso, referenza dello spumante e millilitri per calice. |
@@ -16,7 +16,7 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 | Archivio documenti | Misurare la copertura del passaggio a Storage per flusso, provare l’apertura dalle pagine operative e verificare la copia indipendente dei file. Vedi [Percorso dei documenti](PERCORSO_DOCUMENTI.md). |
 | Riscossione e calendario | Riscontrate con contabile e banca tutte le 18 rate del piano 812706. Restano 180 rate da riscontrare. |
 | Fatture, banca, F24 e POS | Nessun residuo aperto fino a 1 euro. Verificato l’abbinamento all’RT sul caso con XML e causale disponibili. Salvaguardia Ritenute applicata sul database, con pagamenti parziali o tra mesi distinti da verificare. |
-| Registro Protocollo | Apertura dei tipi di collegamento ammessi e delle prove disponibili in collaudo nella [PR #427](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/427). |
+| Registro Protocollo | Superata la prova Chromium degli otto tipi di collegamento, delle prove valide e degli originali disponibili con dati simulati. Verifica del rilascio nella [PR #427](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/427). |
 | Archivio lotti e stampa | Prova di stampa inviata dalla sessione aziendale. Connessione HTTPS rifiutata dalla stampante configurata. Verificare nuovamente quando la Epson risponde. |
 
 La tabella Magazzino ora consente di confermare la giacenza reale direttamente per lotto. Nel prossimo collaudo operativo verificare inserimento in sequenza, storico e saldo dopo aggiornamento.
