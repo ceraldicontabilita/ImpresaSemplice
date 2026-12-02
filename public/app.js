@@ -2654,12 +2654,13 @@
     bvDisponibilitaData=null; const richiesta = ++bvRichiesta, d = $("bv-data").value; const l = $("bv-lista"); l.replaceChildren(); if (!d) return;
     const r = await db.from("banco_giornata_elenco").select("*").eq("data", d).order("ricetta"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const inv = await db.from("banco_invii").select("*").eq("data", d).is("annullato_il", null).order("id");
-    const [gi, al] = await Promise.all([
+    const [gi, al, co] = await Promise.all([
       db.from("banco_lotti_disponibili").select("*").lte("data_produzione",d).gt("disponibile",0).order("data_produzione").order("produzione_id"),
-      db.from("banco_invio_lotti").select("invio_id,quantita,invio:banco_invii!inner(data),produzione:produzioni(lotto_codice,scadenza,scadenza_stato)").eq("invio.data",d)
+      db.from("banco_invio_lotti").select("invio_id,quantita,invio:banco_invii!inner(data),produzione:produzioni(lotto_codice,scadenza,scadenza_stato)").eq("invio.data",d),
+      db.from("banco_vendite_registrate").select("ricetta_id,unita,consegnati").eq("data",d)
     ]);
     if (richiesta !== bvRichiesta || d !== $("bv-data").value) return;
-    if (inv.error || gi.error || al.error) { bvLotti=[]; avviso("Lettura lotti non riuscita: " + (inv.error || gi.error || al.error).message); return; }
+    if (inv.error || gi.error || al.error || co.error) { bvLotti=[]; avviso("Lettura lotti non riuscita: " + (inv.error || gi.error || al.error || co.error).message); return; }
     bvDisponibilitaData=d;
     bvLotti=(gi.data || []).filter(x=>!x.scadenza || x.scadenza>=d);
     const riserve=el("details",{},el("summary",{},"Disponibilità in riserve e lotti finiti"));
@@ -2672,10 +2673,13 @@
     ],bvLotti));
     l.append(riserve);
     if (!(r.data || []).length) l.append(el("p", { class: "muted" }, "Nessun invio al banco in questo giorno. Le produzioni «al banco» compaiono da sole; per il resto usa «Manda al banco»."));
+    const consegne = new Map((co.data || []).map((x) => [x.ricetta_id + "/" + x.unita, Number(x.consegnati)]));
     (r.data || []).forEach((x) => {
+      const consegnati = consegne.get(x.ricetta_id + "/" + x.unita) || 0;
       const c = el("div", { class: "inv" + (x.chiuso ? "" : " giallo") }); c.append(el("span", { class: "f" }, x.ricetta), el("span", { class: "a" }, prNum(x.mandati) + " " + x.unita + " mandati"));
       if (x.chiuso) c.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Venduti " + prNum(x.venduti) + " · scarto " + prNum(x.scarto) + " " + x.unita + (x.mandati > 0 ? " (" + Math.round((x.scarto / x.mandati) * 100) + "%)" : "") + (x.nota ? " · " + x.nota : "")));
-      const q = el("input", { type: "text", inputmode: "decimal", value: x.chiuso ? prNum(x.venduti) : "", placeholder: "Venduti", "aria-label": "Venduti", style: "width:100px;min-height:40px" });
+      if (consegnati > 0) c.append(el("span", { class: "m", style: "grid-column:1/-1" }, prNum(consegnati) + " " + x.unita + " già consegnati tramite Menu e B&B"));
+      const q = el("input", { type: "text", inputmode: "decimal", value: x.chiuso ? prNum(x.venduti) : consegnati > 0 ? prNum(consegnati) : "", placeholder: "Venduti", "aria-label": "Venduti", style: "width:100px;min-height:40px" });
       const reg = async (n) => { const { data: j, error } = await db.rpc("banco_chiusura_registra", { p_data: d, p_ricetta: x.ricetta_id, p_unita: x.unita, p_venduti: n, p_nota: null }); if (error) { avviso(error.message); return; } avviso("Registrato: venduti " + prNum(j.venduti) + ", scarto " + prNum(j.scarto) + " " + x.unita + ".", true); await disegnaBancoV(); };
       const b = el("button", { type: "button", class: "small" }, x.chiuso ? "Correggi" : "Registra venduti"); b.addEventListener("click", () => { const n = Number(q.value.replace(",", ".")); if (q.value.trim() === "" || !(n >= 0)) { avviso("Scrivi quanti ne hai venduti."); return; } reg(n); });
       const t = el("button", { type: "button", class: "small sec" }, "Tutti venduti"); t.addEventListener("click", () => reg(Number(x.mandati)));
@@ -5081,13 +5085,14 @@
     const [o, p, s] = await Promise.all([db.from("menu_ordini").select("*").eq("giorno", olGiorno).order("numero_giorno", { ascending: true }).limit(500), tutteLePagine(() => db.from("menu_vetrina").select("id,nome,categoria,prezzo_banco,prezzo_tavolo,visibilita").neq("visibilita", "nascosto").order("nome").order("id")), db.from("menu_sale").select("*").order("nome")]);
     const err = o.error || p.error || s.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
     olOrdini = o.data || []; olProd = p.data || []; olSale = s.data || []; olRighe = new Map();
-    if (olOrdini.length) { const r = await db.from("menu_ordini_righe").select("*").in("ordine_id", olOrdini.map((x) => x.id)).order("id"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } (r.data || []).forEach((x) => { if (!olRighe.has(x.ordine_id)) olRighe.set(x.ordine_id, []); olRighe.get(x.ordine_id).push(x); }); }
+    if (olOrdini.length) { const r = await db.from("menu_ordini_righe").select("*,consumi:banco_consumi(esito,annullato_il)").in("ordine_id", olOrdini.map((x) => x.id)).order("id"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } (r.data || []).forEach((x) => { if (!olRighe.has(x.ordine_id)) olRighe.set(x.ordine_id, []); olRighe.get(x.ordine_id).push(x); }); }
     disegnaOrdiniLocale();
   }
   $("ol-giorno").addEventListener("change", () => { olGiorno = $("ol-giorno").value || hrOggi(); caricaOrdiniLocale(); });
   const olSposta = (d) => { const x = new Date(olGiorno + "T12:00:00"); x.setDate(x.getDate() + d); olGiorno = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); caricaOrdiniLocale(); };
   $("ol-prec").addEventListener("click", () => olSposta(-1)); $("ol-succ").addEventListener("click", () => olSposta(1));
   const olIn = (x, v) => (v === "aperti" ? x.stato === "nuovo" || x.stato === "in_corso" : x.stato === v);
+  const olConsumi = (x) => (olRighe.get(x.id) || []).flatMap((r) => [].concat(r.consumi || []));
   function disegnaOrdiniLocale() {
     const t = $("ol-tabs"); t.replaceChildren();
     OL_VISTE.forEach(([k, n]) => { const c = olOrdini.filter((x) => olIn(x, k)).length; const b = el("button", { type: "button", class: k === olVista ? "on" : "" }, n + " (" + c + ")"); b.addEventListener("click", () => { olVista = k; disegnaOrdiniLocale(); }); t.append(b); });
@@ -5104,9 +5109,14 @@
       { t: "Cosa", v: (x) => (olRighe.get(x.id) || []).map((y) => y.quantita + "× " + y.nome).join(", ") },
       { t: "Totale", n: true, v: (x) => euro(x.totale) },
       { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagamento dichiarato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
-      { t: "Stato", v: (x) => etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo") },
+      { t: "Stato", v: (x) => {
+        const stato = etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo");
+        return olConsumi(x).some((c) => !c.annullato_il && c.esito === "da_collegare")
+          ? el("div", {}, stato, el("div", { class: "muted" }, "Scorte da associare")) : stato;
+      } },
       { t: "Azioni", az: true, v: (x) => olAzioni(x) },
-    ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
+    ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : "") +
+        ([].concat(y.consumi || []).some((c) => !c.annullato_il && c.esito === "da_collegare") ? " · scorta da associare" : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
   }
   const olNomeStato = (s) => ({ nuovo: "nuovo", in_corso: "in preparazione", pronto: "pronto", completato: "consegnato", annullato: "annullato" })[s] || s;
   const olDove = (x) => { const sala = olSale.find((s) => s.id === x.sala_id); return (sala ? sala.nome : "Banco") + (x.tavolo ? " · tavolo " + x.tavolo : "") + (x.cliente ? " · " + x.cliente : ""); };
@@ -5122,6 +5132,14 @@
       w.append(m, pulsanteGC("Pagato", async () => { const r = await db.rpc("ordine_pagamento", { p_id: o.id, p_pagato: true, p_metodo: m.value }); if (r.error) { avviso("Non registrato: " + r.error.message); return; } await caricaOrdiniLocale(); }, "btn small"));
     }
     if (o.stato !== "annullato" && o.stato !== "completato") w.append(pulsanteGC("Annulla", () => { const motivo = window.prompt("Perché annulli l'ordine n. " + o.numero_giorno + "?"); if (!motivo || !motivo.trim()) return; olCambia(o, "annullato", motivo); }, "sec small"));
+    if (o.stato === "completato" && olConsumi(o).length) {
+      w.append(pulsanteGC("Storna consegna", () => {
+        const conferma = o.pagato ? "\nL’incasso rimane registrato come da verificare per un eventuale rimborso." : "";
+        if (!window.confirm("Storna solo se la consegna è stata segnata per errore e tutti i prodotti sono rimasti al banco." + conferma)) return;
+        const motivo = window.prompt("Motivo dello storno della consegna n. " + o.numero_giorno);
+        if (motivo?.trim()) olCambia(o, "storna_consegna", motivo.trim());
+      }, "sec small"));
+    }
     return w;
   }
   function olPrezzo(p, sala) { return sala ? p.prezzo_tavolo : p.prezzo_banco; }
@@ -6246,22 +6264,47 @@
     } else {
       const pag = vvVeicoli.reduce((t, x) => t + Number(x.pagato_verbali || 0), 0);
       box.append(cifreGC([["Multe (verbali)", String(vvVeicoli.reduce((t, x) => t + Number(x.verbali || 0), 0))], ["Con un pagamento trovato", String(vvVeicoli.reduce((t, x) => t + Number(x.verbali_con_pagamento || 0), 0))], ["Pagato (multe)", euro(pag)]]));
-      box.append(el("p", { class: "muted" }, "Qui ci sono solo le multe. I canoni sono nella scheda «Contratti e offerte» e solo dove un documento li scrive (per ora una sola fattura di noleggio, quella LeasePlan del 2018); servizi e danni non sono stati letti. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che nell'archivio non c'è la quietanza."));
+      box.append(el("p", { class: "muted" }, "Qui trovi le multe per veicolo. I costi storici sono riportati sotto con le fatture disponibili e il riscontro dei pagamenti."));
       box.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Multe", n: true, v: (x) => x.verbali }, { t: "Con pagamento", n: true, v: (x) => x.verbali_con_pagamento },
         { t: "Pagato", n: true, v: (x) => euro(x.pagato_verbali) }, { t: "Periodo", v: periodo }, { t: "Intestatario", v: (x) => x.intestatari || "" },
       ], vvVeicoli));
       const cc = el("div", {}); box.append(cc);
       db.from("noleggi_costi_verificati").select("*").order("targa").order("data_fattura").then((r) => {
-        if (r.error || !(r.data || []).length) return; const rr = r.data;
-        const diff = (x) => (x.pagata_nel_file && x.pagamento_da_noi.startsWith("nessun") ? "file: pagata, in banca no" : !x.pagata_nel_file && !x.pagamento_da_noi.startsWith("nessun") ? "file: non pagata, in banca sì" : "concorda");
-        cc.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Canoni, bolli e riparazioni 2026 (vecchio gestionale, confrontati)"));
-        cc.append(el("p", { class: "muted" }, "Righe del file del vecchio gestionale, confrontate con le nostre fatture e con la banca. «Concorda» = il file e noi diciamo la stessa cosa sul pagamento."));
-        cc.append(cifreGC([["Righe", String(rr.length)], ["Concordano", String(rr.filter((x) => diff(x) === "concorda").length)], ["Da guardare", String(rr.filter((x) => diff(x) !== "concorda").length)], ["Totale righe", euro(rr.reduce((t, x) => t + Number(x.totale || 0), 0))]]));
+        if (r.error) { cc.append(el("p", { class: "msg" }, "Lettura dei costi non riuscita: " + r.error.message)); return; }
+        const rr = r.data || [];
+        cc.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Costi di noleggio dal gestionale precedente"));
+        if (!rr.length) { cc.append(el("p", { class: "muted" }, "Nessun costo da mostrare.")); return; }
+        const esitoConfronto = (x) => {
+          if (!String(x.pagamento_da_noi || "").startsWith("pagata")) {
+            return x.pagata_nel_file ? "File: pagata · da riscontrare" : "Da riscontrare";
+          }
+          return x.pagata_nel_file === true ? "Concorda" : x.pagata_nel_file === false ? "File: indicata non pagata" : "Esito assente nel file";
+        };
+        const fatturaCosto = (x) => {
+          const numero = x.fattura + " · " + data(x.data_fattura);
+          let collegamento = numero;
+          if (x.fattura_id) {
+            collegamento = pulsanteGC(numero, async () => {
+              const { data: fattura, error } = await db.from("fatture_elenco").select("*").eq("id", x.fattura_id).maybeSingle();
+              if (error || !fattura) { avviso("Fattura non disponibile."); return; }
+              await apri(fattura);
+            }, "small sec");
+          } else if (x.fattura_documento_id && x.fonte_drive_id) {
+            collegamento = fpLink(x.fonte_drive_id, numero + " · XML");
+          }
+          return el("div", {},
+            collegamento,
+            el("div", { class: "muted" }, x.fornitore_verificato || x.fornitore || "Fornitore da verificare"),
+            x.fattura_id ? "" : el("div", { class: "muted" }, x.fattura_da_noi || ""),
+            !x.fattura_documento_id && x.fonte_drive_id ? fpLink(x.fonte_drive_id, "Apri scheda contabile") : "");
+        };
+        const nFatture = rr.filter((x) => x.fattura_documento_id).length;
+        cc.append(cifreGC([["Righe", String(rr.length)], ["Con fattura", String(nFatture)], ["Fattura da trovare o verificare", String(rr.length - nFatture)], ["Totale righe", euro(rr.reduce((t, x) => t + Number(x.totale || 0), 0))]]));
         cc.append(tabellaGC([
-          { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Tipo", v: (x) => x.categoria }, { t: "Fattura", v: (x) => x.fattura + " · " + data(x.data_fattura) },
-          { t: "Totale", n: true, v: (x) => euro(x.totale) }, { t: "Pagamento (noi)", v: (x) => x.pagamento_da_noi },
-          { t: "Confronto", v: (x) => etichettaGC(diff(x), diff(x) === "concorda" ? "fatto" : "giallo") },
+          { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Tipo", v: (x) => x.categoria }, { t: "Fattura e fornitore", az: true, v: fatturaCosto },
+          { t: "Totale", n: true, v: (x) => euro(x.totale) }, { t: "Riscontro pagamento", v: (x) => x.pagamento_da_noi },
+          { t: "Confronto col file", v: (x) => etichettaGC(esitoConfronto(x), esitoConfronto(x) === "Concorda" ? "fatto" : "giallo") },
         ], rr));
       });
     }
@@ -7382,7 +7425,7 @@
     const ms = new Date(giorno + "T12:00:00Z").getTime();
     const da = new Date(ms - 36 * 3600000).toISOString(), a = new Date(ms + 36 * 3600000).toISOString();
     const [as, va, us] = await Promise.all([
-      db.from("bb_asporto").select("codice,ora,stato,impegnato,addebitato,nota,struttura:bb_strutture(nome),righe:bb_asporto_righe(nome,quantita,consegnata)").eq("giorno", giorno).order("ora"),
+      db.from("bb_asporto").select("codice,ora,stato,impegnato,addebitato,nota,struttura:bb_strutture(nome),righe:bb_asporto_righe(nome,quantita,consegnata,consumi:banco_consumi(esito))").eq("giorno", giorno).order("ora"),
       db.from("bb_voucher").select("codice,camera,scelta,importo,servizio,supplemento,creato_il,struttura:bb_strutture(nome)").eq("stato", "valido").order("creato_il", { ascending: false }).limit(300),
       db.from("bb_voucher").select("codice,usato_il").eq("stato", "usato").gte("usato_il", da).lte("usato_il", a).limit(500),
     ]);
@@ -7405,7 +7448,7 @@
       const c = el("div", { class: "inv" });
       const t = el("span", { class: "f" }, String(o.ora).slice(0, 5) + " · " + ((o.struttura && o.struttura.nome) || "–")); t.append(el("span", { class: "tag " + colore }, testo));
       c.append(t, el("span", { class: "a" }, euro(o.stato === "ordinato" ? o.impegnato : (o.addebitato ?? o.impegnato))));
-      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, lista(o.righe).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome).join(", ") + (o.nota ? " · " + o.nota : "")));
+      c.append(el("span", { class: "m", style: "grid-column:1/-1" }, lista(o.righe).map((r) => (r.consegnata !== null && r.consegnata !== undefined ? r.consegnata + "/" : "") + r.quantita + "× " + r.nome + ([].concat(r.consumi || []).some((x) => x.esito === "da_collegare") ? " · scorta da associare" : "")).join(", ") + (o.nota ? " · " + o.nota : "")));
       if (o.stato === "ordinato") {
         const b = el("button", { class: "btn small", type: "button", style: "grid-column:1/-1" }, "Annulla l'ordine");
         b.addEventListener("click", async () => {

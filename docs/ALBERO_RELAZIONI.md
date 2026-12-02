@@ -373,3 +373,12 @@ Quando è presente la fattura, il percorso è `preventivi_pagamenti.fattura_id �
 Nel ramo Fornitori, la regola in `lotti_decisioni_import` associa `soggetto_id` a `soggetti.id` e `nome_nostro_id` a `nomi_nostri.id` con chiavi esterne. Il nome nullo indica esclusione. Le fatture usano la decisione per soggetto e chiave XML; la prima fattura effettiva conserva data e quantità proprie.
 
 La tabella `lotti_dichiarazioni_allergeni` (0688, Magazzino, ricette e laboratorio) conserva il nome dell’elenco originale e la chiave esterna facoltativa `nome_nostro_id` verso `nomi_nostri.id`. Le voci ancora da abbinare conservano i conteggi originali.
+
+### Consegne Menu e consumazioni B&B
+
+| Tabella | Ruolo | Punta a |
+|---|---|---|
+| `banco_consumi` | dati | una sola origine tra `menu_ordini_righe`, `bb_asporto_righe` e `bb_voucher`. Il prodotto punta a `prodotti` quando identificato |
+| `banco_consumo_lotti` | legame | `consumo_id` → `banco_consumi`; `produzione_id` → `produzioni`; `invio_id` → `banco_invii` quando il lotto arriva dalle riserve |
+
+Per i prodotti diretti la chiave del consumo identifica i movimenti nel FIFO del magazzino. La vista `banco_vendite_registrate` raggruppa le consegne attive dei lotti finiti per data, ricetta e unità.
