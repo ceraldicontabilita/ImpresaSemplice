@@ -10,6 +10,7 @@ node strumenti/costruisci_sito.js --controlla || KO=1
 node docs/strumenti/prova_fatture_emesse.js || KO=1
 node docs/strumenti/prova_scadenza_copia.js || KO=1
 node docs/strumenti/prova_ritenute.js || KO=1
+node docs/strumenti/prova_ritenute_quote.cjs || KO=1
 node docs/strumenti/prova_fatture_estere.js || KO=1
 node docs/strumenti/prova_da_pagare.js || KO=1
 node docs/strumenti/prova_paypal.js || KO=1
@@ -26,6 +27,7 @@ node docs/strumenti/prova_magazzino_tablet.js || KO=1
 node docs/strumenti/prova_allergeni_canonici.js || KO=1
 node docs/strumenti/prova_missioni_browser.js || KO=1
 node docs/strumenti/prova_collegamenti_browser.js || KO=1
+node docs/strumenti/prova_protocollo.js || KO=1
 passo "2. errori JavaScript in tutte le pagine (dati pieni, vuoti, in errore)"
 for m in pieno vuoto errore; do echo "- dati: $m"; MODO=$m node docs/strumenti/scansione_errori_pagine.js || KO=1; done
 passo "3. impaginazione a sei larghezze e comandi responsive"
