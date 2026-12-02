@@ -28,6 +28,7 @@
   }
   function mostraAllegato(box,a) {
     const blocco=nodo("article",""); blocco.append(nodo("strong",a.nome),nodo("p",a.stato+" · Firma: "+a.firma));
+    if(a.riscontro_originale) blocco.append(nodo("p","Riscontro sull’originale: "+a.riscontro_originale));
     blocco.append(azione("Apri originale",async()=>{
       const file=await dati(db.storage.from(a.bucket).download(a.percorso));
       if(!file.size) throw Error("File vuoto.");
