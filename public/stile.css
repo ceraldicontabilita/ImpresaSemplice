@@ -1223,29 +1223,29 @@
 /* Cassa pasticceria: disposizione touch ispirata alla postazione del banco */
 #p-cassapasticceria{--cp-fondo:#fffbdc;--cp-linea:#d9d3a9;--cp-scuro:#202b27}
 #cp-corpo{border:1px solid var(--cp-scuro);border-radius:8px;overflow:hidden;background:var(--cp-fondo);color:#18231e}
-.cp-barra{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--cp-scuro);color:#fff;flex-wrap:wrap}
-.cp-barra strong{margin-right:auto;font-size:1rem}.cp-barra button{background:#37453f;color:#fff;border:1px solid #6f7a72;min-height:44px}
-.cp-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr);min-height:580px}
-.cp-prodotti{min-width:0}.cp-reparti{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--cp-linea);padding:4px;background:#f3efc4}
-.cp-reparto{border:0;border-radius:0;background:transparent;color:#25382b;min-height:46px;padding:10px 20px;font-size:1rem}
-.cp-reparto[aria-pressed="true"]{box-shadow:inset 0 -3px #24764b;background:#e6eac0;font-weight:700}
-.cp-tastiera{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start}
-.cp-tasto{position:relative;min-height:104px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 8px 14px 28px;background:var(--cp-fondo);color:#18231e;border:0;border-right:1px solid var(--cp-linea);border-bottom:1px solid var(--cp-linea);border-radius:0;font-size:1rem;text-align:left;overflow-wrap:anywhere;white-space:normal;box-shadow:none}
-.cp-tasto::before{content:"";position:absolute;inset:0 auto 0 0;width:18px;background:var(--cp-colore)}
-.cp-tasto:hover{background:#f2edbd}.cp-tasto:active{background:#e2e8b3}.cp-prezzo{font-size:.95rem;font-weight:400}.cp-tasto strong{line-height:1.25}
-.cp-conto{min-width:0;border-left:2px solid var(--cp-scuro);display:flex;flex-direction:column;background:#fffde8}
-.cp-conto-titolo{display:flex;justify-content:space-between;gap:8px;padding:14px;font-weight:700;border-bottom:1px solid var(--cp-linea)}.cp-conto-titolo span{font-size:.75rem;font-weight:400}
-.cp-righe{flex:1;min-height:180px;max-height:360px;overflow-y:auto;padding:0 12px}.cp-conto-vuoto{color:#5d6452;padding-top:20px;line-height:1.5}
-.cp-riga{padding:10px 0;border-bottom:1px solid var(--cp-linea);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;overflow-wrap:anywhere}
-.cp-riga-comandi{grid-column:1/-1;display:flex;align-items:center;gap:8px}.cp-riga-comandi button{min-height:44px;min-width:44px;background:#f1efd1;color:#203b2c;border:1px solid var(--cp-linea)}
-.cp-totale{display:flex;justify-content:space-between;gap:8px;font-size:1.5rem;padding:16px 12px;margin:0;background:#eeecc5}
-.cp-comandi-stampa{display:grid;grid-template-columns:minmax(0,1fr) 120px;background:var(--cp-scuro);color:#fff;min-height:60px}.cp-display{align-self:center;padding:12px;font-size:1.1rem}
-.cp-stampa{background:#089eb6;color:#fff;border:0;border-radius:0;font-size:1.1rem;font-weight:700;min-height:60px}.cp-stampa:hover{background:#007c93}
-.cp-numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.cp-numero{min-height:55px;font-size:1.5rem;font-weight:400;background:#f4f2d5;color:#18231e;border:0;border-right:1px solid var(--cp-linea);border-bottom:1px solid var(--cp-linea);border-radius:0}.cp-numero:hover{background:#e4e6b6}
-.cp-stampante{padding:8px 12px;margin:0;font-size:.875rem;overflow-wrap:anywhere}.cp-vuoto{grid-column:1/-1;padding:30px 20px;line-height:1.5}
-.cp-campi{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin:8px 0}.cp-campi input,.cp-campi select{min-width:0;width:100%}#cp-config label{display:block;margin:10px 0}#cp-config input{max-width:100%}
-@media(max-width:1100px){.cp-tastiera{grid-template-columns:repeat(3,minmax(0,1fr))}.cp-layout{grid-template-columns:minmax(0,1.2fr) minmax(260px,1fr)}}
-@media(max-width:700px){.cp-layout{grid-template-columns:1fr}.cp-tastiera{grid-template-columns:repeat(2,minmax(0,1fr))}.cp-conto{border-left:0;border-top:2px solid var(--cp-scuro)}.cp-righe{min-height:100px}.cp-campi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cp-campi button{grid-column:1/-1}.cp-barra strong{width:100%}.cp-reparto{padding:10px 12px}}
+#p-cassapasticceria .cp-barra{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--cp-scuro);color:#fff;flex-wrap:wrap}
+#p-cassapasticceria .cp-barra strong{margin-right:auto;font-size:1rem}#p-cassapasticceria .cp-barra button{background:#37453f;color:#fff;border:1px solid #6f7a72;min-height:44px}
+#p-cassapasticceria .cp-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr);min-height:580px}
+#p-cassapasticceria .cp-prodotti{min-width:0}#p-cassapasticceria .cp-reparti{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--cp-linea);padding:4px;background:#f3efc4}
+#p-cassapasticceria .cp-reparto{border:0;border-radius:0;background:transparent;color:#25382b;min-height:46px;padding:10px 20px;font-size:1rem}
+#p-cassapasticceria .cp-reparto[aria-pressed="true"]{box-shadow:inset 0 -3px #24764b;background:#e6eac0;font-weight:700}
+#p-cassapasticceria .cp-tastiera{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start}
+#p-cassapasticceria .cp-tasto{position:relative;min-height:104px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 8px 14px 28px;background:var(--cp-fondo);color:#18231e;border:0;border-right:1px solid var(--cp-linea);border-bottom:1px solid var(--cp-linea);border-radius:0;font-size:1rem;text-align:left;overflow-wrap:anywhere;white-space:normal;box-shadow:none}
+#p-cassapasticceria .cp-tasto::before{content:"";position:absolute;inset:0 auto 0 0;width:18px;background:var(--cp-colore)}
+#p-cassapasticceria .cp-tasto:hover{background:#f2edbd}#p-cassapasticceria .cp-tasto:active{background:#e2e8b3}#p-cassapasticceria .cp-prezzo{font-size:.95rem;font-weight:400}#p-cassapasticceria .cp-tasto strong{line-height:1.25}
+#p-cassapasticceria .cp-conto{min-width:0;border-left:2px solid var(--cp-scuro);display:flex;flex-direction:column;background:#fffde8}
+#p-cassapasticceria .cp-conto-titolo{display:flex;justify-content:space-between;gap:8px;padding:14px;font-weight:700;border-bottom:1px solid var(--cp-linea)}#p-cassapasticceria .cp-conto-titolo span{font-size:.75rem;font-weight:400}
+#p-cassapasticceria .cp-righe{flex:1;min-height:180px;max-height:360px;overflow-y:auto;padding:0 12px}#p-cassapasticceria .cp-conto-vuoto{color:#5d6452;padding-top:20px;line-height:1.5}
+#p-cassapasticceria .cp-riga{padding:10px 0;border-bottom:1px solid var(--cp-linea);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;overflow-wrap:anywhere}
+#p-cassapasticceria .cp-riga-comandi{grid-column:1/-1;display:flex;align-items:center;gap:8px}#p-cassapasticceria .cp-riga-comandi button{min-height:44px;min-width:44px;background:#f1efd1;color:#203b2c;border:1px solid var(--cp-linea)}
+#p-cassapasticceria .cp-totale{display:flex;justify-content:space-between;gap:8px;font-size:1.5rem;padding:16px 12px;margin:0;background:#eeecc5}
+#p-cassapasticceria .cp-comandi-stampa{display:grid;grid-template-columns:minmax(0,1fr) 120px;background:var(--cp-scuro);color:#fff;min-height:60px}#p-cassapasticceria .cp-display{align-self:center;padding:12px;font-size:1.1rem}
+#p-cassapasticceria .cp-stampa{background:#089eb6;color:#fff;border:0;border-radius:0;font-size:1.1rem;font-weight:700;min-height:60px}#p-cassapasticceria .cp-stampa:hover{background:#007c93}
+#p-cassapasticceria .cp-numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#p-cassapasticceria .cp-numero{min-height:55px;font-size:1.5rem;font-weight:400;background:#f4f2d5;color:#18231e;border:0;border-right:1px solid var(--cp-linea);border-bottom:1px solid var(--cp-linea);border-radius:0}#p-cassapasticceria .cp-numero:hover{background:#e4e6b6}
+#p-cassapasticceria .cp-stampante{padding:8px 12px;margin:0;font-size:.875rem;overflow-wrap:anywhere}#p-cassapasticceria .cp-vuoto{grid-column:1/-1;padding:30px 20px;line-height:1.5}
+#p-cassapasticceria .cp-campi{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin:8px 0}#p-cassapasticceria .cp-campi input,#p-cassapasticceria .cp-campi select{min-width:0;width:100%}#cp-config label{display:block;margin:10px 0}#cp-config input{max-width:100%}
+@media(max-width:1100px){#p-cassapasticceria .cp-tastiera{grid-template-columns:repeat(3,minmax(0,1fr))}#p-cassapasticceria .cp-layout{grid-template-columns:minmax(0,1.2fr) minmax(260px,1fr)}}
+@media(max-width:700px){#p-cassapasticceria .cp-layout{grid-template-columns:1fr}#p-cassapasticceria .cp-tastiera{grid-template-columns:repeat(2,minmax(0,1fr))}#p-cassapasticceria .cp-conto{border-left:0;border-top:2px solid var(--cp-scuro)}#p-cassapasticceria .cp-righe{min-height:100px}#p-cassapasticceria .cp-campi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#p-cassapasticceria .cp-campi button{grid-column:1/-1}#p-cassapasticceria .cp-barra strong{width:100%}#p-cassapasticceria .cp-reparto{padding:10px 12px}}
 /* Revisione Figma 01/12/2026: componenti comuni a tutte le aree.
    Solo presentazione: nessun dato, stato o comando operativo viene sostituito.
    Le misure compatte e la conversione tabella/schede restano in stile.css. */
