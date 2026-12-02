@@ -25,4 +25,10 @@ Al 2 dicembre 2026 risultano attivi in produzione `drive-fatture-nuovi`, `giro-f
 
 Per completare il passaggio di un flusso a Storage, confronta gli originali per impronta, mantieni i collegamenti e verifica l’apertura dal gestionale con un account ammesso. Controlla poi che il lettore sostitutivo acquisisca e colleghi una nuova prova. La copertura si misura per singolo documento e per flusso.
 
+## Copia degli originali pregressi
+
+Il lavoro temporaneo `originali-drive-verso-storage` prende i documenti dalla coda `documenti_originali_storage`. Mantiene gli ID e le posizioni esistenti. La copia si considera verificata quando il file in Storage è leggibile e coincide per SHA-256 e dimensione con il documento censito. Il lavoro si spegne a fine coda. I casi `da_verificare` richiedono un originale accessibile o un riscontro sull’impronta.
+
+La disattivazione dei lettori di fatture ed estratti richiede che la posta e gli altri ingressi abbiano un percorso operativo in Storage e che i documenti si aprano dalle schermate interessate. Il conteggio della copia dello storico e l’esito di queste prove sono verifiche distinte.
+
 La copia dei file di Supabase Storage si verifica a parte rispetto al backup del database.
