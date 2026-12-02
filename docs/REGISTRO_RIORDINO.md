@@ -2436,3 +2436,8 @@ Base commerciale da Qromo. In Lotti › Ricette, «Mostra nel Menu» aggiunge e 
 Applicate le migrazioni 20261202021253, 20261202020019 e 20261202020037. Registrati consumi e storni alla consegna, 10 conferme allergeni, scheda NP080 e 8 fattori documentati su 14 lotti.
 
 La migrazione 20261202022137 protegge la conta fisica durante lo storno di una consegna Menu con prodotti diretti.
+
+## 02/12/2026 — Noleggi: fatture esatte dei costi per targa
+
+- La pagina verifica numero e data della fattura e identità del fornitore in anagrafica. Dove esiste, apre la scheda della fattura per ID. Gli XML fuori registro vengono collegati per targa, con cedente, numero e data letti nel contenuto.
+- Riscontro sui 36 costi: 27 fatture nel registro, 3 XML originali fuori registro, 5 riferimenti nella sola scheda contabile del fornitore e 1 originale da trovare. Nessun movimento o esito di pagamento è stato scritto. I riferimenti nei bonifici rimangono distinguibili dal riscontro sul singolo ID fattura.

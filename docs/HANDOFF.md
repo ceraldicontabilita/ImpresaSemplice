@@ -1,5 +1,10 @@
 ## 02/12/2026 — Menu Qromo e scelta delle ricette da Lotti
 
+## 02/12/2026 — Noleggi: fatture esatte dei costi per targa
+
+- La pagina verifica numero e data della fattura e identità del fornitore in anagrafica. Dove esiste, apre la scheda della fattura per ID. Gli XML fuori registro vengono collegati per targa, con cedente, numero e data letti nel contenuto.
+- Riscontro sui 36 costi: 27 fatture nel registro, 3 XML originali fuori registro, 5 riferimenti nella sola scheda contabile del fornitore e 1 originale da trovare. Nessun movimento o esito di pagamento è stato scritto. I riferimenti nei bonifici rimangono distinguibili dal riscontro sul singolo ID fattura.
+
 ## 02/12/2026 — Consegne Menu e B&B, allergeni e confezioni
 
 La consegna usa FIFO sui lotti finiti del banco. I prodotti diretti usano il magazzino del nome canonico. Le righe ancora senza associazione restano da verificare. L’asporto usa le quantità consegnate e la lettura del QR si registra una volta. Lo storno Menu conserva storico e motivo e richiede che i prodotti siano rimasti al banco. Lo storno automatico si ferma dopo la chiusura della giornata o una conta fisica successiva. La riapertura di una giornata chiusa non è disponibile. La migrazione 20261202022137 sincronizza lo storno e la conta fisica sul magazzino.
