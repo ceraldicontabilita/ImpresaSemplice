@@ -4,16 +4,20 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 
 | Area | Verifica da completare |
 | --- | --- |
-| Menu › Ordini | Verificare che consegna e annullamento scarichino o stornino i prodotti finiti una sola volta, con cronologia, quantità e giacenza coerenti. La registrazione dell’incasso segue la prova effettiva. |
-| B&B › Banco e consumazioni | Ricontrollare il flusso disponibile dalla scelta del prodotto allo scarico e all’eventuale rettifica. Verificare la copertura delle consumazioni senza duplicare gli incassi. |
-| Menu › Prodotti e allergeni | Riesaminate le 167 voci richieste con una matrice dei 14 allergeni, fonti e riscontri nel Ricettario. Aggiornate 15 proposte Menu. Restano da confrontare confezioni effettive, tracce, preparazioni variabili e fonti discordanti. Verificare che un cambio di ingredienti o ricetta richieda una nuova conferma. |
-| Lotti › Dizionario e associazioni | Risolvere le associazioni XML–canonico e le inclusioni o esclusioni rimaste incerte. Verificare la riapplicazione su una nuova fattura e le provenienze sulla ricetta. |
-| Lotti › Produzione e confezioni | Confermare conversioni mancanti tra pezzi, cartoni e peso. Provare scarico FIFO su più lotti e fornitori dello stesso canonico, anche dopo uno storno. |
+| Menu › Ordini | Collegamento alla consegna e storno tracciato prima della chiusura, con prove isolate superate e pagina autenticata verificata. Restano il collaudo con una consegna reale e la rettifica a giornata chiusa. [PR #418](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/418) |
+| B&B › Banco e consumazioni | Scarico per le quantità effettive di QR e asporto, con incassi già collegati. La pagina autenticata si apre. Per la prova con consumazioni reali servono offerte attive e prodotti associati alla scorta. [PR #418](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/418) |
+| Menu › Prodotti e allergeni | Riesaminate le 167 voci richieste con una matrice dei 14 allergeni, fonti e riscontri nel Ricettario. Aggiornate 15 proposte Menu. Restano da confrontare confezioni effettive, tracce, preparazioni variabili e fonti discordanti. Verificare che un cambio di ingredienti o ricetta richieda una nuova conferma. Registrate 10 conferme documentate nel lavoro operativo. Restano 248 schede visibili da confermare. |
+| Lotti › Dizionario e associazioni | Restano 30 decisioni di inclusione o esclusione. Verificare su una nuova fattura la riapplicazione delle associazioni già confermate e le provenienze sulla ricetta. |
+| Lotti › Produzione e confezioni | Applicati 8 fattori documentati su 14 lotti. Restano 17 referenze con almeno una conversione richiesta dalle ricette ancora da documentare. |
 | Ricette › Valori nutrizionali | Per le 291 voci esaminate, 83 hanno una scheda o un riferimento e 41 una stima del Ricettario. Per completare le altre 167 servono le etichette delle referenze effettive o le dosi e la resa delle ricette. Per Aspritz servono composizione e dosi dell’infuso, referenza dello spumante e millilitri per calice. |
-| HR › Presenze e consulente | Al primo invio reale verificare missioni, assenze, timbrature, conflitti, rettifiche e coerenza con il foglio presenze. |
-| Noleggi | Verificare il collegamento del costo alla fattura esatta usando fornitore, data e documento. |
-| Contabilità | Riscontrare sui documenti le fatture estere, i preventivi, le righe paghe e i collegamenti storici rimasti incerti. Per Cassa e incassi verificare anno, riporto e prove mancanti. |
+| HR › Presenze e consulente | Foglio e registro invii verificati nella sessione aziendale. Nessun invio registrato. Al primo prospetto reale verificare missioni, assenze, timbrature e rettifiche. |
+| Noleggi | Su 36 costi, 30 collegati alla fattura esatta. Per 5 esiste la scheda contabile e per 1 manca l’originale. Pagina autenticata e prove Chromium verificate. [PR #418](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/418) |
+| Contabilità | Le 10 fatture estere attive hanno un riscontro. Restano preventivi e collegamenti storici senza prova conclusiva. Per il passaggio da Bilanci al libro giornale servono scritture Dare/Avere e riferimenti ai conti. |
 | Archivio documenti | Misurare la copertura del passaggio a Storage per flusso, provare l’apertura dalle pagine operative e verificare la copia indipendente dei file. Vedi [Percorso dei documenti](PERCORSO_DOCUMENTI.md). |
+| Riscossione e calendario | Riscontrate con contabile e banca tutte le 18 rate del piano 812706. Restano 180 rate da riscontrare. |
+| Fatture, banca, F24 e POS | Nessun residuo aperto fino a 1 euro. Verificato l’abbinamento all’RT sul caso con XML e causale disponibili. Salvaguardia Ritenute applicata sul database, con pagamenti parziali o tra mesi distinti da verificare. |
+| Registro Protocollo | Superata la prova Chromium degli otto tipi di collegamento, delle prove valide e degli originali disponibili con dati simulati. Verifica del rilascio nella [PR #427](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/427). |
+| Archivio lotti e stampa | Prova di stampa inviata dalla sessione aziendale. Connessione HTTPS rifiutata dalla stampante configurata. Verificare nuovamente quando la Epson risponde. |
 
 La tabella Magazzino ora consente di confermare la giacenza reale direttamente per lotto. Nel prossimo collaudo operativo verificare inserimento in sequenza, storico e saldo dopo aggiornamento.
 
