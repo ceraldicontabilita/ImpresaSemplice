@@ -57,3 +57,8 @@ Il Libro allergeni segnala le 165 voci ancora da verificare con «Può contenere
 - Tutte le 776 righe di vendita dell'esportazione Qromo archiviata sono tracciate su 472 prodotti. I valori documentati per banco e tavolo coincidono con il gestionale. La console Qromo non era raggiungibile per un nuovo confronto.
 - Il catalogo ha 604 schede e include tutte le 143 ricette vendibili, 58 delle quali sono varianti. Due sfogliatelle mignon riscontrate su nome e ingredienti usano ora le schede Qromo con le ricette collegate. Omonimi con prezzi, ingredienti o indicazioni dietetiche diverse conservano le loro schede.
 - La spunta in Lotti resta la scelta per la carta. Verificate 314 voci pubbliche alle 12:00. Prezzi distinti per canale, salvati con lo storico comune. Collaudi desktop e mobile con Chromium e verifica sul database con rollback.
+
+## Cassa pasticceria
+
+- Nuova scheda in Produzione: griglia touch ispirata alla foto del titolare, fasce colorate, reparti configurabili, conto laterale e tastierino quantità. Pulsanti con dicitura/prezzo salvati nel browser della postazione, totale in centesimi, stampa non fiscale mediante il trasporto Epson esistente. IP iniziale 192.168.1.66, ID ePOS modificabile. Nessuna registrazione contabile automatica.
+- Test dedicato: persistenza configurazione, totale, XML escapato, risposta positiva e connessione fallita, layout a 390/840/1280/1600 px. Prova fisica ancora necessaria sulla rete locale della stampante.
