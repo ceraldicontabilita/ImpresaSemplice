@@ -8,7 +8,25 @@ await p.goto('http://localhost:8790/index.html#/s14/cassa-pasticceria');await p.
 await p.getByRole('button',{name:'Cifra 3',exact:true}).click();await p.locator('.cp-tasto').click();assert.match(await p.locator('.cp-totale').innerText(),/12,50/);
 await p.getByRole('button',{name:'Diminuisci Babà & crema',exact:true}).click();assert.match(await p.locator('.cp-totale').innerText(),/10,00/);
 for(const width of [390,840,1280,1600]){await p.setViewportSize({width,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);assert((await p.locator('.cp-tasto').boundingBox()).height>=100,'tasto touch '+width);assert((await p.getByRole('button',{name:'Cifra 1',exact:true}).boundingBox()).height>=44,'tastierino touch '+width);}
-await p.getByRole('button',{name:'Stampa',exact:true}).click();await p.waitForFunction(()=>document.querySelector('#avviso').textContent.includes('confermato'));assert.equal(requests.length,1);assert(requests[0].includes('Babà &amp; crema'));assert(requests[0].includes('10,00'));assert(requests[0].includes('CONTO NON FISCALE'));
+await p.evaluate(() => {
+  window.testoStampato = [];
+  const originale = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function(t, ...args) {
+    window.testoStampato.push([t, this.font]);
+    return originale.call(this, t, ...args);
+  };
+});
+await p.getByRole('button',{name:'Stampa',exact:true}).click();await p.waitForFunction(()=>document.querySelector('#avviso').textContent.includes('confermato'));assert.equal(requests.length,1);const testi = await p.evaluate(() => window.testoStampato);
+assert(testi.some(([t]) => t === 'Babà & crema'));
+assert(testi.some(([t]) => t === 'CONTO NON FISCALE'));
+assert(testi.some(([t, font]) => t.includes('10,00') && font.includes('bold 54px')));
+const immagini = [...requests[0].matchAll(/<image width="(\d+)" height="(\d+)"[^>]*>([^<]+)<\/image>/g)];
+assert.equal(immagini.length, 3);
+for (const [, w, h, encoded] of immagini) {
+  const bytes = Buffer.from(encoded, 'base64');
+  assert.equal(bytes.length, Number(w) / 8 * Number(h));
+  for (let y = 0; y < Number(h); y++) assert(bytes[y * Number(w) / 8] & 2, 'cornice sinistra interrotta');
+}
 await p.unroute('https://192.168.1.66/**');await p.route('https://192.168.1.66/**',r=>r.abort());await p.getByRole('button',{name:'Stampa',exact:true}).click();await p.waitForFunction(()=>document.querySelector('#avviso').textContent.includes('conto è conservato'));assert.match(await p.locator('.cp-totale').innerText(),/10,00/);assert.deepEqual(errors,[]);
 const altra=await b.newPage();await altra.exposeFunction('cassaRPC',rpc);await altra.route(/supabase-js|supabase\.min|@supabase/,r=>r.fulfill({contentType:'application/javascript',body:stub+extra}));await altra.goto('http://localhost:8790/index.html#/s14/cassa-pasticceria');await altra.locator('.cp-tasto').waitFor();assert.equal(await altra.evaluate(()=>localStorage.getItem('cassa_pasticceria_v1')),null);assert.match(await altra.locator('.cp-tasto').innerText(),/2,50/);
 await altra.getByRole('button',{name:'Configura pulsanti',exact:true}).click();config.versione='99';await altra.getByRole('button',{name:'Salva configurazione',exact:true}).click();await altra.getByText(/Configurazione non salvata: Modificata/).waitFor();assert.equal(config.tasti.length,1);
