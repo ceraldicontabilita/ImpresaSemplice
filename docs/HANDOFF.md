@@ -1,9 +1,9 @@
 ## 02/12/2026 — Integrazione delle schede del Menu Ceraldi
 
-- Aggiornate 18 schede già presenti nel Ricettario. Undici tabelle o riferimenti energetici provengono da etichette, schede fornitore e documentazione del prodotto. Tre stime usano dosi Campari o IBA con etichette verificabili. Ogni scheda espone la base del dato, la fonte e i limiti relativi alle varianti.
+- Aggiornate 28 schede già presenti nel Ricettario. Ventuno tabelle o riferimenti energetici provengono da etichette, schede fornitore e documentazione del prodotto. Tre stime usano dosi Campari o IBA con etichette verificabili. Ogni scheda espone la base del dato, la fonte e i limiti relativi alle varianti.
 - Aggiornata la proposta allergeni del Croissant Lampone con frumento e latte. Tracce della base Coda di Aragosta e riscontri riferiti a confezioni alternative del ginseng o del tè sono nel Ricettario.
 - Per completare la scheda Aspritz servono composizione e dosi dell’infuso aziendale, referenza dello spumante e millilitri per calice. La migrazione conserva l’indicazione sui solfiti da verificare.
-- Migrazione Supabase `20261202020907_menu_ceraldi_riferimenti_nutrizionali_02dic.sql`.
+- Migrazione Supabase `20261202020907_menu_ceraldi_riferimenti_nutrizionali_02dic.sql` e `20261202021332_menu_ceraldi_dichiarazioni_bevande_02dic.sql`.
 
 ## 02/12/2026 — Menu Qromo e scelta delle ricette da Lotti
 
