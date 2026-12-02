@@ -118,12 +118,12 @@ function scenario() {
       const catalogo = conta.locator("#mg-conta-risultati");
       await catalogo.getByRole("button",{name:/^Acqua/}).waitFor();
       assert.equal(await catalogo.locator("button b").first().textContent(),"Acqua");
-      await conta.getByLabel("Ordina per",{exact:true}).selectOption("categoria");
+      await conta.locator("#mg-conta-ordine").selectOption("categoria");
       await catalogo.getByRole("heading",{name:"Bevande e caffè",exact:true}).waitFor();
-      await conta.getByLabel("Categoria",{exact:true}).selectOption("Farine, pasta e cereali");
+      await conta.locator("#mg-conta-categoria").selectOption("Farine, pasta e cereali");
       await catalogo.getByRole("button",{name:/^Farina di mandorle/}).waitFor();
       assert.equal(await catalogo.getByRole("button",{name:/^Acqua/}).count(),0);
-      const q = conta.getByLabel("Quantità contata (kg)",{exact:true});
+      const q = conta.locator("[data-mg-quantita]");
       await conta.getByRole("button",{name:"Scrivi 0",exact:true}).click();
       assert.equal(await q.inputValue(),"0");
       assert.equal(await page.evaluate(()=>window.conteggiProva.length),0);
@@ -139,6 +139,6 @@ function scenario() {
       await lista.getByText("13 kg",{exact:true}).waitFor();
       await page.close();
     }
-    console.log("Decisioni nuove referenze e saldo comune con entrambe le forniture verificati.");
+    console.log("Decisioni nuove referenze, giacenza canonica e conta fisica per categoria verificate.");
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
