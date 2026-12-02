@@ -1,3 +1,8 @@
+## 02/12/2026 — Corrispettivi: fatture emesse e chiusure RT
+
+- L'abbinamento automatico con scontrino scritto in fattura usa la data esplicita dello scontrino oppure l'anno della fattura. La matricola, quando scritta, deve coincidere con quella dell'XML. Si collega solo una chiusura compatibile. Le collisioni restano da verificare.
+- Verificati 17 casi SQL sintetici in sola lettura. Il riscontro reale dello scontrino 2586-0352 conserva la chiusura del 10/07/2026. La migrazione `20261202022630_corrispettivi_rt_esercizio_registro.sql` aggiorna anche la fonte nella scheda Sistema.
+
 ## 02/12/2026 — Giacenza reale direttamente nella tabella Magazzino
 
 - Giacenze per prodotto e Dettaglio forniture affiancano alla quantità del gestionale i campi Giacenza reale per i lotti mostrati, nell’unità della fornitura. La conferma usa il salvataggio già in uso per Conta fisica: storico, controllo di concorrenza, chiave anti-doppio invio e aggiornamento dei saldi effettivi. Invio passa al prossimo campo visibile senza ridisegnare la tabella.
