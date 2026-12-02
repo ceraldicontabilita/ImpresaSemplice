@@ -31,4 +31,8 @@ Il lavoro temporaneo `originali-drive-verso-storage` prende i documenti dalla co
 
 La disattivazione dei lettori di fatture ed estratti richiede che la posta e gli altri ingressi abbiano un percorso operativo in Storage e che i documenti si aprano dalle schermate interessate. Il conteggio della copia dello storico e l’esito di queste prove sono verifiche distinte.
 
+## Nuovi documenti ricevuti per posta
+
+I due lettori della posta salvano gli allegati nel deposito privato di Storage. La coda `posta_storage_inbox` fa leggere PDF, fatture XML e P7M ai lettori già in uso e conserva la provenienza. Le schermate di Posta ed Estratti aprono le copie associate con un accesso autorizzato. La prova su PDF e XML già censiti ha riscontrato il collegamento al documento esistente, senza nuove righe contabili.
+
 La copia dei file di Supabase Storage si verifica a parte rispetto al backup del database.

@@ -16,6 +16,7 @@
 // l'account di servizio non ha spazio su Drive (403 «Service Accounts do not have storage quota»). Senza collegamento non fa nulla (risposta «non_configurato»).
 // Pubblicata con verify_jwt = false: l'accesso è controllato qui dentro.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { conservaAllegatoStorage } from "../_shared/posta-storage.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -226,12 +227,13 @@ Deno.serve(async (req: Request) => {
   const esito = { messaggi_nuovi: 0, allegati_caricati: 0, gia_letti: 0, errori: [] as string[] };
   let imap: Imap | null = null;
   try {
-    const dest = await destinazioneDrive();
-    if (!dest) return risposta({ esito: "non_configurato", messaggio: "manca il collegamento a Google Drive con l'account del titolare (programma Apps Script o google-autorizza)" });
+    const usaStorage = (await impostazione("posta_destinazione_storage")) === "si";
+    const dest = usaStorage ? null : await destinazioneDrive();
+    if (!usaStorage && !dest) return risposta({ esito: "non_configurato", messaggio: "manca il collegamento a Google Drive con l'account del titolare (programma Apps Script o google-autorizza)" });
     const utente = await segreto("EMAIL_SMTP_USER"), chiave = await segreto("EMAIL_SMTP_PASS");
     if (!utente || !chiave) return risposta({ esito: "non_configurato", messaggio: "manca l'accesso alla posta nel Vault" });
-    const cartella = await impostazione("cartella_da_leggere");
-    if (!cartella) return risposta({ esito: "non_configurato", messaggio: "cartella 00 DA LEGGERE non impostata" });
+    const cartella = usaStorage ? "" : await impostazione("cartella_da_leggere");
+    if (!usaStorage && !cartella) return risposta({ esito: "non_configurato", messaggio: "cartella 00 DA LEGGERE non impostata" });
     const fase = (await impostazione("posta_fase")) === "giornaliera" ? "giornaliera" : "storico";
     const mittenti: { email: string }[] = await db("mittenti_attendibili?select=email&attivo=eq.true");
     // allegati: numero = letto; -1 = in lavorazione; -3 = in lavorazione al secondo tentativo (se resta così è bloccato: non si riprova più);
@@ -295,7 +297,8 @@ Deno.serve(async (req: Request) => {
         const dataIso = isNaN(data.getTime()) ? "senza-data" : data.toISOString().slice(0, 10);
         const trovatiAll = allegati(raw);
         for (const a of trovatiAll) {
-          await caricaSuDrive(dest, cartella, `${dataIso}_${pulisci(v.mittente)}_${pulisci(a.nome)}`, a.tipo.split(";")[0], a.bytes);
+          if (usaStorage) await conservaAllegatoStorage(a.nome, a.bytes, v.id);
+          else if (dest) await caricaSuDrive(dest, cartella, `${dataIso}_${pulisci(v.mittente)}_${pulisci(a.nome)}`, a.tipo.split(";")[0], a.bytes);
           esito.allegati_caricati++;
         }
         await db("posta_letti?message_id=eq." + encodeURIComponent(v.id), { method: "PATCH", body: JSON.stringify({ allegati: trovatiAll.length }) }, "return=minimal");
