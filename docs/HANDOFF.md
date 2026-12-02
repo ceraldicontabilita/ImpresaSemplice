@@ -17,4 +17,4 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 
 La tabella Magazzino ora consente di confermare la giacenza reale direttamente per lotto. Nel prossimo collaudo operativo verificare inserimento in sequenza, storico e saldo dopo aggiornamento.
 
-Il [passaggio di consegne precedente](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/HANDOFF.md) conserva le prove, le migrazioni e i dettagli dei collaudi eseguiti. Le decisioni aziendali e i documenti da richiedere si verificano nei [promemoria](PROMEMORIA_APERTI.md).
+Le decisioni aziendali e i documenti da richiedere si verificano nei [promemoria](PROMEMORIA_APERTI.md).
