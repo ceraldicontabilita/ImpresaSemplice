@@ -18,6 +18,12 @@ const nuovo = indice
   .replace(/app\.js\?v=[0-9a-f]+/, 'app.js?v=' + versione(app))
   .replace(/stile\.css\?v=[0-9a-f]+/, 'stile.css?v=' + versione(stile));
 const attuali = { 'public/app.js': app, 'public/stile.css': stile, 'public/index.html': nuovo };
+const moduliCassa = ['00-antebase.js', '08z-trasporto-epson.js', '09b-cassa-pasticceria.js'];
+const cassa = '(() => {\n' + moduliCassa.map(f => fs.readFileSync(path.join(radice, 'src/js', f), 'utf8')).join('') + '\ncpCarica();\n})();\n';
+attuali['public/cassa-dipendente.js'] = cassa;
+attuali['public/cassa-dipendente.html'] = fs.readFileSync(path.join(radice, 'public/cassa-dipendente.html'), 'utf8')
+  .replace(/cassa-dipendente\.js\?v=[0-9a-f]+/, 'cassa-dipendente.js?v=' + versione(cassa))
+  .replace(/stile\.css\?v=[0-9a-f]+/, 'stile.css?v=' + versione(stile));
 if (process.argv.includes('--controlla')) {
   const diversi = Object.entries(attuali).filter(([f, t]) => !fs.existsSync(path.join(radice, f)) || fs.readFileSync(path.join(radice, f), 'utf8') !== t).map(([f]) => f);
   if (diversi.length) { console.error('NON allineati con src/: ' + diversi.join(', ') + '\nLancia: node strumenti/costruisci_sito.js'); process.exit(1); }

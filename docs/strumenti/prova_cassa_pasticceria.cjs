@@ -49,4 +49,25 @@ await digitaPrezzo('8');
 await dialogo.getByRole('button',{name:'Annulla'}).click();
 assert.equal(await altra.locator('.cp-riga').count(),2);
 assert.match(await altra.locator('.cp-totale').innerText(),/22,65/);
+const ospite = await b.newPage();
+let revocato = false, stampeOspite = 0;
+const token = 'a'.repeat(64);
+await ospite.route('**/rpc/cassa_dipendente_leggi', route => {
+  assert.equal(route.request().postDataJSON().p_token, token);
+  return route.fulfill({status:revocato ? 400 : 200, contentType:'application/json',
+    body:JSON.stringify({tasti:config.tasti,ip:'192.168.1.66',dispositivo:'Stampante-Sala-Eaterna'})});
+});
+await ospite.route('https://192.168.1.66/**', route => {
+  stampeOspite++;
+  return route.fulfill({body:'<response success="true"/>'});
+});
+await ospite.goto('http://localhost:8790/cassa-dipendente.html#'+token);
+await ospite.locator('.cp-tasto').first().click();
+assert.equal(await ospite.getByRole('button',{name:'Configura pulsanti'}).count(),0);
+await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
+await ospite.getByText('La stampante ha confermato il comando di stampa.').waitFor();
+revocato = true;
+await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
+await ospite.getByText(/Link non valido o revocato/).waitFor();
+assert.equal(stampeOspite,1);
 offline=true;await altra.reload();await altra.getByRole('button',{name:'Riprova',exact:true}).waitFor();assert.equal(await altra.locator('.cp-tasto').count(),0);console.log('PASS cassa: configurazione, persistenza, centesimi, quattro larghezze, XML e errore stampa');}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});
