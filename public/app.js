@@ -6905,17 +6905,18 @@
     importo_diverso: ["Importo diverso", "rosso"], duplicato: ["Numero duplicato", "rosso"],
   };
   let assegniBanca = [], assegniNonTransitati = [], assegniMancanti = [], assegniProposte = [], assegniConferme = new Map(), assegniRapporto = new Map();
-  let fornitoriAssegni = [];
+  let fornitoriAssegni = [], assegniProveStoriche = new Map();
   async function caricaAssegni() {
     avviso("");
     if (!fornitoriAssegni.length) { const fr = await tutteLePagine(() => db.from("fornitori_anagrafica").select("nome").order("nome").order("chiave")); fornitoriAssegni = [...new Set((fr.data || []).map((x) => x.nome).filter(Boolean))]; }
-    const [ab, nt, nm, pr, cf, rp] = await Promise.all([
+    const [ab, nt, nm, pr, cf, rp, storiche] = await Promise.all([
       tutteLePagine(() => db.from("assegni_banca").select("*").gte("data", "2026-01-01").order("data", { ascending: false }).order("movimento_id")),
       db.from("assegni_non_transitati").select("*").order("data_consegna").limit(500),
       db.from("assegni_numeri_mancanti").select("numero").order("numero", { ascending: false }).limit(500),
       tutteLePagine(() => db.from("banca_proposte_collegamento").select("*").not("numero_assegno", "is", null).order("fattura_id").order("movimento_id")),
       asLeggiConferme(),
       tutteLePagine(() => db.from("report_fatture_2026").select("numero,totale,movimenti").like("movimenti", "B,%").order("id")),
+      db.from("assegni_prove_storiche").select("movimento_id,relazione,nota,documento_id,nome_file,percorso").order("documento_id"),
     ]);
     const errore = ab.error || nt.error || nm.error || pr.error || cf.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
@@ -6923,7 +6924,14 @@
     assegniConferme = asMappaConferme(cf.data || []);
     assegniRapporto = new Map();
     (rp.data || []).forEach((x) => { const m = String(x.movimenti || "").match(/(\d{8,})\s*$/); if (m) assegniRapporto.set(m[1], x); });
+    assegniProveStoriche = new Map();
+    for (const prova of storiche.data || []) {
+      const prove = assegniProveStoriche.get(prova.movimento_id) || [];
+      prove.push(prova);
+      assegniProveStoriche.set(prova.movimento_id, prove);
+    }
     disegnaAssegni();
+    if (storiche.error) avviso("Prove storiche non disponibili. Ricarica per riprovare.");
   }
   function disegnaAssegni() {
     const somma = assegniBanca.reduce((s, x) => s + Number(x.importo || 0), 0);
@@ -6952,6 +6960,14 @@
         if (conf) {
           w.append(el("div", { class: "m" }, "Associata a: fatt. " + conf.fattura + " del " + data(conf.data_fattura) + " · " + conf.denominazione + " (importo uguale al centesimo, unica possibilità)"));
           if (conf.data_fattura && conf.data_fattura.slice(0, 4) < String(x.data).slice(0, 4)) w.append(el("div", { class: "m" }, "Fattura " + conf.data_fattura.slice(0, 4) + ": resta nella contabilità " + conf.data_fattura.slice(0, 4) + " (competenza); il pagamento è del " + String(x.data).slice(0, 4) + ", alla data del movimento in banca."));
+        }
+        if (x.stato === "collegato_in_parte")
+          w.append(el("div", { class: "m" }, "Collegato " + euro(x.collegato) + " · Residuo da documentare " + euro(Number(x.importo) - Number(x.collegato))));
+        for (const prova of assegniProveStoriche.get(x.movimento_id) || []) {
+          const originale = prova.percorso
+            ? pulsanteGC("Scarica XML storico", () => apriOriginaleStorage(prova.percorso, prova.nome_file, true), "btn small sec")
+            : pulsanteGC("Scheda documento", () => mostraProtocollo(prova.documento_id), "btn small sec");
+          w.append(el("div", { class: "m" }, prova.nota, " ", originale));
         }
         const rap = assegniRapporto.get(x.numero);
         if (rap && x.stato !== "riconciliato" && !conf) w.append(el("div", { class: "m" }, "Nel tuo foglio: fattura " + rap.numero + " di " + euro(rap.totale) + (x.stato === "non_registrato" ? " (la fattura non è ancora nel gestionale)" : "")));
