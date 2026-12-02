@@ -1,3 +1,8 @@
+## 02/12/2026 — Giacenza reale direttamente nella tabella Magazzino
+
+- Giacenze per prodotto e Dettaglio forniture affiancano alla quantità del gestionale i campi Giacenza reale per i lotti mostrati, nell’unità della fornitura. La conferma usa il salvataggio già in uso per Conta fisica: storico, controllo di concorrenza, chiave anti-doppio invio e aggiornamento dei saldi effettivi. Invio passa al prossimo campo visibile senza ridisegnare la tabella.
+- Riletti 303 XML consegnati dal titolare per il confronto: 302 già presenti, importata ME.PA. n. 175455 del 30/11/2026 con 11 righe merce. Il periodo delle giacenze resta dalla data documento 01/09/2026.
+
 ## 02/12/2026 — Catalogo per la conta rapida del magazzino
 
 - Acquisti inclusi dalla data documento 01/09/2026: il confine è già applicato su magazzino_lotti. Verificati 943 lotti con saldo nel periodo e zero saldi antecedenti. Non occorre un movimento di azzeramento per gli acquisti anteriori.
