@@ -18,6 +18,7 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 | Fatture, banca, F24 e POS | Nessun residuo aperto fino a 1 euro. Verificato l’abbinamento all’RT sul caso con XML e causale disponibili. Salvaguardia Ritenute applicata sul database, con pagamenti parziali o tra mesi distinti da verificare. |
 | Registro Protocollo | Superata la prova Chromium degli otto tipi di collegamento, delle prove valide e degli originali disponibili con dati simulati. Verifica del rilascio nella [PR #427](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/427). |
 | Archivio lotti e stampa | Prova di stampa inviata dalla sessione aziendale. Connessione HTTPS rifiutata dalla stampante configurata. Verificare nuovamente quando la Epson risponde. |
+| Fornitori › Assegni, fatture e DDT | Recuperate e riconciliate le due fatture Kimbo di aprile e maggio con XML, riferimenti DDT e addebiti. Proseguire la verifica sui documenti senza originale recuperato e sugli assegni che richiedono una prova del beneficiario o del riparto. |
 
 La tabella Magazzino ora consente di confermare la giacenza reale direttamente per lotto. Nel prossimo collaudo operativo verificare inserimento in sequenza, storico e saldo dopo aggiornamento.
 
