@@ -3,21 +3,35 @@
   async function caricaBancoV() {
     avviso(""); if (!$("bv-data").value) $("bv-data").value = oggiRoma();
     const r = await db.from("ricette").select("id,nome,semilavorato,nascosta").order("nome").limit(800); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
-    bvRicette = (r.data || []).filter((x) => !x.semilavorato && !x.nascosta); const dl = $("bv-ricette"); dl.replaceChildren(); bvRicette.forEach((x) => dl.append(el("option", { value: x.nome }))); await disegnaBancoV();
+    bvRicette = (r.data || []).filter((x) => !x.semilavorato && !x.nascosta);
+    await disegnaBancoV();
   }
   async function disegnaBancoV() {
-    bvDisponibilitaData=null; const richiesta = ++bvRichiesta, d = $("bv-data").value; const l = $("bv-lista"); l.replaceChildren(); if (!d) return;
-    const r = await db.from("banco_giornata_elenco").select("*").eq("data", d).order("ricetta"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
-    const inv = await db.from("banco_invii").select("*").eq("data", d).is("annullato_il", null).order("id");
-    const [gi, al, co] = await Promise.all([
+    bvDisponibilitaData = null;
+    const richiesta = ++bvRichiesta, d = $("bv-data").value, l = $("bv-lista"), invio = $("bv-invio"), bottone = $("bv-apri-invio");
+    l.replaceChildren();
+    invio.hidden = true;
+    bottone.disabled = true;
+    if (!d) return;
+    l.append(el("p", { class: "registro-nota", role: "status" }, "Caricamento delle disponibilità…"));
+    const [r, inv, gi, al, co] = await Promise.all([
+      db.from("banco_giornata_elenco").select("*").eq("data", d).order("ricetta"),
+      db.from("banco_invii").select("*").eq("data", d).is("annullato_il", null).order("id"),
       db.from("banco_lotti_disponibili").select("*").lte("data_produzione",d).gt("disponibile",0).order("data_produzione").order("produzione_id"),
       db.from("banco_invio_lotti").select("invio_id,quantita,invio:banco_invii!inner(data),produzione:produzioni(lotto_codice,scadenza,scadenza_stato)").eq("invio.data",d),
       db.from("banco_vendite_registrate").select("ricetta_id,unita,consegnati").eq("data",d)
     ]);
     if (richiesta !== bvRichiesta || d !== $("bv-data").value) return;
-    if (inv.error || gi.error || al.error || co.error) { bvLotti=[]; avviso("Lettura lotti non riuscita: " + (inv.error || gi.error || al.error || co.error).message); return; }
+    l.replaceChildren();
+    const errore = r.error || inv.error || gi.error || al.error || co.error;
+    if (errore) { bvLotti = []; l.append(el("p", { class: "msg", role: "status" }, "Giornata e disponibilità non leggibili. " + errore.message)); return; }
     bvDisponibilitaData=d;
     bvLotti=(gi.data || []).filter(x=>!x.scadenza || x.scadenza>=d);
+    const idDisponibili = new Set(bvLotti.filter((x) => ["pz", "kg"].includes(x.unita)).map((x) => x.ricetta_id));
+    const prodottiDisponibili = bvRicette.filter((x) => idDisponibili.has(x.id));
+    $("bv-ricette").replaceChildren(...prodottiDisponibili.map((x) => el("option", { value: x.nome })));
+    bottone.disabled = !prodottiDisponibili.length;
+    invio.hidden = bottone.disabled || !invio.open;
     const riserve=el("details",{},el("summary",{},"Disponibilità in riserve e lotti finiti"));
     riserve.append(el("p",{class:"muted"},"Il passaggio usa i lotti più vecchi della stessa ricetta e unità. Gli ingredienti sono già stati scaricati in produzione. Le quantità non vengono convertite."));
     if (!bvLotti.length) riserve.append(el("p",{class:"muted"},"Nessun lotto disponibile alla data scelta. Registra prima la produzione effettiva in riserve."));
@@ -27,7 +41,8 @@
       {t:"Scadenza",v:x=>x.scadenza || "Da definire: verifica prima del passaggio"}
     ],bvLotti));
     l.append(riserve);
-    if (!(r.data || []).length) l.append(el("p", { class: "muted" }, "Nessun invio al banco in questo giorno. Le produzioni «al banco» compaiono da sole; per il resto usa «Manda al banco»."));
+    if (!(r.data || []).length) l.append(el("p", { class: "registro-nota" }, "Nessun prodotto mandato al banco in questa data. Le produzioni con destinazione Banco appaiono qui dopo il salvataggio."));
+    if (!prodottiDisponibili.length) l.append(el("p", { class: "msg" }, "Nessun prodotto trasferibile dalle riserve in questa data."));
     const consegne = new Map((co.data || []).map((x) => [x.ricetta_id + "/" + x.unita, Number(x.consegnati)]));
     (r.data || []).forEach((x) => {
       const consegnati = consegne.get(x.ricetta_id + "/" + x.unita) || 0;
@@ -45,6 +60,12 @@
       else c.append(el("span",{}," Lotto non associato (storico) "));
       c.append(a); l.append(c); });
   }
+  $("bv-apri-invio").addEventListener("click", () => {
+    const invio = $("bv-invio");
+    invio.hidden = false;
+    invio.open = true;
+    $("bv-cerca").focus();
+  });
   $("bv-data").addEventListener("change", disegnaBancoV);
   $("bv-oggi").addEventListener("click", () => { $("bv-data").value = oggiRoma(); disegnaBancoV(); });
   $("bv-ieri").addEventListener("click", () => { const d = new Date(oggiRoma() + "T12:00:00"); d.setDate(d.getDate() - 1); $("bv-data").value = d.toISOString().slice(0, 10); disegnaBancoV(); });
@@ -56,6 +77,7 @@
     const impronta=JSON.stringify(payload);
     if (!bvComando || bvComando.impronta!==impronta) bvComando={impronta,chiave:crypto.randomUUID()};
     const candidati=bvLotti.filter(y=>y.ricetta_id===x.id && y.unita===payload.p_unita);
+    if (!candidati.length) { avviso("Nessun lotto disponibile per il prodotto e l’unità scelti."); return; }
     if (candidati.some(y=>!y.scadenza) && !confirm("Alcuni lotti hanno scadenza da definire. Hai verificato che il prodotto possa essere trasferito al banco?")) return;
     const bottone=$("bv-manda"); if(bottone.disabled) return; bottone.disabled=true;
     try {

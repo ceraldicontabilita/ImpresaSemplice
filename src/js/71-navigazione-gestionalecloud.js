@@ -31,6 +31,7 @@
   function vaiNav(h) { chiudiMenu(); if ($("v-elenco").hidden) mostra("v-elenco"); vaiA(h); }
   function disegnaNavigazione(z, s) {
     const area = areaDi(z.id);
+    $("prezzi-fab").hidden = area.id === "hr" || area.id === "lotti";
     const tl = $("toplinks"); tl.replaceChildren();
     AREE.forEach((x) => {
       const l = el("a", { href: "#/" + inizioArea(x) }, x.nome);

@@ -182,14 +182,16 @@
   #fp-corpo { display:flex; flex-direction:column; }
   #fp-corpo>.gc-tw { order:0; }
   #fp-corpo>p.muted { order:1; }
+  .registro-nota { color:var(--muted); margin:8px 0; line-height:1.45; }
+  #p-bbordini .inv { grid-template-columns:minmax(0,1fr) auto; }
+  #p-bbordini .inv > * { min-width:0; overflow-wrap:anywhere; }
+  #p-bbordini .inv .a { white-space:normal; }
   #v-elenco #hf-corpo>details { margin-top:12px; }
   #p-prodotti>.lavoro-barra>a { margin-left:auto; }
   @media(min-width:901px) {
-    #v-elenco #p-fascpaghe:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 12px; }
-    #p-fascpaghe>* { grid-column:1/-1; }
-    #p-fascpaghe>.filtri-adattivi>.fp-filtri { grid-column:1/-1; width:100%; }
-    #p-fascpaghe>#fp-tabs { grid-column:1; }
-    #p-fascpaghe>#fp-cifre { grid-column:2; }
+    #v-elenco #p-fascpaghe:not([hidden]) { display:block; }
+    #p-fascpaghe>.filtri-adattivi>.fp-filtri { width:100%; }
+    #fp-cifre .tot { width:100%; }
     #v-elenco #ad-corpo { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; }
     #ad-corpo>.filtri-adattivi>.fp-filtri { grid-column:1; }
     #ad-corpo>.azioni { grid-column:2; }

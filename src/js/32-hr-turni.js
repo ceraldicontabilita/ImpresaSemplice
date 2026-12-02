@@ -33,6 +33,14 @@
   function htSettimana(box) {
     const l = $("ht-sett").value, giorni = Array.from({ length: 7 }, (_, i) => htPiu(l, i));
     const tipi = new Map(htTipi.map((x) => [x.id, x]));
+    if (!htTipi.some((x) => x.attivo)) {
+      box.append(el("div", { class: "msg" },
+        el("strong", {}, "Nessun tipo di turno attivo."),
+        el("p", {}, "Configura il primo turno con nome e orario. Poi potrai assegnarlo alle persone nel calendario."),
+        pulsanteGC("Configura un turno", () => { htVista = "tipi"; htSel = null; disegnaHrTurni(); })));
+    } else if (!htTurni.size) {
+      box.append(el("p", { class: "msg" }, "Nessun turno assegnato in questa settimana. Scegli il giorno nella riga della persona, oppure copia una settimana già compilata."));
+    }
     // «Genera settimana»
     const da = el("input", { type: "date", value: htPiu(l, -7), "aria-label": "Copia i turni dalla settimana che inizia il" }), gen = el("button", { type: "button" }, "Genera settimana");
     gen.addEventListener("click", async () => {
@@ -45,7 +53,6 @@
       await caricaHrTurni();
     });
     box.append(el("details", { class: "card modulo-compatto" }, el("summary", {}, "Copia i turni di una settimana"), el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Copia i turni dalla settimana del"), da), gen)));
-    if (!htTipi.filter((x) => x.attivo).length) box.append(el("div", { class: "msg" }, "Non c'è ancora nessun turno configurato: vai in «Turni configurati» e creane uno (per esempio Mattina 06:00-14:00)."));
     if (!htPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
     const w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" }), h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
     giorni.forEach((g, i) => h.append(el("th", { style: "min-width:96px" }, ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"][i], el("br"), hrData(g).slice(0, 5))));

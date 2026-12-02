@@ -76,6 +76,7 @@ window.supabase.createClient = () => {
       await p.getByRole("button",{name:"Produci questa ricetta"}).click();
       await p.waitForFunction(() => document.getElementById("pr-q").value === "24");
       assert.equal(await p.locator("#pr-ricetta").inputValue(),"prova");
+      assert.equal(await p.locator("#prezzi-fab").isVisible(), false);
       await p.locator("#pr-u").selectOption("kg");
       await p.locator("#pr-misurate").fill("1");
       await p.locator("#pr-q").fill("2");
