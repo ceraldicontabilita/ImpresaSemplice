@@ -77,13 +77,18 @@ function registra(tipo, dettaglio) {
 
     const aree = await page.locator('#toplinks a[href^="#/"]').evaluateAll(links =>
       links.map(a => ({ nome: a.textContent.trim(), href: a.getAttribute('href') })));
+    async function apriArea(href) {
+      const voce = page.locator('#toplinks a[href="' + href + '"]');
+      if (await voce.getAttribute('aria-current') !== 'page') await voce.click();
+      await page.locator('#toplinks a[href="' + href + '"][aria-current="page"]').waitFor({ timeout: 5000 });
+    }
     const rotte = new Map();
     for (const area of aree) {
       paginaCorrente = area.nome + ' / menu';
-      await page.locator('#toplinks a').filter({ hasText: area.nome }).first().click();
+      await apriArea(area.href);
       await page.waitForFunction(() => document.querySelectorAll('#menu-lat a[href^="#/s"]').length > 0, null, { timeout: 10000 });
       const voci = await page.locator('#menu-lat a[href^="#/s"]').evaluateAll(links =>
-        links.map(a => ({ href: a.getAttribute('href'), nome: a.innerText.trim() }))
+        links.map(a => ({ href: a.getAttribute('href'), nome: a.textContent.trim() }))
           .filter(x => /^#\/s\d+\/[a-z0-9-]+$/i.test(x.href || '')));
       if (!voci.length) errori.push(area.nome + ': menu senza pagine raggiungibili');
       for (const voce of voci) rotte.set(voce.href, { nome: voce.nome, areaHref: area.href });
@@ -115,13 +120,14 @@ function registra(tipo, dettaglio) {
       const nome = voce.nome;
       paginaCorrente = nome + ' (' + hash + ')';
       try {
-        // Ripristina l'area e usa il collegamento reale del menu: così funziona anche dopo l'apertura di un dettaglio.
-        await page.locator('#toplinks a[href="' + voce.areaHref + '"]').click();
+        // Il cambio di area ricostruisce il menu in hashchange. Apri il gruppo del menu già aggiornato.
+        await apriArea(voce.areaHref);
         const selettore = 'a[href="' + hash + '"]';
         const link = page.locator('#menu-lat ' + selettore);
         const gruppo = page.locator('#menu-lat details:not([open])').filter({ has: page.locator(selettore) });
         if (await gruppo.count()) await gruppo.locator('summary').click();
-        await link.click();
+        await link.click({ timeout: 5000 });
+        await page.locator('#menu-lat ' + selettore + '[aria-current="page"]').waitFor({ timeout: 5000 });
         if (!(await link.isVisible())) throw new Error('Il gruppo della pagina attiva deve restare aperto');
         await page.waitForFunction(() => {
           const pannelli = [...document.querySelectorAll('main [id^="p-"]')];
