@@ -53,11 +53,13 @@
         const d = (r.data || [])[0] || {};
         box.append(el("p", { class: "muted" }, "Aree: " + ((d.aree || []).join(", ") || "—") + " · parole: " + ((d.regole || []).join(", ") || "—") + (d.nota ? " · " + d.nota : "")));
         box.append(el("pre", { style: "white-space:pre-wrap;max-height:22rem;overflow:auto;margin:.4rem 0" }, d.testo || "(il messaggio non ha testo)"));
-        const al2 = await db.from("posta_allegati").select("id,nome,dimensione,drive_id,giudizio,motivo").eq("message_id", x.message_id).order("id"), ll = al2.data || [];
+        const al2 = await db.from("posta_allegati").select("id,nome,dimensione,drive_id,percorso_storage,giudizio,motivo").eq("message_id", x.message_id).order("id"), ll = al2.data || [];
         if (ll.length) box.append(tabellaGC([
           { t: "Allegato", forte: true, v: (y) => y.nome }, { t: "Giudizio", v: (y) => etichettaGC(...(giudizio[y.giudizio] || [y.giudizio, "neutro"])) },
           { t: "Motivo", v: (y) => y.motivo || "" },
-          { t: "", az: true, v: (y) => (y.drive_id ? el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(y.drive_id) + "/view", target: "_blank", rel: "noopener" }, "Apri") : "") },
+          { t: "", az: true, v: (y) => y.percorso_storage
+            ? pulsanteGC("Apri", () => apriOriginaleStorage(y.percorso_storage, y.nome, false))
+            : (y.drive_id ? el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(y.drive_id) + "/view", target: "_blank", rel: "noopener" }, "Apri") : "") },
         ], ll));
         const cambia = async (stato, b) => { b.disabled = true; const u = await db.from("posta_messaggi").update({ stato }).eq("message_id", x.message_id); if (u.error) { avviso("Non riuscito: " + u.error.message); b.disabled = false; return; } x.stato = stato; disegna(); };
         box.append(el("div", { class: "row" }, pulsanteGC("Segna come letto", (b) => cambia("letto", b)), pulsanteGC("Ignora", (b) => cambia("ignorato", b)), pulsanteGC("Rimetti da leggere", (b) => cambia("da_leggere", b))));

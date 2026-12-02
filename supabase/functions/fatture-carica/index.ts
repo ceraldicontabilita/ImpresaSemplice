@@ -49,7 +49,7 @@ async function conserva(nome: string, originale: Uint8Array, firmato: boolean, c
   throw new Error("Impossibile conservare l’originale in archivio");
 }
 
-async function leggi(nome: string, base64: string) {
+async function leggi(nome: string, base64: string, giaArchiviato = false) {
   const errore = (motivo: string) => ({ nome, esito: "errore", motivo, archiviato: false });
   if (!nome || !base64) return errore("file vuoto");
   if (!/\.(xml|p7m)$/i.test(nome)) return errore("scegli una fattura XML o P7M");
@@ -68,7 +68,7 @@ async function leggi(nome: string, base64: string) {
         ? "Data documento mancante, non valida o anteriore al 1° gennaio 2026"
         : data + " fuori dal 2026, assente o non valida", scartate_periodo: analisi.scartati };
   }
-  await conserva(nome, originale, firmato, categoria);
+  if (!giaArchiviato) await conserva(nome, originale, firmato, categoria);
   const archiviato = { nome, archiviato: true, categoria };
   if (categoria === "altri" || !xml) return { ...archiviato, esito: "conservato",
     motivo: xml ? "Nessun tracciato fattura o corrispettivi RT riconosciuto" : "Contenuto P7M non leggibile" };
@@ -104,15 +104,33 @@ async function leggi(nome: string, base64: string) {
   const scartate = Number(j.scartate_periodo) || 0;
   const notaPeriodo = scartate === 1 ? "1 fattura esclusa per data" : `${scartate} fatture escluse per data`;
   if (scartate) motivo = [motivo, notaPeriodo].filter(Boolean).join(". ");
-  return { ...archiviato, esito, motivo, scartate_periodo: scartate, impronta_xml: await impronta(xml) };
+  return { ...archiviato, esito, motivo, documento_id: j.documento_id ?? null, scartate_periodo: scartate, impronta_xml: await impronta(xml) };
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return rispondi({ errore: "usare POST" }, 405);
-  if (!(await ammesso(req.headers.get("Authorization") || ""))) return rispondi({ errore: "accesso non consentito" }, 403);
-  let c: {file?: {nome?: string; base64?: string}[]};
+  const auth = req.headers.get("Authorization") || "";
+  const interna = Boolean(SERVICE_KEY) && auth === admin.Authorization;
+  if (!interna && !(await ammesso(auth))) return rispondi({ errore: "accesso non consentito" }, 403);
+  let c: {file?: {nome?: string; base64?: string}[]; percorso_storage?: string; nome?: string};
   try { c = await req.json(); } catch { return rispondi({ errore: "corpo non valido" }, 400); }
+  if (c.percorso_storage) {
+    if (!interna) return rispondi({ errore: "accesso non consentito" }, 403);
+    const indirizzo = /^altri\/([0-9a-f]{64})\.(xml|p7m)$/.exec(c.percorso_storage);
+    if (!indirizzo) return rispondi({ errore: "originale Storage non valido" }, 400);
+    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/archivio-originali/${c.percorso_storage}`, {
+      headers: admin, signal: AbortSignal.timeout(18000),
+    });
+    if (!r.ok) return rispondi({ errore: "originale Storage non disponibile" }, 503);
+    const originale = new Uint8Array(await r.arrayBuffer());
+    if (originale.length > limite || await impronta(originale) !== indirizzo[1]) {
+      return rispondi({ errore: "impronta o dimensione diversa" }, 422);
+    }
+    const nome = String(c.nome ?? "").slice(0, 200);
+    const esito = await leggi(nome, encodeBase64(originale), true);
+    return rispondi(esito, esito.esito === "errore" ? 503 : 200);
+  }
   const file = Array.isArray(c?.file) ? c.file.slice(0, 8) : [];
   if (!file.length) return rispondi({ errore: "nessun file" }, 400);
   const esiti = [];
