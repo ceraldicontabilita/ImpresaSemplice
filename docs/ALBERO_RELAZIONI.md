@@ -1,6 +1,6 @@
 # Albero delle relazioni dei dati
 
-Aggiornato il **22/11/2026** (migrazione `0611_albero_relazioni.sql`). È la regola vincolante; `docs/MAPPA_DATI.md` è la descrizione con i conteggi. Regola del titolare: «si crea albero relazione completo e fai in modo che deve essere costruito così e che non si inventano cose nuove o associazioni in posti sbagliati».
+Aggiornato il **22/11/2026** (migrazione `0611_albero_relazioni.sql`). Per l’assetto attuale fa fede l’albero applicato nel database. I diagrammi e gli elenchi qui sotto sono la fotografia della revisione indicata. Regola del titolare: «si crea albero relazione completo e fai in modo che deve essere costruito così e che non si inventano cose nuove o associazioni in posti sbagliati».
 
 L'albero **sta nel database**, non solo qui. Questo file è la sua copia leggibile e si rigenera da `select * from albero_elenco order by ramo, tabella;`.
 

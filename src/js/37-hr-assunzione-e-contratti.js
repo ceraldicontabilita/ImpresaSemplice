@@ -2195,22 +2195,47 @@
     } else {
       const pag = vvVeicoli.reduce((t, x) => t + Number(x.pagato_verbali || 0), 0);
       box.append(cifreGC([["Multe (verbali)", String(vvVeicoli.reduce((t, x) => t + Number(x.verbali || 0), 0))], ["Con un pagamento trovato", String(vvVeicoli.reduce((t, x) => t + Number(x.verbali_con_pagamento || 0), 0))], ["Pagato (multe)", euro(pag)]]));
-      box.append(el("p", { class: "muted" }, "Qui ci sono solo le multe. I canoni sono nella scheda «Contratti e offerte» e solo dove un documento li scrive (per ora una sola fattura di noleggio, quella LeasePlan del 2018); servizi e danni non sono stati letti. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che nell'archivio non c'è la quietanza."));
+      box.append(el("p", { class: "muted" }, "Qui trovi le multe per veicolo. I costi storici sono riportati sotto con le fatture disponibili e il riscontro dei pagamenti."));
       box.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Multe", n: true, v: (x) => x.verbali }, { t: "Con pagamento", n: true, v: (x) => x.verbali_con_pagamento },
         { t: "Pagato", n: true, v: (x) => euro(x.pagato_verbali) }, { t: "Periodo", v: periodo }, { t: "Intestatario", v: (x) => x.intestatari || "" },
       ], vvVeicoli));
       const cc = el("div", {}); box.append(cc);
       db.from("noleggi_costi_verificati").select("*").order("targa").order("data_fattura").then((r) => {
-        if (r.error || !(r.data || []).length) return; const rr = r.data;
-        const diff = (x) => (x.pagata_nel_file && x.pagamento_da_noi.startsWith("nessun") ? "file: pagata, in banca no" : !x.pagata_nel_file && !x.pagamento_da_noi.startsWith("nessun") ? "file: non pagata, in banca sì" : "concorda");
-        cc.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Canoni, bolli e riparazioni 2026 (vecchio gestionale, confrontati)"));
-        cc.append(el("p", { class: "muted" }, "Righe del file del vecchio gestionale, confrontate con le nostre fatture e con la banca. «Concorda» = il file e noi diciamo la stessa cosa sul pagamento."));
-        cc.append(cifreGC([["Righe", String(rr.length)], ["Concordano", String(rr.filter((x) => diff(x) === "concorda").length)], ["Da guardare", String(rr.filter((x) => diff(x) !== "concorda").length)], ["Totale righe", euro(rr.reduce((t, x) => t + Number(x.totale || 0), 0))]]));
+        if (r.error) { cc.append(el("p", { class: "msg" }, "Lettura dei costi non riuscita: " + r.error.message)); return; }
+        const rr = r.data || [];
+        cc.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Costi di noleggio dal gestionale precedente"));
+        if (!rr.length) { cc.append(el("p", { class: "muted" }, "Nessun costo da mostrare.")); return; }
+        const esitoConfronto = (x) => {
+          if (!String(x.pagamento_da_noi || "").startsWith("pagata")) {
+            return x.pagata_nel_file ? "File: pagata · da riscontrare" : "Da riscontrare";
+          }
+          return x.pagata_nel_file === true ? "Concorda" : x.pagata_nel_file === false ? "File: indicata non pagata" : "Esito assente nel file";
+        };
+        const fatturaCosto = (x) => {
+          const numero = x.fattura + " · " + data(x.data_fattura);
+          let collegamento = numero;
+          if (x.fattura_id) {
+            collegamento = pulsanteGC(numero, async () => {
+              const { data: fattura, error } = await db.from("fatture_elenco").select("*").eq("id", x.fattura_id).maybeSingle();
+              if (error || !fattura) { avviso("Fattura non disponibile."); return; }
+              await apri(fattura);
+            }, "small sec");
+          } else if (x.fattura_documento_id && x.fonte_drive_id) {
+            collegamento = fpLink(x.fonte_drive_id, numero + " · XML");
+          }
+          return el("div", {},
+            collegamento,
+            el("div", { class: "muted" }, x.fornitore_verificato || x.fornitore || "Fornitore da verificare"),
+            x.fattura_id ? "" : el("div", { class: "muted" }, x.fattura_da_noi || ""),
+            !x.fattura_documento_id && x.fonte_drive_id ? fpLink(x.fonte_drive_id, "Apri scheda contabile") : "");
+        };
+        const nFatture = rr.filter((x) => x.fattura_documento_id).length;
+        cc.append(cifreGC([["Righe", String(rr.length)], ["Con fattura", String(nFatture)], ["Fattura da trovare o verificare", String(rr.length - nFatture)], ["Totale righe", euro(rr.reduce((t, x) => t + Number(x.totale || 0), 0))]]));
         cc.append(tabellaGC([
-          { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Tipo", v: (x) => x.categoria }, { t: "Fattura", v: (x) => x.fattura + " · " + data(x.data_fattura) },
-          { t: "Totale", n: true, v: (x) => euro(x.totale) }, { t: "Pagamento (noi)", v: (x) => x.pagamento_da_noi },
-          { t: "Confronto", v: (x) => etichettaGC(diff(x), diff(x) === "concorda" ? "fatto" : "giallo") },
+          { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Tipo", v: (x) => x.categoria }, { t: "Fattura e fornitore", az: true, v: fatturaCosto },
+          { t: "Totale", n: true, v: (x) => euro(x.totale) }, { t: "Riscontro pagamento", v: (x) => x.pagamento_da_noi },
+          { t: "Confronto col file", v: (x) => etichettaGC(esitoConfronto(x), esitoConfronto(x) === "Concorda" ? "fatto" : "giallo") },
         ], rr));
       });
     }

@@ -64,6 +64,7 @@ try {
   `);
   await db.exec(readFileSync(new URL('../../supabase/migrations/20261202021253_banco_consumi_consegne.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../../supabase/migrations/20261202022137_storno_menu_serializza_conta_fisica.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../../supabase/migrations/20261202022724_ripristina_testi_consumi_banco.sql', import.meta.url), 'utf8'));
   await db.exec(`
     insert into menu_ordini (id,stato,pagato) values (1,'pronto',true),(2,'pronto',false),(3,'pronto',false),(4,'pronto',false);
     insert into menu_ordini_righe values
@@ -78,9 +79,9 @@ try {
   await assert.rejects(db.exec("select ordine_stato(2,'completato')"), /Banco insufficiente/);
   assert.equal(await valore('select stato from menu_ordini where id=2'), 'pronto');
   assert.equal(await valore('select count(*)::int from magazzino_movimenti'), 0);
-  await assert.rejects(db.exec('update banco_invii set annullato_il=now() where id=1'), /Lotto gi� utilizzato/);
-  await assert.rejects(db.exec("update produzioni set stato='annullata' where id=2"), /Lotto gi� utilizzato/);
-  await assert.rejects(db.exec(`insert into banco_vendite values (${today},${ricetta},'pz',3)`), /gi� state registrate consegne/);
+  await assert.rejects(db.exec('update banco_invii set annullato_il=now() where id=1'), /Lotto già utilizzato/);
+  await assert.rejects(db.exec("update produzioni set stato='annullata' where id=2"), /Lotto già utilizzato/);
+  await assert.rejects(db.exec(`insert into banco_vendite values (${today},${ricetta},'pz',3)`), /già state registrate consegne/);
   await assert.rejects(db.exec("select ordine_stato(1,'annullato','motivo')"), /non si passa/);
   await db.exec("select ordine_stato(1,'storna_consegna','rimasti al banco'); select ordine_stato(1,'storna_consegna','ripetuto');");
   assert.equal(await valore("select count(*)::int from banco_consumi where annullato_motivo='rimasti al banco'"), 2);
