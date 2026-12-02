@@ -2176,28 +2176,33 @@
     ]);
     const err = m.error || f.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
     const mesi = m.data || [], fatt = f.data || [], c = $("rt-corpo"); c.replaceChildren();
-    const anni = [...new Set([...mesi.map((x) => x.anno), ...fatt.filter((x) => !x.pagata_il && x.data).map((x) => Number(x.data.slice(0, 4)))])].sort((a, b) => b - a);
+    const annoData = (giorno) => String(giorno || "").slice(0, 4);
+    const nelPeriodo = (x, anno) => x.pagata_il
+      ? annoData(x.pagata_il) === anno
+      : annoData(x.data) === anno || (x.mesi_riscontro || []).some((d) => annoData(d) === anno);
+    const anni = [...new Set([...mesi.map((x) => x.anno), ...fatt.filter((x) => !x.pagata_il && x.data).map((x) => Number(annoData(x.data)))])].sort((a, b) => b - a);
     if (!rtAnno || !anni.includes(Number(rtAnno))) rtAnno = String(anni[0] || "");
     const sel = el("select", { "aria-label": "Anno" }); anni.forEach((a) => sel.append(el("option", { value: String(a) }, String(a)))); sel.value = rtAnno; sel.addEventListener("change", () => { rtAnno = sel.value; caricaRitenute(); });
     const dellAnno = mesi.filter((x) => String(x.anno) === rtAnno), somma = (a, k) => a.reduce((t, x) => t + Number(x[k] || 0), 0);
     const conQuietanza = dellAnno.filter((x) => x.versato_f24 != null);
     const daVerificare = dellAnno.length - conQuietanza.length;
     const diverse = dellAnno.filter((x) => x.esito === "Versato, importo diverso");
-    const senzaPag = fatt.filter((x) => !x.pagata_il && String(x.data).slice(0, 4) === rtAnno);
+    const sospese = fatt.filter((x) => !x.pagata_il && nelPeriodo(x, rtAnno));
     c.append(el("div", { class: "row" }, el("label", {}, "Anno ", sel)));
     c.append(cifreGC([
-      ["Ritenute sulle fatture pagate " + rtAnno, euro(somma(dellAnno, "ritenute_fatture"))],
+      ["Ritenute attribuite " + rtAnno, dellAnno.some((x) => x.ritenute_fatture != null) ? euro(somma(dellAnno, "ritenute_fatture")) : "Nessuna attribuita"],
       ["Versamenti con quietanza F24 1040", conQuietanza.length ? euro(somma(conQuietanza, "versato_f24")) : "Nessuna quietanza abbinata"],
       ["Mesi con versamento da verificare", String(daVerificare)],
       ["Mesi con importo diverso", String(diverse.length)],
-      ["Ritenute su fatture dell’anno senza pagamento registrato", euro(somma(senzaPag, "ritenuta"))],
+      ["Fatture con ritenuta da attribuire", String(sospese.length)],
     ]));
-    const TAG = { "Versato, torna": "fatto", "Versato con ravvedimento": "info", "Versato, importo diverso": "giallo", "Versamento da verificare": "giallo" };
-    c.append(el("h3", {}, "Mese per mese (mese del pagamento della fattura)"));
-    if (!dellAnno.length) c.append(el("p", { class: "muted" }, "Nessuna ritenuta su fatture pagate in questo anno."));
+    const TAG = { "Versato, torna": "fatto", "Versato con ravvedimento": "info", "Versato, importo diverso": "giallo", "Versamento da verificare": "giallo", "Attribuzione ritenute da verificare": "giallo" };
+    c.append(el("h3", {}, "Mesi dei pagamenti"));
+    if (!dellAnno.length) c.append(el("p", { class: "muted" }, "Nessun riscontro di pagamento per questo anno."));
     else c.append(tabellaGC([
-      { t: "Mese", forte: true, v: (x) => String(x.mese).padStart(2, "0") + "/" + x.anno }, { t: "Fatture", v: (x) => x.fatture },
-      { t: "Ritenute", n: true, v: (x) => euro(x.ritenute_fatture) },
+      { t: "Mese", forte: true, v: (x) => String(x.mese).padStart(2, "0") + "/" + x.anno },
+      { t: "Fatture", v: (x) => [x.fatture, x.n_fatture_da_verificare ? x.n_fatture_da_verificare + " da verificare" : ""].filter(Boolean).join(" · ") },
+      { t: "Ritenute attribuite", n: true, v: (x) => x.ritenute_fatture == null ? "Da verificare" : euro(x.ritenute_fatture) },
       { t: "Versato F24 1040", n: true, v: (x) => x.versato_f24 == null ? "Da verificare" : euro(x.versato_f24) },
       { t: "Differenza", n: true, v: (x) => x.differenza == null ? "Da verificare" : euro(x.differenza) },
       { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) + " · " + x.fonte_scadenza : "Da verificare" },
@@ -2211,13 +2216,26 @@
       );
     } }));
     c.append(el("h3", {}, "Fatture con ritenuta"));
-    const elenco = fatt.filter((x) => String(x.pagata_il || x.data).slice(0, 4) === rtAnno || (!x.pagata_il && String(x.data).slice(0, 4) === rtAnno));
+    const elenco = fatt.filter((x) => nelPeriodo(x, rtAnno));
+    const RISCONTRO = {
+      pagamento_parziale: "pagamento parziale",
+      riparto_da_documentare: "riparto fra mesi da documentare",
+      netto_da_verificare: "netto da verificare",
+      importo_da_verificare: "importo da verificare",
+      prova_da_verificare: "prova di pagamento da verificare",
+      senza_riscontro: "pagamento da riscontrare",
+    };
     if (!elenco.length) c.append(el("p", { class: "muted" }, "Nessuna fattura."));
     else c.append(tabellaGC([
       { t: "Fattura", forte: true, v: (x) => x.fornitore + " · " + x.numero }, { t: "Data", v: (x) => data(x.data) },
       { t: "Imponibile", n: true, v: (x) => euro(x.imponibile) }, { t: "Ritenuta", n: true, v: (x) => euro(x.ritenuta) }, { t: "Netto da pagare", n: true, v: (x) => euro(x.netto_da_pagare) },
-      { t: "Pagata il", v: (x) => (x.pagata_il ? data(x.pagata_il) : etichettaGC("pagamento da verificare", "giallo")) },
-    ], elenco, { classe: (x) => (x.pagata_il ? "" : "giallo") }));
+      { t: "Riscontro pagamento", v: (x) => x.pagata_il ? data(x.pagata_il) : etichettaGC(RISCONTRO[x.stato_riscontro] || "pagamento da verificare", "giallo") },
+    ], elenco, { classe: (x) => (x.pagata_il ? "" : "giallo"), dettaglio: (x, d) => {
+      d.replaceChildren(
+        el("p", {}, "Pagamenti documentati: " + (x.importo_documentato == null ? "nessun importo attribuito" : euro(x.importo_documentato))),
+        el("p", {}, x.ultima_data_documentata ? "Ultimo riscontro documentato: " + data(x.ultima_data_documentata) : "Data del pagamento da riscontrare."),
+      );
+    } }));
   }
 
   // ── Mittenti email attendibili (20/11/2026): sola lettura della tabella mittenti_attendibili ──
@@ -10893,6 +10911,96 @@
   }
 
   // ── Scheda protocollo: percorso di un documento (sola lettura) ──
+  const PROTOCOLLO_TIPI = {
+    documento: { nome: "Documento", tabella: "documenti", campi: "nome_file,tipo,categoria", voci: (x) => [["File", x.nome_file], ["Tipo", x.tipo], ["Categoria", x.categoria]] },
+    fattura: { nome: "Fattura", tabella: "fatture", campi: "numero,data,totale,divisa,documento_id", voci: (x) => [["Numero", x.numero], ["Data", data(x.data)], ["Totale", protocolloImporto(x.totale, x.divisa)]] },
+    f24: { nome: "F24", tabella: "f24", campi: "protocollo,data_versamento,saldo,documento_id", voci: (x) => [["Protocollo", x.protocollo], ["Data versamento", data(x.data_versamento)], ["Saldo", protocolloImporto(x.saldo)]] },
+    movimento: { nome: "Movimento bancario", tabella: "movimenti_banca", campi: "data_contabile,descrizione,importo,estratto:estratti(documento_id)", voci: (x) => [["Data contabile", data(x.data_contabile)], ["Descrizione", x.descrizione], ["Importo", protocolloImporto(x.importo)]] },
+    prima_nota: { nome: "Prima nota", tabella: "prima_nota", campi: "registro,data,importo,riferimento,annullato_il,movimento_id,fattura:fatture(documento_id)", voci: (x) => [["Registro", x.registro], ["Data", data(x.data)], ["Importo", protocolloImporto(x.importo)], ["Riferimento", x.riferimento], ["Stato", x.annullato_il && "Annullata"]] },
+    fascicolo_credito: { nome: "Fascicolo credito", tabella: "crediti_fascicoli", chiave: "codice", campi: "codice,descrizione,esito,documento_fonte,documenti", voci: (x) => [["Codice", x.codice], ["Descrizione", x.descrizione], ["Esito", x.esito]] },
+    avviso: { nome: "Avviso", tabella: "avvisi", campi: "tipo,scadenza,stato,documento_id", voci: (x) => [["Tipo", x.tipo], ["Scadenza", data(x.scadenza)], ["Stato", x.stato]] },
+    ravvedimento: { nome: "Ravvedimento", tabella: "ravvedimenti_proposti", campi: "codice,anno,totale,stato,avviso:avvisi(documento_id)", voci: (x) => [["Codice tributo", x.codice], ["Anno", x.anno], ["Totale", protocolloImporto(x.totale)], ["Stato", x.stato]] },
+  };
+  const protocolloTipo = (tipo) => Object.hasOwn(PROTOCOLLO_TIPI, tipo) ? PROTOCOLLO_TIPI[tipo] : null;
+  const protocolloImporto = (v, divisa) => v == null ? null : divisa && divisa !== "EUR" ? num(v, 2) + " " + divisa : euro(v);
+  const protocolloRiga = (a, b) => el("div", { class: "row" }, el("span", {}, a), el("b", { style: "min-width:0;overflow-wrap:anywhere" }, b == null || b === "" ? "–" : String(b)));
+  const protocolloIdentita = (tipo, id) => `${tipo}/${id}`;
+  let protocolloRichiesta = 0;
+
+  function protocolloRelazioni(tipo) {
+    return db.from("collegamenti_bidirezionali").select("altro_tipo,altro_id,relazione,nota").eq("tipo", tipo).order("id");
+  }
+
+  async function protocolloDaAvvisi(documento) {
+    const avvisi = await db.from("avvisi").select("id").eq("documento_id", documento);
+    if (avvisi.error) return avvisi;
+    return { data: lista(avvisi.data).map((x) => ({ altro_tipo: "avviso", altro_id: x.id, relazione: "Avviso di questo documento" })) };
+  }
+
+  function protocolloDettaglio(c, documento, visitati = []) {
+    const tipo = protocolloTipo(c.altro_tipo);
+    const nome = tipo ? tipo.nome : "Collegamento non riconosciuto";
+    const testo = [nome, c.relazione, c.nota].filter(Boolean).join(" · ");
+    const chiave = protocolloIdentita(c.altro_tipo, c.altro_id);
+    if (!tipo || !c.altro_id || visitati.includes(chiave)) return el("p", { class: "muted" }, testo);
+    const sezione = el("details", {}, el("summary", {}, testo));
+    const corpo = el("div", { "aria-live": "polite" });
+    sezione.append(corpo);
+    let caricato = false;
+    sezione.addEventListener("toggle", async () => {
+      if (!sezione.open || caricato) return;
+      caricato = true;
+      corpo.textContent = "Carico il collegamento…";
+      const { error } = await mostraCollegamentoProtocollo(c, documento, corpo, [...visitati, chiave]);
+      if (error) caricato = false;
+    });
+    return sezione;
+  }
+
+  async function mostraCollegamentoProtocollo(c, documento, box, visitati) {
+    const tipo = protocolloTipo(c.altro_tipo);
+    const prove = c.altro_tipo === "prima_nota"
+      ? db.from("prima_nota_prove").select("documento_id,tipo").eq("prima_nota_id", c.altro_id).eq("valido", true)
+      : { data: [] };
+    const [entita, relazioni, allegati] = await Promise.all([
+      db.from(tipo.tabella).select(tipo.campi).eq(tipo.chiave || "id", c.altro_id).maybeSingle(),
+      protocolloRelazioni(c.altro_tipo).eq("id_elemento", c.altro_id),
+      prove,
+    ]);
+    box.replaceChildren();
+    if (entita.error || !entita.data) {
+      box.textContent = entita.error ? "Scheda non disponibile: " + entita.error.message : "Nessuna scheda disponibile per questo collegamento.";
+      return entita;
+    }
+    const x = entita.data;
+    box.append(...tipo.voci(x).filter(([, v]) => v != null && v !== "").map(([a, b]) => protocolloRiga(a, b)));
+    const file = new Map();
+    const aggiungi = (id, etichetta) => { if (id && id !== documento && !file.has(id)) file.set(id, etichetta); };
+    const altri = [];
+    for (const r of lista(relazioni.data)) {
+      if (r.altro_tipo === "documento") aggiungi(r.altro_id, r.relazione || "Documento collegato");
+      else if (!visitati.includes(protocolloIdentita(r.altro_tipo, r.altro_id))) altri.push(r);
+    }
+    if (c.altro_tipo === "documento") aggiungi(c.altro_id, "Documento collegato");
+    aggiungi(x.documento_id, "Documento originale");
+    aggiungi(x.estratto?.documento_id, "Estratto conto del movimento");
+    aggiungi(x.fattura?.documento_id, "Fattura della registrazione");
+    aggiungi(x.avviso?.documento_id, "Documento dell’avviso");
+    aggiungi(x.documento_fonte, "Documento fonte del credito");
+    lista(x.documenti).forEach((id) => aggiungi(id, "Documento del fascicolo"));
+    lista(allegati.data).forEach((p) => aggiungi(p.documento_id, p.tipo || "Prova della prima nota"));
+    if (x.movimento_id && !altri.some((r) => r.altro_tipo === "movimento" && String(r.altro_id) === String(x.movimento_id))
+        && !visitati.includes(protocolloIdentita("movimento", x.movimento_id))) {
+      altri.push({ altro_tipo: "movimento", altro_id: x.movimento_id, relazione: "Movimento della registrazione" });
+    }
+    for (const [id, etichetta] of file) box.append(pulsanteGC(etichetta, () => mostraProtocollo(id), "btn small"));
+    box.append(...altri.map((r) => protocolloDettaglio(r, documento, visitati)));
+    const errore = relazioni.error || allegati.error;
+    if (errore) box.append(el("p", { class: "muted" }, "Collegamenti non letti: " + errore.message));
+    else if (!file.size && !altri.length) box.append(el("p", { class: "muted" }, "Nessun altro documento collegato."));
+    return { error: errore };
+  }
+
   async function caricaProtocollo() {
     if (!$("pr-cerca-doc").dataset.legato) {
       $("pr-cerca-doc").dataset.legato = "1";
@@ -10900,29 +11008,39 @@
         const q = $("pr-cerca-doc").value.trim(); const box = $("pr-risultati"); box.textContent = "";
         if (q.length < 3) return;
         const r = await db.from("documenti").select("id,nome_file,tipo,categoria").ilike("nome_file", "%" + q + "%").limit(20);
+        if ($("pr-cerca-doc").value.trim() !== q) return;
         if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
         if (!(r.data || []).length) { box.append(el("p", { class: "muted" }, "Nessun documento trovato.")); return; }
         r.data.forEach((d) => { const b = el("button", { type: "button", class: "btn small", style: "margin:3px 0" }, (d.nome_file || "(senza nome)") + " · " + (d.tipo || "")); b.addEventListener("click", () => mostraProtocollo(d.id)); box.append(b); });
       };
     }
+    protocolloRichiesta += 1;
     $("pr-scheda").textContent = "";
   }
   async function mostraProtocollo(id) {
+    const richiesta = ++protocolloRichiesta;
     const box = $("pr-scheda"); box.textContent = "Carico…";
-    const [d, pos, rif, txt, colleg] = await Promise.all([
+    const [d, pos, rif, txt, colleg, avvisi] = await Promise.all([
       db.from("documenti").select("nome_file,tipo,mime,dimensione,categoria,esito_lettura,motivo,anno_riferimento,creato_il,letto_il,guardato_il").eq("id", id).maybeSingle(),
       db.from("documenti_posizioni").select("drive_id,percorso,visto_il").eq("documento_id", id),
       db.from("documenti_riferimenti").select("tipo,valore").eq("documento_id", id),
       db.from("documenti_testo").select("testo,pagine").eq("documento_id", id).maybeSingle(),
-      db.from("documenti_collegati").select("altro_documento_id,relazione,direzione,altro_tipo,altro_id,fonte,nota").eq("documento_id", id).limit(300),
+      db.from("documenti_collegati").select("altro_documento_id,relazione,altro_tipo,altro_id,nota").eq("documento_id", id),
+      protocolloDaAvvisi(id),
     ]);
+    if (richiesta !== protocolloRichiesta) return;
     const err = [d, pos, rif, txt].find((x) => x.error);
     if (err) { box.textContent = "Non riuscito: " + err.error.message; return; }
     const x = d.data; box.textContent = "";
     if (!x) { box.append(el("p", { class: "muted" }, "Documento non trovato.")); return; }
-    const riga = (a, b) => el("div", { class: "row" }, el("span", {}, a), el("b", {}, b == null || b === "" ? "–" : String(b)));
+    const riga = protocolloRiga;
+    const originali = new Map();
+    for (const p of lista(pos.data)) if (/^[A-Za-z0-9_-]+$/.test(p.drive_id || "")) originali.set(p.drive_id, p.percorso);
+    const apriOriginali = [...originali].map(([driveId, percorso]) => el("a", {
+      class: "btn small", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(driveId) + "/view",
+    }, originali.size > 1 && percorso ? "Apri su Drive · " + percorso : "Apri originale su Drive"));
     box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, x.nome_file || "(senza nome)"),
-      el("h3", {}, "Provenienza e lettura"),
+      el("div", { class: "row" }, ...apriOriginali), el("h3", {}, "Provenienza e lettura"),
       riga("Tipo", x.tipo), riga("Formato", x.mime), riga("Categoria", x.categoria), riga("Esito lettura", x.esito_lettura), riga("Motivo", x.motivo),
       riga("Anno di riferimento", x.anno_riferimento), riga("Acquisito", x.creato_il), riga("Letto", x.letto_il), riga("Visto dal titolare", x.guardato_il)));
     box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Archiviazione"),
@@ -10931,25 +11049,28 @@
     box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Collegamenti"),
       ...(rif.data || []).map((r) => riga(r.tipo, r.valore)),
       !(rif.data || []).length ? el("p", { class: "muted" }, "Nessun collegamento.") : el("span")));
-    // Documenti collegati nei due sensi (tabella collegamenti): si passa da un documento all'altro.
-    const righeCol = colleg.error ? [] : (colleg.data || []);
-    const altri = await (async () => {
-      const ids = [...new Set(righeCol.map((c) => c.altro_documento_id).filter(Boolean))];
-      if (!ids.length) return {};
-      const r = await db.from("documenti").select("id,nome_file,categoria").in("id", ids.slice(0, 200));
-      return Object.fromEntries((r.data || []).map((x) => [x.id, x]));
-    })();
+    const unici = new Map();
+    for (const c of [...lista(colleg.data), ...lista(avvisi.data)]) {
+      if (c.altro_tipo === "documento" && c.altro_id === id) continue;
+      unici.set(JSON.stringify([c.altro_tipo, c.altro_id, c.relazione, c.nota]), c);
+    }
+    const righeCol = [...unici.values()];
+    const nomi = new Map();
+    const ids = [...new Set(righeCol.map((c) => c.altro_documento_id).filter((d) => d && d !== id))];
+    for (let i = 0; i < ids.length; i += 100) {
+      const r = await db.from("documenti").select("id,nome_file").in("id", ids.slice(i, i + 100));
+      if (richiesta !== protocolloRichiesta) return;
+      for (const a of lista(r.data)) nomi.set(a.id, a.nome_file || "Documento senza nome");
+    }
+    const erroreLegami = colleg.error || avvisi.error;
     box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Documenti collegati"),
-      colleg.error ? el("p", { class: "muted" }, "Non riuscito: " + colleg.error.message) : el("span"),
+      erroreLegami ? el("p", { class: "muted" }, "Lettura dei collegamenti incompleta: " + erroreLegami.message) : null,
       ...righeCol.map((c) => {
-        const a = c.altro_documento_id && altri[c.altro_documento_id];
-        const testo = c.relazione + " · " + (a ? (a.nome_file || "(senza nome)") : c.altro_tipo + " " + c.altro_id) + (c.nota ? " · " + c.nota : "");
-        if (!a) return el("p", { class: "muted", style: "margin:2px 0" }, testo);
-        const b = el("button", { type: "button", class: "btn small", style: "margin:3px 0;text-align:left" }, testo);
-        b.addEventListener("click", () => mostraProtocollo(a.id));
-        return b;
+        const nome = nomi.get(c.altro_documento_id);
+        return nome ? pulsanteGC([c.relazione, nome, c.nota].filter(Boolean).join(" · "), () => mostraProtocollo(c.altro_documento_id), "btn small")
+          : protocolloDettaglio(c, id, [protocolloIdentita("documento", id)]);
       }),
-      !righeCol.length && !colleg.error ? el("p", { class: "muted" }, "Nessun documento collegato.") : el("span")));
+      !righeCol.length && !erroreLegami ? el("p", { class: "muted" }, "Nessun documento collegato.") : null));
     box.append(el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Testo letto"),
       el("p", { class: "muted", style: "white-space:pre-wrap" }, txt.data ? (txt.data.testo || "").slice(0, 800) + ((txt.data.testo || "").length > 800 ? " …" : "") : "Nessun testo letto."),
       txt.data ? el("span", { class: "muted" }, "Pagine: " + (txt.data.pagine ?? "–")) : el("span")));
