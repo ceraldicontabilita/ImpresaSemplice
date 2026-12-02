@@ -24,6 +24,7 @@ node docs/strumenti/prova_ordini_unita.cjs || KO=1
 node docs/strumenti/prova_produzione_ricetta.js || KO=1
 node docs/strumenti/prova_ristampa_archivio.js || KO=1
 node docs/strumenti/prova_stampa_lotto.js || KO=1
+node docs/strumenti/prova_cassa_pasticceria.cjs || KO=1
 node docs/strumenti/prova_magazzino_canonico.js || KO=1
 node docs/strumenti/prova_magazzino_tablet.js || KO=1
 node docs/strumenti/prova_allergeni_canonici.js || KO=1
