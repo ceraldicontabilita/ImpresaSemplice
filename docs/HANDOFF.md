@@ -11,6 +11,7 @@ Aggiornato il 2 dicembre 2026. Per chiudere una riga servono l’esito del caso 
 | Lotti › Produzione e confezioni | Confermare conversioni mancanti tra pezzi, cartoni e peso. Provare scarico FIFO su più lotti e fornitori dello stesso canonico, anche dopo uno storno. |
 | Ricette › Valori nutrizionali | Confermare le referenze ancora ambigue e la copertura delle schede, con unità e base di calcolo. Mantenere visibili i dati non disponibili. |
 | HR › Presenze e consulente | Al primo invio reale verificare missioni, assenze, timbrature, conflitti, rettifiche e coerenza con il foglio presenze. |
+| Ritenute › Compensi pagati in parte | Provare a schermo le fatture con pagamenti in mesi diversi e il confronto con le quietanze F24. Il riparto richiede la base o la trattenuta della singola quota. |
 | Noleggi | Verificare il collegamento del costo alla fattura esatta usando fornitore, data e documento. |
 | Contabilità | Riscontrare sui documenti le fatture estere, i preventivi, le righe paghe e i collegamenti storici rimasti incerti. Per Cassa e incassi verificare anno, riporto e prove mancanti. |
 | Archivio documenti | Misurare la copertura del passaggio a Storage per flusso, provare l’apertura dalle pagine operative e verificare la copia indipendente dei file. Vedi [Percorso dei documenti](PERCORSO_DOCUMENTI.md). |
