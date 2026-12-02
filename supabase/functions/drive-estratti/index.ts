@@ -323,6 +323,35 @@ async function inventario(inizio: number, q = Q_PDF, chiave = "drive_pdf") {
 const segna = (id: string, campi: Record<string, unknown>) =>
   db(`drive_pdf?drive_id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ ...campi, aggiornato_il: new Date().toISOString() }) }, "return=minimal");
 
+async function leggiPdfOriginale(bytes: Uint8Array, f: {nome: string; drive_id?: string; md5?: string; parent_id?: string}, sha: string) {
+  const righe = await righePdf(bytes);
+  const formato = formatoDi(righe);
+  const estratti = leggi(righe);
+  const testo = righe.map((r) => r.testo).join("\n");
+  const motivo = !testo.trim() ? "PDF senza testo leggibile (forse una scansione): conservato, da leggere con il riconoscimento del testo"
+    : formato ? null : "conservato con testo e riferimenti: tipo da riconoscere";
+  const esito = await db("rpc/carica_documento_banca", { method: "POST", body: JSON.stringify({ p: {
+    nome: f.nome, sha256: sha, md5: f.md5, drive_id: f.drive_id, parent_id: f.parent_id,
+    dimensione: bytes.length, testo, pagine: righe.length ? righe[righe.length - 1].pagina : 0, motivo,
+    estratti: estratti.map((e) => ({ banca: e.banca, iban: e.iban, intestazione: e.intestazione, data_inizio: e.data_inizio, data_fine: e.data_fine,
+      saldo_iniziale: e.saldo_iniziale, saldo_finale: e.saldo_finale, movimenti: e.movimenti, motivo_scarto: e.motivo_scarto })) } }) });
+  // modello 770: quadri ST e SV
+  let nota770: string | null = null;
+  if (esito.documento_id && e770(righe)) {
+    const { quadri, unico } = leggiTutti770(righe);
+    const esiti: string[] = [];
+    for (const q of quadri) {
+      const e = await db("rpc/carica_770", { method: "POST", body: JSON.stringify({ p: { ...q, documento_id: esito.documento_id, unico } }) });
+      esiti.push(`${q.quadro}${q.modulo ?? ""} ${e.esito}${e.righi ? ` ${e.righi} righi` : ""}`);
+      if (e.esito === "letto") esito.esito = "letto";
+    }
+    if (esiti.length) nota770 = `770: ${esiti.join(", ")}`;
+  }
+  const nota = [nota770, esito.estratti_entrati ? `${esito.estratti_entrati} estratti entrati` : null, esito.gia_presenti ? `${esito.gia_presenti} già presenti` : null,
+    esito.non_entrati ? `${esito.non_entrati} non entrati: ${(esito.note ?? []).join("; ")}` : null].filter(Boolean).join("; ");
+  return { esito, nota: nota || motivo };
+}
+
 async function leggiUno(token: string, f: Record<string, any>): Promise<string> {
   // Il tentativo si conta PRIMA di leggere: se la lettura fa cadere la funzione, il file non blocca la coda.
   const tentativi = (f.tentativi ?? 0) + 1;
@@ -340,32 +369,8 @@ async function leggiUno(token: string, f: Record<string, any>): Promise<string> 
       }
     }
     const bytes = await scarica(token, f.drive_id);
-    const righe = await righePdf(bytes);
-    const formato = formatoDi(righe);
-    const estratti = leggi(righe);
-    const testo = righe.map((r) => r.testo).join("\n");
-    const motivo = !testo.trim() ? "PDF senza testo leggibile (forse una scansione): conservato, da leggere con il riconoscimento del testo"
-      : formato ? null : "conservato con testo e riferimenti: tipo da riconoscere";
-    const esito = await db("rpc/carica_documento_banca", { method: "POST", body: JSON.stringify({ p: {
-      nome: f.nome, sha256: esadecimale(await crypto.subtle.digest("SHA-256", bytes)), md5: f.md5, drive_id: f.drive_id, parent_id: f.parent_id,
-      dimensione: bytes.length, testo, pagine: righe.length ? righe[righe.length - 1].pagina : 0, motivo,
-      estratti: estratti.map((e) => ({ banca: e.banca, iban: e.iban, intestazione: e.intestazione, data_inizio: e.data_inizio, data_fine: e.data_fine,
-        saldo_iniziale: e.saldo_iniziale, saldo_finale: e.saldo_finale, movimenti: e.movimenti, motivo_scarto: e.motivo_scarto })) } }) });
-    // modello 770: quadri ST e SV
-    let nota770: string | null = null;
-    if (esito.documento_id && e770(righe)) {
-      const { quadri, unico } = leggiTutti770(righe);
-      const esiti: string[] = [];
-      for (const q of quadri) {
-        const e = await db("rpc/carica_770", { method: "POST", body: JSON.stringify({ p: { ...q, documento_id: esito.documento_id, unico } }) });
-        esiti.push(`${q.quadro}${q.modulo ?? ""} ${e.esito}${e.righi ? ` ${e.righi} righi` : ""}`);
-        if (e.esito === "letto") esito.esito = "letto";
-      }
-      if (esiti.length) nota770 = `770: ${esiti.join(", ")}`;
-    }
-    const nota = [nota770, esito.estratti_entrati ? `${esito.estratti_entrati} estratti entrati` : null, esito.gia_presenti ? `${esito.gia_presenti} già presenti` : null,
-      esito.non_entrati ? `${esito.non_entrati} non entrati: ${(esito.note ?? []).join("; ")}` : null].filter(Boolean).join("; ");
-    await segna(f.drive_id, { stato: "fatto", esito: esito.esito, motivo: nota || motivo });
+    const { esito, nota } = await leggiPdfOriginale(bytes, f, esadecimale(await crypto.subtle.digest("SHA-256", bytes)));
+    await segna(f.drive_id, { stato: "fatto", esito: esito.esito, motivo: nota });
     return esito.esito;
   } catch (err) {
     await segna(f.drive_id, { stato: tentativi >= MAX_TENTATIVI ? "errore" : "da_leggere", esito: "errore_tecnico", motivo: String((err as Error).message ?? err).slice(0, 300) });
@@ -392,6 +397,21 @@ Deno.serve(async (req: Request) => {
     if (azione === "prova") return risposta(await prova(corpo));
     if (azione === "inventario") return risposta(await inventario(inizio));
     if (azione === "inventario_tutti") return risposta(await inventario(inizio, Q_TUTTI, "drive_pdf_tutti"));
+    if (azione === "leggi_storage") {
+      const percorso = typeof corpo.percorso === "string" ? corpo.percorso : "";
+      const hash = /^altri\/([0-9a-f]{64})\.pdf$/.exec(percorso)?.[1];
+      if (!hash || typeof corpo.nome !== "string") return risposta({ ok:false, errore:"originale PDF non valido" }, 400);
+      const r = await fetch(`${SUPABASE_URL}/storage/v1/object/archivio-originali/${percorso}`, {
+        headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` },
+        signal: AbortSignal.timeout(18000),
+      });
+      if (!r.ok) return risposta({ ok:false, errore:"originale Storage non disponibile" }, 503);
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      const sha = esadecimale(await crypto.subtle.digest("SHA-256", bytes));
+      if (sha !== hash || bytes.length > 20000000) return risposta({ok:false, errore:"impronta o dimensione diversa"}, 422);
+      const { esito, nota } = await leggiPdfOriginale(bytes, {nome: corpo.nome}, sha);
+      return risposta({ ...esito, nota });
+    }
     if (azione === "leggi") return risposta(await giro(Math.min(Math.max(Number(corpo.limite ?? 1), 1), 3)));
     return risposta({ ok: false, errore: "azione non valida" }, 400);
   } catch (e) {

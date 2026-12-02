@@ -2427,35 +2427,40 @@
     }
   }
 
-  async function apriEstrattoStorage(percorso, nome, scarica) {
+  async function apriOriginaleStorage(percorso, nome, scarica) {
     const finestra = scarica ? null : window.open("", "_blank");
     try {
       const r = await db.storage.from("archivio-originali").createSignedUrl(percorso, 90, scarica ? {download: nome} : {});
-      if (r.error || !r.data?.signedUrl) throw new Error("PDF non disponibile.");
+      if (r.error || !r.data?.signedUrl) throw new Error("Originale non disponibile.");
       if (finestra) { finestra.opener = null; finestra.location.href = r.data.signedUrl; }
       else { const a = el("a", {href: r.data.signedUrl, rel: "noopener"}); a.click(); }
     } catch (e) {
       if (finestra) finestra.close();
-      avviso(e.message || "PDF non disponibile.");
+      avviso(e.message || "Originale non disponibile.");
     }
   }
 
+  let richiestaEstratti = 0;
   async function caricaEstrattiTutti() {
+    const richiesta = ++richiestaEstratti;
     avviso("");
     const [{ data: d, error }, originali] = await Promise.all([
       tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id")),
       tutteLePagine(() => db.from("documenti").select("id,sha256").eq("sottotipo", "lista_movimenti_bpm").order("id")),
     ]);
+    if (richiesta !== richiestaEstratti) return;
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
-    const righe = d || [], c = $("et-corpo"); c.replaceChildren();
+    const righe = d || [], c = $("et-corpo");
     const archiviati = new Map((originali.data || []).map((x) => [x.id, "altri/" + x.sha256 + ".pdf"]));
     const ids = [...new Set(righe.map((x) => x.documento_id).filter(Boolean))];
     for (let i = 0; i < ids.length; i += 100) {
       const copie = await db.from("documenti_originali_storage")
         .select("documento_id,percorso").in("documento_id", ids.slice(i, i + 100)).eq("stato", "verificato");
+      if (richiesta !== richiestaEstratti) return;
       if (copie.error) { avviso("Stato degli originali verificati temporaneamente non disponibile."); break; }
       for (const copia of copie.data || []) archiviati.set(copia.documento_id, copia.percorso);
     }
+    c.replaceChildren();
     const conPdf = (x) => archiviati.has(x.documento_id) || x.drive_id;
     const senza = righe.filter((x) => !conPdf(x)).length;
     c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF", String(righe.length - senza)], ["Senza PDF", String(senza)]]));
@@ -2488,8 +2493,8 @@
           { t: "Documento", v: (x) => x.tipo + " · " + x.conto },
           { t: "Dati letti", v: (x) => x.dettaglio },
           { t: "PDF", az: true, v: (x) => archiviati.has(x.documento_id)
-            ? el("span", {}, pulsanteGC("Scarica", () => apriEstrattoStorage(archiviati.get(x.documento_id), x.nome_file, true)), " ",
-              pulsanteGC("Apri", () => apriEstrattoStorage(archiviati.get(x.documento_id), x.nome_file, false), "small sec"))
+            ? el("span", {}, pulsanteGC("Scarica", () => apriOriginaleStorage(archiviati.get(x.documento_id), x.nome_file, true)), " ",
+              pulsanteGC("Apri", () => apriOriginaleStorage(archiviati.get(x.documento_id), x.nome_file, false), "small sec"))
             : x.drive_id
               ? el("span", {}, el("a", { class: "btn small", href: url(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica"), " ",
                 el("a", { class: "btn small sec", href: url(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri"))
@@ -11350,11 +11355,13 @@
         const d = (r.data || [])[0] || {};
         box.append(el("p", { class: "muted" }, "Aree: " + ((d.aree || []).join(", ") || "—") + " · parole: " + ((d.regole || []).join(", ") || "—") + (d.nota ? " · " + d.nota : "")));
         box.append(el("pre", { style: "white-space:pre-wrap;max-height:22rem;overflow:auto;margin:.4rem 0" }, d.testo || "(il messaggio non ha testo)"));
-        const al2 = await db.from("posta_allegati").select("id,nome,dimensione,drive_id,giudizio,motivo").eq("message_id", x.message_id).order("id"), ll = al2.data || [];
+        const al2 = await db.from("posta_allegati").select("id,nome,dimensione,drive_id,percorso_storage,giudizio,motivo").eq("message_id", x.message_id).order("id"), ll = al2.data || [];
         if (ll.length) box.append(tabellaGC([
           { t: "Allegato", forte: true, v: (y) => y.nome }, { t: "Giudizio", v: (y) => etichettaGC(...(giudizio[y.giudizio] || [y.giudizio, "neutro"])) },
           { t: "Motivo", v: (y) => y.motivo || "" },
-          { t: "", az: true, v: (y) => (y.drive_id ? el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(y.drive_id) + "/view", target: "_blank", rel: "noopener" }, "Apri") : "") },
+          { t: "", az: true, v: (y) => y.percorso_storage
+            ? pulsanteGC("Apri", () => apriOriginaleStorage(y.percorso_storage, y.nome, false))
+            : (y.drive_id ? el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(y.drive_id) + "/view", target: "_blank", rel: "noopener" }, "Apri") : "") },
         ], ll));
         const cambia = async (stato, b) => { b.disabled = true; const u = await db.from("posta_messaggi").update({ stato }).eq("message_id", x.message_id); if (u.error) { avviso("Non riuscito: " + u.error.message); b.disabled = false; return; } x.stato = stato; disegna(); };
         box.append(el("div", { class: "row" }, pulsanteGC("Segna come letto", (b) => cambia("letto", b)), pulsanteGC("Ignora", (b) => cambia("ignorato", b)), pulsanteGC("Rimetti da leggere", (b) => cambia("da_leggere", b))));

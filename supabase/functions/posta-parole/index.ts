@@ -2,12 +2,16 @@
 // salva oggetto e testo in posta_messaggi, scarica SEMPRE tutti gli allegati su Drive (anche quelli dentro una PEC o un .eml allegato) («00 DA LEGGERE», dove li legge il lettore dei documenti)
 // e li registra in posta_allegati. Il giudizio «da elaborare / da cestinare» si dà solo dal contenuto letto (posta_valuta_allegati), mai dal nome.
 // Sola lettura sulla casella (IMAP EXAMINE): non etichetta, non sposta, non cancella. Non tocca posta-leggi (mittenti attendibili): i PDF e XML dei
-// mittenti attendibili li scarica già posta-leggi, qui si registrano soltanto.
+// mittenti attendibili li scarica già posta-leggi, qui si registrano soltanto. Gli allegati dei messaggi spediti da noi non si scaricano (file nostri).
 // Ricerca: comando Gmail X-GM-RAW (stessa sintassi della ricerca di Gmail); cartella «Tutti i messaggi» (senza Cestino e Spam).
-// Fasi (impostazioni.posta_parole_fase): storico = tutta la posta, giornaliera = ultimi 3 giorni. Esclusioni: impostazioni.posta_parole_esclusioni.
+// Fasi (impostazioni.posta_parole_fase): storico = tutta la posta, giornaliera = ultimi 3 giorni. Esclusioni: impostazioni.posta_parole_esclusioni
+// e lista dei mittenti da scartare (tabella posta_mittenti_scartati, 0567-0568: -from:<indirizzo> oppure -(<criterio Gmail>)).
+// Corpo: { azione: "mittenti" } = statistica di chi manda più messaggi tra quelli che scattano (non salva nulla); { senza_scarti: true } = ricerca senza la lista scarti.
+// Un messaggio si segna completo (uid) solo a fine lavoro; se la funzione si ferma a metà si riprova al giro dopo, al massimo 3 volte (posta_messaggi.tentativi).
 // Accesso: utente ammesso (JWT + ammesso()) oppure la chiave del giro (header x-chiave = impostazioni.chiave_giro). verify_jwt = false.
 // Segreti: EMAIL_SMTP_USER e EMAIL_SMTP_PASS (Vault o variabili). Drive: programma Apps Script del titolare (drive_script_url + drive_script_token).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { conservaAllegatoStorage } from "../_shared/posta-storage.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -226,18 +230,19 @@ Deno.serve(async (req: Request) => {
   let imap: Imap | null = null;
   try {
     const corpoReq = await req.json().catch(() => ({}));
-    const url = await impostazione("drive_script_url"), tk = await impostazione("drive_script_token");
-    if (!url || !tk) return risposta({ esito: "non_configurato", messaggio: "manca il programma Apps Script del titolare (drive_script_url)" });
+    const usaStorage = (await impostazione("posta_destinazione_storage")) === "si";
+    const url = usaStorage ? "" : await impostazione("drive_script_url");
+    const tk = usaStorage ? "" : await impostazione("drive_script_token");
+    if (!usaStorage && (!url || !tk)) return risposta({ esito: "non_configurato", messaggio: "manca il programma Apps Script del titolare (drive_script_url)" });
     const utente = await segreto("EMAIL_SMTP_USER"), chiave = await segreto("EMAIL_SMTP_PASS");
     if (!utente || !chiave) return risposta({ esito: "non_configurato", messaggio: "manca l'accesso alla posta nel Vault" });
-    const cartella = await impostazione("cartella_da_leggere");
-    if (!cartella) return risposta({ esito: "non_configurato", messaggio: "cartella 00 DA LEGGERE non impostata" });
+    const cartella = usaStorage ? "" : await impostazione("cartella_da_leggere");
+    if (!usaStorage && !cartella) return risposta({ esito: "non_configurato", messaggio: "cartella 00 DA LEGGERE non impostata" });
     const fase = (corpoReq?.fase ?? await impostazione("posta_parole_fase")) === "giornaliera" ? "giornaliera" : "storico";
     const esclusioni = (await impostazione("posta_parole_esclusioni")) || "";
     const regole: Regola[] = await db("posta_regole?select=parola,area,solo_oggetto&attiva=eq.true&order=id");
     if (!regole.length) return risposta({ esito: "ok", messaggio: "nessuna parola attiva" });
     const attendibili = new Set<string>(((await db("mittenti_attendibili?select=email&attivo=eq.true")) as { email: string }[]).map((m) => m.email.toLowerCase()));
-
     const scartati: Scarto[] = ((await db("posta_mittenti_scartati?select=mittente,criterio&attivo=eq.true&order=id")) as Scarto[]).map((m) => ({ mittente: m.mittente.toLowerCase(), criterio: m.criterio ? m.criterio.toLowerCase() : null }));
 
     // UID già presi (posta_messaggi), a pagine
@@ -336,6 +341,13 @@ Deno.serve(async (req: Request) => {
             await db("posta_allegati?on_conflict=message_id,nome,sha256", { method: "POST", body: JSON.stringify({ message_id: messageId, nome: a.nome, tipo: a.tipo, dimensione: a.bytes.length, sha256: hash,
               giudizio: "da_elaborare", motivo: "lo scarica posta-leggi (mittente attendibile)" }) }, "resolution=ignore-duplicates,return=minimal");
             esito.allegati_gia_noti++; continue;
+          }
+          if (usaStorage) {
+            const percorso = await conservaAllegatoStorage(a.nome, a.bytes, messageId);
+            const allegato = { message_id: messageId, nome: a.nome, tipo: a.tipo, dimensione: a.bytes.length, sha256: hash, percorso_storage: percorso };
+            await db("posta_allegati?on_conflict=message_id,nome,sha256", { method:"POST", body:JSON.stringify(allegato) }, "resolution=merge-duplicates,return=minimal");
+            esito.allegati_scaricati++;
+            continue;
           }
           const uguale = await db(`posta_allegati?select=drive_id,giudizio,motivo&sha256=eq.${hash}&drive_id=not.is.null&limit=1`);
           let driveId: string | null = uguale?.[0]?.drive_id ?? null;
