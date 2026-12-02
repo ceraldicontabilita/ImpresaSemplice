@@ -11,10 +11,15 @@
     const link = location.origin + "/carta.html"; $("cq-link").value = link; $("cq-apri").href = link;
     try { await caricaLibQr(); const q = window.qrcode(0, "M"); q.addData(link); q.make(); $("cq-qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); }
     catch (e) { $("cq-qr").textContent = "QR non disponibile: " + e.message; }
-    const [c, p] = await Promise.all([db.rpc("carta_pubblica"), tutteLePagine(() => db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,prezzo_tavolo,visibilita,categoria").order("nome").order("id"))]);
-    if (c.error || p.error) { avviso("Lettura non riuscita: " + (c.error || p.error).message); return; }
+    const [c, p, qromo] = await Promise.all([
+      db.rpc("carta_pubblica"),
+      tutteLePagine(() => db.from("menu_prodotti_elenco").select("id,nome,ricetta_id,prezzo_banco,prezzo_tavolo,visibilita,categoria").order("nome").order("id")),
+      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })),
+    ]);
+    if (c.error || p.error || qromo.error) { avviso("Lettura non riuscita: " + (c.error || p.error || qromo.error).message); return; }
     const inCarta = new Set(); ((c.data && c.data.categorie) || []).forEach((k) => (k.prodotti || []).forEach((x) => inCarta.add(x.id)));
-    const fuori = (p.data || []).filter((x) => !inCarta.has(x.id));
+    const catalogo = lista(p.data).filter((x) => nelCatalogoMenu(x, qromo.data));
+    const fuori = catalogo.filter((x) => !inCarta.has(x.id));
     $("cq-n").textContent = inCarta.size; $("cq-no").textContent = fuori.length;
     const l = $("lista-cq"); l.replaceChildren();
     fuori.forEach((x) => {
@@ -22,7 +27,7 @@
       const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "grid-column:1/-1" }, motivo));
       const bp = el("button", { type: "button", class: "btn small", style: "grid-column:1/-1" }, "Imposta i prezzi"); bp.addEventListener("click", () => apriPrezzi(x.nome)); r.append(bp); l.append(r);
     });
-    if (!fuori.length) l.append(el("p", { class: "muted" }, (p.data || []).length ? "Tutti i prodotti sono in carta." : "Nessun prodotto nel Menu."));
+    if (!fuori.length) l.append(el("p", { class: "muted" }, catalogo.length ? "Tutti i prodotti sono in carta." : "Nessun prodotto nel Menu."));
   }
   $("cq-copia").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("cq-link").value); $("cq-copia").textContent = "Copiato"; } catch { $("cq-link").select(); } });
   $("cq-stampa").addEventListener("click", () => {

@@ -320,6 +320,56 @@
     ], righe.slice(0, 15)));
     if (righe.length > 15) corpo.append(el("p", { class: "muted" }, "Mostrate le 15 righe XML più recenti."));
   }
+  function sezioneMenuRicetta(r) {
+    const area = el("div", { class: "row ricetta-azioni" });
+    const spunta = el("input", { type: "checkbox" });
+    const etichetta = el("label", {}, spunta, " Mostra nel Menu");
+    const nota = el("span", { class: "muted", role: "status" });
+    const apri = pulsanteGC("Apri nel Menu", async () => {
+      await caricaProdotti();
+      const p = prodotti.find((x) => String(x.id) === String(r.prodotto_id));
+      if (p) apriProdotto(p);
+    }, "sec small");
+    area.append(etichetta, apri, nota);
+    function aggiorna(daQromo = false) {
+      etichetta.hidden = daQromo;
+      spunta.checked = nelMenuRicetta(r);
+      apri.hidden = !daQromo && !spunta.checked;
+      nota.textContent = daQromo ? "Importata da Qromo" : spunta.checked &&
+        (r.prezzo_banco == null && r.prezzo_tavolo == null) ? "Per la carta clienti serve il prezzo." : "";
+    }
+    aggiorna();
+    if (r.prodotto_id) {
+      spunta.disabled = true;
+      leggiImportatiQromo().then((qromo) => {
+        aggiorna(qromo.has(String(r.prodotto_id)));
+        spunta.disabled = false;
+      }, () => { nota.textContent = "Origine del prodotto non disponibile. Riapri la ricetta."; });
+    }
+    spunta.addEventListener("change", async () => {
+      const richiesta = spunta.checked;
+      spunta.disabled = true;
+      let errore;
+      try {
+        ({ error: errore } = await db.rpc("menu_seleziona_ricetta", { p_ricetta: r.id, p_visibile: richiesta }));
+      } catch (e) { errore = e; }
+      try {
+        const { data, error } = await db.from("ricette_elenco").select("*").eq("id", r.id).maybeSingle();
+        if (error || !data) throw error || new Error("Ricetta non trovata.");
+        Object.assign(r, data);
+        aggiorna();
+        if (nelMenuRicetta(r) === richiesta) nota.textContent = richiesta
+          ? "Nel Menu. Verifica categoria e prezzi per la carta clienti." : "Tolto dal Menu.";
+        else nota.textContent = errore?.message || "La modifica non risulta salvata.";
+      } catch {
+        spunta.checked = nelMenuRicetta(r);
+        nota.textContent = "Impossibile verificare il salvataggio. Riapri la ricetta.";
+      } finally {
+        spunta.disabled = false;
+      }
+    });
+    return area;
+  }
   function apriRicetta(r) {
     mostra("v-ricetta"); avviso("");
     const consultazione = r.nascosta || r.catalogo?.consultazione;
@@ -351,19 +401,8 @@
         ? "Mancano i pezzi per dose. Per produrla, indica in Produzione quante dosi hai lavorato e quanto hai ottenuto."
         : "Peso del pezzo da completare. Puoi produrre in pezzi oppure indicare kg ottenuti e dosi lavorate."));
     }
-    if (r.prodotto_id) {
-      const b = el("button", { type: "button", class: "sec small" }, "Apri nel Menu (" + r.prodotto_codice + ")");
-      b.addEventListener("click", async () => { await caricaProdotti(); const p = prodotti.find((x) => x.id === r.prodotto_id); if (p) apriProdotto(p); });
-      t.append(b);
-    } else if (!consultazione && !r.semilavorato && (!r.catalogo || r.catalogo.ruolo === "vendibile")) {
-      const b = el("button", { type: "button", class: "small" }, "Metti nel Menu");
-      b.addEventListener("click", async () => {
-        b.disabled = true;
-        const { data: id, error } = await db.rpc("menu_da_ricetta", { p_ricetta: r.id });
-        if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
-        await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
-      });
-      t.append(b);
+    if (!consultazione && !r.semilavorato && (!r.catalogo || r.catalogo.ruolo === "vendibile")) {
+      t.append(sezioneMenuRicetta(r));
     }
     const tb = $("rr-righe"); tb.replaceChildren();
     const h = el("tr"); ["Ingrediente", "Nome canonico", "Quantità"].forEach((x, i) => h.append(el("th", i === 2 ? { class: "n" } : {}, x))); tb.append(h);

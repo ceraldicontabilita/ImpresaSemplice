@@ -2427,6 +2427,10 @@ Confermato il perimetro di magazzino per documento dal 1° settembre 2026 inclus
 
 Verificate 291 voci attive, registrate 247 schede di consultazione e 125 proposte o dichiarazioni di allergeni nel Menu. Le ricette operative sono state riusate e i prodotti con ricetta, prezzo o stato già registrati conservano quei dati. 53 schede riportano valori nutrizionali con base e fonte. Applicate in Supabase e salvate in Git le migrazioni `20261202014218`–`20261202014920`.
 
+### 02/12/2026 — Menu Qromo e selezione delle ricette
+
+Base commerciale da Qromo. In Lotti › Ricette, «Mostra nel Menu» aggiunge e toglie la scheda collegata. Il riallineamento nasconde 37 voci estranee all'importazione. Ricette, schede commerciali e prezzi sono conservati. La carta alle 12:00 contiene 314 voci Qromo.
+
 ### 02/12/2026 — Giacenza reale nella tabella Magazzino
 
 Giacenze per prodotto e Dettaglio forniture mostrano i campi Giacenza reale accanto al saldo del gestionale. Si conferma nella riga e il cursore passa al lotto successivo senza aprire Conta fisica. Verificate 303 fatture dei fornitori, con un solo XML mancante registrato dall’importatore ufficiale.

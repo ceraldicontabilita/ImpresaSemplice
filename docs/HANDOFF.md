@@ -3,6 +3,13 @@
 - Giacenze per prodotto e Dettaglio forniture affiancano alla quantità del gestionale i campi Giacenza reale per i lotti mostrati, nell’unità della fornitura. La conferma usa il salvataggio già in uso per Conta fisica: storico, controllo di concorrenza, chiave anti-doppio invio e aggiornamento dei saldi effettivi. Invio passa al prossimo campo visibile senza ridisegnare la tabella.
 - Riletti 303 XML consegnati dal titolare per il confronto: 302 già presenti, importata ME.PA. n. 175455 del 30/11/2026 con 11 righe merce. Il periodo delle giacenze resta dalla data documento 01/09/2026.
 
+## 02/12/2026 — Menu Qromo e scelta delle ricette da Lotti
+
+- La base della carta è l'importazione Qromo per ID di prodotto. Su 472 schede riconducibili a Qromo, la carta alle 12:00 ne mostra 314 con le condizioni di vendita attive. Le voci Qromo già nascoste restano consultabili nei filtri di importazione.
+- Nascondi 37 schede fuori importazione nel riallineamento iniziale. Il totale rimane 777. Verificata l'impronta di tutti gli altri dati di prodotto prima e dopo.
+- In Lotti › Ricette, «Mostra nel Menu» aggiunge o toglie una ricetta vendibile con il ponte esistente. Categoria e prezzi regolano la comparsa in carta. Le voci Qromo collegate hanno la loro provenienza e la scheda Menu. Nessun aggiornamento di giacenze o ordini già registrati.
+- Migrazione applicata `20261202015853_menu_qromo_e_selezione_ricette.sql`. Collaudi Chromium su dati simulati e prova lato database con rollback per selezione, ripetizione, rimozione e tutela di Qromo.
+
 ## 02/12/2026 — Riscontri di ricette, allergeni e nutrizione per le voci Menu
 
 - Esaminate 291 voci attive dell’elenco Ceraldi. Nel Ricettario aggiunte 247 schede di consultazione, mentre 44 voci corrispondono a 39 ricette operative esistenti. Le nuove schede si leggono nel Ricettario e restano fuori da ordini, produzione e scarichi. Le dosi di riferimento dei cocktail sono indicate come tali. Ricetta e marchio da acquisire restano visibili in scheda.

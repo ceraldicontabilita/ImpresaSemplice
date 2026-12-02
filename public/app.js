@@ -7630,10 +7630,15 @@
     const link = location.origin + "/carta.html"; $("cq-link").value = link; $("cq-apri").href = link;
     try { await caricaLibQr(); const q = window.qrcode(0, "M"); q.addData(link); q.make(); $("cq-qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 1, scalable: true }); }
     catch (e) { $("cq-qr").textContent = "QR non disponibile: " + e.message; }
-    const [c, p] = await Promise.all([db.rpc("carta_pubblica"), tutteLePagine(() => db.from("menu_prodotti_elenco").select("id,nome,prezzo_banco,prezzo_tavolo,visibilita,categoria").order("nome").order("id"))]);
-    if (c.error || p.error) { avviso("Lettura non riuscita: " + (c.error || p.error).message); return; }
+    const [c, p, qromo] = await Promise.all([
+      db.rpc("carta_pubblica"),
+      tutteLePagine(() => db.from("menu_prodotti_elenco").select("id,nome,ricetta_id,prezzo_banco,prezzo_tavolo,visibilita,categoria").order("nome").order("id")),
+      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })),
+    ]);
+    if (c.error || p.error || qromo.error) { avviso("Lettura non riuscita: " + (c.error || p.error || qromo.error).message); return; }
     const inCarta = new Set(); ((c.data && c.data.categorie) || []).forEach((k) => (k.prodotti || []).forEach((x) => inCarta.add(x.id)));
-    const fuori = (p.data || []).filter((x) => !inCarta.has(x.id));
+    const catalogo = lista(p.data).filter((x) => nelCatalogoMenu(x, qromo.data));
+    const fuori = catalogo.filter((x) => !inCarta.has(x.id));
     $("cq-n").textContent = inCarta.size; $("cq-no").textContent = fuori.length;
     const l = $("lista-cq"); l.replaceChildren();
     fuori.forEach((x) => {
@@ -7641,7 +7646,7 @@
       const r = el("div", { class: "inv" }); r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "grid-column:1/-1" }, motivo));
       const bp = el("button", { type: "button", class: "btn small", style: "grid-column:1/-1" }, "Imposta i prezzi"); bp.addEventListener("click", () => apriPrezzi(x.nome)); r.append(bp); l.append(r);
     });
-    if (!fuori.length) l.append(el("p", { class: "muted" }, (p.data || []).length ? "Tutti i prodotti sono in carta." : "Nessun prodotto nel Menu."));
+    if (!fuori.length) l.append(el("p", { class: "muted" }, catalogo.length ? "Tutti i prodotti sono in carta." : "Nessun prodotto nel Menu."));
   }
   $("cq-copia").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("cq-link").value); $("cq-copia").textContent = "Copiato"; } catch { $("cq-link").select(); } });
   $("cq-stampa").addEventListener("click", () => {
@@ -9260,22 +9265,33 @@
 
   // ── Menu: prodotti ────────────────────────────────────────────────────────
   const ATTIVA = "Questa pagina si attiva quando le tabelle del Menu sono nel database.";
-  let prodotti = [], ricette = [], categorie = [], allergeniElenco = [], prodottoAperto = null, importatiQromo = new Map(), letturaProdotti = 0;
+  let prodotti = [], categorie = [], allergeniElenco = [], prodottoAperto = null, importatiQromo = new Map(), letturaProdotti = 0;
   async function caricaCategorie() {
     const [c, a] = await Promise.all([db.from("menu_categorie").select("*").order("ordine"), db.from("allergeni").select("*").order("ordine")]);
     categorie = c.data || []; allergeniElenco = a.data || [];
   }
+  async function leggiImportatiQromo() {
+    const { data, error } = await db.rpc("menu_importati_qromo");
+    if (error) throw error;
+    return new Map(lista(data).map((x) => [String(x.prodotto_id), x.esito]));
+  }
+  const nelCatalogoMenu = (x, importati) => importati.has(String(x.id)) ||
+    Boolean(x.ricetta_id && x.visibilita !== "nascosto");
   async function caricaProdotti() {
     const numero = ++letturaProdotti;
-    $("pr-scelta").hidden = true;
     const [{ data: d, error }, qromo] = await Promise.all([
       tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
-      db.rpc("menu_importati_qromo"), caricaCategorie(),
+      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })), caricaCategorie(),
     ]);
     if (numero !== letturaProdotti) return;
     if (error) { avviso(ATTIVA + " (" + error.message + ")"); prodotti = []; disegnaProdotti(); return; }
-    prodotti = d || [];
-    importatiQromo = new Map(lista(qromo.data).map((x) => [String(x.prodotto_id), x.esito]));
+    if (qromo.error) {
+      prodotti = []; importatiQromo = new Map(); disegnaProdotti();
+      avviso("Impossibile leggere i prodotti importati da Qromo. Ricarica il Menu.");
+      return;
+    }
+    importatiQromo = qromo.data;
+    prodotti = lista(d).filter((x) => nelCatalogoMenu(x, importatiQromo));
     const filtro = $("pr-categoria-filtro"), corrente = filtro.value;
     filtro.replaceChildren(el("option", { value: "" }, "Tutte le categorie"),
       ...categorie.map((c) => el("option", { value: c.id }, c.nome)));
@@ -9298,10 +9314,11 @@
       if (f === "qromo") return Boolean(importato);
       if (f === "qromo-revisione") return nascosto && importato === "inserito";
       if (f === "nascosti") return nascosto;
-      if (f === "qualunque") return true;
-      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length : f === "ricetta" ? Boolean(x.ricetta_id) : !x.ricetta_id));
+
+      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length :
+        f === "ricetta" && Boolean(x.ricetta_id) && !importato));
     });
-    if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
+    if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Le ricette da aggiungere si selezionano in Lotti › Ricette.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
     l.append(tabellaGC([
       { t: "Prodotto", forte: true, v: (x) => x.nome },
@@ -9314,36 +9331,6 @@
       { t: "Banco", n: true, v: (x) => el("b", {}, x.prezzo_banco ? euro(x.prezzo_banco) : "—") },
       { t: "Sala", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "—" },
     ], vis, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto }));
-  }
-  async function sceltaRicetta() {
-    const box = $("pr-scelta"); box.hidden = !box.hidden; if (box.hidden) return;
-    const { data: d, error } = await db.from("ricette_elenco").select("id,nome,base_nome,semilavorato,prodotto_id,catalogo").is("prodotto_id", null).eq("semilavorato", false).eq("nascosta", false).order("nome");
-    if (error) { avviso(ATTIVA + " (" + error.message + ")"); return; }
-    ricette = lista(d).filter((r) => !r.catalogo || (!r.catalogo.consultazione && r.catalogo.ruolo === "vendibile"))
-      .map((r) => ({ ...r, nome: r.catalogo?.nome || r.nome }));
-    disegnaSceltaRicetta();
-  }
-  function disegnaSceltaRicetta() {
-    const q = $("pr-cerca-r").value.trim().toLowerCase(), l = $("pr-lista-r"); l.replaceChildren();
-    const vis = ricette.filter((r) => !q || r.nome.toLowerCase().includes(q));
-    if (!vis.length) { l.append(el("p", { class: "muted" }, ricette.length ? "Nessuna ricetta con questa ricerca." : "Tutte le ricette sono già nel Menu (le preparazioni interne non ci vanno).")); return; }
-    vis.slice(0, 60).forEach((r) => {
-      const b = el("button", { type: "button", class: "inv" }); b.append(el("span", { class: "f" }, r.nome), el("span", { class: "m" }, r.base_nome ? "da " + r.base_nome : ""));
-      b.addEventListener("click", async () => {
-        b.disabled = true;
-        const { data: id, error } = await db.rpc("menu_da_ricetta", { p_ricetta: r.id });
-        if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
-        await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
-      });
-      l.append(b);
-    });
-  }
-  async function nuovoDiretto() {
-    const nome = prompt("Nome del prodotto (per esempio: Caffè, Coca-Cola 33 cl)");
-    if (!nome || !nome.trim()) return;
-    const { data: id, error } = await db.rpc("menu_nuovo_diretto", { p_nome: nome.trim() });
-    if (error) { avviso("Non salvato: " + error.message); return; }
-    await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
   }
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
@@ -9419,8 +9406,6 @@
   $("pr-cerca").addEventListener("input", disegnaProdotti); $("pr-filtro").addEventListener("change", disegnaProdotti);
   $("pr-categoria-filtro").addEventListener("change", disegnaProdotti);
   $("pr-canale-filtro").addEventListener("change", disegnaProdotti);
-  $("pr-da-ricetta").addEventListener("click", sceltaRicetta); $("pr-cerca-r").addEventListener("input", disegnaSceltaRicetta);
-  $("pr-diretto").addEventListener("click", nuovoDiretto);
 
   // ── Lotti: ricette ────────────────────────────────────────────────────────
   let ricetteTutte = [], variantiRicetta = new Map(), letturaRicette = 0;
@@ -9744,6 +9729,56 @@
     ], righe.slice(0, 15)));
     if (righe.length > 15) corpo.append(el("p", { class: "muted" }, "Mostrate le 15 righe XML più recenti."));
   }
+  function sezioneMenuRicetta(r) {
+    const area = el("div", { class: "row ricetta-azioni" });
+    const spunta = el("input", { type: "checkbox" });
+    const etichetta = el("label", {}, spunta, " Mostra nel Menu");
+    const nota = el("span", { class: "muted", role: "status" });
+    const apri = pulsanteGC("Apri nel Menu", async () => {
+      await caricaProdotti();
+      const p = prodotti.find((x) => String(x.id) === String(r.prodotto_id));
+      if (p) apriProdotto(p);
+    }, "sec small");
+    area.append(etichetta, apri, nota);
+    function aggiorna(daQromo = false) {
+      etichetta.hidden = daQromo;
+      spunta.checked = nelMenuRicetta(r);
+      apri.hidden = !daQromo && !spunta.checked;
+      nota.textContent = daQromo ? "Importata da Qromo" : spunta.checked &&
+        (r.prezzo_banco == null && r.prezzo_tavolo == null) ? "Per la carta clienti serve il prezzo." : "";
+    }
+    aggiorna();
+    if (r.prodotto_id) {
+      spunta.disabled = true;
+      leggiImportatiQromo().then((qromo) => {
+        aggiorna(qromo.has(String(r.prodotto_id)));
+        spunta.disabled = false;
+      }, () => { nota.textContent = "Origine del prodotto non disponibile. Riapri la ricetta."; });
+    }
+    spunta.addEventListener("change", async () => {
+      const richiesta = spunta.checked;
+      spunta.disabled = true;
+      let errore;
+      try {
+        ({ error: errore } = await db.rpc("menu_seleziona_ricetta", { p_ricetta: r.id, p_visibile: richiesta }));
+      } catch (e) { errore = e; }
+      try {
+        const { data, error } = await db.from("ricette_elenco").select("*").eq("id", r.id).maybeSingle();
+        if (error || !data) throw error || new Error("Ricetta non trovata.");
+        Object.assign(r, data);
+        aggiorna();
+        if (nelMenuRicetta(r) === richiesta) nota.textContent = richiesta
+          ? "Nel Menu. Verifica categoria e prezzi per la carta clienti." : "Tolto dal Menu.";
+        else nota.textContent = errore?.message || "La modifica non risulta salvata.";
+      } catch {
+        spunta.checked = nelMenuRicetta(r);
+        nota.textContent = "Impossibile verificare il salvataggio. Riapri la ricetta.";
+      } finally {
+        spunta.disabled = false;
+      }
+    });
+    return area;
+  }
   function apriRicetta(r) {
     mostra("v-ricetta"); avviso("");
     const consultazione = r.nascosta || r.catalogo?.consultazione;
@@ -9775,19 +9810,8 @@
         ? "Mancano i pezzi per dose. Per produrla, indica in Produzione quante dosi hai lavorato e quanto hai ottenuto."
         : "Peso del pezzo da completare. Puoi produrre in pezzi oppure indicare kg ottenuti e dosi lavorate."));
     }
-    if (r.prodotto_id) {
-      const b = el("button", { type: "button", class: "sec small" }, "Apri nel Menu (" + r.prodotto_codice + ")");
-      b.addEventListener("click", async () => { await caricaProdotti(); const p = prodotti.find((x) => x.id === r.prodotto_id); if (p) apriProdotto(p); });
-      t.append(b);
-    } else if (!consultazione && !r.semilavorato && (!r.catalogo || r.catalogo.ruolo === "vendibile")) {
-      const b = el("button", { type: "button", class: "small" }, "Metti nel Menu");
-      b.addEventListener("click", async () => {
-        b.disabled = true;
-        const { data: id, error } = await db.rpc("menu_da_ricetta", { p_ricetta: r.id });
-        if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
-        await caricaProdotti(); const p = prodotti.find((x) => x.id === id); if (p) apriProdotto(p);
-      });
-      t.append(b);
+    if (!consultazione && !r.semilavorato && (!r.catalogo || r.catalogo.ruolo === "vendibile")) {
+      t.append(sezioneMenuRicetta(r));
     }
     const tb = $("rr-righe"); tb.replaceChildren();
     const h = el("tr"); ["Ingrediente", "Nome canonico", "Quantità"].forEach((x, i) => h.append(el("th", i === 2 ? { class: "n" } : {}, x))); tb.append(h);
