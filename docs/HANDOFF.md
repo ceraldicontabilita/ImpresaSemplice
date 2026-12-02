@@ -1,3 +1,9 @@
+## 02/12/2026 — Confezioni verificate in Lotti e correzione Farina 00
+
+- Registrati 8 fattori documentati, letti dalla vista di magazzino su 14 lotti: Caputo Pizzeria e Divella 1 kg per sacchetto, grano Chirico 1,7 kg per vaso, Citrolo mignon 3,5 kg e Citrolo grande 70 cialde per cartone, zucchero fondente Laped 15 kg per confezione, PreGel Pannacrema 1,1 kg per barattolo, pelati La Torrente 6 latte per cartone. Il peso netto della latta La Torrente e il numero di cialde Citrolo mignon richiedono riscontro sull’etichetta.
+- Corretto il nome canonico della Caputo Pizzeria codice 34689 da Farina 0 a Farina 00. Verificati la fattura originale e il sito del molino, nessun movimento precedente riferito a questa voce. Le 3 associazioni recenti Me.Pa. erano già attive.
+- Migrazione `20261202020037_formati_documentati_lotti.sql` applicata. Controllo di fatture e fattori 8/8, presenza dei fattori 14/14 e controllo dell’albero con zero errori. Nessun movimento di giacenza creato dai controlli.
+
 ## 02/12/2026 — Riscontri di ricette, allergeni e nutrizione per le voci Menu
 
 - Esaminate 291 voci attive dell’elenco Ceraldi. Nel Ricettario aggiunte 247 schede di consultazione, mentre 44 voci corrispondono a 39 ricette operative esistenti. Le nuove schede si leggono nel Ricettario e restano fuori da ordini, produzione e scarichi. Le dosi di riferimento dei cocktail sono indicate come tali. Ricetta e marchio da acquisire restano visibili in scheda.
