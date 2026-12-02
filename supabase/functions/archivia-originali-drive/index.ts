@@ -128,26 +128,31 @@ async function carica(percorso: string, tipo: string, nome: string, bytes: Uint8
   throw new Error(`Scrittura Storage: HTTP ${r.status}`);
 }
 
-async function copia(d: Originale, token: string) {
+async function copia(d: Originale, token: string, candidato?: string) {
   let esito: Record<string, unknown>;
   try {
     if (!/^[0-9a-f]{64}$/.test(d.sha256) || d.dimensione <= 0 || d.dimensione > massimo) {
       esito = { stato: "da_verificare", motivo: "Impronta o dimensione fuori dal perimetro di copia" };
     } else {
       const { percorso, tipo } = destinazione(d);
-      const origine = await daDrive(d, token);
-      if (!origine.bytes) {
-        esito = {
-          stato: origine.ripetere && d.tentativi < 5 ? "attesa" : "da_verificare",
-          motivo: origine.motivo,
-        };
-        if (await verificaStorage(percorso, d)) {
-          esito = { stato: "verificato", percorso, motivo: null, verificato_il: new Date().toISOString() };
-        }
+      const valido = candidato?.match(/^(altri|fatture|corrispettivi)\/([0-9a-f]{64})\.[a-z0-9]{2,5}$/);
+      if (candidato && valido?.[2] === d.sha256 && await verificaStorage(candidato, d)) {
+        esito = { stato: "verificato", percorso: candidato, motivo: null, verificato_il: new Date().toISOString() };
       } else {
-        await carica(percorso, tipo, d.nome_file, origine.bytes);
-        if (!await verificaStorage(percorso, d)) throw new Error("Verifica Storage: dimensione o impronta diversa");
-        esito = { stato: "verificato", percorso, motivo: null, drive_id_verificato: origine.id, verificato_il: new Date().toISOString() };
+        const origine = await daDrive(d, token);
+        if (!origine.bytes) {
+          esito = {
+            stato: origine.ripetere && d.tentativi < 5 ? "attesa" : "da_verificare",
+            motivo: origine.motivo,
+          };
+          if (await verificaStorage(percorso, d)) {
+            esito = { stato: "verificato", percorso, motivo: null, verificato_il: new Date().toISOString() };
+          }
+        } else {
+          await carica(percorso, tipo, d.nome_file, origine.bytes);
+          if (!await verificaStorage(percorso, d)) throw new Error("Verifica Storage: dimensione o impronta diversa");
+          esito = { stato: "verificato", percorso, motivo: null, drive_id_verificato: origine.id, verificato_il: new Date().toISOString() };
+        }
       }
     }
   } catch (e) {
@@ -173,10 +178,18 @@ Deno.serve(async (req: Request) => {
     const limite = Math.max(1, Math.min(48, Math.trunc(Number(body.limite) || 24)));
     const token = await tokenGoogle();
     const righeDaCopiare = await db<Originale[]>("rpc/originali_storage_prendi", "POST", { p_limite: limite });
+    const pp = new Map<string, string>();
+    if (righeDaCopiare.length) {
+      const ids = righeDaCopiare.map(r => r.documento_id).join(",");
+      const candidati = await db<Array<{documento_id: string; percorso: string}>>(
+        `documenti_originali_storage?select=documento_id,percorso&documento_id=in.(${ids})&percorso=not.is.null`
+      );
+      for (const r of candidati) pp.set(r.documento_id, r.percorso);
+    }
     const conteggi: Record<string, number> = {};
     for (let i = 0; i < righeDaCopiare.length; i += 6) {
       const gruppo = righeDaCopiare.slice(i, i + 6);
-      const stati = await Promise.allSettled(gruppo.map(r => copia(r, token)));
+      const stati = await Promise.allSettled(gruppo.map(r => copia(r, token, pp.get(r.documento_id))));
       for (const r of stati) {
         const stato = r.status === "fulfilled" ? r.value : "esito_da_salvare";
         conteggi[stato] = (conteggi[stato] ?? 0) + 1;
