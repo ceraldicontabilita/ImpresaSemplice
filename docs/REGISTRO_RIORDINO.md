@@ -2430,3 +2430,7 @@ Verificate 291 voci attive, registrate 247 schede di consultazione e 125 propost
 ### 02/12/2026 — Menu Qromo e selezione delle ricette
 
 Base commerciale da Qromo. In Lotti › Ricette, «Mostra nel Menu» aggiunge e toglie la scheda collegata. Il riallineamento nasconde 37 voci estranee all'importazione. Ricette, schede commerciali e prezzi sono conservati. La carta alle 12:00 contiene 314 voci Qromo.
+
+## 02/12/2026 — Integrazione ricette, allergeni e nutrizione nel Ricettario
+
+- Aggiunti 18 riscontri al Ricettario, 14 con dati nutrizionali, compresi tre calcoli energetici di riferimento. Aggiornata la proposta allergeni del Croissant Lampone. Annotati i dati di banco mancanti per l’Aspritz.
