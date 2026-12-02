@@ -1,3 +1,8 @@
+## 02/12/2026 — Giacenza reale direttamente nella tabella Magazzino
+
+- Giacenze per prodotto e Dettaglio forniture affiancano alla quantità del gestionale i campi Giacenza reale per i lotti mostrati, nell’unità della fornitura. La conferma usa il salvataggio già in uso per Conta fisica: storico, controllo di concorrenza, chiave anti-doppio invio e aggiornamento dei saldi effettivi. Invio passa al prossimo campo visibile senza ridisegnare la tabella.
+- Riletti 303 XML consegnati dal titolare per il confronto: 302 già presenti, importata ME.PA. n. 175455 del 30/11/2026 con 11 righe merce. Il periodo delle giacenze resta dalla data documento 01/09/2026.
+
 ## 02/12/2026 — Menu Qromo e scelta delle ricette da Lotti
 
 - La base della carta è l'importazione Qromo per ID di prodotto. Su 472 schede riconducibili a Qromo, la carta alle 12:00 ne mostra 314 con le condizioni di vendita attive. Le voci Qromo già nascoste restano consultabili nei filtri di importazione.

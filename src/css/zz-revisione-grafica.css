@@ -282,6 +282,12 @@
   .mg-conta-comandi input { width:min(10rem,100%); }
   .mg-conta-form details { margin-top:6px; }
   .mg-conta-form [role=status]:empty { display:none; }
+  .mg-conta-in-linea, .mg-conta-inline-lotto { display:grid; gap:4px; min-width:0; }
+  .mg-conta-inline-lotto { padding-block:4px; overflow-wrap:anywhere; }
+  .mg-conta-inline-lotto + .mg-conta-inline-lotto { border-top:1px solid var(--line); }
+  .mg-conta-inline-comandi { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .mg-conta-inline-comandi input { width:7ch; max-width:100%; min-width:0; padding-inline:5px; }
+  .mg-conta-inline-lotto [role=status] { margin:0; font-size:.8rem; }
   @media (max-width:760px) {
     .mg-conta-layout { grid-template-columns:minmax(0,1fr); }
     #mg-conta-risultati { max-height:35vh; }

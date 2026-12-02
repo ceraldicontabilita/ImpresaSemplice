@@ -7742,7 +7742,9 @@
   // ── Lotti · Magazzino (FIFO) ──
   let mgArt = [], mgSaldi = [], mgTab = "giacenze", mgFiltro = "tutti", mgCarrello = [];
   const giorniDa = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 86400000);
-  async function caricaMagazzino() {
+  let mgNumeroLettura = 0;
+  async function caricaMagazzino({ mantieniConta = false } = {}) {
+    const lettura = ++mgNumeroLettura;
     avviso("");
     const [ar, ca, mo, saldi] = await Promise.all([
       tutteLePagine(() => db.from("magazzino_articoli").select("*").order("descrizione").order("soggetto_id").order("chiave").order("unita").order("nome_nostro_id")),
@@ -7750,10 +7752,14 @@
       db.from("magazzino_movimenti").select("id,creato_il,tipo,quantita,unita,origine,operatore,riga:fatture_righe(descrizione)").order("creato_il", { ascending: false }).limit(60),
       tutteLePagine(() => db.from("magazzino_saldi_canonici").select("*").order("nome_nostro").order("nome_nostro_id").order("unita_saldo").order("formato")),
     ]);
+    if (lettura !== mgNumeroLettura) return;
     const errore = ar.error || ca.error || mo.error || saldi.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     mgArt = ar.data || []; mgSaldi = saldi.data || []; mgCarrello = ca.data || [];
     $("mg-n").textContent = new Set(mgSaldi.map(x => x.nome_nostro_id)).size; $("mg-car").textContent = mgCarrello.length; $("mg-sc").textContent = mgArt.filter((x) => giorniDa(x.prima_data) > 30).length; $("mg-da").textContent = mgArt.filter((x) => !x.nome_nostro_id).length;
-    if (mgTab === "giacenze" || mgTab === "forniture") disegnaMagazzino();
+    if (mgTab === "giacenze" || mgTab === "forniture") {
+      if (mantieniConta) aggiornaSaldiTabellaMagazzino();
+      else disegnaMagazzino();
+    }
     disegnaMgCarrello();
     const m = $("lista-mg-mov"); m.replaceChildren();
     (mo.data || []).forEach((x) => { const r = el("div", { class: "inv" + (x.tipo === "storno" ? " giallo" : "") }); r.append(el("span", { class: "f" }, (x.riga && x.riga.descrizione) || "–"), el("span", { class: "a" }, (x.tipo === "storno" ? "+" : "−") + Number(x.quantita) + " " + (x.unita || "")));
@@ -7792,20 +7798,22 @@
         l.append(el("p", {class:"muted"}, mgSaldi.length ? "Nessun prodotto con questa scelta." : "Nessuna giacenza associata a un nome canonico."));
         return;
       }
+      const celleConta = [];
       l.append(tabellaGC([
         {t:"Nome canonico",forte:true,v:({saldo}) => saldo.nome_nostro},
-        {t:"Giacenza totale",n:true,v:({saldo}) => el("b",{},prNum(saldo.giacenza) + " " + (saldo.unita_saldo || "") + (saldo.formato ? " · formato da verificare" : ""))},
+        {t:"Giacenza totale",n:true,v:({saldo}) => saldoInTabellaMagazzino(saldo,true)},
+        {t:"Giacenza reale",v:({saldo}) => cellaContaMagazzino(saldo,celleConta)},
         {t:"Fornitori",n:true,v:({saldo}) => String(saldo.fornitori)},
         {t:"Lotti",n:true,v:({saldo}) => String(saldo.lotti)},
         {t:"Azioni",az:true,v:({saldo},apri) => el("div", {class:"row"},
           pulsanteGC("Vedi forniture",apri,"small sec"),
-          pulsanteGC("Invia alla lavagna",() => apriLavagnaDaMagazzino(saldo),"small sec"),
-          pulsanteGC("Conta fisica",() => apriContaMagazzino({ id: saldo.nome_nostro_id, nome: saldo.nome_nostro }),"small sec"))}
+          pulsanteGC("Invia alla lavagna",() => apriLavagnaDaMagazzino(saldo),"small sec"))}
       ],conFonti.slice(0,80),{dettaglio:({fonti},det) => {
         det.replaceChildren();
         if (fonti.length) tabellaFornitureMagazzino(fonti,det);
         else det.append(el("p",{class:"muted"},"Ricarica il magazzino per aggiornare le forniture."));
       }}));
+      caricaContaInTabella(celleConta);
       if (conFonti.length>80) l.append(el("p",{class:"muted"},"Mostrati 80 saldi su " + conFonti.length + ". Restringi la ricerca."));
       return;
     }
@@ -7814,6 +7822,7 @@
     tabellaFornitureMagazzino(vis,l);
   }
   function tabellaFornitureMagazzino(vis,l) {
+    const celleConta = [];
     l.append(tabellaGC([
       { t: "Prodotto", forte: true, v: (x) => { const t = el("span", {}, x.descrizione), vecchio = giorniDa(x.prima_data);
         if (vecchio > 30) t.append(el("span", { class: "tag giallo", title: "Il lotto più vecchio ha oltre 30 giorni" }, "lotto di " + vecchio + " giorni"));
@@ -7823,7 +7832,8 @@
       { t: "Fornitore", v: (x) => x.fornitore },
       { t: "Lotti", v: (x) => x.lotti + (x.lotti === 1 ? " lotto" : " lotti") + " dal " + data(x.prima_data) + " al " + data(x.ultima_data) },
       { t: "Ultimo prezzo", n: true, v: (x) => x.ultimo_prezzo ? euro(x.ultimo_prezzo) + (x.unita ? " / " + x.unita : "") : "" },
-      { t: "Giacenza", n: true, v: (x) => el("b", {}, prNum(x.giacenza) + " " + (x.unita || "")) },
+      { t: "Giacenza", n: true, v: (x) => saldoInTabellaMagazzino(x,false) },
+      { t: "Giacenza reale", v: (x) => cellaContaMagazzino(x,celleConta) },
       { t: "Azioni", az: true, v: (x, apri) => pulsanteGC("Preleva / Ordina / Butta", apri, "small") },
     ], vis.slice(0, 80), { classe: (x) => giorniDa(x.prima_data) > 30 ? "giallo" : "", dettaglio: (x, det) => {
       det.replaceChildren();
@@ -7838,14 +7848,75 @@
         if (error) { avviso(error.message); return; } avviso("Nel carrello: " + prNum(n) + " " + (x.unita || "") + " di " + x.descrizione + ". La giacenza non cambia.", true); await caricaMagazzino(); });
       butta.addEventListener("click", () => { const b = document.querySelector('#schede button[data-scheda="smaltimenti"]'); if (b) { b.click(); setTimeout(() => { $("sm-cerca").value = x.descrizione.split(" ").slice(0, 2).join(" "); cercaLottiSmaltimento(); }, 300); } });
       det.append(el("div", { class: "row", style: "align-items:center;margin-top:6px;gap:8px" }, qn, um, nota), el("div", { class: "row", style: "margin-top:6px;gap:8px" }, prel, ord, butta));
-      det.append(pulsanteGC("Conta fisica", () => apriContaMagazzino({ nome:x.descrizione, righe:lista(x.righe) }), "small sec"));
       det.append(el("p", { class: "muted", style: "margin:.4rem 0 0;font-size:.82rem" }, "Preleva: esce ora · Ordina: va nel carrello, la giacenza non cambia · Butta: spreco con motivo."));
     } }));
+    caricaContaInTabella(celleConta);
     if (vis.length > 80) l.append(el("p", { class: "muted" }, "Mostrati 80 su " + vis.length + ": restringi la ricerca."));
   }
   $("mg-cerca").addEventListener("input", () => { clearTimeout(mgTimer); mgTimer = setTimeout(disegnaMagazzino, 250); });
   let mgTimer = null;
 
+  function chiaveSaldoMagazzino(x, canonico) {
+    return JSON.stringify(canonico
+      ? ["prodotto",x.nome_nostro_id,x.unita_saldo,x.formato]
+      : ["fornitura",x.soggetto_id,x.chiave,x.unita,x.nome_nostro_id]);
+  }
+
+  function saldoInTabellaMagazzino(x, canonico) {
+    const suffisso = " " + ((canonico ? x.unita_saldo : x.unita) || "") +
+      (canonico && x.formato ? " · formato da verificare" : "");
+    return el("b",{"data-mg-saldo":chiaveSaldoMagazzino(x,canonico),"data-mg-unita":suffisso},prNum(x.giacenza)+suffisso);
+  }
+
+  function aggiornaSaldiTabellaMagazzino() {
+    const saldi = new Map([
+      ...mgSaldi.map(x => [chiaveSaldoMagazzino(x,true),x.giacenza]),
+      ...mgArt.map(x => [chiaveSaldoMagazzino(x,false),x.giacenza]),
+    ]);
+    $("lista-mg").querySelectorAll("[data-mg-saldo]").forEach(campo => {
+      campo.textContent = prNum(saldi.get(campo.dataset.mgSaldo) ?? 0) + campo.dataset.mgUnita;
+    });
+  }
+
+  function cellaContaMagazzino(x, celle) {
+    const box = el("div",{class:"mg-conta-in-linea"},el("small",{class:"muted"},"Caricamento…"));
+    celle.push({box,righe:lista(x.righe).map(String)});
+    return box;
+  }
+
+  async function caricaContaInTabella(celle) {
+    const ids = [...new Set(celle.flatMap(c => c.righe))];
+    const richieste = [];
+    for (let i=0; i<ids.length; i+=150) {
+      richieste.push(db.from("magazzino_lotti")
+        .select("riga_id,descrizione,fornitore,numero,data_fattura,lotto_fornitore,unita,giacenza")
+        .in("riga_id",ids.slice(i,i+150)));
+    }
+    try {
+      const risultati = await Promise.all(richieste);
+      if (risultati.some(r => r.error)) throw new Error("Lettura non riuscita");
+      const lotti = new Map(risultati.flatMap(r => (r.data || []).map(x => [String(x.riga_id),x])));
+      for (const {box,righe} of celle) {
+        if (!box.isConnected) continue;
+        const disponibili = righe.map(id => lotti.get(id)).filter(Boolean);
+        box.replaceChildren(...disponibili.map(x => disegnaContaLotto({...x},true).card));
+        if (!disponibili.length) box.textContent = "Nessun lotto disponibile";
+      }
+    } catch {
+      for (const cella of celle) if (cella.box.isConnected) {
+        cella.box.replaceChildren(pulsanteGC("Riprova",() => caricaContaInTabella([cella]),"small sec"));
+      }
+    }
+  }
+
+  let mgAttesaSaldi;
+  function ricaricaSaldiDopoContaInline() {
+    clearTimeout(mgAttesaSaldi);
+    mgAttesaSaldi = setTimeout(() => {
+      mgContaDaAggiornare = false;
+      caricaMagazzino({mantieniConta:true});
+    },300);
+  }
 
   // Le categorie sono per orientarsi nella conta. Le associazioni di fattura restano nel dizionario.
   const mgCategorieConta = [
@@ -7873,6 +7944,7 @@
   const mgOrdinaConta = new Intl.Collator("it", { sensitivity:"base", numeric:true });
 
   async function aggiornaMagazzinoDopoConta() {
+    clearTimeout(mgAttesaSaldi);
     mgContaDaAggiornare = false;
     await caricaMagazzino();
   }
@@ -7992,13 +8064,16 @@
     }
   }
 
-  function disegnaContaLotto(x) {
-    const saldo = el("p",{class:"mg-conta-saldo"});
+  function disegnaContaLotto(x, inLinea = false) {
+    const saldo = el(inLinea ? "small" : "p",{class:"mg-conta-saldo"});
     const aggiornaSaldo = () => { saldo.textContent="Giacenza: "+mgNumConta.format(Number(x.giacenza))+" "+(x.unita || ""); };
     aggiornaSaldo();
-    const card = el("section",{class:"card mg-conta-lotto"},
-      el("b",{},x.lotto_fornitore || "Fattura "+x.numero),
-      el("p",{class:"muted"},x.descrizione+" · "+x.fornitore+" · Fattura "+x.numero+" del "+data(x.data_fattura)),saldo);
+    const fattura = "Fattura "+x.numero+" del "+data(x.data_fattura);
+    const card = inLinea
+      ? el("div",{class:"mg-conta-inline-lotto"},el("small",{class:"muted",title:x.fornitore+" · "+fattura},x.lotto_fornitore || fattura),saldo)
+      : el("section",{class:"card mg-conta-lotto"},
+        el("b",{},x.lotto_fornitore || "Fattura "+x.numero),
+        el("p",{class:"muted"},x.descrizione+" · "+x.fornitore+" · "+fattura),saldo);
     if (!x.unita) {
       card.append(el("p",{class:"muted"},"Unità da verificare"));
       return {card,riga:x.riga_id};
@@ -8011,8 +8086,17 @@
     const esito = el("p",{role:"status",class:"lavoro-intero"});
     const ultima = el("small",{class:"muted"});
     const note = el("details",{},el("summary",{},"Aggiungi nota"),el("label",{},"Nota facoltativa",nota));
-    form.append(el("div",{class:"row mg-conta-comandi"},el("label",{},"Quantità contata ("+x.unita+")",qta),zero,b),note,esito);
-    card.append(form,ultima);
+    if (inLinea) {
+      qta.setAttribute("aria-label","Giacenza reale "+x.descrizione+" · "+(x.lotto_fornitore || fattura)+" ("+x.unita+")");
+      qta.placeholder = x.unita;
+      b.textContent = "Salva";
+      b.className = "btn small sec";
+      form.append(el("div",{class:"mg-conta-inline-comandi"},qta,b),esito);
+      card.append(form);
+    } else {
+      form.append(el("div",{class:"row mg-conta-comandi"},el("label",{},"Quantità contata ("+x.unita+")",qta),zero,b),note,esito);
+      card.append(form,ultima);
+    }
     form.addEventListener("submit",async e => {
       e.preventDefault();
       if (b.disabled) return;
@@ -8025,6 +8109,7 @@
       const comando = JSON.stringify([x.riga_id,x.giacenza,contata,testo]);
       if (!mgTentativiConta.has(comando)) mgTentativiConta.set(comando,crypto.randomUUID());
       const chiave = mgTentativiConta.get(comando);
+      const avanza = form.contains(document.activeElement);
       b.disabled=qta.disabled=nota.disabled=zero.disabled=true;
       esito.textContent="";
       try {
@@ -8037,6 +8122,7 @@
           x.giacenza=j.giacenza; aggiornaSaldo();
           esito.textContent="La giacenza del lotto è cambiata. Controlla il saldo prima di confermare.";
           mgContaDaAggiornare=true;
+          if (inLinea) ricaricaSaldiDopoContaInline();
           return;
         }
         if (j.esito!=="ok") {
@@ -8055,10 +8141,12 @@
           (differenza ? " ("+(differenza>0?"+":"")+mgNumConta.format(differenza)+" "+x.unita+")" : ".");
         ultima.textContent="Ultima conta: "+qtaTesto+" · "+new Date().toLocaleString("it-IT");
         qta.value=nota.value=""; note.open=false;
-        if (card.isConnected && mgTab==="conta") {
-          const campi=[...$("mg-conta-lotti").querySelectorAll("[data-mg-quantita]")];
-          campi.slice(campi.indexOf(qta)+1).find(c=>!c.disabled)?.focus();
-        } else if (mgTab!=="conta") aggiornaMagazzinoDopoConta();
+        if (inLinea) ricaricaSaldiDopoContaInline();
+        if (card.isConnected && avanza && document.activeElement===document.body) {
+          const contenitore = $(inLinea ? "lista-mg" : "mg-conta-lotti");
+          const campi=[...contenitore.querySelectorAll("[data-mg-quantita]")];
+          campi.slice(campi.indexOf(qta)+1).find(c=>!c.disabled && c.getClientRects().length)?.focus();
+        } else if (!inLinea && mgTab!=="conta") aggiornaMagazzinoDopoConta();
       } catch {
         esito.textContent="Collegamento interrotto. Riprova con la stessa quantità.";
       } finally { b.disabled=qta.disabled=nota.disabled=zero.disabled=false; }
