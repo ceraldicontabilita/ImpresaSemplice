@@ -12,11 +12,17 @@
   }
   const nelCatalogoMenu = (x, importati) => importati.has(String(x.id)) ||
     Boolean(x.ricetta_id && x.visibilita !== "nascosto");
+  async function leggiRicetteCatalogo() {
+    const { data, error } = await tutteLePagine(() => db.from("ricette_elenco")
+      .select("id,nome,catalogo,nascosta,semilavorato").order("id"));
+    if (error) return { error };
+    return { data: new Map(lista(data).map((r) => [String(r.id), r])) };
+  }
   async function caricaProdotti() {
     const numero = ++letturaProdotti;
-    const [{ data: d, error }, qromo] = await Promise.all([
+    const [{ data: d, error }, qromo, ricettario] = await Promise.all([
       tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
-      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })), caricaCategorie(),
+      leggiImportatiQromo().then((data) => ({ data }), (error) => ({ error })), leggiRicetteCatalogo(), caricaCategorie(),
     ]);
     if (numero !== letturaProdotti) return;
     if (error) { avviso(ATTIVA + " (" + error.message + ")"); prodotti = []; disegnaProdotti(); return; }
@@ -25,8 +31,26 @@
       avviso("Impossibile leggere i prodotti importati da Qromo. Ricarica il Menu.");
       return;
     }
+    if (ricettario.error) {
+      prodotti = []; disegnaProdotti();
+      avviso("Impossibile leggere le ricette vendibili. Ricarica il catalogo.");
+      return;
+    }
     importatiQromo = qromo.data;
-    prodotti = lista(d).filter((x) => nelCatalogoMenu(x, importatiQromo));
+    prodotti = lista(d).flatMap((p) => {
+      const r = ricettario.data.get(String(p.ricetta_id));
+      const q = importatiQromo.has(String(p.id));
+      const vendibile = r && !r.nascosta && !r.semilavorato &&
+        (!r.catalogo || (r.catalogo.ruolo === "vendibile" && !r.catalogo.consultazione));
+      if (!vendibile && !q) return [];
+      const famiglia = r && ricettario.data.get(String(r.catalogo?.padre || r.id));
+      return [{
+        ...p,
+        titolo: q ? p.nome : r?.catalogo?.nome || p.nome,
+        famiglia: famiglia?.catalogo?.nome || famiglia?.nome || "",
+        famigliaId: famiglia?.id || null,
+      }];
+    });
     const filtro = $("pr-categoria-filtro"), corrente = filtro.value;
     filtro.replaceChildren(el("option", { value: "" }, "Tutte le categorie"),
       ...categorie.map((c) => el("option", { value: c.id }, c.nome)));
@@ -38,10 +62,10 @@
     const q = normalizza($("pr-cerca").value.trim()), f = $("pr-filtro").value;
     const categoria = $("pr-categoria-filtro").value, canale = $("pr-canale-filtro").value;
     const inMenu = prodotti.filter((x) => x.visibilita !== "nascosto");
-    $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => lista(x.da_completare).length).length;
+    $("pr-n").textContent = prodotti.length; $("pr-dc").textContent = inMenu.filter((x) => lista(x.da_completare).length).length;
     const l = $("pr-lista"); l.replaceChildren();
     const vis = prodotti.filter((x) => {
-      if (q && !normalizza([x.nome,x.codice,x.categoria].join(" ")).includes(q)) return false;
+      if (q && !normalizza([x.titolo, x.nome, x.codice, x.categoria, x.famiglia].join(" ")).includes(q)) return false;
       if (categoria && String(x.categoria_id) !== categoria) return false;
       if (canale && x[canale] == null) return false;
       const nascosto = x.visibilita === "nascosto";
@@ -49,14 +73,15 @@
       if (f === "qromo") return Boolean(importato);
       if (f === "qromo-revisione") return nascosto && importato === "inserito";
       if (f === "nascosti") return nascosto;
-
-      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length :
-        f === "ricetta" && Boolean(x.ricetta_id) && !importato));
+      if (f === "ricetta") return Boolean(x.ricetta_id);
+      if (f === "prezzi") return x.prezzo_banco == null || x.prezzo_tavolo == null;
+      if (f === "dc") return !nascosto && lista(x.da_completare).length > 0;
+      return f === "tutti" || (f === "vendita" && !nascosto);
     });
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Le ricette da aggiungere si selezionano in Lotti › Ricette.")); return; }
-    vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
-    l.append(tabellaGC([
-      { t: "Prodotto", forte: true, v: (x) => x.nome },
+    vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.titolo.localeCompare(b.titolo));
+    const colonne = [
+      { t: "Prodotto", forte: true, v: (x) => x.titolo },
       { t: "Categoria", v: (x) => x.categoria || "Senza categoria" },
       { t: "Codice", v: (x) => x.codice },
       { t: "Origine", v: (x) => [x.ricetta_id ? "Ricetta collegata" : "Prodotto diretto",
@@ -65,7 +90,26 @@
       { t: "Da completare", v: (x) => { const t = el("span", {}); lista(x.da_completare).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
       { t: "Banco", n: true, v: (x) => el("b", {}, x.prezzo_banco ? euro(x.prezzo_banco) : "—") },
       { t: "Sala", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "—" },
-    ], vis, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto }));
+    ];
+    const tabella = (righe) => tabellaGC(colonne, righe, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto });
+    const gruppi = new Map();
+    for (const p of vis) {
+      const chiave = p.famigliaId ? "ricetta:" + p.famigliaId :
+        importatiQromo.has(String(p.id)) ? "qromo:" + normalizza(p.titolo) : "prodotto:" + p.id;
+      if (!gruppi.has(chiave)) gruppi.set(chiave, []);
+      gruppi.get(chiave).push(p);
+    }
+    const singoli = [];
+    for (const righe of gruppi.values()) {
+      if (righe.length === 1) { singoli.push(righe[0]); continue; }
+      const p = righe[0];
+      const scheda = el("details", { class: "card" },
+        el("summary", {}, (p.famiglia || p.titolo) + " · " + righe.length + (p.famigliaId ? " prodotti della famiglia" : " voci Qromo")),
+        tabella(righe));
+      scheda.open = Boolean(q);
+      l.append(scheda);
+    }
+    if (singoli.length) l.append(tabella(singoli));
   }
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
@@ -108,6 +152,7 @@
     categorie.forEach((k) => c.append(el("option", { value: k.id }, k.nome))); c.value = x.categoria_id ?? "";
     impostaCampo($("pp-banco"), x.prezzo_banco); impostaCampo($("pp-tavolo"), x.prezzo_tavolo);
     $("pp-vis").value = x.visibilita; $("pp-orario").hidden = x.visibilita !== "orario";
+    $("pp-vis").disabled = Boolean(x.ricetta_id && !daQromo && x.visibilita === "nascosto");
     $("pp-dalle").value = (x.dalle || "").slice(0, 5); $("pp-alle").value = (x.alle || "").slice(0, 5);
     $("pp-sala").checked = x.sala; $("pp-asporto").checked = x.asporto; $("pp-bb").checked = x.bb;
     const scelti = new Set(x.allergeni || []), proposti = new Set(x.allergeni_proposti || []);
@@ -141,6 +186,11 @@
       visibilita: $("pp-vis").value, dalle: $("pp-vis").value === "orario" ? $("pp-dalle").value || null : null, alle: $("pp-vis").value === "orario" ? $("pp-alle").value || null : null,
       sala: $("pp-sala").checked, asporto: $("pp-asporto").checked, bb: $("pp-bb").checked,
     };
+    if ($("pp-vis").disabled) {
+      delete campi.visibilita;
+      delete campi.dalle;
+      delete campi.alle;
+    }
     // Salvare un prezzo non conferma gli allergeni: si mandano solo se confermati.
     if ($("pp-all-ok").checked && x.allergeni_fonte) campi.allergeni_fonte=x.allergeni_fonte;
     if ($("pp-all-ok").checked) campi.allergeni = [...$("pp-all").querySelectorAll("button.on")].map((b) => b.dataset.codice);

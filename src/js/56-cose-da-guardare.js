@@ -6,7 +6,7 @@
     ["Tributi", "Tributi, cartelle, F24 e scadenze.", [["Tributi", "s5/tributi"], ["Avvisi e cartelle", "s5/avvisi"], ["F24", "s6/f24"], ["Calendario", "s6/calendario"]]],
     ["Personale", "Collaboratori e paghe.", [["Paghe", "s12/cedolini"], ["Fascicolo paghe", "s12/fascicolo-paghe"], ["Anagrafica", "s11/anagrafica"]]],
     ["Laboratorio", "Magazzino, ricette, produzione e HACCP.", [["Magazzino", "s14/magazzino"], ["Ricette", "s14/ricette"], ["Produzione", "s14/produzione"], ["Ordini", "s14/ordini"], ["HACCP", "s15/haccp"]]],
-    ["Menu", "La carta, i prodotti e il QR.", [["Vetrina", "s18/vetrina"], ["Prodotti", "s18/prodotti"], ["Carta e QR", "s18/carta"]]],
+    ["Menu", "Catalogo, carta e ordini del locale.", [["Catalogo", "s18/prodotti"], ["Carta e QR", "s18/carta"], ["Ordini", "s18/ordini-locale"]]],
     ["B&B", "Colazioni per le strutture.", [["Ordini del giorno", "s19/ordini-del-giorno"], ["Strutture", "s19/strutture"], ["Camere", "s19/camere"], ["Incassi", "s19/incassi"]]]];
   async function caricaGuardare() {
     avviso(""); const box = $("p-guardare"); box.replaceChildren(el("p", { class: "muted" }, "Carico…"));

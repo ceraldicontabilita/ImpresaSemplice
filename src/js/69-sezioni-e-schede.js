@@ -126,11 +126,10 @@
       { id: "impostazioni-haccp", nome: "Impostazioni HACCP", pannello: "imphaccp" } ] },
     { id: "s17", nome: "Home operativa dei reparti: tablet", schede: [
       { id: "home-reparti", nome: "Home reparti", pannello: "homerep" } ] },
-    { id: "s18", nome: "Menu digitale: carta e servizio", schede: [
-      { id: "vetrina", nome: "Vetrina Menu", pannello: "vetrina" },
-      { id: "prodotti", nome: "Prodotti", pannello: "prodotti" },
-      { id: "carta", nome: "Carta e QR", pannello: "cartaqr" },
-      { id: "ordini-locale", nome: "Ordini del locale", pannello: "ordinilocale" } ] },
+    { id: "s18", nome: "Menu", schede: [
+      { id: "prodotti", nome: "Catalogo", pannello: "prodotti", gruppo: "menu-digitale" },
+      { id: "carta", nome: "Carta e QR", pannello: "cartaqr", gruppo: "menu-digitale" },
+      { id: "ordini-locale", nome: "Ordini del locale", pannello: "ordinilocale", gruppo: "menu-digitale" } ] },
     { id: "s19", nome: "Colazioni B&B: area del titolare", schede: [
       { id: "strutture", nome: "Strutture", pannello: "bbstrutture" },
       { id: "camere", nome: "Camere", pannello: "bbcamere" },

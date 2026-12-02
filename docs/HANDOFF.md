@@ -49,3 +49,10 @@ Il Libro allergeni segnala le 165 voci ancora da verificare con «Può contenere
 | Pagamenti | Prove valide di prima nota e relativo estratto. | Le prove mancanti sono indicate separatamente dallo stato in contabilità. |
 | Posta | Provenienza per identità del contenuto e collegamento ai documenti acquisiti. | Gli allegati privi di un documento censito restano da recuperare. |
 | Da verificare | Il filtro opera sul registro selezionato e ne conserva lo stato. | La verifica documentale aperta non viene trasformata in una nuova scrittura contabile. |
+
+## 02/12/2026 — Catalogo Menu unificato
+
+- Menu › Catalogo riunisce prodotti Qromo, ricette vendibili e gestione prezzi. La Vetrina precedente apre il filtro «Prezzi mancanti» del Catalogo. Carta e QR e Ordini sono schede nella stessa sezione.
+- Tutte le 776 righe di vendita dell'esportazione Qromo archiviata sono tracciate su 472 prodotti. I valori documentati per banco e tavolo coincidono con il gestionale. La console Qromo non era raggiungibile per un nuovo confronto.
+- Il catalogo ha 604 schede e include tutte le 143 ricette vendibili, 58 delle quali sono varianti. Due sfogliatelle mignon riscontrate su nome e ingredienti usano ora le schede Qromo con le ricette collegate. Omonimi con prezzi, ingredienti o indicazioni dietetiche diverse conservano le loro schede.
+- La spunta in Lotti resta la scelta per la carta. Verificate 314 voci pubbliche alle 12:00. Prezzi distinti per canale, salvati con lo storico comune. Collaudi desktop e mobile con Chromium e verifica sul database con rollback.

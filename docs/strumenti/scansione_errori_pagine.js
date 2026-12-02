@@ -41,7 +41,8 @@ function inventarioConfigurato() {
       });
     }
   }
-  const numeroSchedeAtteso = 127;
+  // La Vetrina è confluita nel Catalogo Menu.
+  const numeroSchedeAtteso = 126;
   if (voci.length !== numeroSchedeAtteso) throw new Error('Configurazione menu: attese ' + numeroSchedeAtteso + ' schede, trovate ' + voci.length);
   return voci;
 }
@@ -104,8 +105,8 @@ function registra(tipo, dettaglio) {
     const menuTrovato = new Set(rotte.keys());
     for (const hash of menuAtteso) if (!menuTrovato.has(hash)) errori.push('Voce configurata assente dal menu: ' + hash);
     for (const hash of menuTrovato) if (!menuAtteso.has(hash)) errori.push('Voce menu non presente nella configurazione: ' + hash);
-    // Richieste e Confronto prezzi sono schede interne di Ordini.
-    const numeroVociMenuAtteso = 107;
+    // Richieste e Confronto prezzi sono schede interne di Ordini. Catalogo, Carta e Ordini condividono la voce Menu.
+    const numeroVociMenuAtteso = 104;
     if (atteseMenu.length !== numeroVociMenuAtteso || rotte.size !== numeroVociMenuAtteso) {
       errori.push('Conteggio menu: attese ' + numeroVociMenuAtteso + ' voci visibili dalla configurazione, trovate ' + rotte.size);
     }
@@ -149,6 +150,16 @@ function registra(tipo, dettaglio) {
       await page.goto(BASE_URL + '#/s14/archivio-dolce', { waitUntil: 'domcontentloaded' });
       await page.waitForURL('**/s14/ricette', { timeout: 5000 });
       await page.locator('#p-ricette').waitFor({ state: 'visible', timeout: 5000 });
+    } catch (e) {
+      errori.push(paginaCorrente + ': ' + e.message);
+    }
+
+    paginaCorrente = 'Ex Vetrina Menu';
+    try {
+      await page.goto(BASE_URL + '#/s18/vetrina', { waitUntil: 'domcontentloaded' });
+      await page.waitForURL('**/s18/prodotti', { timeout: 5000 });
+      await page.locator('#p-prodotti').waitFor({ state: 'visible', timeout: 5000 });
+      if (await page.locator('#pr-filtro').inputValue() !== 'prezzi') throw new Error('Filtro prezzi mancanti non attivo');
     } catch (e) {
       errori.push(paginaCorrente + ': ' + e.message);
     }
