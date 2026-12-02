@@ -2434,3 +2434,8 @@ Base commerciale da Qromo. In Lotti › Ricette, «Mostra nel Menu» aggiunge e 
 ### 02/12/2026 — Giacenza reale nella tabella Magazzino
 
 Giacenze per prodotto e Dettaglio forniture mostrano i campi Giacenza reale accanto al saldo del gestionale. Si conferma nella riga e il cursore passa al lotto successivo senza aprire Conta fisica. Verificate 303 fatture dei fornitori, con un solo XML mancante registrato dall’importatore ufficiale.
+
+### 02/12/2026 — Corrispettivi: fatture emesse e chiusure RT
+
+- L'abbinamento automatico con scontrino scritto in fattura usa la data esplicita dello scontrino oppure l'anno della fattura. La matricola, quando scritta, deve coincidere con quella dell'XML. Si collega solo una chiusura compatibile. Le collisioni restano da verificare.
+- Verificati 17 casi SQL sintetici in sola lettura. Il riscontro reale dello scontrino 2586-0352 conserva la chiusura del 10/07/2026. La migrazione `20261202022630_corrispettivi_rt_esercizio_registro.sql` aggiorna anche la fonte nella scheda Sistema.
