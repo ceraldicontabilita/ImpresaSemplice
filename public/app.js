@@ -8,11 +8,12 @@
   const db = window.supabase.createClient(URL_DB, CHIAVE_PUBBLICA);
 
   const euro = (v) => v === null || v === undefined ? "non indicato"
+    : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare"
     : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
-  const num = (v, max = 3) => v === null || v === undefined ? "" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: max });
-  const data = (iso) => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
+  const num = (v, max = 3) => v === null || v === undefined ? "" : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: max });
+  const data = (iso) => !iso ? "" : typeof iso === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:$|T| )/.test(iso) ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "Data da verificare";
   const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
-  const nomeMese = (m) => MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4);
+  const nomeMese = (m) => typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])(?:-|$)/.test(m) ? MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4) : "Periodo da verificare";
   // Un elemento con attributi e, dopo, testo o altri elementi (stringhe e numeri diventano testo; null, undefined e false si saltano).
   const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); figli.flat(Infinity).forEach((f) => { if (f === undefined || f === null || f === false) return; e.append(f instanceof Node ? f : document.createTextNode(String(f))); }); return e; };
 
@@ -218,9 +219,19 @@
       if (opz.dettaglio) {
         const dtr = el("tr", { class: "gc-det", hidden: "" }), dtd = el("td", { colspan: String(colonne.length) }); dtr.append(dtd); tb.append(dtr);
         dtd.addEventListener("click", (e) => e.stopPropagation());
-        apriDett = () => { if (!dtr.hidden) { dtr.hidden = true; tr.classList.remove("aperta"); return; } opz.dettaglio(x, dtd); dtr.hidden = false; tr.classList.add("aperta"); };
+        const comando = tr.querySelector("[data-gc-dettaglio]");
+        const statoDett = (aperto) => {
+          dtr.hidden = !aperto;
+          tr.classList.toggle("aperta", aperto);
+          if (comando) comando.setAttribute("aria-expanded", String(aperto));
+        };
+        apriDett = () => {
+          const apri = dtr.hidden;
+          if (apri) opz.dettaglio(x, dtd);
+          statoDett(apri);
+        };
         tr.addEventListener("click", (e) => { if (!dentro(e)) apriDett(); });
-        if ((opz.aperta && opz.aperta(x)) || (unicaP && x === unicaP)) { const pa = praticaAttiva; praticaAttiva = null; try { opz.dettaglio(x, dtd); } finally { praticaAttiva = pa; } dtr.hidden = false; tr.classList.add("aperta"); }
+        if ((opz.aperta && opz.aperta(x)) || (unicaP && x === unicaP)) { const pa = praticaAttiva; praticaAttiva = null; try { opz.dettaglio(x, dtd); } finally { praticaAttiva = pa; } statoDett(true); }
       } else if (opz.clic) tr.addEventListener("click", (e) => { if (!dentro(e)) opz.clic(x); });
     });
     t.append(tb); tw.append(t); osservaGC(tw); return tw;
@@ -322,10 +333,24 @@
     else t.append(el("p", { class: "muted" }, "Originale su Drive: non disponibile."));
     t.append(el("p", { class: "muted" }, "File: " + f.nome_file));
 
-    const [r, i] = await Promise.all([
+    const ddt = el("div", { class: "muted" });
+    if (f.verso === "ricevuta") t.append(ddt);
+    const [r, i, d] = await Promise.all([
       db.from("fatture_righe").select("*").eq("fattura_id", f.id).order("numero_linea"),
       db.from("fatture_iva").select("*").eq("fattura_id", f.id).order("aliquota_iva"),
+      f.verso === "ricevuta" ? db.from("fatture").select("ddt_xml").eq("id", f.id).maybeSingle() : null,
     ]);
+    if (d && ddt.isConnected) {
+      const riferimenti = d.data?.ddt_xml;
+      if (Array.isArray(riferimenti) && riferimenti.length) {
+        const lista = el("ul", {});
+        riferimenti.forEach(x => lista.append(el("li", {},
+          x.numero + (x.data ? " del " + data(x.data) : "") + (x.righe?.length ? " · righe " + x.righe.join(", ") : ""))));
+        ddt.append(el("b", {}, "DDT indicati nella fattura"), lista);
+      } else {
+        ddt.textContent = Array.isArray(riferimenti) ? "L’XML non indica DDT." : "DDT dell’XML da verificare.";
+      }
+    }
     const err = r.error || i.error; if (err) avviso("Lettura non riuscita: " + err.message);
     tabella($("d-righe"), [["Descrizione"], ["Q.tà", 1], ["Prezzo", 1], ["Totale", 1], ["IVA", 1]],
       (r.data || []).map((x) => [x.descrizione || "", num(x.quantita) + (x.unita_misura ? " " + x.unita_misura : ""), num(x.prezzo_unitario, 4), x.prezzo_totale === null ? "" : euro(x.prezzo_totale), x.aliquota_iva === null ? (x.natura || "") : num(x.aliquota_iva) + "%"]));
@@ -405,38 +430,53 @@
 
   let mesiCassa = [];
   // Saldo di cassa iniziale modificabile e saldo calcolato (20/11/2026): tabella cassa_riporti e vista cassa_saldo_giornaliero
+  let cassaAnno = null;
+  const cassaEuro = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? euro(v) : "Da verificare";
   async function disegnaRiportoCassa() {
     const box = $("cs-riporto"); box.replaceChildren();
-    const [r, g] = await Promise.all([db.from("cassa_riporti").select("*").eq("anno", 2026).is("annullato_il", null).limit(1), db.from("cassa_saldo_giornaliero").select("data,saldo").order("data", { ascending: false }).limit(1)]);
+    const anno = cassaAnno, dal = anno + "-01-01", al = (anno + 1) + "-01-01";
+    const [r, g] = await Promise.all([db.from("cassa_riporti").select("*").eq("anno", anno).is("annullato_il", null).limit(1), db.from("cassa_saldo_giornaliero").select("data,saldo").gte("data", dal).lt("data", al).order("data", { ascending: false }).limit(1)]);
+    if (anno !== cassaAnno) return;
     if (r.error || g.error) { box.append(el("p", { class: "muted" }, "Saldo di cassa non letto: " + (r.error || g.error).message)); return; }
-    const rip = (r.data || [])[0], oggi = (g.data || [])[0];
-    box.append(cifreGC([["Saldo di cassa al 01/01/2026", rip ? euro(rip.importo) : "non indicato"], ["Saldo di cassa calcolato al " + (oggi ? data(oggi.data) : "oggi"), oggi ? euro(oggi.saldo) : "non calcolabile"]]));
-    const inp = el("input", { type: "text", inputmode: "decimal", "aria-label": "Saldo di cassa al 1 gennaio 2026", value: rip ? String(rip.importo).replace(".", ",") : "" });
-    const nota = el("input", { type: "text", "aria-label": "Nota", placeholder: "Nota (facoltativa)" });
-    box.append(el("div", { class: "row" }, el("label", {}, "Saldo di cassa al 01/01/2026 € ", inp), nota, pulsanteGC("Modifica il saldo iniziale", async () => {
-      const v = Number(inp.value.replace(",", ".")); if (inp.value.trim() === "" || !Number.isFinite(v)) { avviso("Scrivi l'importo del saldo di cassa."); return; }
-      const x = await db.rpc("cassa_riporto_imposta", { p_anno: 2026, p_importo: v, p_nota: nota.value || null }); if (x.error) { avviso(x.error.message); return; }
-      avviso("Saldo di cassa iniziale aggiornato a " + euro(v) + ". Il vecchio valore resta nello storico."); disegnaRiportoCassa();
-    }, "btn small")));
-    box.append(el("p", { class: "muted" }, "Il saldo calcolato = saldo iniziale + contanti dei corrispettivi + movimenti della Prima nota cassa − contanti versati in banca. Si usa per la data dei rimborsi delle carte personali."));
+    const rip = (r.data || [])[0], ultimo = (g.data || [])[0];
+    const anni = [...new Set([Number(oggiRoma().slice(0,4)), Number(oggiRoma().slice(0,4))+1, anno, ...mesiCassa.map(x=>Number(x.mese.slice(0,4)))])].filter(x=>x>=2026).sort((a,b)=>b-a);
+    const scegli = el("select", { "aria-label": "Esercizio di cassa" }, ...anni.map(a=>el("option", {value:String(a)}, String(a)))); scegli.value=String(anno);
+    scegli.addEventListener("change",()=>{ cassaAnno=Number(scegli.value); aggiornaMesiCassa(); disegnaRiportoCassa(); });
+    const barra=el("div", {class:"row"},el("label",{},"Esercizio ",scegli),el("span",{},"Iniziale: "+(rip?cassaEuro(rip.importo):"da indicare")),el("strong",{},"Saldo: "+(ultimo?cassaEuro(ultimo.saldo):"non calcolabile")));
+    box.append(barra);
+    const dettagli=el("details",{}); dettagli.append(el("summary",{},"Saldo iniziale e fonte del riporto"));
+    const inp=el("input",{type:"text",inputmode:"decimal","aria-label":"Saldo iniziale verificato",value:rip?String(rip.importo).replace(".",","):""});
+    const nota=el("input",{type:"text","aria-label":"Fonte del saldo iniziale",placeholder:"Fonte del saldo verificato (obbligatoria)"});
+    dettagli.append(el("p",{class:"muted"},"Ogni esercizio richiede un saldo iniziale verificato. Il saldo dell’anno precedente non viene riportato automaticamente. Se mancano il riporto o il riscontro degli incassi contanti, il saldo resta da verificare."),el("div",{class:"row"},el("label",{},"Saldo al 01/01/"+anno+" € ",inp),nota,pulsanteGC("Salva il riporto",async(b)=>{
+      const v=Number(inp.value.replace(",",".")); if(!inp.value.trim()||!Number.isFinite(v)||nota.value.trim().length<3){avviso("Indica il saldo e la sua fonte verificata.");return;}
+      b.disabled=true;const x=await db.rpc("cassa_riporto_imposta",{p_anno:anno,p_importo:v,p_nota:nota.value.trim()});b.disabled=false;
+      if(x.error){avviso(x.error.message);return;} avviso("Riporto dell’esercizio "+anno+" salvato. Il valore precedente resta nello storico.",true);disegnaRiportoCassa();
+    },"btn small")));
+    box.append(dettagli);
+  }
+  function aggiornaMesiCassa() {
+    const sel=$("mese-cassa"), corrente=sel.value;
+    const mesi=mesiCassa.filter(m=>Number(m.mese.slice(0,4))===cassaAnno);
+    sel.replaceChildren(...mesi.map(m=>el("option",{value:m.mese},nomeMese(m.mese)+(m.da_verificare?" · "+m.da_verificare+" da verificare":""))));
+    if(mesi.some(m=>m.mese===corrente))sel.value=corrente;
+    if(!mesi.length){sel.append(el("option",{value:""},"Nessun corrispettivo nell’esercizio"));$("lista-chiusure").replaceChildren();["cs-venduto","cs-contanti","cs-pos","cs-chiusure"].forEach(id=>$(id).textContent="–");return;}
+    caricaMeseCassa();
   }
   async function caricaCassa() {
-    avviso(""); disegnaRiportoCassa();
-    const { data: d, error } = await db.from("corrispettivi_mesi").select("*").order("mese", { ascending: false });
-    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
-    mesiCassa = d || [];
-    const sel = $("mese-cassa"); sel.replaceChildren();
-    if (!mesiCassa.length) { sel.append(el("option", { value: "" }, "Nessun corrispettivo")); $("lista-chiusure").replaceChildren(); return; }
-    mesiCassa.forEach((m) => sel.append(el("option", { value: m.mese }, nomeMese(m.mese) + (m.da_verificare ? " · " + m.da_verificare + " da verificare" : ""))));
-    await caricaMeseCassa();
+    if (cassaAnno === null) cassaAnno = Number(oggiRoma().slice(0, 4));
+    avviso("");
+    const {data:d,error}=await db.from("corrispettivi_mesi").select("*").order("mese",{ascending:false});
+    if(error){avviso("Lettura non riuscita: "+error.message);return;}
+    mesiCassa=(d||[]).filter(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m.mese||"")));
+    aggiornaMesiCassa(); await disegnaRiportoCassa();
   }
   async function caricaMeseCassa() {
     const m = $("mese-cassa").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
     const r = mesiCassa.find((x) => x.mese === m) || {};
-    $("cs-venduto").textContent = euro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
-    $("cs-contanti").textContent = euro(r.contanti); $("cs-pos").textContent = euro(r.elettronico);
+    $("cs-venduto").textContent = cassaEuro(r.venduto); $("cs-chiusure").textContent = (r.chiusure ?? "–") + " in " + (r.giorni ?? "–") + " giorni";
+    $("cs-contanti").textContent = cassaEuro(r.contanti); $("cs-pos").textContent = cassaEuro(r.elettronico);
     $("cs-nota").textContent = (r.storico ? "Anno precedente al 2026: dato storico, solo per confronto. " : "") + (r.da_verificare ? r.da_verificare + " chiusure da confrontare con lo scontrino." : "");
     const copia = await listaCopia({ nome: "corrispettivi_q", lista: "corrispettivi", tabella: "corrispettivi_elenco", colData: "data", colChiave: "id" });
     if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
@@ -713,10 +753,24 @@
     sc.addEventListener("change", mostra); lp.append(skFiltro(["Motivo", sc]), fuori); mostra();
   }
   // ── Produzione: anteprima (dosi, scarichi FIFO, scadenza), registrazione con lotto P…, storico e annullamento con storno ──
-  const ESITO_PR = { scaricato: ["Si scarica dal magazzino", ""], insufficiente: ["Giacenza insufficiente: segnalato, scarico a mano", "giallo"], senza_nome: ["Senza nome nostro: scarico a mano", "giallo"],
-    senza_quantita: ["Senza quantità nella ricetta", "giallo"], nessuna_unita: ["Senza unità nella ricetta", "giallo"], non_convertibile: ["Unità non convertibile: scarico a mano", "giallo"], saltato: ["Non conta (acqua, ghiaccio)", ""] };
+  const ESITO_PR = { scaricato: ["Pronto allo scarico", ""], insufficiente: ["Giacenza utilizzabile insufficiente", "giallo"], senza_nome: ["Da associare al magazzino", "giallo"],
+    senza_quantita: ["Quantità da compilare", "giallo"], nessuna_unita: ["Unità da compilare", "giallo"], non_convertibile: ["Unità da verificare", "giallo"], saltato: ["Senza scarico", ""] };
   let prRicette = [], prRichiesta = null, prAnte = null, prDaScheda = null, prVersione = 0, prScelte = {}, prSalvataggio = false;
   const prNum = (n) => n == null || !Number.isFinite(Number(n)) ? "–" : num(n);
+  const prUnita = (u) => ({ l: "l", kg: "kg", pz: "pz" })[u] || u || "pz";
+  const prNomeLotto = (x) => x.prodotto_registrato || x.ricetta?.nome || "Ricetta";
+  function prConservazione(x) {
+    const modo = { frigo: "Frigo", congelatore: "Congelatore", abbattitore: "Abbattitore", ambiente: "Fuori frigo" }[x.modalita] || x.modalita;
+    return [modo, x.conservazione_numero].filter(Boolean).join(" ");
+  }
+  function suggerisciUnitaProduzione(r) {
+    const liquida = r?.catalogo?.unita === "l" || /^(bagna|sciroppo|succo|spremuta|brodo|bibita|limonata)\b/i.test(r?.nome || "");
+    const preparazioneSenzaPezzi = r && (r.semilavorato || r.catalogo?.ruolo === "laboratorio") && !(Number(r.porzioni) > 0);
+    $("pr-u").value = liquida ? "l" : preparazioneSenzaPezzi ? "kg" : "pz";
+    $("pr-q").value = $("pr-u").value === "pz" && Number(r?.porzioni) > 0 ? r.porzioni : "";
+    $("pr-misurate").value = "";
+    $("pr-resa-litri").value = "";
+  }
   function mostraProduzione() {
     const dialogo = $("pr-dialogo");
     if (!dialogo.open) dialogo.showModal();
@@ -729,12 +783,13 @@
   async function caricaProduzione() {
     avviso("");
     const [ri, st] = await Promise.all([
-      tutteLePagine(() => db.from("ricette").select("id,nome,semilavorato,nascosta,porzioni,peso_pezzo_g,dosi_base").eq("nascosta", false).order("nome").order("id")),
-      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito,scaricato_quantita,scaricato_unita)").order("id", { ascending: false }).limit(50),
+      tutteLePagine(() => db.from("ricette").select("id,nome,semilavorato,nascosta,porzioni,peso_pezzo_g,dosi_base,catalogo:web_dati->ricettario_unico").eq("nascosta", false).order("nome").order("id")),
+      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,prodotto_registrato:web_dati->>product,conservazione_numero:web_dati->>storageEquipment,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito,scaricato_quantita,scaricato_unita)").order("id", { ascending: false }).limit(50),
     ]);
     const errore = ri.error || st.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
-    prRicette = ri.data || [];
+    prRicette = (ri.data || []).filter((x) => !x.catalogo?.consultazione).map((x) => ({ ...x, nome: x.catalogo?.nome || x.nome }));
+    prRicette.sort((a, b) => a.nome.localeCompare(b.nome, "it", { sensitivity: "base" }));
     const sel = $("pr-ricetta"); const corrente = sel.value; sel.replaceChildren();
     if (!prRicette.length) sel.append(el("option", { value: "" }, "Nessuna ricetta: inseriscile in Lotti › Ricette"));
     prRicette.forEach((x) => sel.append(el("option", { value: x.id }, x.nome + (x.semilavorato ? " (preparazione interna)" : ""))));
@@ -745,11 +800,10 @@
       azzeraAnteprima();
       $("pr-ricevuta").replaceChildren();
       const r = prRicette.find((x) => String(x.id) === sel.value);
-      $("pr-u").value = "pz";
-      $("pr-q").value = r && Number(r.porzioni) > 0 ? r.porzioni : "";
-      $("pr-misurate").value = "";
+      suggerisciUnitaProduzione(r);
       if (!$("p-produzione").hidden) mostraProduzione();
     }
+    if (!scelta && !corrente) suggerisciUnitaProduzione(prRicette[0]);
     mostraResaProduzione();
     if (!$("pr-data").value) $("pr-data").value = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
     disegnaStoricoProduzione(st.data || []);
@@ -769,9 +823,9 @@
   function disegnaStoricoProduzione(righe) {
     const l = $("pr-storico"); l.replaceChildren();
     if (righe.length) l.append(tabellaGC([
-      { t: "Lotto", forte: true, v: (x) => { const t = el("span", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "ricetta")); if (x.stato === "annullata") t.append(etichettaGC("Annullata", "rosso")); return t; } },
-      { t: "Produzione", v: (x) => el("div", {}, data(x.data_produzione), el("small", { class: "lavoro-secondario" }, [x.destinazione, x.modalita].filter(Boolean).join(" · "))) },
-      { t: "Quantità e scadenza", v: (x) => el("div", {}, el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")), el("small", { class: "lavoro-secondario" }, x.scadenza ? "Scade " + data(x.scadenza) : "Scadenza da definire")) },
+      { t: "Lotto", forte: true, v: (x) => { const t = el("span", {}, x.lotto_codice + " · " + prNomeLotto(x)); if (x.stato === "annullata") t.append(etichettaGC("Annullata", "rosso")); return t; } },
+      { t: "Produzione", v: (x) => el("div", {}, data(x.data_produzione), el("small", { class: "lavoro-secondario" }, [x.destinazione, prConservazione(x)].filter(Boolean).join(" · "))) },
+      { t: "Quantità e scadenza", v: (x) => el("div", {}, el("b", {}, prNum(x.quantita) + " " + prUnita(x.unita)), el("small", { class: "lavoro-secondario" }, x.scadenza ? "Scade " + data(x.scadenza) : "Scadenza da definire")) },
       { t: "Ingredienti", v: (x) => {
         if (x.stato === "annullata") return x.annullata_motivo || "Produzione annullata";
         const ingredienti = lista(x.ingredienti);
@@ -796,12 +850,19 @@
   }
   function mostraResaProduzione() {
     const r = prRicette.find((x) => String(x.id) === $("pr-ricetta").value);
+    const unita = $("pr-u").value;
+    const modalita = $("pr-mod").value;
+    $("pr-quantita-label").textContent = { pz: "Quanti pezzi vuoi produrre?", kg: "Quanti chili vuoi produrre?", l: "Quanti litri vuoi produrre?" }[unita];
+    $("pr-conservazione-label").hidden = !["frigo", "congelatore"].includes(modalita);
+    $("pr-conservazione-titolo").textContent = modalita === "frigo" ? "Quale frigo?" : "Quale congelatore?";
+    $("pr-resa-litri-label").hidden = !r || unita !== "l";
     const senzaPezzi = !(Number(r?.porzioni) > 0);
     const senzaPeso = $("pr-u").value === "kg" && !(Number(r?.peso_pezzo_g) > 0);
-    $("pr-misurate-label").hidden = !r || !(senzaPezzi || senzaPeso);
+    $("pr-misurate-label").hidden = !r || unita === "l" || !(senzaPezzi || senzaPeso);
     const resa = [];
     if (Number(r?.porzioni) > 0) resa.push(prNum(r.porzioni) + " pezzi per dose");
     if (Number(r?.peso_pezzo_g) > 0) resa.push(prNum(r.peso_pezzo_g) + " g per pezzo");
+    if (unita === "l") { $("pr-resa").textContent = ""; return; }
     if (r && (senzaPezzi || senzaPeso)) resa.push("Manca la resa per questa unità. Indica le dosi lavorate e la quantità ottenuta.");
     $("pr-resa").textContent = resa.join(" · ");
   }
@@ -827,12 +888,17 @@
     prAnte = null;
     $("pr-anteprima").replaceChildren();
     const q = Number($("pr-q").value);
-    const misurate = $("pr-misurate-label").hidden ? null : Number($("pr-misurate").value);
+    const unita = $("pr-u").value, modalita = $("pr-mod").value;
+    const litriPerDose = Number($("pr-resa-litri").value);
+    const numero = $("pr-conservazione-label").hidden ? "" : $("pr-conservazione-numero").value;
+    const misurate = unita === "l" ? q / litriPerDose : $("pr-misurate-label").hidden ? null : Number($("pr-misurate").value);
     if (!$("pr-ricetta").value || !(q > 0) || !$("pr-data").value) { avvisoProduzione("Scegli la ricetta e compila quantità e data."); return; }
     if ($("pr-u").value === "pz" && !Number.isInteger(q)) { avvisoProduzione("I pezzi sono numeri interi."); return; }
+    if (!$("pr-conservazione-label").hidden && !numero) { avvisoProduzione("Scegli un " + modalita + " da 1 a 10."); return; }
+    if (unita === "l" && !(litriPerDose > 0)) { avvisoProduzione("Indica quanti litri ottieni con una dose."); return; }
     if (misurate !== null && !(misurate > 0)) { avvisoProduzione("Scrivi quante dosi hai effettivamente lavorato."); return; }
-    const arg = { p_ricetta: $("pr-ricetta").value, p_quantita: q, p_unita: $("pr-u").value, p_modalita: $("pr-mod").value,
-      p_data: $("pr-data").value, p_dosi_misurate: misurate, p_scelte: { ...prScelte } };
+    const arg = { p_ricetta: $("pr-ricetta").value, p_quantita: q, p_unita: unita, p_modalita: modalita,
+      p_data: $("pr-data").value, p_dosi_misurate: misurate, p_scelte: { ...prScelte, ...(numero ? { __conservazione: numero } : {}) } };
     $("pr-anteprima").textContent = "Calcolo delle dosi e dei lotti…";
     const { data: ris, error } = await db.rpc("produzione_piano", arg);
     if (versione !== prVersione) return;
@@ -862,15 +928,31 @@
     const dosi = Number(ris.dosi) * (Number(ricetta?.dosi_base) || 1);
     c.append(el("h3", {}, "Anteprima · " + prNum(arg.p_quantita) + " " + arg.p_unita + " · " + prNum(dosi) + (dosi === 1 ? " dose" : " dosi")),
       el("p", {}, scaricabili + (scaricabili === 1 ? " ingrediente da scaricare" : " ingredienti da scaricare") + " · " + manuali.length + " da verificare"));
-    if (manuali.length) c.append(el("p", { class: "msg" }, "Restano da verificare: " + manuali.map((i) => i.testo).join(", ") + "."));
-    (ris.ingredienti || []).forEach((i) => {
-      const [testo, colore] = ESITO_PR[i.esito] || [i.esito, ""];
+    const pronti = el("details", { class: "pr-dettagli" }, el("summary", {}, "Dosi e lotti selezionati"));
+    const daVerificare = el("div", { class: "pr-eccezioni" });
+    c.append(daVerificare, pronti);
+    righe.forEach((i) => {
+      const formati = i.formati_da_verificare || [];
+      const [testo, colore] = formati.length && i.esito === "insufficiente"
+        ? ["Conversione mancante", "giallo"]
+        : ESITO_PR[i.esito] || [i.esito, ""];
       const r = el("div", { class: "inv" + (colore === "giallo" ? " giallo" : "") });
       const t = el("span", { class: "f" }, i.testo);
       t.append(el("span", { class: "tag " + (colore || "info") }, testo));
       const um = i.famiglia === "massa" ? "g" : i.famiglia === "volume" ? "ml" : "pz";
       r.append(t, el("span", { class: "a" }, i.richiesto_base == null ? "–" : prNum(i.richiesto_base) + " " + um));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (i.nome_nostro ? "Nome nostro: " + i.nome_nostro : "Nessun nome nostro") + (i.disponibile_base !== null && i.disponibile_base !== undefined ? " · in magazzino " + prNum(i.disponibile_base) + " " + um : "") + (i.esito !== "saltato" ? " · conservazione " + (i.giorni ? i.giorni + " giorni" : "non scritta") : "")));
+      if (i.esito === "insufficiente") {
+        const riscontro = ["Utilizzabili " + prNum(i.disponibile_base) + " " + um];
+        if (i.lotti_precedenti) riscontro.push("Ci sono lotti a magazzino con fattura prima del " + data(i.dal));
+        r.append(el("span", { class: "m", style: "grid-column:1/-1" }, riscontro.join(" · ")));
+        if (formati.length) {
+          const acquisti = el("details", { class: "pr-dettagli", style: "grid-column:1/-1;min-width:0" });
+          acquisti.append(el("summary", {}, "Confezioni da verificare"));
+          formati.forEach((f) => acquisti.append(el("div", { class: "m" },
+            [f.descrizione, f.unita, f.fornitore, "Fattura " + f.fattura + " del " + data(f.data)].filter(Boolean).join(" · "))));
+          r.append(acquisti);
+        }
+      }
       if (i.modificabile) {
         const dettaglio = el("details", { "data-ingrediente": i.chiave, "data-previsto": i.previsto_base, style: "grid-column:1/-1;min-width:0" });
         dettaglio.append(el("summary", {}, "Quantità effettiva e lotto"));
@@ -891,7 +973,7 @@
         if (o) r.append(el("div", { class: "m", style: "grid-column:1/-1" }, prNum(m.base) + " " + um + " · " + o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non rilevato nell’XML") + " · fattura " + o.fattura + " del " + data(o.data)));
       });
       if (i.nome_nostro_id && i.esito !== "saltato" && !i.giorni) {
-        const riga = el("div", { class: "row", style: "grid-column:1/-1" });
+        const riga = el("details", { style: "grid-column:1/-1" }, el("summary", {}, "Imposta durata di conservazione"));
         const inp = el("input", { type: "number", inputmode: "numeric", min: "1", max: "90", placeholder: "Giorni di conservazione (" + arg.p_modalita + ")", "aria-label": "Giorni di conservazione" });
         const b = el("button", { class: "btn small sec", type: "button" }, "Salva durata");
         b.addEventListener("click", async () => {
@@ -901,12 +983,12 @@
           if (error) { avvisoProduzione("Non salvata: " + error.message); return; }
           await anteprimaProduzione();
         });
-        riga.append(inp, b); r.append(riga);
+        riga.append(el("div", { class: "row" }, inp, b)); r.append(riga);
       }
-      c.append(r);
+      (manuali.includes(i) ? daVerificare : pronti).append(r);
     });
     const sc = ris.scadenza || {};
-    c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire: manca la durata di conservazione di almeno un ingrediente (scrivila sopra) o la ricetta non ha ingredienti."));
+    c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire. Verifica le durate di conservazione nei dettagli."));
     const reg = el("button", { type: "button", style: "display:flex;margin:10px auto" }, "Registra produzione");
     reg.addEventListener("click", async () => {
       if (!$("pr-dest").value) { avvisoProduzione("Scegli la destinazione della produzione."); $("pr-dest").focus(); return; }
@@ -922,6 +1004,8 @@
         azzeraAnteprima(); $("pr-q").value = ""; $("pr-misurate").value = "";
         const ricevuta = $("pr-ricevuta");
         ricevuta.replaceChildren(el("h3", {}, "Produzione registrata · " + out.lotto));
+        ricevuta.append(el("p", {}, "Scarico registrato per " + scaricabili + (scaricabili === 1 ? " ingrediente." : " ingredienti.")));
+        if (manuali.length) ricevuta.append(el("p", { class: "msg" }, "Senza scarico: " + manuali.map((i) => i.testo).join(", ") + "."));
         ricevuta.append(azioniLottoProduzione(out.lotto, destinazione));
         await caricaProduzione();
         ricevuta.scrollIntoView({ block: "center" });
@@ -934,7 +1018,7 @@
       const accetto = el("input", { type: "checkbox" });
       reg.disabled = true;
       accetto.addEventListener("change", () => { reg.disabled = !accetto.checked || modifichePendenti; });
-      c.append(el("label", {}, accetto, " Ho verificato gli ingredienti che resteranno senza scarico automatico."));
+      c.append(el("label", {}, accetto, " Confermo la registrazione con " + manuali.length + (manuali.length === 1 ? " ingrediente senza scarico." : " ingredienti senza scarico.")));
     }
     c.append(reg);
     box.append(c);
@@ -948,9 +1032,11 @@
   $("pr-chiudi").addEventListener("click", () => $("pr-dialogo").close());
   $("pr-dialogo").addEventListener("cancel", (e) => { if (prSalvataggio) e.preventDefault(); });
   $("pr-calcola").addEventListener("click", anteprimaProduzione);
-  ["pr-ricetta", "pr-q", "pr-u", "pr-mod", "pr-data", "pr-misurate"].forEach((id) => {
+  ["pr-ricetta", "pr-q", "pr-u", "pr-mod", "pr-data", "pr-misurate", "pr-resa-litri", "pr-conservazione-numero"].forEach((id) => {
     const campo = $(id);
     campo.addEventListener(campo.tagName === "SELECT" ? "change" : "input", () => {
+      if (id === "pr-ricetta") suggerisciUnitaProduzione(prRicette.find((x) => x.id === campo.value));
+      if (id === "pr-mod") $("pr-conservazione-numero").value = "";
       azzeraAnteprima(); mostraResaProduzione();
       $("pr-ricevuta").replaceChildren();
     });
@@ -958,10 +1044,15 @@
   // ── Lotti e archivio: ricerca dei lotti prodotti, scadenze e rintracciabilità (richiamo) ──
   let arProd = [], arOrig = [];
   const norm2 = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  async function apriFatturaDelLotto(id) {
+    const { data: fattura, error } = await db.from("fatture_elenco").select("*").eq("id", id).maybeSingle();
+    if (error || !fattura) { avviso("Fattura del lotto non disponibile."); return; }
+    await apri(fattura);
+  }
   async function caricaArchivio() {
     avviso("");
     const [pr, og] = await Promise.all([
-      tutteLePagine(() => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito)").order("id", { ascending: false })),
+      tutteLePagine(() => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,prodotto_registrato:web_dati->>product,conservazione_numero:web_dati->>storageEquipment,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito)").order("id", { ascending: false })),
       tutteLePagine(() => db.from("produzioni_origini").select("*").order("produzione_id").order("riga_id")),
     ]);
     const errore = pr.error || og.error;
@@ -987,7 +1078,7 @@
     $("ar-n").textContent = arProd.length; $("ar-sc").textContent = conteggi.scadenza; $("ar-sd").textContent = conteggi.scaduto; $("ar-df").textContent = conteggi.definire;
     const corrisponde = (x) => {
       if (!q) return true;
-      const campi = [x.lotto_codice, x.ricetta && x.ricetta.nome, ...(x.ingredienti || []).map((i) => i.testo), ...(orig.get(x.id) || []).flatMap((o) => [o.lotto_fornitore, o.fornitore, o.fattura, o.descrizione])];
+      const campi = [x.lotto_codice, prNomeLotto(x), ...(x.ingredienti || []).map((i) => i.testo), ...(orig.get(x.id) || []).flatMap((o) => [o.lotto_fornitore, o.fornitore, o.fattura, o.descrizione])];
       return campi.some((c) => norm2(c).includes(q));
     };
     const origineDaVerificare = (o) => Number(o.quantita) > 0 && !String(o.lotto_fornitore || "").trim();
@@ -1001,7 +1092,7 @@
         const box = el("div", { class: "card" });
         box.append(el("h3", { style: "margin:0 0 6px" }, "Rintracciabilità: " + prodotti.length + (prodotti.length === 1 ? " lotto prodotto" : " lotti prodotti") + " con «" + $("ar-cerca").value.trim() + "»"));
         const righe = prodotti.map((c) => { const p = arProd.find((x) => x.lotto_codice === c) || {}; const o = trovati.find((t) => t.lotto_codice === c);
-          return c + " · " + (o.ricetta || "") + " · prodotto il " + data(o.data_produzione) + " · " + (p.destinazione || "") + " · " + (p.quantita !== undefined ? prNum(p.quantita) + " " + (p.unita === "kg" ? "kg" : "pz") : "") + " · scadenza " + (p.scadenza ? data(p.scadenza) : "da definire") + " · da " + o.fornitore + (o.lotto_fornitore ? " lotto " + o.lotto_fornitore : " fattura " + o.fattura); });
+          return c + " · " + (o.ricetta || "") + " · prodotto il " + data(o.data_produzione) + " · " + (p.destinazione || "") + " · " + (p.quantita !== undefined ? prNum(p.quantita) + " " + prUnita(p.unita) : "") + " · scadenza " + (p.scadenza ? data(p.scadenza) : "da definire") + " · da " + o.fornitore + (o.lotto_fornitore ? " lotto " + o.lotto_fornitore : " fattura " + o.fattura); });
         righe.forEach((r) => box.append(el("div", { class: "m", style: "padding:3px 0" }, r)));
         const cp = el("button", { type: "button", class: "btn small sec", style: "margin-top:8px" }, "Copia l'elenco");
         cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(righe.join("\n")); cp.textContent = "Copiato"; } catch { avviso("Copia non riuscita: selezionate il testo a mano."); } });
@@ -1011,12 +1102,12 @@
     const l = $("ar-lista"); l.replaceChildren();
     const ETICH_AR = { annullato: ["Annullato", "rosso"], scaduto: ["Scaduto", "rosso"], scadenza: ["Scade a breve", "giallo"], definire: ["Scadenza da definire", "giallo"], ok: ["In corso", "info"] };
     if (vis.length) l.append(tabellaGC([
-      { t: "Lotto", forte: true, v: (x) => x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "ricetta") },
+      { t: "Lotto", forte: true, v: (x) => x.lotto_codice + " · " + prNomeLotto(x) },
       { t: "Prodotto il", v: (x) => data(x.data_produzione) },
-      { t: "Destinazione", v: (x) => x.destinazione + " · " + x.modalita },
+      { t: "Destinazione", v: (x) => x.destinazione + " · " + prConservazione(x) },
       { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "da definire" },
       { t: "Stato", v: (x) => { const e = ETICH_AR[statoScadenza(x)]; return etichettaGC(e[0], e[1]); } },
-      { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")) },
+      { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + prUnita(x.unita)) },
     ], vis, { classe: (x) => { const s = statoScadenza(x); return s === "scaduto" ? "rosso" : s === "scadenza" || s === "definire" ? "giallo" : ""; }, dettaglio: (x, det) => {
       const pannello = el("section", { class: "ar-scheda", "aria-label": "Tracciabilità del lotto " + x.lotto_codice });
       const testa = el("div", { class: "ar-testa" }, el("h3", {}, "Tracciabilità del lotto"));
@@ -1035,7 +1126,9 @@
           righe.append(el("li", {},
             el("div", {}, el("strong", {}, o.descrizione || "Ingrediente"), el("span", { class: "ar-fornitore" }, o.fornitore || "Fornitore non indicato")),
             campo("Quantità", [prNum(o.quantita), o.unita].filter(Boolean).join(" ")),
-            campo("Fattura", fattura || "Non indicata"),
+            campo("Fattura", o.fattura_id
+              ? pulsanteGC(fattura || "Apri fattura", () => apriFatturaDelLotto(o.fattura_id), "small sec")
+              : fattura || "Non indicata"),
             campo("Lotto fornitore", o.lotto_fornitore || "Lotto non rilevato nell’XML · da verificare su etichetta o DDT")));
         }
         pannello.append(righe);
@@ -1197,7 +1290,7 @@
     // Prima le produzioni; poi ingredienti e prodotti SOLO delle ricette che servono (tappa 2, 23/11/2026: prima si leggevano tutti i 1.821 ingredienti anche con zero produzioni).
     const lettura = ++etLettura;
     $("et-lista").replaceChildren(el("p", { class: "muted" }, "Caricamento etichette…"));
-    const produzioni = () => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo,esito,nome_nostro_id)").eq("stato", "registrata");
+    const produzioni = () => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,prodotto_registrato:web_dati->>product,conservazione_numero:web_dati->>storageEquipment,data_produzione,scadenza,stato,ricetta_id,ricetta:ricette(nome),ingredienti_registrati:produzioni_ingredienti(testo,esito,nome_nostro_id)").eq("stato", "registrata");
     const [ultime, scelta] = await Promise.all([
       produzioni().in("destinazione", ["riserve", "standard"]).order("id", { ascending: false }).limit(500),
       etDaArchivio == null ? Promise.resolve({data: []}) : produzioni().eq("id", etDaArchivio),
@@ -1206,12 +1299,13 @@
     const erroreLotti = ultime.error || scelta.error;
     if (erroreLotti) { $("et-lista").replaceChildren(); avviso("Lettura non riuscita: " + erroreLotti.message); return; }
     const lotti = [...new Map([...lista(scelta.data), ...lista(ultime.data)].map((x) => [x.id, x])).values()];
+    const ids = lotti.map((x) => x.id);
     const rid = [...new Set(lotti.map((x) => x.ricetta_id).filter(Boolean))], vuoto = Promise.resolve({ data: [], error: null });
     const [st, og, sc, ing, pd, al] = await Promise.all([
-      lotti.length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").order("id")) : vuoto,
-      lotti.length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura").order("produzione_id").order("riga_id")) : vuoto,
-      lotti.length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").order("produzione_id")) : vuoto,
-      rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("etichette_stampe").select("produzione_id,tipo,copie,stampata_il").in("produzione_id", ids).order("id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("produzioni_origini").select("produzione_id,descrizione,lotto_fornitore,quantita,unita,fornitore,fattura,data_fattura,fattura_id,nome_nostro_id,nome_nostro").in("produzione_id", ids).order("produzione_id").order("riga_id")) : vuoto,
+      ids.length ? tutteLePagine(() => db.from("produzioni_schede").select("produzione_id,schede").in("produzione_id", ids).order("produzione_id")) : vuoto,
+      rid.length ? tutteLePagine(() => db.from("ricette_ingredienti").select("ricetta_id,testo,ordine,nome_nostro_id").in("ricetta_id", rid).order("ordine").order("id")) : vuoto,
       rid.length ? tutteLePagine(() => db.from("prodotti").select("ricetta_id,allergeni,allergeni_confermati,tracce").in("ricetta_id", rid).order("id")) : vuoto,
       db.from("allergeni").select("codice,nome"),
     ]);
@@ -1227,6 +1321,31 @@
     disegnaEtichette();
   }
   const TESTO_PRODUTTORE = "Prodotto da: Ceraldi Group SRL · Piazza Carità, 14 · 80134 Napoli · Tel. 081 552 3488";
+  function ingredientiEtichetta(ingredienti, origini) {
+    const gruppi = new Map();
+    for (const i of ingredienti) {
+      const testo = String(i.testo || "").trim();
+      if (!testo) continue;
+      const chiave = i.nome_nostro_id ? "id:" + i.nome_nostro_id : "testo:" + norm2(testo);
+      if (!gruppi.has(chiave)) gruppi.set(chiave, { testo, forniture: new Map() });
+    }
+    for (const o of origini) {
+      const testo = o.nome_nostro || o.descrizione || "Materia prima da identificare";
+      const chiave = o.nome_nostro_id ? "id:" + o.nome_nostro_id : "prelievo:" + norm2(testo);
+      if (!gruppi.has(chiave)) {
+        const chiaveTesto = "testo:" + norm2(testo);
+        gruppi.set(chiave, gruppi.get(chiaveTesto) || { testo, forniture: new Map() });
+        gruppi.delete(chiaveTesto);
+      }
+      const gruppo = gruppi.get(chiave);
+      if (o.nome_nostro) gruppo.testo = o.nome_nostro;
+      const fornitore = (o.fornitore || "Fornitore da verificare").trim().replace(/^"(.*)"$/, "$1");
+      const fattura = o.fattura ? "fattura n. " + o.fattura + (o.data_fattura ? " del " + data(o.data_fattura) : "") : "fattura da verificare";
+      const riferimento = [fornitore, fattura, o.lotto_fornitore && "lotto " + o.lotto_fornitore].filter(Boolean).join(" · ");
+      gruppo.forniture.set(JSON.stringify([o.fattura_id || fattura, fornitore, o.lotto_fornitore || ""]), riferimento);
+    }
+    return [...gruppi.values()].map(({ testo, forniture }) => ({ testo, forniture: [...forniture.values()] }));
+  }
   function datiEtichetta(x) {
     const nome = (c) => (alAll.find((a) => a.codice === c) || { nome: c }).nome;
     const pd = etProdotti.get(x.ricetta_id);
@@ -1236,27 +1355,38 @@
     const sch = etSchede.get(x.id) || {}, trovati = (sch.allergeni || []).map(nome);
     if (trovati.length) all += (all === "DA CONFERMARE" ? " · " : " · ") + "Da schede tecniche: " + trovati.join(", ").toUpperCase();
     const daVerificare = (x.ingredienti_registrati || []).filter((i) => !["scaricato", "saltato"].includes(i.esito));
-    const incomplete = daVerificare.length > 0 || (sch.mancanti || []).length > 0;
+    const incomplete = daVerificare.length > 0 || lista(sch.mancanti).length > 0 || lista(sch.da_confermare).length > 0;
     if (incomplete) {
       all = all.replace("nessun allergene dichiarato", "allergeni da verificare");
       all += " · Verificare le schede degli ingredienti senza tracciabilità completa";
     }
-    const origini = etOrig.get(x.id) || [];
+    const ingredienti = ingredientiEtichetta(ing, etOrig.get(x.id) || []);
     return {
-      titolo: (x.ricetta && x.ricetta.nome) || "Prodotto",
-      righe: [[(incomplete ? "Ingredienti da verificare: " : "Ingredienti: "), ing.length ? ing.map((i) => i.testo).join(", ") : ""], ["Allergeni: ", all],
-        ["Lotto: ", x.lotto_codice + "   Prodotto il: " + data(x.data_produzione)],
-        ["Da consumarsi entro: ", x.scadenza ? data(x.scadenza) : "(scadenza da definire)"],
-        ["Quantità: ", prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + "   Conservazione: " + x.modalita]],
-      piccole: [origini.length ? "Ingredienti da: " + origini.map((o) => o.descrizione + " · " + prNum(o.quantita) + " " + (o.unita || "") + " · " + (o.lotto_fornitore || "lotto fornitore non indicato") + " · " + o.fornitore + ", fattura " + o.fattura + " del " + data(o.data_fattura)).join("; ") : null, TESTO_PRODUTTORE].filter(Boolean),
+      titolo: prNomeLotto(x),
+      lotto: x.lotto_codice,
+      righe: [["Prodotto il", data(x.data_produzione)],
+        ["Da consumarsi entro", x.scadenza ? data(x.scadenza) : "scadenza da definire"],
+        ["Conservazione", prConservazione(x)],
+        ["Quantità", prNum(x.quantita) + " " + prUnita(x.unita)]],
+      titoloIngredienti: incomplete ? "Ingredienti da verificare" : "Ingredienti",
+      ingredientiConOrigine: ingredienti.filter((i) => i.forniture.length),
+      ingredientiSenzaOrigine: ingredienti.filter((i) => !i.forniture.length).map((i) => i.testo).join(", "),
+      allergeni: all,
       mancanti: sch.mancanti || [],
+      daConfermare: sch.da_confermare || [],
     };
   }
   function costruisciEtichetta(x) {
     const d = datiEtichetta(x); const L = el("div", { class: "et-label" });
-    L.append(el("h4", {}, d.titolo));
-    d.righe.forEach(([k, v]) => L.append(el("div", {}, [el("b", {}, k), v])));
-    d.piccole.forEach((t) => L.append(el("div", { style: "font-size:9px" }, t)));
+    L.append(el("h4", {}, d.titolo), el("p", { class: "et-lotto" }, "Lotto ", el("b", {}, d.lotto)));
+    L.append(el("dl", { class: "et-dati" }, d.righe.map(([k, v]) =>
+      el("div", {}, el("dt", {}, k), el("dd", {}, v)))));
+    const ingredienti = el("div", { class: "et-dichiarazione" }, el("b", {}, d.titoloIngredienti));
+    for (const i of d.ingredientiConOrigine) ingredienti.append(el("div", { class: "et-ingrediente" },
+      el("strong", {}, i.testo), i.forniture.map((f) => el("p", {}, f))));
+    if (d.ingredientiSenzaOrigine || !d.ingredientiConOrigine.length) ingredienti.append(el("p", {}, d.ingredientiSenzaOrigine || "Da indicare"));
+    L.append(ingredienti, el("div", { class: "et-dichiarazione" }, el("b", {}, "Allergeni"), el("p", {}, d.allergeni)));
+    L.append(el("footer", {}, TESTO_PRODUTTORE));
     return L;
   }
   // ── Stampa diretta sulla Epson TM-T20III di rete (ePOS-Print XML), come nel vecchio gestionale ──
@@ -1267,13 +1397,37 @@
     const d = datiEtichetta(x), W = EPOS_LARGHEZZA, P = 10, maxW = W - 2 * P;
     const prova = document.createElement("canvas"); prova.width = W; prova.height = 10; const c0 = prova.getContext("2d");
     const blocchi = [];
-    c0.font = "bold 32px Arial"; righeCanvas(c0, d.titolo, maxW).forEach((t) => blocchi.push({ t, f: "bold 32px Arial", h: 38 }));
-    d.righe.forEach(([k, v]) => { c0.font = "bold 22px Arial"; righeCanvas(c0, k + v, maxW).forEach((t, i) => blocchi.push({ t, f: i === 0 ? "bold 22px Arial" : "22px Arial", h: 27 })); });
-    c0.font = "18px Arial"; d.piccole.forEach((txt) => righeCanvas(c0, txt, maxW).forEach((t) => blocchi.push({ t, f: "18px Arial", h: 22 })));
+    const aggiungi = (testo, f, h) => {
+      c0.font = f;
+      righeCanvas(c0, testo, maxW).forEach((t) => blocchi.push({ t, f, h }));
+    };
+    const linea = () => blocchi.push({ linea: true, h: 14 });
+    aggiungi(d.titolo, "bold 36px Arial", 44);
+    aggiungi("Lotto " + d.lotto, "bold 27px Arial", 34);
+    linea();
+    d.righe.forEach(([k, v]) => aggiungi(k + ": " + v, "23px Arial", 29));
+    linea();
+    aggiungi(d.titoloIngredienti, "bold 24px Arial", 30);
+    for (const i of d.ingredientiConOrigine) {
+      aggiungi(i.testo, "bold 23px Arial", 29);
+      i.forniture.forEach((f) => aggiungi(f, "21px Arial", 26));
+    }
+    if (d.ingredientiSenzaOrigine || !d.ingredientiConOrigine.length)
+      aggiungi(d.ingredientiSenzaOrigine || "Da indicare", "23px Arial", 29);
+    linea();
+    aggiungi("Allergeni", "bold 24px Arial", 30);
+    aggiungi(d.allergeni, "23px Arial", 29);
+    linea();
+    aggiungi(TESTO_PRODUTTORE, "20px Arial", 25);
     const H = blocchi.reduce((a, b) => a + b.h, 0) + 2 * P;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); c.fillStyle = "#000"; c.textBaseline = "top";
-    let y = P; blocchi.forEach((b) => { c.font = b.f; c.fillText(b.t, P, y); y += b.h; });
+    let y = P;
+    for (const b of blocchi) {
+      if (b.linea) c.fillRect(P, y + 5, maxW, 2);
+      else { c.font = b.f; c.fillText(b.t, P, y); }
+      y += b.h;
+    }
     return { cv, c, W, H };
   }
   function rasterizza(data, w, h, soglia) { const per = Math.ceil(w / 8), out = new Uint8Array(per * h); for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; const lum = data[i + 3] === 0 ? 255 : 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; if (lum < (soglia || 160)) out[y * per + (xx >> 3)] |= 0x80 >> (xx & 7); } return out; }
@@ -1298,7 +1452,7 @@
     const m = memoLocale.get("et_modo") === "epson" ? "epson" : "finestra"; $("et-modo").value = m; $("et-epson").hidden = m !== "epson";
     $("et-ip").value = memoLocale.get("et_ip") || "192.168.1.23"; $("et-devid").value = memoLocale.get("et_devid") || "local_printer_pasticceria";
   }
-  $("et-modo").addEventListener("change", () => { memoLocale.set("et_modo", $("et-modo").value); $("et-epson").hidden = $("et-modo").value !== "epson"; });
+  $("et-modo").addEventListener("change", () => { memoLocale.set("et_modo", $("et-modo").value); $("et-epson").hidden = $("et-modo").value !== "epson"; disegnaEtichette(); });
   ["et-ip", "et-devid"].forEach((id) => $(id).addEventListener("change", () => memoLocale.set(id.replace("-", "_"), $(id).value.trim())));
   $("et-prova").addEventListener("click", async () => {
     const e = $("et-esito-epson"); e.textContent = "Invio la prova…"; memoLocale.set("et_ip", $("et-ip").value.trim()); memoLocale.set("et_devid", $("et-devid").value.trim());
@@ -1307,43 +1461,66 @@
   });
 
   function disegnaEtichette() {
-    const q = norm2(ricercaPulita($("et-cerca"))); const l = $("et-lista"); l.replaceChildren();
+    const q = norm2(ricercaPulita($("et-cerca"))); const l = $("et-lista");
+    const aperte = new Set([...l.querySelectorAll("details[open]")].map((d) => d.dataset.lotto));
+    l.replaceChildren();
     const vis = etProd.filter((x) => !q || norm2(x.lotto_codice).includes(q) || norm2(x.ricetta && x.ricetta.nome).includes(q));
     vis.forEach((x) => {
       const volte = etStampe.get(x.id) || [];
       const r = el("details", { class: "inv", style: "display:block" });
-      r.open = !!q && q === norm2(x.lotto_codice);
+      r.dataset.lotto = x.lotto_codice;
+      r.open = aperte.has(x.lotto_codice) || (!!q && q === norm2(x.lotto_codice));
       const t = el("summary", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "") + " · " + prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz") + " · " + x.destinazione + " ");
       t.append(el("span", { class: "tag " + (volte.length ? "info" : "giallo") }, volte.length ? "Stampata " + volte.reduce((a, v) => a + v.copie, 0) + " copie in " + volte.length + (volte.length === 1 ? " volta" : " volte") : "Mai stampata")); r.append(t);
-      const anteprima = el("div", { style: "border:1px dashed var(--line);padding:6px;margin:6px 0;background:#fff;color:#000;font:12px/1.3 Arial,sans-serif" });
-      anteprima.append(costruisciEtichetta(x).cloneNode(true)); r.append(anteprima);
-      const mc = datiEtichetta(x).mancanti; if (mc.length) r.append(el("p", { class: "msg", style: "grid-column:1/-1" }, "Manca la scheda tecnica di: " + mc.join(", ") + ". Gli allergeni di questi prodotti non sono controllati (Fornitori e dizionario › Schede tecniche)."));
+      r.append(el("div", { class: "et-anteprima" }, costruisciEtichetta(x)));
+      const { mancanti, daConfermare } = datiEtichetta(x);
+      if (mancanti.length) r.append(el("p", { class: "msg" }, "Schede tecniche mancanti · " + mancanti.join(", ")));
+      if (daConfermare.length) r.append(el("p", { class: "msg" }, "Schede tecniche da confermare · " + daConfermare.join(", ")));
+      const fatture = [...new Map(lista(etOrig.get(x.id)).filter((o) => o.fattura_id).map((o) => [o.fattura_id, o])).values()];
+      if (fatture.length) r.append(el("div", { class: "row" }, el("span", { class: "muted" }, "Fatture utilizzate"),
+        ...fatture.map((o) => pulsanteGC(o.fattura || "Apri fattura", () => apriFatturaDelLotto(o.fattura_id), "small sec"))));
+      const origini = lista(etOrig.get(x.id));
+      if (origini.length) r.append(el("details", { class: "et-origini" }, el("summary", {}, "Materie prime e lotti fornitore"), el("ul", {},
+        origini.map((o) => el("li", {}, [o.descrizione, prNum(o.quantita) + " " + (o.unita || ""), o.fornitore,
+          o.lotto_fornitore ? "lotto " + o.lotto_fornitore : "lotto fornitore da verificare", o.fattura ? "fattura " + o.fattura : ""].filter(Boolean).join(" · "))))));
       const f = el("div", { class: "row" });
       const copie = el("input", { type: "number", min: "1", max: "100", value: "1", inputmode: "numeric", "aria-label": "Copie" });
       const b = el("button", { type: "button", class: "btn small" }, volte.length ? "Ristampa" : "Stampa");
-      b.addEventListener("click", async () => {
+      const browser = el("button", {type:"button",class:"small sec"}, "Stampa dal browser");
+      const stampa = async (epson) => {
         const n = Number(copie.value); if (!Number.isInteger(n) || n < 1 || n > 100) { avviso("Le copie vanno da 1 a 100."); return; }
-        b.disabled = true;
+        b.disabled = browser.disabled = true;
         const { data: out, error } = await db.rpc("etichetta_registra", { p_produzione: x.id, p_copie: n });
-        if (error) { b.disabled = false; avviso("Non registrata: " + error.message); return; }
-        if ($("et-modo").value === "epson") {
-          try { await stampaEpsonEtichetta(x, n); avviso((out.tipo === "ristampa" ? "Ristampa" : "Stampa") + " inviata alla stampante per " + out.lotto, true); }
-          catch (err) { avviso("Registrata, ma la stampante non ha stampato: " + err.message); }
-        } else {
+        if (error) { b.disabled = browser.disabled = false; avviso("Non registrata: " + error.message); return; }
+        if (epson) {
+          try { await stampaEpsonEtichetta(x, n); }
+          catch (err) {
+            b.disabled = browser.disabled = false;
+            avviso(err.message + " Puoi usare «Stampa dal browser».");
+            return;
+          }
+          await caricaEtichette();
+          avviso("Stampa inviata alla Epson per " + out.lotto, true);
+          return;
+        }
         const box = $("et-stampa"); box.replaceChildren();
         const w = Number($("et-w").value), h = Number($("et-h").value);
         memoLocale.set("et_w", $("et-w").value); memoLocale.set("et_h", $("et-h").value);
         const stile = document.getElementById("et-pagina") || document.head.appendChild(el("style", { id: "et-pagina" }));
-        stile.textContent = w > 0 && h > 0 ? "@media print{@page{size:" + w + "mm " + h + "mm;margin:0} #et-stampa .et-label{width:" + w + "mm;height:" + h + "mm}}" : "";
+        stile.textContent = w > 0 && h > 0 ? "@media print{@page{size:" + w + "mm " + h + "mm;margin:0} #et-stampa .et-label{width:" + w + "mm}}" : "";
         for (let i = 0; i < n; i++) box.append(costruisciEtichetta(x));
         document.body.classList.add("stampa-etichetta");
         const fine = () => { document.body.classList.remove("stampa-etichetta"); box.replaceChildren(); window.removeEventListener("afterprint", fine); };
         window.addEventListener("afterprint", fine); window.print();
-        avviso(out.tipo === "ristampa" ? "Ristampa registrata per " + out.lotto : "Stampa registrata per " + out.lotto, true);
-        }
         await caricaEtichette();
-      });
-      f.append(copie, b); r.append(f);
+        avviso("Finestra di stampa aperta per " + out.lotto, true);
+      };
+      b.addEventListener("click", () => stampa($("et-modo").value === "epson"));
+      browser.addEventListener("click", () => stampa(false));
+      f.append(copie, b);
+      if ($("et-modo").value === "epson") f.append(browser);
+      if (x.ricetta_id) f.append(pulsanteGC("Modifica ricetta", () => apriRicettaDaId(x.ricetta_id, true), "small sec"));
+      r.append(f);
       if (volte.length) r.append(el("div", { class: "m" }, "Ultima stampa: " + new Date(volte.map((v) => v.stampata_il).sort().pop()).toLocaleString("it-IT")));
       l.append(r);
     });
@@ -1631,17 +1808,19 @@
   const orMetrichePrezzo = [["prezzo_per_pezzo","€/pezzo"],["prezzo_per_kg","€/kg"],["prezzo_per_litro","€/litro"],["prezzo_per_collo","€/collo"],["prezzo_per_cartone","€/cartone"],["prezzo_per_confezione","€/confezione"]];
   function differenzaPrezzo(x, campo, righe) {
     if (x[campo] == null) return null;
-    const concorrenti = righe.filter(y => y.soggetto_id !== x.soggetto_id && y[campo] != null);
+    const concorrenti = righe.filter(y => y.soggetto_id !== x.soggetto_id && Number(y[campo]) > 0);
     if (!concorrenti.length) return null;
-    const minimo = Math.min(...concorrenti.map(y => Number(y[campo])));
+    const migliore = concorrenti.reduce((a, b) => Number(a[campo]) <= Number(b[campo]) ? a : b);
+    const minimo = Number(migliore[campo]);
     const delta = Number(x[campo]) - minimo;
-    if (delta <= 0.00005 || minimo <= 0) return null;
-    return { euro: delta, percento: delta / minimo * 100, campo, minimo };
+    if (!Number.isFinite(delta) || delta <= 0.00005) return null;
+    return { euro: delta, percento: delta / minimo * 100, campo, minimo, migliore };
   }
   function bloccoOrdinePrezzo(x, righe = orConfrontoAll) {
     const corrente = righe.find(y => y.soggetto_id === x.soggetto_id && y.chiave === x.chiave);
     if (!corrente || !corrente.nome_nostro_id) return null;
-    const gruppo = righe.filter(y => y.nome_nostro_id === corrente.nome_nostro_id);
+    const gruppo = righe.filter(y => y.nome_nostro_id === corrente.nome_nostro_id &&
+      orForn.some(f => f.soggetto_id === y.soggetto_id));
     for (const [campo, unita] of orMetrichePrezzo) {
       const diff = differenzaPrezzo(corrente, campo, gruppo);
       if (diff) return { ...diff, unita, prodotto: corrente.prodotto };
@@ -1649,7 +1828,43 @@
     return null;
   }
   function testoBloccoPrezzo(d) {
-    return d ? "Prezzo superiore di " + orEuro(d.euro) + " (" + d.percento.toFixed(2).replace(".", ",") + "%) rispetto al fornitore più conveniente: ordine bloccato." : "";
+    return d ? "Costa " + orEuro(d.euro) + " in più (" + d.percento.toFixed(2).replace(".", ",") + "%). Ordine bloccato." : "";
+  }
+  function sceltaFornitoreConveniente(d) {
+    const x = d.migliore;
+    const fornitore = (orFornTutti.get(x.soggetto_id) || {}).denominazione || x.fornitore;
+    const umConfronto = d.unita.replace("€", "");
+    const umAcquisto = x.unita_acquisto || "unità";
+    const dettagli = el("details", { class: "card", style: "grid-column:1/-1;margin:.25rem 0" });
+    dettagli.append(el("summary", {},
+      el("b", {}, "Più conveniente: " + fornitore + " · " + orEuro(d.minimo) + " " + umConfronto)));
+    dettagli.append(el("p", { class: "msg avv" }, testoBloccoPrezzo(d)));
+    dettagli.append(el("p", {}, el("b", {}, x.articolo_fornitore), el("br"),
+      orEuro(x.prezzo_acquisto) + " / " + umAcquisto + " · Fattura " + x.fattura + " del " + data(x.data_fattura)));
+    dettagli.append(el("p", { class: "muted" }, "Controlla articolo e confezione. Inserisci la quantità nell’unità di acquisto di questo fornitore."));
+    const q = el("input", { type: "text", inputmode: "decimal", value: "1",
+      "aria-label": "Quantità in " + umAcquisto, style: "width:80px;min-height:40px" });
+    const azione = el("button", { type: "button", class: "btn small" }, "Aggiungi da " + fornitore);
+    const stato = el("p", { class: "muted", role: "status" });
+    azione.addEventListener("click", async () => {
+      const n = Number(q.value.replace(",", "."));
+      if (!Number.isFinite(n) || n <= 0) { stato.textContent = "Inserisci una quantità maggiore di zero."; q.focus(); return; }
+      const blocco = bloccoOrdinePrezzo(x);
+      if (blocco) { stato.textContent = testoBloccoPrezzo(blocco) + " Controlla il comparatore per le altre unità."; return; }
+      azione.disabled = true; stato.textContent = "";
+      try {
+        const { error } = await db.rpc("ordini_carrello_aggiungi", { p_soggetto: x.soggetto_id, p_chiave: x.chiave,
+          p_descrizione: x.articolo_fornitore, p_unita: x.unita_acquisto, p_quantita: n, p_prezzo: x.prezzo_acquisto, p_nota: null });
+        if (error) { stato.textContent = error.message; return; }
+        stato.textContent = "Aggiunto al carrello.";
+        const r = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id");
+        if (!r.error) { orCarrello = r.data || []; disegnaCarrelloOrdini(); }
+      } catch {
+        stato.textContent = "Verifica il carrello prima di riprovare.";
+      } finally { azione.disabled = false; }
+    });
+    dettagli.append(el("div", { class: "row" }, q, el("span", {}, umAcquisto), azione), stato);
+    return dettagli;
   }
   const orGiorni = (d) => Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 86400000);
   async function caricaOrdini(tab) {
@@ -1659,7 +1874,7 @@
       db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"),
       db.from("ordini_richieste").select("*").order("id", { ascending: false }).limit(300),
       db.from("ordini").select("*,righe:ordini_righe(descrizione,quantita,unita,prezzo_unitario)").order("id", { ascending: false }).limit(100),
-      tutteLePagine(() => db.from("confronto_prezzi_fornitori").select("soggetto_id,nome_nostro_id,chiave,prodotto,prezzo_per_pezzo,prezzo_per_kg,prezzo_per_litro,prezzo_per_collo,prezzo_per_cartone,prezzo_per_confezione").order("prodotto").order("soggetto_id").order("chiave")),
+      tutteLePagine(() => db.from("confronto_prezzi_fornitori").select("soggetto_id,nome_nostro_id,chiave,prodotto,fornitore,articolo_fornitore,unita_acquisto,prezzo_acquisto,fattura,data_fattura,prezzo_per_pezzo,prezzo_per_kg,prezzo_per_litro,prezzo_per_collo,prezzo_per_cartone,prezzo_per_confezione").order("prodotto").order("soggetto_id").order("chiave")),
     ]);
     const errore = fo.error || ca.error || rq.error || iv.error || pc.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
@@ -1688,7 +1903,7 @@
     const blocco = bloccoOrdinePrezzo(x);
     r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "a" }, orEuro(x.prezzo_unitario) + (x.unita ? " / " + x.unita : "")));
     r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (conForn ? (orFornTutti.get(x.soggetto_id) || {}).denominazione + " · " : "") + "fattura " + x.fattura + " del " + data(x.data_fattura) + (vecchio ? " · prezzo vecchio: controlla" : "") + (x.prezzo_confronto ? " · " + orEuro(x.prezzo_confronto) + " " + x.unita_confronto.replace("€", "") : " · non confrontabile")));
-    if (blocco) r.append(el("span", { class: "m", style: "grid-column:1/-1;color:#a11" }, testoBloccoPrezzo(blocco)));
+    if (blocco) { r.append(sceltaFornitoreConveniente(blocco)); return r; }
     const q = el("input", { type: "text", inputmode: "decimal", value: "1", "aria-label": "Quantità", style: "width:80px;min-height:40px" });
     const b = el("button", { type: "button", class: "btn small", disabled: !!blocco, title: testoBloccoPrezzo(blocco) }, blocco ? "Bloccato" : "+ Carrello");
     b.addEventListener("click", async () => {
@@ -1714,10 +1929,11 @@
     r.append(el("span", { class: "m", style: "grid-column:1/-1" }, aColli ? "Lo compri sempre a " + (NOME_UNITA[unitaTutte[0]] || "collo") + ": in fattura trovi «1 " + unitaTutte[0] + "»." : unitaTutte.length > 1 ? "L'hai comprato in più modi (" + unitaTutte.map((u) => NOME_UNITA[u] || u || "senza unità").join(", ") + "): scegli come ordinarlo." : "Stesso prodotto in misure diverse: scegli il formato."));
     let scelto = ordinati[0];
     const lista = el("div", { style: "grid-column:1/-1;display:grid;gap:6px" });
+    const gruppoRadio = "formati-" + crypto.randomUUID();
     ordinati.forEach((x, i) => {
       const id = "fmt" + Math.random().toString(36).slice(2, 8);
-      const rb = el("input", { type: "radio", name: "g" + id.slice(3, 6) + nome.length, id, style: "width:auto;min-height:0;margin-right:8px" }); if (i === 0) rb.checked = true;
-      rb.addEventListener("change", () => { scelto = x; const d = bloccoOrdinePrezzo(x); b.disabled = !!d; b.textContent = d ? "Bloccato" : "+ Carrello"; b.title = testoBloccoPrezzo(d); });
+      const rb = el("input", { type: "radio", name: gruppoRadio, id, style: "width:auto;min-height:0;margin-right:8px" }); if (i === 0) rb.checked = true;
+      rb.addEventListener("change", () => { scelto = x; aggiornaFormato(); });
       const mis = misuraDi(x.descrizione);
       const et = el("label", { for: id, style: "display:flex;align-items:center;flex-wrap:wrap;gap:4px;cursor:pointer" }, rb,
         el("b", {}, (mis ? mis + " · " : "") + (NOME_UNITA[(x.unita || "").toUpperCase()] || x.unita || "senza unità")),
@@ -1736,7 +1952,15 @@
       const c = await db.from("ordini_carrello").select("*").is("ordine_id", null).is("rimossa_il", null).order("id"); orCarrello = c.data || []; disegnaCarrelloOrdini();
       b.textContent = "Aggiunto ✓"; setTimeout(() => { b.textContent = "+ Carrello"; }, 1200);
     });
-    r.append(el("div", { class: "row", style: "grid-column:1/-1;justify-content:flex-start;align-items:center" }, q, b));
+    const comandi = el("div", { style: "grid-column:1/-1" });
+    const aggiunta = el("div", { class: "row", style: "justify-content:flex-start;align-items:center" }, q, b);
+    function aggiornaFormato() {
+      const blocco = bloccoOrdinePrezzo(scelto);
+      b.disabled = !!blocco; b.title = testoBloccoPrezzo(blocco);
+      b.textContent = blocco ? "Bloccato" : "+ Carrello";
+      comandi.replaceChildren(blocco ? sceltaFornitoreConveniente(blocco) : aggiunta);
+    }
+    aggiornaFormato(); r.append(comandi);
     return r;
   }
   function disegnaArticoliOrdini() {
@@ -1875,7 +2099,16 @@
           return td;
         });
         const paid = el("td", { style: "white-space:nowrap" }, euroVal(x.prezzo_acquisto) + (x.unita_acquisto ? " / " + x.unita_acquisto : ""));
-        tb.append(el("tr", {}, supplier, ...cells, paid, el("td", {}, bt)));
+        const azioni = el("td", {}, bt);
+        if (blocco) {
+          const apri = el("button", { type: "button", class: "btn small sec" }, "Vedi alternativa");
+          apri.addEventListener("click", () => {
+            const dettagli = sceltaFornitoreConveniente(blocco);
+            dettagli.open = true; azioni.replaceChildren(dettagli);
+          });
+          azioni.replaceChildren(apri);
+        }
+        tb.append(el("tr", {}, supplier, ...cells, paid, azioni));
       });
       t.append(tb); card.append(t);
       l.append(card);
@@ -2095,7 +2328,7 @@
     }));
     corpo.replaceChildren();
     sezioni.forEach((z) => {
-      const det = el("details", {}); det.open = z.righe.length > 0 && z.righe.length <= 40;
+      const det = el("details", {}); det.open = false;
       det.append(el("summary", {}, el("b", {}, z.titolo), " · " + z.righe.length));
       det.append(el("p", { class: "muted" }, z.nota));
       det.append(el("div", { class: "row", style: "margin:4px 0" }, pulsanteGC("Scarica Excel (CSV)", () => pkScarica(z.file, pkCsv(z.col, z.righe)), "small sec")));
@@ -2110,13 +2343,101 @@
     });
   }
   // ── Estratti (20/11/2026): vista estratti_documenti, per società e mese crescente, con PDF da scaricare ──
+  let bpmAnteprima = null;
+  let bpmInCorso = false;
+  const bpmFile = $("bpm-file"), bpmForm = $("bpm-form"), bpmConferma = $("bpm-conferma");
+  const bpmStato = $("bpm-esito"), bpmRighe = $("bpm-anteprima"), bpmLeggi = $("bpm-leggi");
+
+  function azzeraImportazioneBpm() {
+    bpmAnteprima = null; bpmStato.textContent = ""; bpmRighe.replaceChildren();
+    bpmConferma.hidden = true;
+  }
+  bpmFile.addEventListener("change", azzeraImportazioneBpm);
+  bpmForm.addEventListener("submit", (ev) => { ev.preventDefault(); inviaPdfBpm("leggi"); });
+  bpmConferma.addEventListener("click", () => inviaPdfBpm("importa"));
+
+  async function inviaPdfBpm(azione) {
+    const file = bpmFile.files[0];
+    if (!file || bpmInCorso || (azione === "importa" && !bpmAnteprima)) return;
+    if (azione === "leggi") azzeraImportazioneBpm();
+    bpmInCorso = true;
+    [bpmFile, bpmLeggi, bpmConferma].forEach((e) => { e.disabled = true; });
+    bpmStato.textContent = azione === "leggi" ? "Leggo il PDF e verifico il saldo…" : "Registro i movimenti…";
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("azione", azione);
+      if (azione === "importa") {
+        form.append("sha", bpmAnteprima.sha);
+        form.append("attesi", String(bpmAnteprima.nuovi));
+      }
+      const { data: r, error } = await db.functions.invoke("movimenti-bpm-importa", { body: form });
+      if (error) {
+        const risposta = typeof error.context?.json === "function" ? await error.context.json().catch(() => null) : null;
+        throw new Error(risposta?.errore || "Importazione non disponibile. Riprova.");
+      }
+      if (!r || r.errore) throw new Error(r?.errore || "Importazione non disponibile.");
+      if (r.stato === "pronto" && azione === "leggi") {
+        bpmAnteprima = r;
+        bpmStato.textContent = "Conto …" + r.conto + " · " + data(r.dal) + " – " + data(r.al) +
+          " · Saldo verificato " + euro(r.saldo_pdf) + ". " + r.nuovi + " nuovi, " + r.esistenti + " già presenti.";
+        bpmRighe.replaceChildren();
+        if (r.righe.length) bpmRighe.append(el("details", {}, el("summary", {},
+          r.nuovi > r.righe.length ? "Vedi i primi " + r.righe.length + " movimenti nuovi" : "Vedi i movimenti nuovi"),
+          tabellaGC([{t: "Data", v: (x) => data(x.dc)}, {t: "Movimento", v: (x) => x.descr}, {t: "Importo", n: true, v: (x) => euro(x.imp)}], r.righe)));
+        bpmConferma.textContent = r.nuovi ? "Registra movimenti" : "Archivia il PDF";
+        bpmConferma.hidden = false;
+      } else {
+        azzeraImportazioneBpm();
+        if (r.stato === "importato") {
+          bpmStato.textContent = r.nuovi + " nuovi movimenti registrati. " + r.esistenti +
+            " già presenti. Saldo " + euro(r.saldo_calcolato) + ". Originale archiviato.";
+          bpmRighe.append(el("p", {}, el("a", {href: "#/s3/registrazioni"}, "Prima nota"), " · ",
+            el("a", {href: "#/s3/collegare"}, "Da collegare"), " · ",
+            el("a", {href: "archivio-originali.html"}, "Archivio originali")));
+          bpmForm.reset();
+          if (!$("p-estrattitutti").hidden) await caricaEstrattiTutti();
+        } else {
+          bpmStato.textContent = r.messaggio || "Verifica il PDF e rileggilo.";
+          if (r.saldo_calcolato != null && r.saldo_pdf != null) {
+            bpmStato.textContent += " PDF " + euro(r.saldo_pdf) + " · calcolato " + euro(r.saldo_calcolato) + ".";
+          }
+        }
+      }
+    } catch (e) {
+      azzeraImportazioneBpm();
+      bpmStato.textContent = e.message || "Importazione non disponibile.";
+    } finally {
+      [bpmFile, bpmLeggi, bpmConferma].forEach((e) => { e.disabled = false; });
+      bpmInCorso = false;
+    }
+  }
+
+  async function apriEstrattoBpm(percorso, nome, scarica) {
+    const finestra = scarica ? null : window.open("", "_blank");
+    try {
+      const r = await db.storage.from("archivio-originali").createSignedUrl(percorso, 90, scarica ? {download: nome} : {});
+      if (r.error || !r.data?.signedUrl) throw new Error("PDF non disponibile.");
+      if (finestra) { finestra.opener = null; finestra.location.href = r.data.signedUrl; }
+      else { const a = el("a", {href: r.data.signedUrl, rel: "noopener"}); a.click(); }
+    } catch (e) {
+      if (finestra) finestra.close();
+      avviso(e.message || "PDF non disponibile.");
+    }
+  }
+
   async function caricaEstrattiTutti() {
     avviso("");
-    const { data: d, error } = await tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id"));
+    const [{ data: d, error }, originali] = await Promise.all([
+      tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id")),
+      tutteLePagine(() => db.from("documenti").select("id,sha256").eq("sottotipo", "lista_movimenti_bpm").order("id")),
+    ]);
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const righe = d || [], c = $("et-corpo"); c.replaceChildren();
-    const senza = righe.filter((x) => !x.drive_id).length;
-    c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF su Drive", String(righe.length - senza)], ["PDF non su Drive", String(senza)]]));
+    const archiviati = new Map((originali.data || []).map((x) => [x.id, "altri/" + x.sha256 + ".pdf"]));
+    const conPdf = (x) => x.drive_id || archiviati.has(x.documento_id);
+    const senza = righe.filter((x) => !conPdf(x)).length;
+    c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF", String(righe.length - senza)], ["Senza PDF", String(senza)]]));
     // Genera estratto conto PayPal del mese, dai dati contabili (movimenti PayPal + fatture pagate associate): funzione paypal_estratto_mese
     const gen = el("details", { class: "card" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Genera estratto conto PayPal"),
       el("p", { class: "muted" }, "Sceglie un mese e crea un documento dai dati del gestionale: ogni pagamento PayPal con l'addebito sul conto BPM e la fattura pagata (o il motivo se non c'è). Si stampa o si salva in PDF."));
@@ -2130,16 +2451,16 @@
     const anno = el("select", {}, el("option", { value: "" }, "Tutti gli anni"), ...[...new Set(righe.map((x) => String(x.mese).slice(0, 4)))].sort().reverse().map((a) => el("option", { value: a }, a)));
     const soloSenza = el("label", {}, el("input", { type: "checkbox" }), " solo senza PDF");
     filtro.append(sel, anno, soloSenza); c.append(filtro);
-    const lista = el("div"); c.append(lista);
+    const lista = el("div"); c.append(lista, gen);
     const url = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
     function disegna() {
       lista.replaceChildren();
-      const f = righe.filter((x) => (!sel.value || x.gruppo + "|" + x.societa === sel.value) && (!anno.value || String(x.mese).startsWith(anno.value)) && (!soloSenza.firstChild.checked || !x.drive_id));
+      const f = righe.filter((x) => (!sel.value || x.gruppo + "|" + x.societa === sel.value) && (!anno.value || String(x.mese).startsWith(anno.value)) && (!soloSenza.firstChild.checked || !conPdf(x)));
       const per = new Map(); f.forEach((x) => { const k = x.gruppo + "|" + x.societa; if (!per.has(k)) per.set(k, []); per.get(k).push(x); });
       if (!per.size) { lista.append(el("p", { class: "muted" }, "Nessun estratto con questi filtri.")); return; }
       per.forEach((rr, k) => {
         const det = el("details", {}); if (sel.value || per.size === 1) det.open = true;
-        det.append(el("summary", {}, el("b", {}, k.split("|")[1]), (k.split("|")[1] === k.split("|")[0] ? "" : " · " + k.split("|")[0]) + " · " + rr.length + " estratti" + (rr.some((x) => !x.drive_id) ? " · " + rr.filter((x) => !x.drive_id).length + " senza PDF" : "")));
+        det.append(el("summary", {}, el("b", {}, k.split("|")[1]), (k.split("|")[1] === k.split("|")[0] ? "" : " · " + k.split("|")[0]) + " · " + rr.length + " estratti" + (rr.some((x) => !conPdf(x)) ? " · " + rr.filter((x) => !conPdf(x)).length + " senza PDF" : "")));
         det.append(tabellaGC([
           { t: "Mese", forte: true, v: (x) => String(x.mese).slice(0, 7).split("-").reverse().join("/") },
           { t: "Periodo", v: (x) => data(x.dal) + " – " + data(x.al) },
@@ -2147,7 +2468,10 @@
           { t: "Dati letti", v: (x) => x.dettaglio },
           { t: "PDF", az: true, v: (x) => x.drive_id
             ? el("span", {}, el("a", { class: "btn small", href: url(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica"), " ", el("a", { class: "btn small sec", href: url(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri"))
-            : etichettaGC("PDF non su Drive", "giallo") },
+            : archiviati.has(x.documento_id)
+              ? el("span", {}, pulsanteGC("Scarica", () => apriEstrattoBpm(archiviati.get(x.documento_id), x.nome_file, true)), " ",
+                pulsanteGC("Apri", () => apriEstrattoBpm(archiviati.get(x.documento_id), x.nome_file, false), "small sec"))
+              : etichettaGC("PDF non disponibile", "giallo") },
         ], rr));
         lista.append(det);
       });
@@ -2241,7 +2565,7 @@
     const limite = new Date(oggiRoma() + "T12:00:00"); limite.setFullYear(limite.getFullYear() - 1); const limS = limite.toISOString().slice(0, 10);
     const filtrate = tutte.filter((x) => (!caOrigine || x.origine === caOrigine) && (caVecchie || x.scadenza >= limS));
     const nascoste = tutte.filter((x) => (!caOrigine || x.origine === caOrigine) && x.scadenza < limS).length;
-    const sel = el("select", { "aria-label": "Fonte" }); [["", "Tutte le fonti"], ["Tributi", "Tributi"], ["Mutui", "Mutui"], ["INPS", "INPS"], ["Avvisi", "Avvisi"], ["Calendario fiscale", "Calendario fiscale"]].forEach(([v, t]) => sel.append(el("option", { value: v }, t))); sel.value = caOrigine;
+    const sel = el("select", { "aria-label": "Fonte" }); [["", "Tutte le fonti"], ["Tributi", "Tributi"], ["Mutui", "Mutui"], ["INPS", "INPS"], ["Avvisi", "Avvisi"], ["Riscossione", "Riscossione"], ["Calendario fiscale", "Calendario fiscale"]].forEach(([v, t]) => sel.append(el("option", { value: v }, t))); sel.value = caOrigine;
     sel.addEventListener("change", () => { caOrigine = sel.value; caricaCalendario(); });
     const cb = el("input", { type: "checkbox", id: "ca-vecchie" }); cb.checked = caVecchie; cb.addEventListener("change", () => { caVecchie = cb.checked; caricaCalendario(); });
     c.append(el("div", { class: "row" }, sel, el("label", {}, cb, " Mostra anche le scadute da più di un anno" + (nascoste ? " (" + nascoste + ")" : ""))));
@@ -2249,7 +2573,7 @@
     c.append(cifreGC([["Scadute da verificare", String(scad.length) + " · " + euro(somma(scad))], ["In arrivo entro 30 giorni", String(entro30.length) + " · " + euro(somma(entro30))], ["In arrivo in tutto", String(arr.length) + " · " + euro(somma(arr))]]));
     const VAI = { tributi: "s5/tributi", mutui: "s4/beni", inps: "s6/inps", cartelle: "s5/avvisi" };
     const tab = (righe) => tabellaGC([
-      { t: "Scadenza", forte: true, v: (x) => data(x.scadenza) }, { t: "Fonte", v: (x) => x.origine }, { t: "Che cosa", v: (x) => x.titolo },
+      { t: "Scadenza", forte: true, v: (x) => data(x.scadenza) }, { t: "Fonte", v: (x) => x.origine }, { t: "Che cosa", v: (x) => x.titolo + (x.origine === "Riscossione" ? " · pagamento da riscontrare" : "") },
       { t: "Importo", n: true, v: (x) => (x.importo === null ? "" : euro(x.importo)) },
       { t: "Quando", v: (x) => (x.giorni < 0 ? etichettaGC(Math.abs(x.giorni) + " giorni fa", x.giorni < -30 ? "rosso" : "giallo") : etichettaGC(x.giorni === 0 ? "oggi" : "tra " + x.giorni + " giorni", x.giorni <= 7 ? "giallo" : "info")) },
       { t: "Azione", az: true, v: (x) => (VAI[x.pagina] ? pulsanteGC("Apri ›", () => vaiA(VAI[x.pagina]), "btn small") : "") },
@@ -2324,16 +2648,33 @@
   }
 
   // ── Vendite al banco: mandati − venduti = scarto ──
-  let bvRicette = [];
+  let bvRicette = [], bvLotti = [], bvRichiesta = 0, bvComando = null, bvDisponibilitaData = null;
   async function caricaBancoV() {
     avviso(""); if (!$("bv-data").value) $("bv-data").value = oggiRoma();
     const r = await db.from("ricette").select("id,nome,semilavorato,nascosta").order("nome").limit(800); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     bvRicette = (r.data || []).filter((x) => !x.semilavorato && !x.nascosta); const dl = $("bv-ricette"); dl.replaceChildren(); bvRicette.forEach((x) => dl.append(el("option", { value: x.nome }))); await disegnaBancoV();
   }
   async function disegnaBancoV() {
-    const d = $("bv-data").value; const l = $("bv-lista"); l.replaceChildren(); if (!d) return;
+    bvDisponibilitaData=null; const richiesta = ++bvRichiesta, d = $("bv-data").value; const l = $("bv-lista"); l.replaceChildren(); if (!d) return;
     const r = await db.from("banco_giornata_elenco").select("*").eq("data", d).order("ricetta"); if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     const inv = await db.from("banco_invii").select("*").eq("data", d).is("annullato_il", null).order("id");
+    const [gi, al] = await Promise.all([
+      db.from("banco_lotti_disponibili").select("*").lte("data_produzione",d).gt("disponibile",0).order("data_produzione").order("produzione_id"),
+      db.from("banco_invio_lotti").select("invio_id,quantita,invio:banco_invii!inner(data),produzione:produzioni(lotto_codice,scadenza,scadenza_stato)").eq("invio.data",d)
+    ]);
+    if (richiesta !== bvRichiesta || d !== $("bv-data").value) return;
+    if (inv.error || gi.error || al.error) { bvLotti=[]; avviso("Lettura lotti non riuscita: " + (inv.error || gi.error || al.error).message); return; }
+    bvDisponibilitaData=d;
+    bvLotti=(gi.data || []).filter(x=>!x.scadenza || x.scadenza>=d);
+    const riserve=el("details",{},el("summary",{},"Disponibilità in riserve e lotti finiti"));
+    riserve.append(el("p",{class:"muted"},"Il passaggio usa i lotti più vecchi della stessa ricetta e unità. Gli ingredienti sono già stati scaricati in produzione. Le quantità non vengono convertite."));
+    if (!bvLotti.length) riserve.append(el("p",{class:"muted"},"Nessun lotto disponibile alla data scelta. Registra prima la produzione effettiva in riserve."));
+    else riserve.append(tabellaGC([
+      {t:"Prodotto",v:x=>(bvRicette.find(r=>r.id===x.ricetta_id)||{}).nome||"Ricetta"},
+      {t:"Lotto",v:x=>x.lotto_codice},{t:"Disponibile",v:x=>prNum(x.disponibile)+" "+x.unita},
+      {t:"Scadenza",v:x=>x.scadenza || "Da definire: verifica prima del passaggio"}
+    ],bvLotti));
+    l.append(riserve);
     if (!(r.data || []).length) l.append(el("p", { class: "muted" }, "Nessun invio al banco in questo giorno. Le produzioni «al banco» compaiono da sole; per il resto usa «Manda al banco»."));
     (r.data || []).forEach((x) => {
       const c = el("div", { class: "inv" + (x.chiuso ? "" : " giallo") }); c.append(el("span", { class: "f" }, x.ricetta), el("span", { class: "a" }, prNum(x.mandati) + " " + x.unita + " mandati"));
@@ -2344,16 +2685,32 @@
       const t = el("button", { type: "button", class: "small sec" }, "Tutti venduti"); t.addEventListener("click", () => reg(Number(x.mandati)));
       c.append(el("div", { class: "row", style: "grid-column:1/-1;justify-content:flex-start;align-items:center" }, q, el("span", { class: "m" }, x.unita), b, t)); l.append(c);
     });
-    (inv.data || []).forEach((x) => { const nm = (bvRicette.find((y) => y.id === x.ricetta_id) || { nome: "prodotto" }).nome; const c = el("div", { class: "m" }, "Passaggio manuale: " + nm + " · " + prNum(x.quantita) + " " + x.unita + " (" + x.origine + ") "); const a = el("button", { type: "button", class: "small sec" }, "Annulla"); a.addEventListener("click", async () => { const m = window.prompt("Perché annulli il passaggio?"); if (!m || !m.trim()) return; const { error } = await db.rpc("banco_invio_annulla", { p_id: x.id, p_motivo: m }); if (error) { avviso(error.message); return; } await disegnaBancoV(); }); c.append(a); l.append(c); });
+    (inv.data || []).forEach((x) => { const nm = (bvRicette.find((y) => y.id === x.ricetta_id) || { nome: "prodotto" }).nome; const c = el("div", { class: "m" }, "Passaggio manuale: " + nm + " · " + prNum(x.quantita) + " " + x.unita + " (" + x.origine + ") "); const a = el("button", { type: "button", class: "small sec" }, "Annulla"); a.addEventListener("click", async () => { const m = window.prompt("Perché annulli il passaggio?"); if (!m || !m.trim()) return; const { error } = await db.rpc("banco_invio_annulla", { p_id: x.id, p_motivo: m }); if (error) { avviso(error.message); return; } await disegnaBancoV(); }); const legami=(al.data||[]).filter(y=>String(y.invio_id)===String(x.id));
+      if (legami.length) c.append(el("span",{}," Lotti: "+legami.map(y=>(y.produzione?.lotto_codice || "—")+" · "+prNum(y.quantita)+" "+x.unita).join("; ")+" "));
+      else c.append(el("span",{}," Lotto non associato (storico) "));
+      c.append(a); l.append(c); });
   }
   $("bv-data").addEventListener("change", disegnaBancoV);
   $("bv-oggi").addEventListener("click", () => { $("bv-data").value = oggiRoma(); disegnaBancoV(); });
   $("bv-ieri").addEventListener("click", () => { const d = new Date(oggiRoma() + "T12:00:00"); d.setDate(d.getDate() - 1); $("bv-data").value = d.toISOString().slice(0, 10); disegnaBancoV(); });
   $("bv-manda").addEventListener("click", async () => {
     const x = bvRicette.find((y) => y.nome.toLowerCase() === $("bv-cerca").value.trim().toLowerCase()); const n = Number($("bv-q").value.replace(",", "."));
-    if (!x) { avviso("Scegli il prodotto dall'elenco."); return; } if (!(n > 0)) { avviso("Scrivi la quantità."); return; }
-    const { error } = await db.rpc("banco_invia", { p_ricetta: x.id, p_quantita: n, p_unita: $("bv-u").value, p_data: $("bv-data").value, p_origine: "riserve", p_chiave: crypto.randomUUID() });
-    if (error) { avviso(error.message); return; } $("bv-cerca").value = ""; $("bv-q").value = ""; avviso("Mandato al banco.", true); await disegnaBancoV();
+    if (!x) { avviso("Scegli il prodotto dall'elenco."); return; } if (!Number.isFinite(n) || !(n > 0)) { avviso("Scrivi la quantità."); return; }
+    const payload={p_ricetta:x.id,p_quantita:n,p_unita:$("bv-u").value,p_data:$("bv-data").value,p_origine:"riserve"};
+    if(bvDisponibilitaData!==payload.p_data) {avviso("Attendi il caricamento dei lotti oppure ricarica la giornata.");return;}
+    const impronta=JSON.stringify(payload);
+    if (!bvComando || bvComando.impronta!==impronta) bvComando={impronta,chiave:crypto.randomUUID()};
+    const candidati=bvLotti.filter(y=>y.ricetta_id===x.id && y.unita===payload.p_unita);
+    if (candidati.some(y=>!y.scadenza) && !confirm("Alcuni lotti hanno scadenza da definire. Hai verificato che il prodotto possa essere trasferito al banco?")) return;
+    const bottone=$("bv-manda"); if(bottone.disabled) return; bottone.disabled=true;
+    try {
+      const {data:esito,error}=await db.rpc("banco_invia",{...payload,p_chiave:bvComando.chiave});
+      if(error) {avviso(error.message);return;}
+      bvComando=null; $("bv-cerca").value="";$("bv-q").value="";
+      avviso(esito?.esito==="gia_annullato" ? "Questo passaggio era già stato annullato: nessun nuovo trasferimento." : "Passaggio registrato con i lotti finiti. Nessun secondo scarico degli ingredienti.",true);
+      await disegnaBancoV();
+    } catch(e) {avviso("Esito non ricevuto: riprova con gli stessi dati. "+e.message);}
+    finally {bottone.disabled=false;}
   });
 
   // ── Smaltimenti (spreco) con motivo ──
@@ -2963,33 +3320,40 @@
   const HP_VOCI = [["presente", "P"], ["assente", "A"], ["ferie", "F"], ["permesso", "Pe"], ["permesso non retribuito", "PnR"], ["malattia", "M"], ["ROL", "ROL"], ["chiuso", "Ch"], ["riposo settimanale", "Ri"], ["festività non lavorata", "Fn"], ["assenza ingiustificata", "Ai"]];
   const HP_VISTE = [["foglio", "Foglio"], ["studio", "Foglio dello studio"], ["confronto", "Confronto"], ["malattie", "Malattie del mese"], ["permessi", "Permessi del mese"], ["saldi", "Ferie e permessi"], ["invii", "Invii al consulente"], ["codici", "Codici dello studio"]];
   const HP_G = ["D", "L", "M", "M", "G", "V", "S"];
-  let hpVista = "foglio", hpPers = [], hpMie = new Map(), hpStu = new Map(), hpCodici = [], hpInvii = [], hpSel = null, hpTutti = false;
+  let hpVista = "foglio", hpPers = [], hpMie = new Map(), hpStu = new Map(), hpCodici = [], hpInvii = [], hpSel = null, hpTutti = false, hpComunicazione = null, hpRichiestaSeq = 0, hpDisegnoSeq = 0;
   const hpIdx = (v) => HP_VOCI.findIndex((x) => x[0] === v);
   const hpMese = () => { const v = $("hp-mese").value; return /^\d{4}-\d{2}$/.test(v) ? v : hrOggi().slice(0, 7); };
   const hpGiorni = (m) => new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).getDate();
   const hpData = (m, g) => m + "-" + String(g).padStart(2, "0");
   const hpOre = (o) => (o ? String(o).replace(/,00$/, "").replace(/,(\d)0$/, ",$1") : "");
   async function caricaHrPresenze() {
+    const richiesta = ++hpRichiestaSeq; ++hpDisegnoSeq; hpComunicazione = null;
+    $("hp-corpo").replaceChildren(el("p", {class:"muted"}, "Carico presenze e riepilogo…")); $("hp-ed").replaceChildren();
     avviso("");
     if (!$("hp-mese").value) $("hp-mese").value = hrOggi().slice(0, 7);
     const m = hpMese(), da = m + "-01", a = hpData(m, hpGiorni(m));
-    const [pe, mi, st, co, iv] = await Promise.all([
+    const [pe, mi, st, co, iv, rie] = await Promise.all([
       db.from("anagrafica_collaboratori").select("id,nominativo,attivo,assunzione,cessazione").order("nominativo").limit(500),
       tutteLePagine(() => db.from("presenze").select("dipendente_id,data,voce,nota").gte("data", da).lte("data", a).order("data").order("id")),
       tutteLePagine(() => db.from("presenze_consulente_ultimo").select("*").gte("data", da).lte("data", a).order("data").order("dipendente_id")),
       db.from("presenze_codici").select("*").order("codice"),
       db.from("presenze_invii").select("*").order("inviato_il", { ascending: false }).limit(60),
+      db.rpc("presenze_riepilogo_mese", { p_mese: da }),
     ]);
-    const err = pe.error || mi.error || st.error || co.error || iv.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    if (richiesta !== hpRichiestaSeq || m !== hpMese()) return;
+    const err = pe.error || mi.error || st.error || co.error || iv.error || rie.error; if (err) { hpComunicazione = null; $("hp-corpo").replaceChildren(); $("hp-ed").replaceChildren(); avviso("Lettura non riuscita: " + err.message); return; }
     hpMie = new Map((mi.data || []).filter((x) => x.voce).map((x) => [x.dipendente_id + "|" + x.data, x]));
     hpStu = new Map((st.data || []).map((x) => [x.dipendente_id + "|" + x.data, x]));
+    hpComunicazione = rie.data && !Array.isArray(rie.data) ? rie.data : null;
     hpCodici = co.data || []; hpInvii = iv.data || [];
     const conDati = new Set([...hpMie.keys(), ...hpStu.keys()].map((k) => k.split("|")[0]));
+    [...(hpComunicazione?.missioni || []), ...(hpComunicazione?.richieste || []), ...(hpComunicazione?.timbrature || [])].forEach(x => conDati.add(x.dipendente_id));
     hpPers = (pe.data || []).filter((x) => conDati.has(x.id) || ((!x.assunzione || x.assunzione <= a) && (x.attivo || !x.cessazione || x.cessazione >= da)));
     hpPers.sort((x, y) => (x.attivo === y.attivo ? (x.nominativo < y.nominativo ? -1 : 1) : x.attivo ? -1 : 1));
     disegnaHrPresenze();
   }
   function disegnaHrPresenze() {
+    ++hpDisegnoSeq;
     const t = $("hp-tabs"); t.replaceChildren();
     HP_VISTE.forEach(([k, n]) => { const b = el("button", { type: "button", class: k === hpVista ? "on" : "" }, n); b.addEventListener("click", () => { hpVista = k; hpSel = null; disegnaHrPresenze(); }); t.append(b); });
     $("hp-ed").replaceChildren(); const box = $("hp-corpo"); box.replaceChildren();
@@ -2997,23 +3361,70 @@
   }
   function hpLegenda() { const l = el("div", { class: "hp-leg" }); HP_VOCI.forEach(([v, c], i) => l.append(el("span", { class: "hp-v" + i }, c + " = " + v))); const d = el("details", { style: "margin:6px 0" }, el("summary", { style: "min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer" }, "Che cosa significano le sigle"), l); return d; }
   function hpGriglia(m, cella, intestaPersona) {
-    const n = hpGiorni(m), w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" });
-    const h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
-    for (let g = 1; g <= n; g++) { const wd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, g).getDay(); h.append(el("th", {}, String(g), el("br"), HP_G[wd])); }
-    tb.append(el("thead", {}, h)); const body = el("tbody", {});
-    hpPers.forEach((p) => { const r = el("tr", {}, el("td", { class: "hp-n" }, intestaPersona ? intestaPersona(p) : p.nominativo));
-      for (let g = 1; g <= n; g++) { const wd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, g).getDay(); r.append(el("td", wd === 0 ? { class: "hp-fine" } : {}, cella(p, hpData(m, g)))); }
-      body.append(r); });
-    tb.append(body); w.append(tb); return w;
+    const n = hpGiorni(m), persone = [...hpPers], box = el("div", {class:"hp-calendario"}), w = el("div", { class: "hp-gw" });
+    const barra = el("div",{class:"row hp-periodo", "aria-label":"Giorni del calendario"});
+    const prima=el("button",{type:"button",class:"sec", "aria-label":"Giorni precedenti"},"Precedenti"), dopo=el("button",{type:"button",class:"sec", "aria-label":"Giorni successivi"},"Successivi"), periodo=el("span",{"aria-live":"polite"});
+    const dimensione=()=> window.innerWidth<=600 ? 3 : window.innerWidth<=900 ? 7 : n;
+    let quanti=dimensione(), inizio=hpSel?.data?.startsWith(m+"-") ? Math.floor((Number(hpSel.data.slice(-2))-1)/quanti)*quanti+1 : 1;
+    const mostra=()=>{
+      const fine=Math.min(n,inizio+quanti-1), tb=el("table",{class:"hp-grid"}), h=el("tr",{},el("th",{class:"hp-n",scope:"col"},"Persona"));
+      for(let g=inizio;g<=fine;g++){const wd=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,g).getDay();h.append(el("th",{scope:"col"},String(g),el("br"),HP_G[wd]));}
+      tb.append(el("thead",{},h)); const body=el("tbody",{});
+      persone.forEach(p=>{const r=el("tr",{},el("td",{class:"hp-n"},intestaPersona?intestaPersona(p):p.nominativo));
+        for(let g=inizio;g<=fine;g++){const wd=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,g).getDay();r.append(el("td",wd===0?{class:"hp-fine"}:{},cella(p,hpData(m,g))));}body.append(r);});
+      tb.append(body);w.replaceChildren(tb);barra.hidden=quanti>=n;prima.disabled=inizio===1;dopo.disabled=fine===n;
+      periodo.textContent=String(inizio)+"–"+fine+" · "+nomeMese(m+"-01");
+    };
+    prima.addEventListener("click",()=>{inizio=Math.max(1,inizio-quanti);mostra();});
+    dopo.addEventListener("click",()=>{inizio=Math.min(n,inizio+quanti);mostra();});
+    barra.append(prima,periodo,dopo);box.append(barra,w);mostra();
+    if(typeof ResizeObserver!=="undefined") {const observer=new ResizeObserver(()=>{if(!box.isConnected){observer.disconnect();return;}const nuovo=dimensione();if(nuovo!==quanti){quanti=nuovo;inizio=Math.floor((inizio-1)/quanti)*quanti+1;mostra();}});observer.observe(w);}
+    return box;
+  }
+  function hpMissioniGiorno(dip, giorno) {
+    return (hpComunicazione?.missioni || []).filter(x => String(x.dipendente_id) === String(dip) && x.stato !== "annullata" && x.dal <= giorno && x.al >= giorno);
+  }
+  function hpMissioneDescrizione(x) {
+    return "Missione #" + x.id + " · " + x.destinazione + " · " + hrData(x.dal) + " – " + hrData(x.al) + " · " + x.stato;
+  }
+  function hpMissioniVista(box) {
+    const righe = hpComunicazione?.missioni || [];
+    if (!righe.length) return;
+    box.append(el("h3", {}, "Missioni del mese"), el("p", { class: "muted" }, "Mi? = programmata, Mi = conclusa. Le missioni non sostituiscono le presenze: eventuali sovrapposizioni vanno verificate. Le annullate restano nel riepilogo per comunicare la rettifica."));
+    box.append(tabellaGC([
+      {t:"Persona", forte:true, v:x=>x.nominativo},
+      {t:"Missione", v:x=>"#"+x.id+" · "+x.destinazione},
+      {t:"Periodo", v:x=>hrData(x.dal)+" – "+hrData(x.al)},
+      {t:"Stato", v:x=>x.stato},
+      {t:"Motivo e nota", v:x=>[x.motivo,x.nota].filter(Boolean).join(" · ") || "—"},
+      {t:"Spese dichiarate", v:x=>x.spese == null ? "Non indicate" : euro(x.spese)+" · totale missione, non liquidato"},
+      {t:"Azioni", az:true,v:x=>pulsanteGC("Apri missioni",()=>vaiA("s11/missioni"),"sec small")}
+    ],righe));
+    if ((hpComunicazione?.conflitti || []).length) box.append(el("div", {class:"msg"}, "Attenzione: ci sono sovrapposizioni tra missioni o con le presenze. Il riepilogo per il consulente le elenca; nessuna presenza è stata sovrascritta."));
   }
   function hpFoglio(m, box) {
-    box.append(hpLegenda());
     if (!hpPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in questo mese.")); return; }
     box.append(hpGriglia(m, (p, d) => {
       const x = hpMie.get(p.id + "|" + d), i = x ? hpIdx(x.voce) : -1;
       const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : "") + (hpSel && hpSel.dip === p.id && hpSel.data === d ? " sel" : ""), "aria-label": p.nominativo + " " + d + (x ? " " + x.voce : " vuoto"), title: x && x.nota ? x.nota : "" }, i >= 0 ? HP_VOCI[i][1] : "");
+      const missioni = hpMissioniGiorno(p.id, d);
+      if (missioni.length) {
+        const sigla = missioni.some(x=>x.stato === "programmata") ? "Mi?" : "Mi";
+        b.append(el("small", {class:"hp-missione"}, sigla));
+        b.title = [b.title, ...missioni.map(hpMissioneDescrizione)].filter(Boolean).join("\n");
+        b.setAttribute("aria-label", b.getAttribute("aria-label") + " · " + missioni.map(hpMissioneDescrizione).join("; "));
+      }
+      const timbro=(hpComunicazione?.timbrature || []).find(x=>x.dipendente_id===p.id && x.data===d);
+      if(timbro) { b.append(el("small",{},timbro.confermata ? "h" : "h?")); b.title += "\n" + (timbro.confermata ? timbro.ore_confermate + " ore confermate" : "Timbrature da verificare, ore escluse dal calcolo"); }
+      const orarie=(hpComunicazione?.richieste || []).filter(x=>x.dipendente_id===p.id && x.dal<=d && x.al>=d);
+      if(orarie.length) { b.append(el("small",{},"Pe/h")); b.title += "\n" + orarie.map(x=>x.tipo+": "+x.ore+" ore per l’intero periodo "+x.dal+" – "+x.al).join("; "); }
       b.addEventListener("click", () => { hpSel = { dip: p.id, data: d, nome: p.nominativo }; disegnaHrPresenze(); hpEditor(); });
       return b; }));
+    box.append(hpLegenda());
+    hpMissioniVista(box);
+    const orarie=hpComunicazione?.richieste || [], timbrate=hpComunicazione?.timbrature || [];
+    if(orarie.length) box.append(el("h3",{},"Richieste orarie approvate"),el("p",{class:"muted"},"Ore dell’intero periodo: nessuna ripartizione giornaliera presunta e nessuna somma automatica ai permessi mensili."),tabellaGC([{t:"Persona",v:x=>x.nominativo},{t:"Causale",v:x=>x.tipo},{t:"Periodo",v:x=>hrData(x.dal)+" – "+hrData(x.al)},{t:"Ore richieste",v:x=>String(x.ore)}],orarie));
+    if(timbrate.length) box.append(el("h3",{},"Ore da timbrature"),tabellaGC([{t:"Persona",v:x=>x.nominativo},{t:"Giorno",v:x=>hrData(x.data)},{t:"Ore confermate",v:x=>x.confermata ? String(x.ore_confermate) : "Escluse: da verificare"},{t:"Azioni",az:true,v:x=>pulsanteGC("Apri timbrature",()=>vaiA("s11/timbrature"),"small sec")}],timbrate));
     if (hpSel) hpEditor();
   }
   function hpEditor() {
@@ -3037,6 +3448,7 @@
     box.append(el("div", { class: "hp-ed" }, el("b", {}, hpSel.nome + " · " + hrData(hpSel.data)), vv,
       el("div", { class: "hp-forma" }, el("label", {}, "Stessa voce fino al giorno (facoltativo)"), fino, el("label", {}, "Nota"), nota),
       el("div", { class: "row", style: "margin-top:10px" }, salva, annulla)));
+    hpMissioniGiorno(hpSel.dip,hpSel.data).forEach(x=>box.append(el("p", {class:"muted"}, hpMissioneDescrizione(x))));
     box.scrollIntoView({ block: "nearest" });
   }
   // cella dello studio: codice se c'è, altrimenti le ore lavorate
@@ -3079,39 +3491,39 @@
     box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.p }, { t: "Giorni", n: true, v: (x) => x.n }, { t: "Quali", v: (x) => x.g.map((d) => Number(d.slice(8))).join(", ") }], righe));
   }
   function hpRiepilogo(m) {
-    const nomi = new Map(hpPers.map((p) => [p.id, p.nominativo])), per = new Map();
-    hpMie.forEach((x, k) => { if (!x.voce || x.voce === "presente") return; const id = k.split("|")[0]; if (!per.has(id)) per.set(id, new Map()); const mm = per.get(id); if (!mm.has(x.voce)) mm.set(x.voce, []); mm.get(x.voce).push(Number(x.data.slice(8))); });
-    if (!per.size) return "";
-    const righe = ["Presenze " + nomeMese(m + "-01") + " - Ceraldi Group", ""];
-    [...per.entries()].sort((a, b) => ((nomi.get(a[0]) || "") < (nomi.get(b[0]) || "") ? -1 : 1)).forEach(([id, mm]) => { righe.push(nomi.get(id) || id); mm.forEach((g, v) => righe.push("  " + v + ": " + g.sort((a, b) => a - b).join(", "))); });
-    return righe.join("\n");
+    return hpComunicazione && hpComunicazione.mese?.slice(0,7) === m ? hpComunicazione.testo || "" : "";
   }
   // Permessi del mese (0583): il sistema propone 6 ore a settimana per persona (si può cambiare per persona); il foglio non si segna inviato se mancano.
   const hpNum = (x) => (x === null || x === undefined ? "—" : String(Math.round(Number(x) * 100) / 100).replace(".", ","));
   const hpNumIn = (v) => Number(String(v).replace(",", "."));
   async function hpPermessi(m, box) {
+    const disegno = hpDisegnoSeq;
     if (m < "2026-11") { box.append(el("p", { class: "muted" }, "I permessi del mese si registrano da novembre 2026. Per i mesi prima valgono i cedolini.")); return; }
     box.append(el("p", { class: "muted" }, "Carico i permessi…"));
     const pr = await db.rpc("permessi_proponi", { p_mese: m + "-01" });
+    if (disegno !== hpDisegnoSeq || m !== hpMese()) return;
     if (pr.error) { box.replaceChildren(); avviso("Proposta non riuscita: " + pr.error.message); return; }
     const { data: righe, error } = await db.from("permessi_mensili_elenco").select("*").eq("mese", m + "-01").order("nominativo");
+    if (disegno !== hpDisegnoSeq || m !== hpMese()) return;
     box.replaceChildren(); if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const daConf = (righe || []).filter((x) => x.ore_confermate === null || x.ore_confermate === undefined).length;
     box.append(el("p", { class: "muted" }, "Ogni mese il sistema propone per ogni persona 6 ore a settimana di permesso (puoi cambiarle per persona). Il foglio di " + nomeMese(m + "-01") + " non si segna inviato finché tutti i permessi non sono confermati."));
     box.append(cifreGC([["Persone", String((righe || []).length)], ["Da confermare", String(daConf)]]));
-    if (daConf) box.append(pulsanteGC("Conferma tutti come proposti", async (b) => { b.disabled = true; const r = await db.rpc("permessi_conferma_mese", { p_mese: m + "-01" }); if (r.error) { avviso("Non confermato: " + r.error.message); b.disabled = false; return; } avviso("Permessi confermati.", true); disegnaHrPresenze(); }));
+    if (daConf) box.append(pulsanteGC("Conferma tutti come proposti", async (b) => { b.disabled = true; const r = await db.rpc("permessi_conferma_mese", { p_mese: m + "-01" }); if (r.error) { avviso("Non confermato: " + r.error.message); b.disabled = false; return; } avviso("Permessi confermati.", true); await caricaHrPresenze(); }));
     const num = (v, step) => { const i = el("input", { type: "number", step: step || "0.5", min: "0", style: "width:90px" }); i.value = v; return i; };
     box.append(tabellaGC([
       { t: "Persona", forte: true, v: (x) => x.nominativo },
       { t: "Ore a settimana", az: true, v: (x) => { const i = num(x.ore_settimana); return el("span", { style: "display:flex;gap:6px;align-items:center" }, i, pulsanteGC("Salva", async (b) => { b.disabled = true; const r = await db.rpc("permessi_regola_imposta", { p_dipendente: x.dipendente_id, p_ore_settimana: hpNumIn(i.value) }); if (r.error) { avviso("Non salvato: " + r.error.message); b.disabled = false; return; } avviso("Ore a settimana salvate.", true); disegnaHrPresenze(); }, "small sec")); } },
-      { t: "Ore del mese", az: true, v: (x) => { const i = num(x.ore_confermate ?? x.ore_proposte); return el("span", { style: "display:flex;gap:6px;align-items:center" }, i, pulsanteGC("Conferma", async (b) => { b.disabled = true; const r = await db.rpc("permessi_imposta", { p_dipendente: x.dipendente_id, p_mese: m + "-01", p_ore: hpNumIn(i.value) }); if (r.error) { avviso("Non confermato: " + r.error.message); b.disabled = false; return; } avviso("Permessi confermati.", true); disegnaHrPresenze(); }, "small")); } },
+      { t: "Ore del mese", az: true, v: (x) => { const i = num(x.ore_confermate ?? x.ore_proposte); return el("span", { style: "display:flex;gap:6px;align-items:center" }, i, pulsanteGC("Conferma", async (b) => { b.disabled = true; const r = await db.rpc("permessi_imposta", { p_dipendente: x.dipendente_id, p_mese: m + "-01", p_ore: hpNumIn(i.value) }); if (r.error) { avviso("Non confermato: " + r.error.message); b.disabled = false; return; } avviso("Permessi confermati.", true); await caricaHrPresenze(); }, "small")); } },
       { t: "Stato", v: (x) => etichettaGC(x.ore_confermate === null || x.ore_confermate === undefined ? "Da confermare" : "Confermato (" + hpNum(x.ore_confermate) + " h)", x.ore_confermate === null || x.ore_confermate === undefined ? "giallo" : "fatto") },
     ], righe || []));
   }
   // Ferie e permessi: saldo dell'ultimo cedolino (riquadro «Ratei») meno quello che si registra dopo. Il cedolino successivo riparte da zero.
   async function hpSaldi(m, box) {
+    const disegno = hpDisegnoSeq;
     box.append(el("p", { class: "muted" }, "Carico i saldi…"));
     const { data: righe, error } = await db.from("ferie_permessi_saldi").select("*").order("nominativo");
+    if (disegno !== hpDisegnoSeq || m !== hpMese()) return;
     box.replaceChildren(); if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     box.append(el("p", { class: "muted" }, "Ferie (giorni) e permessi (ore) si leggono solo dal cedolino. Dopo l'ultimo cedolino si tolgono le ferie segnate nel foglio presenze e i permessi confermati. Quando arriva il cedolino nuovo, il conteggio riparte da quello."));
     const ora = (saldo, tolti) => (saldo === null || saldo === undefined ? "—" : hpNum(Number(saldo) - Number(tolti || 0)));
@@ -3128,19 +3540,24 @@
     if ((righe || []).some((x) => x.ferie_saldo_gg === null || x.ferie_saldo_gg === undefined)) box.append(el("p", { class: "muted" }, "«—» = il cedolino non ha il riquadro dei ratei (per esempio i soci o chi è appena entrato)."));
   }
   function hpInviiVista(m, box) {
-    const testo = el("textarea", { "aria-label": "Riepilogo da inviare" }); testo.value = hpRiepilogo(m);
+    const testo = el("textarea", { "aria-label": "Riepilogo da inviare", readonly: "readonly" }); testo.value = hpRiepilogo(m);
     const canale = el("select", { "aria-label": "Come lo mandi" }, ...["email", "WhatsApp", "di persona", "altro"].map((c) => el("option", { value: c }, c)));
     const copia = el("button", { type: "button", class: "sec" }, "Copia il riepilogo"), segna = el("button", { type: "button" }, "Segna come inviato");
+    copia.disabled = segna.disabled = !hpComunicazione?.ha_dati;
+    const precedente = hpInvii.find(x => String(x.mese).slice(0,7) === m && x.riepilogo);
+    if (precedente && precedente.riepilogo.testo !== testo.value) box.append(el("div", {class:"msg"}, "I dati sono cambiati dopo l'ultimo invio. Comunica il riepilogo aggiornato al consulente; la versione precedente resta nello storico."));
     copia.addEventListener("click", async () => { try { await navigator.clipboard.writeText(testo.value); avviso(""); copia.textContent = "Copiato"; } catch { testo.select(); avviso("Copia non riuscita: seleziona il testo e copialo a mano."); } });
     segna.addEventListener("click", async () => {
       if (!confirm("Segnare il foglio di " + nomeMese(m + "-01") + " come inviato al consulente?")) return;
-      const r = await db.rpc("presenze_invio_registra", { p_mese: m + "-01", p_canale: canale.value, p_nota: null }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrPresenze();
+      segna.disabled = true;
+      const r = await db.rpc("presenze_invio_con_riepilogo", { p_mese: m + "-01", p_canale: canale.value, p_testo_atteso: testo.value });
+      if (r.error) { segna.disabled = false; avviso("Non salvato: " + r.error.message); return; } await caricaHrPresenze();
     });
-    box.append(el("div", { class: "hp-forma card" }, el("b", {}, "Riepilogo di " + nomeMese(m + "-01")), el("p", { class: "muted" }, testo.value ? "Solo le voci diverse da «presente»: ferie, malattie, permessi… Il sistema non spedisce nulla: copia il testo e mandalo, poi segna l'invio." : "Il foglio di questo mese non ha ancora voci: niente da inviare."),
+    box.append(el("div", { class: "hp-forma card" }, el("b", {}, "Riepilogo di " + nomeMese(m + "-01")), el("p", { class: "muted" }, hpComunicazione?.ha_dati ? "Presenze e note, missioni e permessi confermati. Copia il testo e invialo al consulente; solo dopo registra l’invio. Il sistema conserva questa versione, ma non spedisce messaggi." : "Nessun dato da comunicare, oppure riepilogo non disponibile."),
       testo, el("label", {}, "Come lo mandi"), canale, el("div", { class: "row", style: "margin-top:10px" }, copia, segna)));
     box.append(el("h2", {}, "Invii già fatti"));
     if (!hpInvii.length) { box.append(el("p", { class: "muted" }, "Nessun invio registrato.")); return; }
-    box.append(tabellaGC([{ t: "Mese", forte: true, v: (x) => nomeMese(String(x.mese).slice(0, 7) + "-01") }, { t: "Inviato il", v: (x) => new Date(x.inviato_il).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) }, { t: "Come", v: (x) => x.canale || "—" }], hpInvii));
+    box.append(tabellaGC([{ t: "Mese", forte: true, v: (x) => nomeMese(String(x.mese).slice(0, 7) + "-01") }, { t: "Inviato il", v: (x) => new Date(x.inviato_il).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) }, { t: "Come", v: (x) => x.canale || "—" }, {t:"Contenuto comunicato", v:x=>x.riepilogo ? el("details",{},el("summary",{},"Leggi la versione inviata"),el("pre",{style:"white-space:pre-wrap;overflow-wrap:anywhere"},x.riepilogo.testo || "")) : "Invio storico senza copia del contenuto"}], hpInvii));
   }
   function hpCodiciVista(m, box) {
     box.append(el("p", { class: "muted" }, "I codici che lo studio paghe scrive nelle stampe di controllo. Il significato è la legenda stampata in fondo ai cedolini dello studio; il Confronto lo usa. Se un codice non ha ancora un significato, scegli tu la voce e tocca «Conferma»."));
@@ -3202,7 +3619,7 @@
       const r = await db.rpc("turni_genera_settimana", { p_da: dal, p_a: l, p_anteprima: false }); if (r.error) { avviso("Non riuscito: " + r.error.message); return; }
       await caricaHrTurni();
     });
-    box.append(el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Copia i turni dalla settimana del"), da), gen));
+    box.append(el("details", { class: "card modulo-compatto" }, el("summary", {}, "Copia i turni di una settimana"), el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Copia i turni dalla settimana del"), da), gen)));
     if (!htTipi.filter((x) => x.attivo).length) box.append(el("div", { class: "msg" }, "Non c'è ancora nessun turno configurato: vai in «Turni configurati» e creane uno (per esempio Mattina 06:00-14:00)."));
     if (!htPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
     const w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" }), h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
@@ -3214,7 +3631,7 @@
           ti ? ti.nome : "", ti && ti.inizio ? el("br") : null, ti && ti.inizio ? htOra(ti.inizio) + "-" + htOra(ti.fine) : null, x && x.sostituisce_id ? el("br") : null, x && x.sostituisce_id ? "per " + htNome(x.sostituisce_id).split(" ")[0] : null, ass ? el("br") : null, ass ? "(" + ass + ")" : null);
         b.addEventListener("click", () => { htSel = { dip: p.id, data: g, nome: p.nominativo }; disegnaHrTurni(); htEditor(); }); r.append(el("td", {}, b)); });
       body.append(r); });
-    tb.append(body); w.append(tb); box.append(w);
+    tb.append(body); w.append(tb); box.insertBefore(w, box.querySelector(".modulo-compatto"));
     if (htSel) htEditor();
   }
   function htEditor() {
@@ -3260,11 +3677,11 @@
     const m = hfMese(), da = m + "-01", a = hpData(m, hpGiorni(m));
     const [pe, ri, pr] = await Promise.all([
       db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
-      db.from("richieste_assenza").select("*").order("creata_il", { ascending: false }).limit(400),
+      tutteLePagine(() => db.from("richieste_assenza").select("*").order("creata_il", { ascending: false }).order("id")),
       tutteLePagine(() => db.from("presenze").select("dipendente_id,data,voce").gte("data", da).lte("data", a).order("data").order("id")),
     ]);
     const err = pe.error || ri.error || pr.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    hfPers = (pe.data || []).filter((x) => x.attivo); hfRich = ri.data || [];
+    hfPers = pe.data || []; hfRich = ri.data || [];
     hfPres = new Map((pr.data || []).filter((x) => x.voce && x.voce !== "presente").map((x) => [x.dipendente_id + "|" + x.data, x.voce]));
     disegnaHrFerie();
   }
@@ -3279,13 +3696,15 @@
   function hfCalendario(box) {
     const m = hfMese(), n = hpGiorni(m);
     const attesa = hfRich.filter((x) => x.stato === "in attesa");
-    box.append(hpLegenda(), el("p", { class: "muted" }, "Il «?» è una richiesta ancora da approvare."));
+    box.append(el("p",{class:"muted"},"Le richieste orarie approvate compaiono nel Foglio presenze e nel riepilogo come dettaglio separato; le ore del periodo non sono replicate ogni giorno."), hpLegenda(), el("p", { class: "muted" }, "Il «?» è una richiesta ancora da approvare."));
     if (!hfPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
-    const salvo = hpPers; hpPers = hfPers;
+    const salvo = hpPers; hpPers = hfPers.filter(p=>p.attivo || [...hfPres.keys()].some(k=>k.startsWith(p.id + "|")) || hfRich.some(x=>x.dipendente_id===p.id && x.dal<=hpData(m,n) && x.al>=m+"-01"));
     box.append(hpGriglia(m, (p, d) => {
       const v = hfPres.get(p.id + "|" + d), i = v ? hpIdx(v) : -1, inAttesa = attesa.find((x) => x.dipendente_id === p.id && x.dal <= d && x.al >= d);
       const b = el("button", { type: "button", class: "hp-c" + (i >= 0 ? " hp-v" + i : ""), style: inAttesa && i < 0 ? "border:2px dashed var(--warn)" : "", disabled: "" }, i >= 0 ? HP_VOCI[i][1] : inAttesa ? "?" : "");
-      b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : v || ""; return b; }));
+      const orarie = hfRich.filter(x=>x.stato==="approvata" && x.ore && x.dipendente_id===p.id && x.dal<=d && x.al>=d); if(orarie.length)b.append(el("small",{},"h"));
+      b.title = inAttesa ? "richiesta in attesa: " + inAttesa.tipo : (v || "") + orarie.map(x=>" · " + x.tipo + " " + x.ore + " ore per il periodo " + x.dal + " – " + x.al).join(""); return b; }));
+    const legenda = box.querySelector("details"); if (legenda) box.append(legenda);
     hpPers = salvo;
   }
   function hfRichieste(box) {
@@ -3299,16 +3718,16 @@
       { t: "Tipo", v: (x) => x.tipo + (x.ore ? " · " + x.ore + " h" : "") },
       { t: "Periodo", v: (x) => (x.dal === x.al ? hrData(x.dal) : hrData(x.dal) + " - " + hrData(x.al)) + " (" + hfGiorniTra(x.dal, x.al) + (hfGiorniTra(x.dal, x.al) === 1 ? " giorno)" : " giorni)") },
       { t: "Motivo", v: (x) => x.motivo || "—" },
-      { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "approvata" ? "fatto" : x.stato === "in attesa" ? "giallo" : "neutro") },
-      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); if (x.stato !== "in attesa") return x.nota_decisione ? el("span", { class: "muted" }, x.nota_decisione) : w;
-        w.append(pulsanteGC("Approva", () => { if (confirm("Approvi " + x.tipo + " di " + hfNome(x.dipendente_id) + " dal " + hrData(x.dal) + " al " + hrData(x.al) + "? I giorni si scrivono anche nel Foglio presenze.")) scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: true, p_nota: null }); }, "small"), " ",
+      { t: "Stato", v: (x) => etichettaGC(x.revocata_il ? "revocata" : x.stato, x.stato === "approvata" ? "fatto" : x.stato === "in attesa" ? "giallo" : "neutro") },
+      { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); if (x.stato === "approvata") { w.append(pulsanteGC("Revoca", () => { const motivo=prompt("Motivo della revoca. Le sole presenze ancora collegate saranno ripristinate; la rettifica comparirà nel riepilogo del consulente.", ""); if(motivo===null)return;if(!motivo.trim()){avviso("Scrivi il motivo della revoca.");return;} scrivi("richiesta_assenza_revoca",{p_id:x.id,p_motivo:motivo}); }, "small sec")); return w; } if (x.stato !== "in attesa") return el("span",{class:"muted"},x.revoca_motivo || x.nota_decisione || "—");
+        w.append(pulsanteGC("Approva", () => { if (confirm("Approvi " + x.tipo + " di " + hfNome(x.dipendente_id) + " dal " + hrData(x.dal) + " al " + hrData(x.al) + "? " + (x.ore ? "Le ore restano nel dettaglio delle richieste; non sostituiscono la giornata." : "I giorni si scrivono anche nel Foglio presenze, se non ci sono conflitti."))) scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: true, p_nota: null }); }, "small"), " ",
           pulsanteGC("Rifiuta", () => { const n = prompt("Perché la rifiuti? (facoltativo)", ""); if (n === null) return; scrivi("richiesta_assenza_decidi", { p_id: x.id, p_approva: false, p_nota: n }); }, "small sec"), " ",
           pulsanteGC("Annulla", () => { if (confirm("Annullare questa richiesta?")) scrivi("richiesta_assenza_annulla", { p_id: x.id }); }, "small sec")); return w; } },
     ], lista));
   }
   function hfNuova(box) {
     let tipo = "ferie";
-    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hfPers.map((p) => el("option", { value: p.id }, p.nominativo)));
+    const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hfPers.filter(p=>p.attivo).map((p) => el("option", { value: p.id }, p.nominativo)));
     const dal = el("input", { type: "date", value: hrOggi(), "aria-label": "Dal" }), al = el("input", { type: "date", value: hrOggi(), "aria-label": "Al" });
     const ore = el("input", { type: "text", inputmode: "decimal", placeholder: "Per esempio 2,5", autocomplete: "off", "aria-label": "Ore" }), motivo = el("input", { type: "text", placeholder: "Facoltativo", autocomplete: "off", "aria-label": "Motivo" });
     const appr = el("input", { type: "checkbox", style: "width:auto;min-height:0" }), giorni = el("p", { class: "muted" });
@@ -3321,8 +3740,8 @@
     const salva = el("button", { type: "button" }, "Salva la richiesta");
     salva.addEventListener("click", async () => {
       if (!pers.value) { avviso("Scegli la persona."); return; } if (!dal.value || !al.value || al.value < dal.value) { avviso("Controlla le date."); return; }
-      const h = ore.value.trim() ? Number(ore.value.replace(",", ".")) : null; if (h !== null && !(h > 0 && h <= 24)) { avviso("Le ore non sono valide."); return; }
-      if (appr.checked && !confirm("La richiesta si approva subito e i giorni si scrivono nel Foglio presenze. Continuo?")) return;
+      const h = !oreBox.hidden && ore.value.trim() ? Number(ore.value.replace(",", ".")) : null; if (h !== null && !(Number.isFinite(h) && h > 0 && h <= 24 * hfGiorniTra(dal.value, al.value))) { avviso("Le ore non sono valide."); return; }
+      if (appr.checked && !confirm(h ? "Approvi le ore per il periodo indicato? Compariranno in presenze come richiesta oraria separata, senza inventare una distribuzione giornaliera." : "Approvi la richiesta e colleghi i giorni al Foglio presenze? Eventuali conflitti bloccano il salvataggio.")) return;
       salva.disabled = true; const r = await db.rpc("richiesta_assenza_crea", { p_dip: pers.value, p_tipo: tipo, p_dal: dal.value, p_al: al.value, p_ore: h, p_motivo: motivo.value, p_approva: appr.checked });
       if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hfVista = "richieste"; hfSoloAttesa = !appr.checked; await caricaHrFerie();
     });
@@ -3349,27 +3768,25 @@
 
   // ── HR: Timbrature ──
   const HB_VISTE = [["giorno", "Timbrature del giorno"], ["mese", "Ore del mese"], ["nuova", "Nuova timbratura"], ["sedi", "Sedi"]];
-  let hbVista = "giorno", hbPers = [], hbSedi = [], hbTimb = [], hbSedeMod = null;
+  let hbVista = "giorno", hbPers = [], hbSedi = [], hbTimb = [], hbSedeMod = null, hbOreGiorni = [], hbCaricamento = 0;
   const hbGiorno = () => { const v = $("hb-giorno").value; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : hrOggi(); };
   const hbOraTxt = (iso) => new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
   const hbFmt = (min) => Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0") + " min";
-  function hbCalcola(ev) {
-    let tot = 0, aperto = null, inc = 0;
-    ev.forEach((e) => { const t = new Date(e.momento).getTime(); if (e.tipo === "entrata") { if (aperto !== null) inc++; aperto = t; } else if (aperto !== null) { tot += t - aperto; aperto = null; } else inc++; });
-    if (aperto !== null) inc++; return { min: Math.round(tot / 60000), inc };
-  }
   async function caricaHrTimb() {
+    const richiesta = ++hbCaricamento;
     avviso("");
     if (!$("hb-giorno").value) $("hb-giorno").value = hrOggi();
     const g = hbGiorno(), m = g.slice(0, 7);
     const da = hbVista === "mese" ? new Date(m + "-01T00:00:00") : new Date(g + "T00:00:00"), a = hbVista === "mese" ? new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1) : new Date(da.getTime() + 86400000);
-    const [pe, se, ti] = await Promise.all([
+    const [pe, se, ti, ore] = await Promise.all([
       db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
       db.from("sedi").select("*").order("nome"),
       tutteLePagine(() => db.from("timbrature").select("*").eq("annullata", false).gte("momento", da.toISOString()).lt("momento", a.toISOString()).order("momento").order("id")),
+      db.rpc("timbrature_presenze_mese", {p_mese: m + "-01"}),
     ]);
-    const err = pe.error || se.error || ti.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    hbPers = pe.data || []; hbSedi = se.data || []; hbTimb = ti.data || [];
+    if (richiesta !== hbCaricamento) return;
+    const err = pe.error || se.error || ti.error || ore.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    hbPers = pe.data || []; hbSedi = se.data || []; hbTimb = ti.data || []; hbOreGiorni = ore.data || [];
     disegnaHrTimb();
   }
   function disegnaHrTimb() {
@@ -3380,29 +3797,33 @@
   }
   const hbNome = (id) => { const x = hbPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
   function hbGruppi() { const per = new Map(); hbTimb.forEach((x) => { if (!per.has(x.dipendente_id)) per.set(x.dipendente_id, []); per.get(x.dipendente_id).push(x); }); return per; }
-  function hbGiornoVista(box) {
-    const per = hbGruppi(), righe = [...per.entries()].map(([id, ev]) => ({ id, nome: hbNome(id), ev, ...hbCalcola(ev) })).sort((a, b) => (a.nome < b.nome ? -1 : 1));
-    box.append(cifreGC([["Persone che hanno timbrato", String(righe.length)], ["Fuori raggio", String(hbTimb.filter((x) => x.fuori_raggio).length)]]));
-    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna timbratura in questo giorno.")); return; }
+  function hbGiornoVista(box) { hbOreVista(box, hbOreGiorni.filter(x => x.data === hbGiorno())); }
+  function hbMeseVista(box) { hbOreVista(box, hbOreGiorni); }
+  function hbOreVista(box, righe) {
+    box.append(el("p", {class:"muted"}, "Le coppie entrata/uscita sono attribuite al giorno italiano di entrata, anche nei turni notturni. Solo le ore confermate entrano nel Foglio presenze e nel riepilogo del consulente. Le sequenze incomplete restano da correggere."));
+    box.append(cifreGC([["Ore confermate", hbFmt(Math.round(righe.reduce((n,x)=>n+Number(x.ore_confermate || 0),0)*60))], ["Giorni da verificare", String(righe.filter(x=>!x.confermata).length)]]));
+    if (!righe.length) { box.append(el("p", {class:"muted"}, "Nessuna timbratura attribuita a questo periodo.")); return; }
     box.append(tabellaGC([
-      { t: "Persona", forte: true, v: (x) => x.nome },
-      { t: "Timbrature", v: (x) => x.ev.map((e) => hbOraTxt(e.momento) + (e.tipo === "entrata" ? " ▶" : " ■")).join("  ") },
-      { t: "Ore", v: (x) => hbFmt(x.min) },
-      { t: "Esito", v: (x) => { const w = el("span", {}); if (x.inc) w.append(etichettaGC("Incompleta", "giallo")); if (x.ev.some((e) => e.fuori_raggio)) w.append(etichettaGC("Fuori raggio", "rosso")); return w.childNodes.length ? w : etichettaGC("A posto", "fatto"); } },
-    ], righe, { dettaglio: (x, td) => {
-      td.replaceChildren(); const d = el("div", { class: "fp-dett" });
-      x.ev.forEach((e) => { const sede = hbSedi.find((s) => s.id === e.sede_id);
-        d.append(el("p", {}, hbOraTxt(e.momento) + " · " + e.tipo + (sede ? " · " + sede.nome : "") + (e.distanza_m !== null && e.distanza_m !== undefined ? " · a " + e.distanza_m + " m" : "") + " · " + e.fonte + (e.nota ? " · " + e.nota : "") + " ", e.fuori_raggio ? etichettaGC("Fuori raggio", "rosso") : null, " ",
-          pulsanteGC("Annulla", async () => { const n = prompt("Perché annulli questa timbratura?", ""); if (n === null) return; const r = await db.rpc("timbratura_annulla", { p_id: e.id, p_nota: n }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrTimb(); }, "small sec"))); });
-      td.append(d); } }));
-  }
-  function hbMeseVista(box) {
-    const m = hbGiorno().slice(0, 7), per = new Map();
-    hbTimb.forEach((x) => { const id = x.dipendente_id, g = new Date(x.momento); const k = g.getFullYear() + "-" + String(g.getMonth() + 1).padStart(2, "0") + "-" + String(g.getDate()).padStart(2, "0"); if (!per.has(id)) per.set(id, new Map()); const gg = per.get(id); if (!gg.has(k)) gg.set(k, []); gg.get(k).push(x); });
-    const righe = [...per.entries()].map(([id, gg]) => { let min = 0, inc = 0; gg.forEach((ev) => { const c = hbCalcola(ev); min += c.min; inc += c.inc; }); return { nome: hbNome(id), giorni: gg.size, min, inc }; }).sort((a, b) => (a.nome < b.nome ? -1 : 1));
-    box.append(el("h2", {}, "Ore di " + nomeMese(m + "-01")), cifreGC([["Ore totali", hbFmt(righe.reduce((t, x) => t + x.min, 0))], ["Persone", String(righe.length)]]));
-    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna timbratura in questo mese.")); return; }
-    box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.nome }, { t: "Giorni", n: true, v: (x) => x.giorni }, { t: "Ore", n: true, v: (x) => hbFmt(x.min) }, { t: "Da controllare", v: (x) => (x.inc ? etichettaGC(x.inc + " incomplete", "giallo") : "—") }], righe));
+      {t:"Persona", forte:true, v:x=>x.nominativo}, {t:"Giorno di entrata",v:x=>hrData(x.data)},
+      {t:"Ore rilevate",v:x=>x.ore_rilevate == null ? "Non calcolabili" : hbFmt(Math.round(Number(x.ore_rilevate)*60))},
+      {t:"Esito",v:x=>x.confermata ? "Confermate in presenze" : [x.da_rivedere ? "Conferma da rifare" : "Da confermare", x.anomalie ? "Sequenza incompleta/non valida" : "",x.conflitto ? "Conflitto con la causale" : "",x.fuori_raggio ? "Fuori raggio" : ""].filter(Boolean).join(" · ")},
+      {t:"Azioni",az:true,v:x=>{
+        if(x.confermata || x.anomalie || x.conflitto || x.ore_rilevate == null) return "—";
+        return pulsanteGC("Conferma in presenze",async()=>{
+          const nota=prompt("Confermi " + hbFmt(Math.round(Number(x.ore_rilevate)*60)) + " di " + x.nominativo + " il " + hrData(x.data) + "? Nota" + (x.fuori_raggio ? " obbligatoria per il fuori raggio" : " facoltativa") + ":", "");
+          if(nota===null) return;
+          const r=await db.rpc("timbrature_conferma_presenza",{p_dip:x.dipendente_id,p_data:x.data,p_prova_attesa:x.prova,p_nota:nota});
+          if(r.error){avviso("Non confermato: "+r.error.message);return;} await caricaHrTimb();
+        },"small");
+      }}
+    ],righe,{dettaglio:(x,td)=>{
+      td.replaceChildren(); const ev=new Map();
+      (x.prova || []).forEach(p=>{ if(p.evento) ev.set(p.evento.id,p.evento); if(p.successivo) ev.set(p.successivo.id,p.successivo); });
+      [...ev.values()].sort((a,b)=>a.momento.localeCompare(b.momento)).forEach(e=>td.append(el("p",{},
+        new Date(e.momento).toLocaleString("it-IT",{timeZone:"Europe/Rome"})+" · "+e.tipo+(e.nota ? " · "+e.nota : "")+" ",
+        pulsanteGC("Annulla timbratura",async()=>{const nota=prompt("Motivo dell’annullamento:","");if(nota===null)return;if(!nota.trim()){avviso("Scrivi il motivo.");return;}
+          const r=await db.rpc("timbratura_annulla",{p_id:e.id,p_nota:nota});if(r.error){avviso("Non salvato: "+r.error.message);return;}await caricaHrTimb();},"small sec"))));
+    }}));
   }
   function hbPosizione(lat, lon, stato) {
     const b = el("button", { type: "button", class: "sec" }, "Usa la mia posizione");
@@ -3465,6 +3886,7 @@
   const hmNome = (id) => { const x = hmPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
   function disegnaHrMiss() {
     const box = $("hm-corpo"); box.replaceChildren(); const m = hmMod;
+    box.append(el("p", {class:"muted"}, "Le missioni salvate compaiono nel Foglio presenze e nel riepilogo per il consulente. Le programmate restano da confermare; le concluse sono distinte dalle annullate."), pulsanteGC("Apri presenze e riepilogo",()=>vaiA("s11/presenze"),"sec"));
     const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hmPers.filter((p) => p.attivo || (m && m.dipendente_id === p.id)).map((p) => el("option", { value: p.id }, p.nominativo))); pers.value = m ? m.dipendente_id : "";
     const dove = el("input", { type: "text", value: m ? m.destinazione : "", placeholder: "Per esempio Roma, fiera", autocomplete: "off", "aria-label": "Dove" }), motivo = el("input", { type: "text", value: m && m.motivo ? m.motivo : "", placeholder: "Facoltativo", autocomplete: "off", "aria-label": "Motivo" });
     const dal = el("input", { type: "date", value: m ? m.dal : hrOggi(), "aria-label": "Dal" }), al = el("input", { type: "date", value: m ? m.al : hrOggi(), "aria-label": "Al" });
@@ -3478,8 +3900,11 @@
       if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hmMod = null; await caricaHrMiss();
     });
     const riga = el("div", { class: "row", style: "margin-top:10px" }, salva); if (m) { const an = el("button", { type: "button", class: "sec" }, "Lascia stare"); an.addEventListener("click", () => { hmMod = null; disegnaHrMiss(); }); riga.append(an); }
-    box.append(el("div", { class: "hp-forma card" }, el("b", {}, m ? "Modifica la missione" : "Nuova missione"), el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
+    const modulo = el("details", {class:"card modulo-compatto", id:"hm-modulo"}, el("summary",{},m ? "Modifica la missione" : "Nuova missione"));
+    modulo.open = Boolean(m);
+    modulo.append(el("div", { class: "hp-forma card" }, el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
       el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Dal"), dal), el("div", {}, el("label", {}, "Al"), al)), el("label", {}, "Motivo"), motivo, el("label", {}, "Spese (euro)"), spese, el("label", {}, "Nota"), nota, riga));
+    box.append(modulo);
     const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
     cb.checked = hmSoloAperte; cb.addEventListener("change", () => { hmSoloAperte = cb.checked; disegnaHrMiss(); }); lab.append(cb, "Solo le missioni programmate"); box.append(lab);
     const lista = hmLista.filter((x) => !hmSoloAperte || x.stato === "programmata");
@@ -3490,7 +3915,8 @@
       { t: "Motivo", v: (x) => x.motivo || "—" }, { t: "Spese", n: true, v: (x) => (x.spese !== null && x.spese !== undefined ? euro(x.spese) : "—") },
       { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "conclusa" ? "fatto" : x.stato === "programmata" ? "info" : "neutro") },
       { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); w.append(pulsanteGC("Modifica", () => { hmMod = x; disegnaHrMiss(); window.scrollTo({ top: 0 }); }, "small sec"));
-        if (x.stato === "programmata") w.append(" ", pulsanteGC("Conclusa", () => stato(x, "conclusa"), "small"), " ", pulsanteGC("Annulla", () => { if (confirm("Annullare questa missione?")) stato(x, "annullata"); }, "small sec")); return w; } },
+        if (x.stato === "programmata") w.append(" ", pulsanteGC("Conclusa", () => stato(x, "conclusa"), "small"));
+        if (x.stato !== "annullata") w.append(" ", pulsanteGC("Annulla", () => { if (confirm("Annullare questa missione? Se è già stata comunicata, invia al consulente il riepilogo aggiornato.")) stato(x, "annullata"); }, "small sec")); return w; } },
     ], lista));
   }
   // ── HR: 13ª e 14ª, TFR, Calcola F24 ──
@@ -3646,11 +4072,24 @@
   const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
   let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
   /* PAGINE DELLO SCHELETRO COLLEGATE AL DATABASE NUOVO (19/11/2026): IVA, INPS, Verbali dei noleggi, PayPal, Soci */
+  const schermoFiltri = window.matchMedia("(max-width:900px)");
+  function filtroAdattivo(griglia) {
+    const d = el("details", { class: "card filtri-adattivi" }, el("summary", {}, "Filtri"), griglia);
+    d.open = !schermoFiltri.matches;
+    return d;
+  }
+  function aggiornaFiltriAdattivi() {
+    document.querySelectorAll("details.filtri-adattivi").forEach((d) => { d.open = !schermoFiltri.matches; });
+  }
+  schermoFiltri.addEventListener("change", aggiornaFiltriAdattivi);
+  document.querySelectorAll("#v-elenco .fp-filtri").forEach((g) => { const d = filtroAdattivo(g.cloneNode(false)); g.replaceWith(d); d.lastChild.replaceWith(g); });
+  aggiornaFiltriAdattivi();
   const skFiltro = (...campi) => {
-    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => el("div", {}, el("label", {}, etichetta), ctl)));
-    // telefono: i filtri stanno in un riquadro chiuso (regola dello spazio, 21/11/2026)
-    if (window.innerWidth <= 900 && campi.length > 1) return el("details", { class: "card filtri-tel", style: "margin:6px 0" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Filtri"), griglia);
-    return griglia;
+    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => {
+      if (!ctl.getAttribute("aria-label") && !ctl.id) ctl.setAttribute("aria-label", etichetta);
+      return el("div", {}, el("label", ctl.id ? { for: ctl.id } : {}, etichetta), ctl);
+    }));
+    return campi.length > 1 ? filtroAdattivo(griglia) : griglia;
   };
   const skOpzioni = (valori, tutti) => [el("option", { value: "" }, tutti), ...valori.map((v) => el("option", { value: v }, v))];
   const skOriginale = (r, testo = "Apri originale") => (r.drive_id ? fpLink(r.drive_id, testo) : "");
@@ -3804,54 +4243,185 @@
   }
 
   // VERBALI DEI NOLEGGI
-  let vbRighe = [], vbEsito = "", vbCerca = "", vbMotivo = {}, vbCond = {}, vbVecchi = [];
-  async function caricaVerbali() {
-    avviso(""); const r = await tutteLePagine(() => db.from("verbali_elenco").select("*").order("data_violazione", { ascending: false, nullsFirst: false }));
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } vbRighe = r.data || [];
-    const m = await db.from("verbali_senza_pagamento").select("numero,motivo,veicolo_personale"); vbMotivo = {}; (m.data || []).forEach((x) => { vbMotivo[x.numero] = x; });
-    const cd = await db.from("verbali_conducente").select("numero,conducente"); vbCond = {}; (cd.data || []).forEach((x) => { if (x.conducente) vbCond[x.numero] = x.conducente; });
-    const vg = await db.from("verbali_altri").select("*").order("pagato_il", { ascending: false, nullsFirst: false }); vbVecchi = vg.error ? [] : (vg.data || []);
-    const kp = chiavePratica("verbali-dei-noleggi"); if (kp) vbPratica(kp); else disegnaVerbali();
+
+  let vbRighe = [], vbVecchi = [], vbRicevute = [], vbPecSospese = [], vbFiltro = "", vbCerca = "";
+  const vbLink = (n) => "#/s8/verbali-dei-noleggi/" + encodeURIComponent(n);
+  const vbProve = (x) => Array.isArray(x.prove_pagamento) ? x.prove_pagamento : [];
+  const vbAssegnati = (x) => Array.isArray(x.assegnati) ? x.assegnati : [];
+  const vbPagato = (x) => x.saldo_5gg === true || x.saldo_60gg === true;
+  function vbStato(x) {
+    if (x.saldo_5gg === true) return "Pagato entro 5 giorni";
+    if (x.saldo_60gg === true) return "Pagato entro 60 giorni";
+    if (x.alert_5_giorni === true) return "Controlla nei primi 5 giorni";
+    return vbProve(x).length ? "Importo e termine da verificare" : "Prova di pagamento da trovare";
   }
-  // #/s8/verbali-dei-noleggi/<codice>: numero del verbale (o targa). Solo lettura.
-  function vbPratica(k) {
-    const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() || String(x.numero || "").toLowerCase().includes(k.toLowerCase()) };
-    if (!vbRighe.some(att.trova)) { disegnaVerbali(); nessunaPratica(k); return; }
-    vbEsito = ""; vbCerca = k;
+  const chiaveNoleggio = (valore) => String(valore || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  async function esclusioniNoleggi() {
+    const [auto, verbali] = await Promise.all([
+      tutteLePagine(() => db.from("veicoli_personali").select("targa").order("targa")),
+      tutteLePagine(() => db.from("verbali_personali").select("numero_verbale").order("numero_verbale")),
+    ]);
+    const errore = auto.error || verbali.error;
+    if (errore) return { errore };
+    const targhe = new Set((auto.data || []).map((x) => chiaveNoleggio(x.targa)).filter(Boolean));
+    const numeri = new Set((verbali.data || []).map((x) => chiaveNoleggio(x.numero_verbale)).filter(Boolean));
+    return { targhe, numeri };
+  }
+  async function caricaVerbali() {
+    avviso(""); $("vb-corpo").textContent = "Carico verbali e ricevute…";
+    const [r, v, p, pec, personali] = await Promise.all([
+      tutteLePagine(() => db.from("verbali_adempimenti_operativo").select("*").order("data_violazione", { ascending: false, nullsFirst: false }).order("numero")),
+      tutteLePagine(() => db.from("verbali_altri").select("*").order("numero")),
+      tutteLePagine(() => db.from("verbali_ricevute_operativo").select("*").order("data_pagamento", { ascending: false, nullsFirst: false }).order("documento_id")),
+      tutteLePagine(() => db.from("verbali_pec_adempimenti").select("*").is("numero_collegato", null).in("stato", ["consegnata", "protocollata"]).order("data", { ascending: false }).order("message_id")),
+      esclusioniNoleggi(),
+    ]);
+    const errore = r.error || v.error || p.error || pec.error || personali.errore;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); $("vb-corpo").textContent = ""; return; }
+    const letture = [...(r.data || []), ...(v.data || [])];
+    for (const x of letture) {
+      const numero = chiaveNoleggio(x.numero);
+      if (numero && (x.veicolo_personale === true || personali.targhe.has(chiaveNoleggio(x.targa)))) personali.numeri.add(numero);
+    }
+    const aziendale = (x) => x.veicolo_personale !== true && !personali.targhe.has(chiaveNoleggio(x.targa)) &&
+      !personali.numeri.has(chiaveNoleggio(x.numero || x.numero_verbale || x.numero_citato));
+    vbRighe = (r.data || []).filter(aziendale);
+    vbRicevute = (p.data || []).filter(aziendale);
+    vbPecSospese = (pec.data || []).filter((x) => aziendale(x) &&
+      ![...personali.targhe].some((t) => chiaveNoleggio(x.oggetto).includes(t)));
+    const letti = new Set(vbRighe.map((x) => String(x.numero)));
+    vbVecchi = (v.data || []).filter((x) => aziendale(x) && !letti.has(String(x.numero)));
+    const k = chiavePratica("verbali-dei-noleggi");
+    if (!k) { vbFiltro = ""; vbCerca = ""; disegnaVerbali(); return; }
+    const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() };
+    vbFiltro = ""; vbCerca = k;
     if (!conPratica(att, disegnaVerbali)) { vbCerca = ""; disegnaVerbali(); nessunaPratica(k); }
   }
-  const vbTag = (e) => etichettaGC(e.startsWith("ok") ? "pagato" : e.startsWith("ritardo") ? "differenza da pagare" : e === "nessun pagamento trovato" ? "nessun pagamento trovato" : e, e.startsWith("ok") ? "fatto" : e.startsWith("ritardo") ? "rosso" : "giallo");
+  const VB_PUNTI = {
+    protocollata: "Protocollata dall’ente", consegnata: "PEC consegnata", accettata: "Accettata dal gestore PEC, consegna da verificare",
+    ricevuta_da_trovare: "Obbligo citato nel verbale. Ricevuta da trovare", obbligo_da_verificare: "Obbligo e comunicazione da verificare",
+  };
+  function vbApriPec(id, label) {
+    if (typeof id !== "string" || !/^<[^<>\s]+@[^<>\s]+>$/.test(id)) return "";
+    return el("a", { class: "btn small sec", target: "_blank", rel: "noopener",
+      href: "https://mail.google.com/mail/u/?authuser=ceraldigroupsrl%40gmail.com#search/" + encodeURIComponent("rfc822msgid:" + id.slice(1, -1)) }, label);
+  }
+  function vbTrattenuta(x) {
+    if (x.stato_trattenuta === "riscontro_cedolino") return el("span", {}, "Riferimento trovato nel cedolino. ",
+      skOriginale({ drive_id: x.prova_cedolino_drive }, "Apri cedolino"));
+    if (x.stato_trattenuta === "proposta") {
+      const domanda = x.stato_promemoria === "chiuso" ? "Promemoria chiuso" : "Domanda al titolare" + (x.promemoria_id ? " n. " + x.promemoria_id : "");
+      const link = el("a", { href: "#/s9/controlli-e-consulente" }, domanda);
+      link.addEventListener("click", () => { coVista = "domande"; });
+      return el("span", {}, link, " · " + x.cedolini_controllati + " cedolini controllati");
+    }
+    if (x.stato_trattenuta === "conducente_discordante") return "Conducente dichiarato diverso dall’assegnatario. Verifica prima della trattenuta.";
+    if (x.stato_trattenuta === "veicolo_personale") return "Veicolo personale";
+    if (x.stato_trattenuta === "cedolini_da_trovare") return "Cedolini del periodo da trovare";
+    if (x.stato_trattenuta === "conducente_da_verificare") return "Conducente da verificare nell’anagrafica paghe";
+    return "Pagamento da verificare";
+  }
+  function vbDettaglio(x) {
+    const assegnati = vbAssegnati(x);
+    return el("div", { class: "fp-dett" },
+      el("p", {}, [x.ente, x.articolo ? "Articolo " + x.articolo : "", x.data_notifica ? "Notificato il " + data(x.data_notifica) : "Data di notifica da trovare"].filter(Boolean).join(" · ")),
+      el("p", {}, "Assegnazione alla data · ", x.conducente || (assegnati.length > 1 ? "Assegnazioni sovrapposte: " + assegnati.join(", ") : "Assegnazione da verificare"),
+        x.targa ? el("a", { class: "btn small sec", href: "#/s8/auto-e-conducenti/" + encodeURIComponent(x.targa) }, "Assegnazioni " + x.targa) : ""),
+      x.conducente_dichiarato ? el("p", {}, "Conducente dichiarato nel modulo firmato · " + x.conducente_dichiarato,
+        x.data_dichiarazione_conducente ? " · " + data(x.data_dichiarazione_conducente) + " " : " ",
+        skOriginale(x, "Apri modulo e verbale")) : "",
+      el("p", {}, "Pagamento · " + vbStato(x), x.importo_5gg != null ? " · importo a 5 giorni " + euro(x.importo_5gg) : "",
+        x.importo_60gg != null ? " · importo a 60 giorni " + euro(x.importo_60gg) : ""),
+      vbProve(x).length ? el("ul", {}, ...vbProve(x).map((p) => el("li", {}, data(p.data) + " · " + euro(p.importo) + " ", skOriginale(p, "Apri prova di pagamento")))) : "",
+      el("p", {}, "Sanzione accessoria · " + (x.sanzione_riferimento ? "Riferimento da verificare nel verbale" : "Da verificare nel verbale")),
+      x.sanzione_riferimento ? el("blockquote", {}, x.sanzione_riferimento) : "",
+      el("p", {}, "Comunicazione punti · " + (VB_PUNTI[x.stato_punti] || VB_PUNTI.obbligo_da_verificare),
+        x.punti_data ? " · " + data(x.punti_data) + " " : " ", vbApriPec(x.punti_message_id, "Apri evidenza PEC")),
+      el("p", {}, "Trattenuta in busta · ", vbTrattenuta(x))
+    );
+  }
+  function vbRaggruppaRicevute(righe) {
+    const gruppi = new Map();
+    for (const x of righe) {
+      const codice = String(x.codice_avviso || "").replace(/\s/g, "");
+      const chiave = /^\d{15,25}$/.test(codice) ? "avviso:" + codice : "documento:" + x.documento_id;
+      if (!gruppi.has(chiave)) gruppi.set(chiave, []);
+      gruppi.get(chiave).push(x);
+    }
+    return [...gruppi.values()].map((fonti) => {
+      const eseguite = fonti.filter((x) => /^eseguit[oa]$/i.test(x.esito || ""));
+      const scelta = eseguite[0] || fonti[0];
+      const importi = new Set(eseguite.map((x) => x.importo_totale).filter((v) => v != null).map(Number));
+      return { ...scelta, fontiRicevute: fonti, discordanti: importi.size > 1 };
+    });
+  }
   function disegnaVerbali() {
     const box = $("vb-corpo"); box.replaceChildren();
-    const esiti = [...new Set(vbRighe.map((x) => x.esito))].sort(), se = el("select", { "aria-label": "Esito" }, ...skOpzioni(esiti, "Tutti gli esiti")), ce = el("input", { type: "search", placeholder: "Numero o targa", autocomplete: "off", "aria-label": "Cerca" });
-    se.value = vbEsito; ce.value = vbCerca; box.append(skFiltro(["Esito", se], ["Cerca", ce]));
+    const filtri = {
+      urgente: ["Controllo nei primi 5 giorni", (x) => x.alert_5_giorni === true],
+      pagato: ["Pagamento documentato nei termini", vbPagato],
+      senza: ["Prova di pagamento da trovare", (x) => !vbProve(x).length],
+      trattenuta: ["Domande sulla trattenuta", (x) => x.stato_trattenuta === "proposta" && x.stato_promemoria === "aperto"],
+      punti: ["Comunicazione punti da verificare", (x) => x.stato_punti === "ricevuta_da_trovare" || x.stato_punti === "accettata"],
+    };
+    const se = el("select", { "aria-label": "Controllo" }, el("option", { value: "" }, "Tutti i controlli"),
+      ...Object.entries(filtri).map(([k,[nome]]) => el("option", { value: k }, nome)));
+    const ce = el("input", { type: "search", placeholder: "Numero, targa o conducente", autocomplete: "off", "aria-label": "Cerca" });
+    se.value = vbFiltro; ce.value = vbCerca; box.append(skFiltro(["Controllo", se], ["Cerca", ce]));
     const out = el("div", {}); box.append(out);
-    const vai = () => { vbEsito = se.value; vbCerca = ce.value; out.replaceChildren(); const q = vbCerca.trim().toLowerCase();
-      const r = vbRighe.filter((x) => (!vbEsito || x.esito === vbEsito) && (!q || ((x.numero || "") + " " + (x.targa || "")).toLowerCase().includes(q)));
-      const aperti = r.filter((x) => !x.esito.startsWith("ok"));
-      out.append(cifreGC([["Verbali", String(r.length)], ["Da controllare", String(aperti.length)], ["Importo a 5 giorni dei da controllare", euro(aperti.reduce((t, x) => t + Number(x.importo_5gg || 0), 0))], ["Differenze da pagare", euro(r.reduce((t, x) => t + Math.max(Number(x.differenza || 0), 0), 0))], ["Su veicoli personali", String(r.filter((x) => vbMotivo[x.numero] && vbMotivo[x.numero].veicolo_personale).length)]]));
+    const vai = () => {
+      vbFiltro = se.value; vbCerca = ce.value; out.replaceChildren();
+      const q = vbCerca.trim().toLowerCase(), trova = (...v) => v.join(" ").toLowerCase().includes(q);
+      const cerca = vbRighe.filter((x) => trova(x.numero, x.targa, x.conducente, x.conducente_dichiarato));
+      const r = filtri[vbFiltro] ? cerca.filter(filtri[vbFiltro][1]) : cerca;
+      out.append(cifreGC([["Verbali", String(cerca.length)],
+        ...["urgente", "senza", "trattenuta"].map((k) => [filtri[k][0], String(cerca.filter(filtri[k][1]).length)])]));
       out.append(tabellaGC([
         { t: "Verbale", forte: true, v: (x) => x.numero },
         { t: "Targa", v: (x) => x.targa || "" },
-        { t: "Violazione", v: (x) => (x.data_violazione ? data(x.data_violazione) : "") },
-        { t: "5 giorni", n: true, v: (x) => (x.importo_5gg === null ? "" : euro(x.importo_5gg)) },
-        { t: "60 giorni", n: true, v: (x) => (x.importo_60gg === null ? "" : euro(x.importo_60gg)) },
-        { t: "Pagato", n: true, v: (x) => (Number(x.pagato || 0) ? euro(x.pagato) : "") },
-        { t: "Conducente", v: (x) => vbCond[x.numero] || "" },
-        { t: "Esito", v: (x) => vbTag(x.esito) },
-        { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri verbale") },
-      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.ente ? "Ente: " + x.ente : "", x.articolo ? "articolo " + x.articolo : "", x.intestatario ? "intestatario " + x.intestatario : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
-        el("p", {}, "Notificato " + (x.data_notifica ? data(x.data_notifica) : "—") + " · a ruolo " + (x.importo_ruolo === null ? "—" : euro(x.importo_ruolo)) + " · pagamenti trovati: " + (x.n_pagamenti || 0) + (x.prima_data ? " (dal " + data(x.prima_data) + " al " + data(x.ultima_data) + ", " + x.giorni + " giorni dalla notifica)" : "") + (x.differenza && Number(x.differenza) ? " · differenza " + euro(x.differenza) : "") + "."), vbMotivo[x.numero] ? el("p", {}, "Perché non c'è pagamento: " + vbMotivo[x.numero].motivo + ". «Nessun pagamento trovato» non vuol dire «non pagato».") : "", vbCond[x.numero] ? el("p", {}, "Conducente in quella data: " + vbCond[x.numero] + " (periodi scritti in Auto e conducenti).") : "")); } }));
-      if (vbVecchi.length && !vbEsito && !q) {
-        out.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Altri verbali (" + vbVecchi.length + ")"));
-        out.append(el("p", { class: "muted" }, "Numeri di verbale che risultano dai documenti (ricevute di bonifico, avvisi PagoPA) o dal file del vecchio gestionale, ma senza il documento del verbale. Il pagamento è «provato» solo da una ricevuta letta; «in banca» vuol dire che c'è anche un movimento con lo stesso importo e la stessa data. «Nessun pagamento» non vuol dire «non pagato»."));
+        { t: "Violazione", v: (x) => x.data_violazione ? data(x.data_violazione) : "" },
+        { t: "Conducente", v: (x) => x.conducente_dichiarato || x.conducente || (vbAssegnati(x).length > 1 ? "Assegnazioni sovrapposte" : "Da verificare") },
+        { t: "Pagamento", v: (x) => etichettaGC(vbStato(x), vbPagato(x) ? "fatto" : x.alert_5_giorni === true ? "rosso" : "giallo") },
+        { t: "Documenti", az: true, v: (x, mostra) => el("div", {}, skOriginale(x, "Apri verbale"), pulsanteGC("Verifiche", mostra, "ghost")) },
+      ], r, { dettaglio: (x, td) => td.replaceChildren(vbDettaglio(x)) }));
+      if (vbFiltro) return;
+      const pecSospese = vbPecSospese.filter((x) => trova(x.numero_citato, x.oggetto));
+      if (pecSospese.length) {
+        out.append(el("h3", {}, "PEC punti da collegare al verbale (" + pecSospese.length + ")"),
+          tabellaGC([
+            { t: "Data", v: (x) => x.data ? data(x.data) : "" },
+            { t: "Numero citato", forte: true, v: (x) => x.numero_citato || "Da identificare" },
+            { t: "Oggetto", v: (x) => x.oggetto },
+            { t: "Evidenza", az: true, v: (x) => vbApriPec(x.message_id, "Apri ricevuta PEC") },
+          ], pecSospese));
+      }
+      const altri = vbVecchi.filter((x) => trova(x.numero, x.targa, x.driver_nel_file));
+      if (altri.length) {
+        out.append(el("h3", {}, "Verbali senza originale collegato (" + altri.length + ")"));
         out.append(tabellaGC([
-          { t: "Verbale", forte: true, v: (x) => x.numero }, { t: "Targa", v: (x) => (x.targa || "") + (x.veicolo_personale ? " (personale)" : "") },
-          { t: "Infrazione", v: (x) => (x.data_infrazione ? data(x.data_infrazione) : "") },
-          { t: "Pagato", n: true, v: (x) => (x.pagato_il ? data(x.pagato_il) + " · " + euro(x.importo_pagato) : "—") },
-          { t: "Prova", v: (x) => (x.prova ? etichettaGC(x.prova.startsWith("solo") ? "non provato" : x.movimento_in_banca ? "ricevuta + banca" : "ricevuta letta", x.prova.startsWith("solo") ? "rosso" : "fatto") : etichettaGC("nessun pagamento", "giallo")) },
-        ], vbVecchi, { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, "Documenti: " + (x.documenti || "nessuno") + " (" + x.n_documenti + ")." + (x.nel_vecchio_gestionale ? " Presente anche nel vecchio gestionale" + (x.driver_nel_file ? " (driver " + x.driver_nel_file + ")" : "") + "." : "") + (x.prova ? " Prova: " + x.prova + "." : "") + (x.situazione ? " Situazione: " + x.situazione + "." : "")))); } }));
-      } };
+          { t: "Verbale", forte: true, v: (x) => x.numero },
+          { t: "Targa", v: (x) => x.targa || "" },
+          { t: "Infrazione", v: (x) => x.data_infrazione ? data(x.data_infrazione) : "" },
+          { t: "Fonte", v: (x) => x.prova || (x.nel_vecchio_gestionale ? "Vecchio gestionale" : "Documento collegato") },
+        ], altri, { dettaglio: (x, td) => td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, x.situazione || "Originale da trovare"), el("p", {}, x.documenti || ""))) }));
+      }
+      const ricevute = vbRicevute.filter((x) => trova(x.numero_verbale, x.targa, x.codice_avviso, x.oggetto));
+      if (ricevute.length) {
+        const gruppi = vbRaggruppaRicevute(ricevute);
+        out.append(el("h3", {}, "Pagamenti e ricevute delle sanzioni stradali (" + gruppi.length + ")"));
+        out.append(tabellaGC([
+          { t: "Data", v: (x) => x.data_pagamento ? data(x.data_pagamento) : "" },
+          { t: "Importo", n: true, v: (x) => x.discordanti || x.importo_totale == null ? "" : euro(x.importo_totale) },
+          { t: "Esito della ricevuta", v: (x) => x.discordanti ? "Importi discordanti" : x.esito || "Da verificare" },
+          { t: "Verbale", v: (x) => x.numero_verbale ? el("a", { href: vbLink(x.numero_verbale) }, x.numero_verbale) : "Da collegare" },
+          { t: "Ricevute", az: true, v: (x, mostra) => x.fontiRicevute.length > 1
+            ? pulsanteGC("Documenti (" + x.fontiRicevute.length + ")", mostra, "ghost")
+            : skOriginale(x, "Apri ricevuta") },
+        ], gruppi, { dettaglio: (x, td) => td.replaceChildren(el("ul", {}, ...x.fontiRicevute.map((p) =>
+          el("li", {}, [p.data_pagamento ? data(p.data_pagamento) : "", p.esito, p.importo_totale == null ? "" : euro(p.importo_totale)].filter(Boolean).join(" · "), " ", skOriginale(p, "Apri ricevuta"))
+        ))) }));
+      }
+    };
     se.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
@@ -4077,52 +4647,156 @@
   const AV_VISTE = [["riscossione", "Cartelle e avvisi"], ["rateizzi", "Rateizzi"], ["atti", "Atti pagati con F24"], ["locali", "Tributi locali"]];
   let avVista = "riscossione", avRis = [], avAtti = [], avLoc = [], avRz = [], avRate = [], avFam = "", avTipo = "", avCerca = "", avAnno = "";
   const avNome = (s) => (s || "senza tipo").replace(/_/g, " ");
-  const AV_L = lettureLazy({ riscossione: ["ris"], rateizzi: ["rz", "rate"], atti: ["atti"], locali: ["loc"] }, {
+
+  const AV_DOCUMENTI_PORTALE = {
+    dettaglio_cartella: "Dettaglio della cartella",
+    situazione_debitoria_portale: "Situazione debitoria",
+    dettaglio_importi_portale: "Dettaglio degli importi",
+  };
+  const avDaPortale = (tipo) => Object.hasOwn(AV_DOCUMENTI_PORTALE, tipo);
+  const avDocumenti = (x) => Array.isArray(x.documentiCartella) ? x.documentiCartella : [x];
+  const avNumeroCartella = (numero) => {
+    const cifre = String(numero || "").trim().replace(/[ .\/-]/g, "");
+    return /^\d{20}$/.test(cifre) ? cifre : "";
+  };
+  const avDataAtto = (x) => x.sottotipo === "cartella_pagamento" ? x.data_notifica || x.data_atto : x.data_atto || x.data_notifica;
+  const avApriDocumento = (x) => skOriginale(x, x.sottotipo === "cartella_pagamento" ? "Apri cartella" : avDaPortale(x.sottotipo) ? "Apri dettaglio scaricato" : "Apri documento");
+
+  function avRaggruppaCartelle(righe) {
+    const cartelle = new Map(), altri = [];
+    for (const x of righe) {
+      const numero = avNumeroCartella(x.numero_atto);
+      if (!numero || (x.sottotipo !== "cartella_pagamento" && !avDaPortale(x.sottotipo))) {
+        altri.push(x);
+        continue;
+      }
+      if (!cartelle.has(numero)) cartelle.set(numero, []);
+      cartelle.get(numero).push(x);
+    }
+    for (const [numero, documenti] of cartelle) {
+      const intestatari = new Set(documenti.map((x) => x.codice_fiscale?.trim().toUpperCase()).filter(Boolean));
+      if (intestatari.size > 1) {
+        altri.push(...documenti);
+        continue;
+      }
+      const atti = documenti.filter((x) => x.sottotipo === "cartella_pagamento");
+      const principale = atti.find((x) => x.drive_id && x.completo) || atti.find((x) => x.drive_id) || atti[0] || documenti[0];
+      const notifiche = new Set(documenti.map((x) => x.data_notifica).filter(Boolean));
+      const notifica = principale.data_notifica || (notifiche.size === 1 ? [...notifiche][0] : null);
+      altri.push({ ...principale, numero_atto: numero, data_notifica: notifica, documentiCartella: documenti });
+    }
+    return altri.sort((a, b) => (avDataAtto(b) || "").localeCompare(avDataAtto(a) || ""));
+  }
+
+  let avLegami = [], avLettere = [], avVersamenti = [], avScadenzeF24 = [], avDebiti = [], avStrada = new Set();
+  const avHref = (id) => "#/s5/avvisi/" + encodeURIComponent(id);
+  const avLettereDi = (protocollo) => avLettere.filter((x) => x.protocollo === protocollo);
+  function avDocumentiPiano(protocollo) {
+    const fonti = avLettereDi(protocollo);
+    return el("div", {}, ...fonti.map((x) => skOriginale(x, fonti.length === 1 ? "Lettera di accoglimento" : "Lettera" + (x.importo_lettera ? " · " + euro(String(x.importo_lettera).replace(",", ".")) : ""))));
+  }
+  function avDebitiPiano(protocollo) {
+    return el("div", {}, ...avLegami.filter((x) => x.protocollo === protocollo).map((x) =>
+      el("p", {}, avRis.some((r) => r.numero_atto === x.numero_cartella) ? el("a", { href: avHref(x.numero_cartella) }, x.numero_cartella) : x.numero_cartella + " · originale da trovare",
+        x.importo_cartella != null ? " · importo originario " + euro(x.importo_cartella) : "")
+    ));
+  }
+  function avControlloCartella(x) {
+    const raw = String(x.numero_atto || "").replace(/[ .\/-]/g, "");
+    const numero = avNumeroCartella(raw) || (/^\d{17}$/.test(raw) ? raw + "000" : "");
+    if (!numero || (!["cartella_pagamento", "avviso_addebito_inps", "scheda_avviso_cartella_inps"].includes(x.sottotipo) && !avDaPortale(x.sottotipo))) return "";
+    const debito = avDebiti.find((d) => d.numero_cartella === numero);
+    const legami = avLegami.filter((l) => l.numero_cartella === numero);
+    return el("div", {},
+      debito?.residuo_portale != null && debito.data_portale ? el("p", {}, "Residuo da prospetto · " + euro(debito.residuo_portale) + " al " + data(debito.data_portale)) : "",
+      legami.length ? el("ul", {}, ...legami.map((l) => {
+        const piano = avRz.find((p) => p.protocollo === l.protocollo);
+        return el("li", {}, el("a", { href: avHref(l.protocollo) }, "Piano " + l.protocollo),
+          piano ? " · " + piano.n_rate + " rate previste · " + piano.rate_pagate + " con prova collegata" : " · prospetto da verificare");
+      })) : el("p", {}, debito?.rateizzata === true ? "Il portale indica una rateizzazione. Piano da collegare." : "Nessun piano di rate collegato.")
+    );
+  }
+  const AV_L = lettureLazy({
+    riscossione: ["ris", "legami", "debiti", "rz"], rateizzi: ["rz", "rate", "lettere", "legami", "ris"],
+    atti: ["atti", "versamenti", "scadenzeF24", "ris"], locali: ["loc", "strada"],
+  }, {
     ris: () => tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
-    atti: () => db.from("atti_riscossione").select("*").order("primo_versamento").limit(500),
+    atti: () => tutteLePagine(() => db.from("atti_riscossione").select("*").order("primo_versamento").order("codice_atto")),
     loc: () => tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
-    rz: () => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).limit(200),
+    rz: () => tutteLePagine(() => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).order("protocollo")),
     rate: () => tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n")),
-  }, { ris: (d) => { avRis = d; }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; }, rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; } });
+    legami: () => tutteLePagine(() => db.from("riscossione_legami_cartella_operativo").select("*").order("protocollo").order("numero_cartella")),
+    lettere: () => tutteLePagine(() => db.from("riscossione_lettere_operativo").select("*").order("protocollo").order("documento_id")),
+    versamenti: () => tutteLePagine(() => db.from("riscossione_versamenti_operativo").select("*").order("codice_atto").order("data_versamento").order("documento_id")),
+    scadenzeF24: () => tutteLePagine(() => db.from("riscossione_scadenze_f24_operativo").select("*").order("codice_atto").order("n")),
+    debiti: () => tutteLePagine(() => db.from("cartelle_stato").select("numero_cartella,residuo_portale,data_portale,rateizzata").order("numero_cartella")),
+    strada: () => tutteLePagine(() => db.from("verbali_ricevute_operativo").select("documento_id").order("documento_id")),
+  }, {
+    ris: (d) => { avRis = avRaggruppaCartelle(d.filter((x) => x.sottotipo !== "rateizzazione_accoglimento")); }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; },
+    rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; }, legami: (d) => { avLegami = d; },
+    lettere: (d) => { avLettere = d; }, versamenti: (d) => { avVersamenti = d; }, debiti: (d) => { avDebiti = d; },
+    scadenzeF24: (d) => { avScadenzeF24 = d; },
+    strada: (d) => { avStrada = new Set(d.filter((x) => x.documento_id).map((x) => x.documento_id)); },
+  });
   const avMostra = async () => { if (await AV_L.assicura(avVista)) disegnaCartelle(); };
   async function caricaCartelle() {
     avviso(""); AV_L.azzera(); avRis = []; avAtti = []; avLoc = []; avRz = []; avRate = [];
+    avLegami = []; avLettere = []; avVersamenti = []; avScadenzeF24 = []; avDebiti = []; avStrada = new Set();
     const kp = chiavePratica("avvisi");
-    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti"])) avPratica(kp); } else await avMostra();
+    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti", "legami", "lettere", "versamenti", "scadenzeF24", "debiti"])) avPratica(kp); } else await avMostra();
   }
   // #/s5/avvisi/<codice>: rateizzazione (protocollo o cartella), cartella o avviso (numero atto, codice rateizzazione), atto pagato con F24 (codice atto)
   function avPratica(k) {
+    const numero = avNumeroCartella(k);
+    const stessaCartella = (x) => Array.isArray(x.documentiCartella) && x.numero_atto === numero;
+    const esatta = numero && avRis.some(stessaCartella);
     const att = { chiave: k };
-    if (avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
-    else if (avRis.some((x) => corrispondePratica(x, att))) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
-    else if (avAtti.some((x) => corrispondePratica(x, att))) avVista = "atti";
+    const stessaPratica = (x) => avDocumenti(x).some((d) => corrispondePratica(d, att));
+    if (!esatta && (avRz.some((x) => x.protocollo === k) || avLettere.some((x) => x.protocollo === k))) avVista = "rateizzi";
+    else if (esatta) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
+    else if (avAtti.some((x) => x.codice_atto === k)) avVista = "atti";
+    else if (avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
+    else if (avRis.some(stessaPratica)) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
     else { disegnaCartelle(); nessunaPratica(k); return; }
-    if (!conPratica(att, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
+    const pratica = avVista === "riscossione" ? { ...att, trova: esatta ? stessaCartella : stessaPratica } : att;
+    if (!conPratica(pratica, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
   }
   function disegnaCartelle() { skTabs("av-tabs", AV_VISTE, avVista, (k) => { avVista = k; avFam = ""; avTipo = ""; avCerca = ""; avAnno = ""; }, avMostra); const box = $("av-corpo"); box.replaceChildren(); ({ riscossione: avRiscossione, rateizzi: avRateizzi, atti: avAttiF24, locali: avLocali })[avVista](box); }
   function avRiscossione(box) {
-    const fam = [...new Set(avRis.map((x) => x.famiglia))].sort(), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), st = el("select", { "aria-label": "Tipo di documento" }), ce = el("input", { type: "search", placeholder: "Numero atto o intestatario", autocomplete: "off", "aria-label": "Cerca" });
-    const riempiTipi = () => { const tipi = [...new Set(avRis.filter((x) => !sf.value || x.famiglia === sf.value).map((x) => x.sottotipo))].sort(); st.replaceChildren(el("option", { value: "" }, "Tutti i tipi"), ...tipi.map((t) => el("option", { value: t || "" }, avNome(t)))); if (tipi.includes(avTipo)) st.value = avTipo; else avTipo = ""; };
+    const documenti = avRis.flatMap(avDocumenti);
+    const fam = [...new Set(documenti.map((x) => x.famiglia))].sort(), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), st = el("select", { "aria-label": "Tipo di documento" }), ce = el("input", { type: "search", placeholder: "Numero atto o intestatario", autocomplete: "off", "aria-label": "Cerca" });
+    const riempiTipi = () => { const tipi = [...new Set(documenti.filter((x) => !sf.value || x.famiglia === sf.value).map((x) => x.sottotipo))].sort(); st.replaceChildren(el("option", { value: "" }, "Tutti i tipi"), ...tipi.map((t) => el("option", { value: t || "" }, avNome(t)))); if (tipi.includes(avTipo)) st.value = avTipo; else avTipo = ""; };
     sf.value = avFam; riempiTipi(); box.append(skFiltro(["Famiglia", sf], ["Tipo", st], ["Cerca", ce])); ce.value = avCerca;
     const out = el("div", {}); box.append(out);
     const vai = () => { avFam = sf.value; avTipo = st.value; avCerca = ce.value; out.replaceChildren(); const q = avCerca.trim().toLowerCase();
-      const r = avRis.filter((x) => (!avFam || x.famiglia === avFam) && (!avTipo || (x.sottotipo || "") === avTipo) && (!q || ((x.numero_atto || "") + " " + (x.intestatario || "") + " " + (x.codice_rateizzazione || "")).toLowerCase().includes(q)));
+      const numero = avNumeroCartella(q);
+      const r = avRis.filter((x) => avDocumenti(x).some((d) =>
+        (!avFam || d.famiglia === avFam) && (!avTipo || d.sottotipo === avTipo) &&
+        (!q || (numero && x.numero_atto === numero) || [d.numero_atto, d.intestatario, d.codice_rateizzazione].join(" ").toLowerCase().includes(q))
+      ));
       const conScad = r.filter((x) => x.scadenza && x.scadenza >= new Date().toISOString().slice(0, 10));
-      out.append(cifreGC([["Documenti letti", String(r.length)], ["Con scadenza futura", String(conScad.length)], ["Da completare (dati mancanti)", String(r.filter((x) => !x.completo).length)]]));
-      out.append(el("p", { class: "muted" }, r.length > 300 ? "Mostro i primi 300 documenti: restringi con i filtri." : "Tutti i documenti scelti."));
+      out.append(cifreGC([["Pratiche e documenti", String(r.length)], ["Con scadenza futura", String(conScad.length)], ["Da completare (dati mancanti)", String(r.filter((x) => !x.completo).length)]]));
+      if (r.length > 300) out.append(el("p", { class: "muted" }, "Mostro le prime 300 righe. Restringi la ricerca con i filtri."));
       out.append(tabellaGC([
-        { t: "Data atto", v: (x) => (x.data_atto ? data(x.data_atto) : x.data_notifica ? data(x.data_notifica) : "") },
+        { t: "Data / notifica", v: (x) => avDataAtto(x) ? data(avDataAtto(x)) : "" },
         { t: "Tipo", forte: true, v: (x) => avNome(x.sottotipo) },
         { t: "Numero atto", v: (x) => x.numero_atto || "" },
         { t: "Importo", n: true, v: (x) => (x.importo_totale === null ? "" : euro(x.importo_totale)) },
         { t: "Residuo", n: true, v: (x) => (x.importo_residuo === null ? "" : euro(x.importo_residuo)) },
         { t: "Scadenza", v: (x) => (x.scadenza ? data(x.scadenza) : "") },
         { t: "Lettura", v: (x) => (x.completo ? "" : etichettaGC("incompleta", "giallo")) },
-        { t: "Originale", az: true, v: (x) => skOriginale(x) },
+        { t: "Documenti", az: true, v: (x, mostra) => el("div", {},
+          avApriDocumento(x),
+          avDocumenti(x).length > 1 ? pulsanteGC("Tutti (" + avDocumenti(x).length + ")", mostra, "ghost") : "",
+        ) },
       ], r.slice(0, 300), { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" },
         el("p", {}, [x.famiglia, x.ente_emittente ? "emesso da " + x.ente_emittente : "", x.ente_creditore ? "creditore " + x.ente_creditore : "", x.anno ? "anno " + x.anno : ""].filter(Boolean).join(" · ")),
         el("p", {}, [x.intestatario ? "Intestatario " + x.intestatario : "", x.codice_rateizzazione ? "rateizzazione " + x.codice_rateizzazione : "", x.numero_rate ? x.numero_rate + " rate" : "", x.data_notifica ? "notificato il " + data(x.data_notifica) : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
-        x.campi_mancanti && x.campi_mancanti.length ? el("p", { class: "muted" }, "Dati non trovati nel documento: " + x.campi_mancanti.join(", ") + ".") : "", x.note_lettura ? el("p", { class: "muted" }, x.note_lettura) : "")); } }));
+        x.campi_mancanti && x.campi_mancanti.length ? el("p", { class: "muted" }, "Dati non trovati nel documento: " + x.campi_mancanti.join(", ") + ".") : "", x.note_lettura ? el("p", { class: "muted" }, x.note_lettura) : "",
+        avControlloCartella(x),
+        avDocumenti(x).length > 1 ? el("ul", {}, ...avDocumenti(x).map((d) =>
+          el("li", {}, (AV_DOCUMENTI_PORTALE[d.sottotipo] || avNome(d.sottotipo)) + (avDataAtto(d) ? " · " + data(avDataAtto(d)) : "") + " ", avApriDocumento(d))
+        )) : "")); } }));
     };
     sf.addEventListener("change", () => { avTipo = ""; riempiTipi(); vai(); }); st.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
@@ -4131,15 +4805,24 @@
     const scadute = avRz.reduce((t, x) => t + Number(x.rate_scadute_da_associare || 0), 0), pagate = avRz.reduce((t, x) => t + Number(x.rate_pagate || 0), 0);
     box.append(cifreGC([["Piani letti", String(avRz.length)], ["Rate pagate collegate", String(pagate)], ["Rate scadute senza pagamento collegato", String(scadute)]]));
     box.append(el("p", { class: "muted" }, "Le rate si leggono dalla lettera di accoglimento (Equitalia / Agenzia delle entrate-Riscossione). Una rata diventa «pagata» solo dopo aver visto il pagamento: movimento di banca, F24 o ricevuta del bollettino. Il piano non si carica se le cifre non quadrano."));
-    if (!avRz.length) { box.append(el("p", { class: "muted" }, "Nessun piano di rateizzazione letto.")); return; }
+    const daVerificare = [...new Set(avLettere.map((x) => x.protocollo))].filter((p) => p && !avRz.some((x) => x.protocollo === p));
+    if (daVerificare.length) {
+      box.append(el("h3", {}, "Prospetti da verificare"), tabellaGC([
+        { t: "Protocollo", forte: true, v: (x) => x.protocollo },
+        { t: "Cartelle", v: (x) => avDebitiPiano(x.protocollo) },
+        { t: "Lettere", az: true, v: (x) => avDocumentiPiano(x.protocollo) },
+        { t: "Controllo", v: (x) => avLettereDi(x.protocollo).length > 1 ? "Versioni diverse da confrontare" : "Importi delle rate da verificare" },
+      ], daVerificare.map((protocollo) => ({ protocollo }))));
+    }
+    if (!avRz.length) return;
     box.append(tabellaGC([
       { t: "Protocollo", forte: true, v: (x) => x.protocollo },
       { t: "Istanza del", v: (x) => (x.data_istanza ? data(x.data_istanza) : "") },
-      { t: "Cartella", v: (x) => lista(x.cartelle).join(", ") + (x.ente_creditore ? " (" + x.ente_creditore + ")" : "") },
+      { t: "Cartelle collegate", v: (x) => avDebitiPiano(x.protocollo) },
       { t: "Importo rateizzato", n: true, v: (x) => euro(x.importo_rateizzato) },
       { t: "Rate", n: true, v: (x) => x.n_rate + " (" + data(x.prima_scadenza) + " – " + data(x.ultima_scadenza) + ")" },
       { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
-      { t: "Originali", az: true, v: (x) => el("span", {}, ...lista(x.drive_piano).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
+      { t: "Lettera", az: true, v: (x) => avDocumentiPiano(x.protocollo) },
     ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const rr = avRate.filter((y) => y.protocollo === x.protocollo), out = el("div", {});
       const pannello = el("div", {}), pagBox = el("div", {}), f24Prot = {};
       // rate pagate: data, importo e F24 collegato (solo lettura); se non c'è nulla lo dice
@@ -4188,16 +4871,53 @@
       { t: "Ultimo", v: (x) => (x.ultimo_versamento ? data(x.ultimo_versamento) : "") },
       { t: "Imposta (9001)", n: true, v: (x) => euro(x.imposta_9001) },
       { t: "Sanz. e int. (9002)", n: true, v: (x) => (x.sanzioni_interessi_9002 === null ? "" : euro(x.sanzioni_interessi_9002)) },
-      { t: "Stato", v: (x) => (x.da_confermare ? etichettaGC("da confermare", "giallo") : etichettaGC("confermato", "fatto")) },
-    ], avAtti, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.evidenza || "Nessuna spiegazione scritta per questo atto."), x.da_associare ? el("p", { class: "muted" }, "Manca l'avviso originale collegato a questo codice atto.") : "")); } }));
+      { t: "Origine e versamenti", v: (x, mostra) => pulsanteGC("Verifiche", mostra, "ghost") },
+
+    ], avAtti, { dettaglio: (x, td) => {
+      const debiti = avRis.filter((d) => d.numero_atto === x.codice_atto && ["comunicazione_irregolarita","comunicazione_54bis_iva"].includes(d.sottotipo));
+      const scadenze = avScadenzeF24.filter((r) => r.codice_atto === x.codice_atto);
+      const perData = new Map();
+      for (const v of avVersamenti.filter((r) => r.codice_atto === x.codice_atto)) {
+        if (!perData.has(v.data_versamento)) perData.set(v.data_versamento, []);
+        perData.get(v.data_versamento).push(v);
+      }
+      td.replaceChildren(el("div", { class: "fp-dett" },
+        x.evidenza ? el("p", {}, x.evidenza) : "",
+        debiti.length ? el("div", {}, ...debiti.map((d) => el("p", {}, "Avviso di origine ",
+          skOriginale(d, "Apri avviso dell’Agenzia"), d.importo_totale == null ? "" : " · importo originario " + euro(d.importo_totale)
+        ))) : el("p", {}, "Avviso di origine da collegare al codice atto."),
+        scadenze.length ? el("div", {}, el("h3", {}, "Scadenze dal prospetto"),
+          skOriginale({ drive_id: scadenze[0].piano_drive_id }, "Apri prospetto delle rate"),
+          tabellaGC([
+            { t: "Rata", v: (r) => r.n },
+            { t: "Scadenza", v: (r) => data(r.scadenza) },
+            { t: "Capitale", n: true, v: (r) => euro(r.capitale) },
+            { t: "Interessi", n: true, v: (r) => euro(r.interessi) },
+            { t: "Versamento corrispondente", v: (r) => r.data_versamento ? data(r.data_versamento) : "Prova da trovare" },
+            { t: "Fonte", az: true, v: (r) => skOriginale(r, "Apri fonte F24") },
+          ], scadenze)
+        ) : el("p", {}, "Prospetto delle scadenze da trovare."),
+        perData.size ? el("div", {}, el("h3", {}, "Versamenti e quietanze collegati"),
+          el("ul", {}, ...[...perData].map(([giorno, prove]) => el("li", {},
+            giorno ? data(giorno) : "Data da verificare",
+            el("ul", {}, ...prove.map((p) => el("li", {},
+              [p.fonte, p.imposta_9001 == null ? "" : "9001 " + euro(p.imposta_9001), p.sanzioni_9002 == null ? "" : "9002 " + euro(p.sanzioni_9002)].filter(Boolean).join(" · "), " ",
+              skOriginale(p, "Apri fonte F24")
+            )))
+          )))) : el("p", {}, "Fonti dei versamenti da trovare.")
+      ));
+    } }));
   }
   function avLocali(box) {
-    const fam = [...new Set(avLoc.map((x) => x.famiglia))].sort(), anni = [...new Set(avLoc.map((x) => x.anno).filter(Boolean))].sort().reverse().map(String);
+    const fiscali = avLoc.filter((x) => !avStrada.has(x.documento_id));
+    const fam = [...new Set(fiscali.map((x) => x.famiglia))].sort(), anni = [...new Set(fiscali.map((x) => x.anno).filter(Boolean))].sort().reverse().map(String);
     const sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), sa = el("select", { "aria-label": "Anno" }, ...skOpzioni(anni, "Tutti gli anni")), ce = el("input", { type: "search", placeholder: "Oggetto, numero o codice avviso", autocomplete: "off", "aria-label": "Cerca" });
     sf.value = avFam; sa.value = avAnno; ce.value = avCerca; box.append(skFiltro(["Famiglia", sf], ["Anno", sa], ["Cerca", ce]));
-    const out = el("div", {}); box.append(out);
+    const out = el("div", {});
+    if (avStrada.size) box.append(el("p", {}, el("a", { href: "#/s8/verbali-dei-noleggi" }, "Vai alle ricevute delle sanzioni stradali")));
+    box.append(out);
     const vai = () => { avFam = sf.value; avAnno = sa.value; avCerca = ce.value; out.replaceChildren(); const q = avCerca.trim().toLowerCase();
-      const r = avLoc.filter((x) => (!avFam || x.famiglia === avFam) && (!avAnno || String(x.anno) === avAnno) && (!q || ((x.oggetto || "") + " " + (x.numero_atto || "") + " " + (x.codice_avviso || "")).toLowerCase().includes(q)));
+      const r = fiscali.filter((x) => (!avFam || x.famiglia === avFam) && (!avAnno || String(x.anno) === avAnno) && (!q || ((x.oggetto || "") + " " + (x.numero_atto || "") + " " + (x.codice_avviso || "")).toLowerCase().includes(q)));
       out.append(cifreGC([["Documenti letti", String(r.length)], ["Importo dei documenti con cifra", euro(r.reduce((t, x) => t + Number(x.importo_totale || 0), 0))], ["Da completare", String(r.filter((x) => !x.completo).length)]]));
       out.append(el("p", { class: "muted" }, r.length > 300 ? "Mostro i primi 300 documenti: restringi con i filtri." : "Tutti i documenti scelti."));
       out.append(tabellaGC([
@@ -4387,7 +5107,7 @@
       { t: "Dove", v: (x) => olDove(x) },
       { t: "Cosa", v: (x) => (olRighe.get(x.id) || []).map((y) => y.quantita + "× " + y.nome).join(", ") },
       { t: "Totale", n: true, v: (x) => euro(x.totale) },
-      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
+      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagamento dichiarato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
       { t: "Stato", v: (x) => etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo") },
       { t: "Azioni", az: true, v: (x) => olAzioni(x) },
     ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
@@ -4397,6 +5117,7 @@
   async function olCambia(o, stato, motivo) { const r = await db.rpc("ordine_stato", { p_id: o.id, p_stato: stato, p_motivo: motivo || null }); if (r.error) { avviso("Non cambiato: " + r.error.message); return; } await caricaOrdiniLocale(); }
   function olAzioni(o) {
     const w = el("div", { class: "row", style: "justify-content:flex-start" });
+    if (o.pagato) w.append(pulsanteGC("Riscontro in Prima nota", () => apriIncassoOrigine(o.id, null), "btn small sec"));
     if (o.stato === "nuovo") w.append(pulsanteGC("Inizia", () => olCambia(o, "in_corso"), "btn small"));
     if (o.stato === "nuovo" || o.stato === "in_corso") w.append(pulsanteGC("Pronto", () => olCambia(o, "pronto"), "btn small"));
     if (o.stato === "pronto") w.append(pulsanteGC("Consegnato", () => olCambia(o, "completato"), "btn small"));
@@ -4828,7 +5549,11 @@
     box.append(cifreGC([["Domande aperte", String(coDomande.length)]]));
     if (!coDomande.length) { box.append(el("p", { class: "muted" }, "Nessuna domanda aperta.")); return; }
     box.append(tabellaGC([{ t: "Argomento", forte: true, v: (x) => x.argomento }, { t: "Da riproporre il", v: (x) => (x.da_riproporre_il ? data(x.da_riproporre_il) : "") }],
-      coDomande, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "")); } }));
+      coDomande, { dettaglio: (x, td) => {
+        const numero = /^Trattenuta verbale ([A-Za-z0-9/-]+)$/.exec(x.argomento || "")?.[1];
+        td.replaceChildren(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "",
+          numero ? el("p", {}, el("a", { href: vbLink(numero) }, "Apri fascicolo del verbale")) : ""));
+      } }));
   }
 
   /* CARNET E ASSEGNI (19/11/2026): carnet, registro, prima nota provvisoria; ciclo di vita completo con storico */
@@ -4865,7 +5590,7 @@
       const r = await db.rpc("assegni_carnet_crea", { p_conto: sc.value, p_nome: inNome.value.trim(), p_prefisso: inPre.value.trim(), p_primo: inPrimo.value.trim(), p_quantita: inQ.value ? Number(inQ.value) : null, p_ultimo: inUlt.value.trim() || null, p_apertura: inData.value || null, p_nota: inNota.value.trim() || null });
       if (r.error) { asErrore(r.error); return; } avviso("Carnet creato."); await caricaCarnet();
     }, "small", "Genera in sequenza tutti i numeri, conservando prefisso e zeri iniziali");
-    box.append(el("h3", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea));
+    const nuovoCarnet = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea)); box.append(nuovoCarnet);
     box.append(el("h3", {}, "Carnet"));
     if (!asCarnet.length) box.append(el("p", { class: "muted" }, "Nessun carnet ancora. Crea il primo qui sopra oppure parti da una serie vista in banca (più sotto)."));
     else box.append(tabellaGC([
@@ -4893,7 +5618,7 @@
     box.append(el("h3", {}, "Numeri visti in banca"), el("p", { class: "muted" }, "Ogni riga è una serie di assegni (da un numero all'altro) che la banca ha già pagato. Il carnet è il libretto di assegni: crearlo serve a sapere quali moduli sono ancora in bianco o mancano. «Compila il modulo» copia numeri e date nel modulo «Nuovo carnet» qui sopra: tu controlli e premi «Crea il carnet». Non crea nulla da solo e non cambia gli assegni già visti in banca."));
     if (!asSerie.length) box.append(el("p", { class: "muted" }, "Nessun numero visto solo in banca."));
     else box.append(tabellaGC([{ t: "Dal numero", forte: true, v: (x) => x.primo }, { t: "Al numero", v: (x) => x.ultimo }, { t: "In banca", n: true, v: (x) => x.assegni_in_banca }, { t: "Moduli nella serie", n: true, v: (x) => x.moduli_nella_serie }, { t: "Dal", v: (x) => (x.dal ? data(x.dal) : "") }, { t: "Al", v: (x) => (x.al ? data(x.al) : "") }, { t: "Totale", n: true, v: (x) => asNumero(x.totale) }, { t: "Carnet", v: (x) => (x.in_carnet ? etichettaGC("già in un carnet", "fatto") : etichettaGC("senza carnet", "giallo")) },
-      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
+      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { nuovoCarnet.open = true; inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
   }
   function asStampa(titolo, righe) {
     const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa: consenti i popup."); return; }
@@ -5061,12 +5786,13 @@
   }
 
   let cdRighe = [], cdCerca = "";
-  async function caricaConducenti() {
+  async function caricaConducenti(targaAperta = "", esito = "") {
     avviso("");
-    const r = await db.from("veicoli_conducenti_elenco").select("*").order("verbali", { ascending: false, nullsFirst: false });
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } cdRighe = r.data || []; disegnaConducenti();
+    const r = await db.from("veicoli_conducenti_elenco").select("*").eq("veicolo_personale", false).order("verbali", { ascending: false, nullsFirst: false });
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    cdRighe = r.data || []; disegnaConducenti(targaAperta, esito);
   }
-  function disegnaConducenti() {
+  function disegnaConducenti(targaAperta, esito) {
     const box = $("cd-corpo"); box.replaceChildren();
     const ce = el("input", { type: "search", placeholder: "Targa o intestatario", autocomplete: "off", "aria-label": "Cerca" }); ce.value = cdCerca; box.append(skFiltro(["Cerca", ce]));
     const out = el("div", {}); box.append(out);
@@ -5075,37 +5801,79 @@
       out.append(cifreGC([["Targhe", String(r.length)], ["Verbali", String(r.reduce((t, x) => t + Number(x.verbali || 0), 0))], ["Verbali senza conducente indicato", String(r.reduce((t, x) => t + Number(x.verbali_senza_conducente || 0), 0))]]));
       out.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa },
-        { t: "Intestato a", v: (x) => (x.intestatari || "—") + (x.veicolo_personale ? " (personale)" : "") },
+        { t: "Intestato a", v: (x) => x.intestatari || "—" },
         { t: "Verbali", n: true, v: (x) => x.verbali || 0 },
-        { t: "Conducente", v: (x) => (x.conducente_attuale ? etichettaGC(x.conducente_attuale, "fatto") : etichettaGC("non indicato", "giallo")) },
+        { t: "Conducente", v: (x) => vediConducente(x) },
         { t: "Senza conducente", n: true, v: (x) => x.verbali_senza_conducente || 0 },
-      ], r, { dettaglio: (x, td) => cdDettaglio(x, td) })); };
-    ce.addEventListener("input", vai); vai();
+      ], r, { aperta: (x) => x.targa === targaAperta, dettaglio: (x, td) => cdDettaglio(x, td, x.targa === targaAperta ? esito : "") })); };
+    ce.addEventListener("input", () => { targaAperta = ""; esito = ""; vai(); }); vai();
   }
-  async function cdDettaglio(x, td) {
+  function vediConducente(x) {
+    if (x.conducente_attuale) return etichettaGC(x.conducente_attuale, "fatto");
+    if (Number(x.assegnazioni) > 0) return etichettaGC("Vedi storico", "info");
+    return etichettaGC("Da indicare", "giallo");
+  }
+  async function cdDettaglio(x, td, esito) {
     td.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const r = await db.from("veicoli_conducenti").select("*").eq("targa", x.targa).is("annullato_il", null).order("dal", { ascending: false });
     if (r.error) { td.replaceChildren(el("p", { class: "muted" }, "Lettura non riuscita: " + r.error.message)); return; }
     const lista = r.data || [], dov = el("div", { class: "fp-dett" });
-    dov.append(el("p", { class: "muted" }, "I documenti dicono solo a chi è intestato il verbale, non chi guidava. Qui scrivi chi guidava, il periodo e da dove lo sai."));
     if (lista.length) dov.append(tabellaGC([
       { t: "Conducente", forte: true, v: (c) => c.conducente },
       { t: "Dal", v: (c) => data(c.dal) }, { t: "Al", v: (c) => (c.al ? data(c.al) : "in corso") },
       { t: "Fonte", v: (c) => c.fonte + (c.nota ? " · " + c.nota : "") },
       { t: "Azioni", az: true, v: (c) => { const w = el("span", {});
-        if (!c.al) w.append(pulsanteGC("Chiudi", async () => { const d = prompt("Fino a che giorno guidava? (aaaa-mm-gg)", new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })); if (!d) return; const e = await db.rpc("conducente_chiudi", { p_id: c.id, p_al: d }); if (e.error) { avviso("Non chiuso: " + e.error.message); return; } await caricaConducenti(); }, "btn small"), " ");
-        w.append(pulsanteGC("Annulla", async () => { const m = prompt("Perché annulli? (resta nello storico)"); if (!m) return; const e = await db.rpc("conducente_annulla", { p_id: c.id, p_motivo: m }); if (e.error) { avviso("Non annullato: " + e.error.message); return; } await caricaConducenti(); }, "btn small"));
+        if (!c.al) w.append(pulsanteGC("Chiudi", async () => { const d = prompt("Fino a che giorno guidava? (aaaa-mm-gg)", new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })); if (!d) return; const e = await db.rpc("conducente_chiudi", { p_id: c.id, p_al: d }); if (e.error) { avviso("Non chiuso: " + e.error.message); return; } await caricaConducenti(x.targa, "Periodo chiuso."); }, "btn small"), " ");
+        w.append(pulsanteGC("Annulla", async () => { const m = prompt("Perché annulli? (resta nello storico)"); if (!m) return; const e = await db.rpc("conducente_annulla", { p_id: c.id, p_motivo: m }); if (e.error) { avviso("Non annullato: " + e.error.message); return; } await caricaConducenti(x.targa, "Assegnazione annullata."); }, "btn small"));
         return w; } },
     ], lista));
     else dov.append(el("p", {}, "Nessun conducente scritto per questa targa."));
     const nome = el("input", { type: "text", placeholder: "Nome e cognome", "aria-label": "Conducente" }), dal = el("input", { type: "date", "aria-label": "Dal" }), al = el("input", { type: "date", "aria-label": "Al (vuoto = in corso)" }),
       fonte = el("input", { type: "text", placeholder: "Fonte: documento, messaggio, parola del titolare", "aria-label": "Fonte" }), nota = el("input", { type: "text", placeholder: "Nota (facoltativa)", "aria-label": "Nota" });
-    const salva = pulsanteGC("Salva conducente", async (b) => {
-      if (!nome.value.trim() || !dal.value || !fonte.value.trim()) { avviso("Servono nome, data di inizio e fonte."); return; }
-      b.disabled = true; const e = await db.rpc("conducente_assegna", { p_targa: x.targa, p_conducente: nome.value, p_dal: dal.value, p_al: al.value || null, p_fonte: fonte.value, p_nota: nota.value || null });
-      if (e.error) { b.disabled = false; avviso("Non salvato: " + e.error.message); return; }
-      avviso("Conducente salvato.", true); await caricaConducenti(); }, "btn small");
-    dov.append(el("h4", { style: "margin:.6rem 0 .3rem" }, "Aggiungi chi guidava"), skFiltro(["Conducente", nome], ["Dal", dal], ["Al (vuoto = in corso)", al], ["Fonte (obbligatoria)", fonte], ["Nota", nota]), salva);
+    const stato = el("p", { class: "msg", role: "status", "aria-atomic": "true" }, esito);
+    stato.hidden = !esito;
+    const mostraEsito = (testo) => { stato.hidden = false; stato.textContent = testo; };
+    const salva = el("button", { class: "btn small", type: "submit" }, "Salva conducente");
+    const modulo = el("form", {}, skFiltro(["Conducente", nome], ["Dal", dal], ["Al (vuoto = in corso)", al], ["Fonte (obbligatoria)", fonte], ["Nota", nota]), salva, stato);
+    modulo.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      if (salva.disabled) return;
+      const mancanti = [[nome, "il nome del conducente"], [dal, "la data di inizio"], [fonte, "la fonte"]].filter(([campo]) => !campo.value.trim());
+      if (mancanti.length) {
+        mostraEsito("Compila " + mancanti.map(([, voce]) => voce).join(", ") + ".");
+        mancanti[0][0].focus();
+        return;
+      }
+      if (al.value && al.value < dal.value) {
+        mostraEsito("La data di fine deve essere uguale o successiva alla data di inizio.");
+        al.focus();
+        return;
+      }
+      const sovrapposto = lista.find((c) => (!al.value || c.dal <= al.value) && (!c.al || c.al >= dal.value));
+      if (sovrapposto) {
+        mostraEsito("Periodo già assegnato a " + sovrapposto.conducente + " dal " + data(sovrapposto.dal) +
+          (sovrapposto.al ? " al " + data(sovrapposto.al) + "." : " ed è ancora in corso."));
+        return;
+      }
+      salva.disabled = true;
+      mostraEsito("Salvataggio in corso…");
+      try {
+        const { error } = await db.rpc("conducente_assegna", {
+          p_targa: x.targa, p_conducente: nome.value.trim(), p_dal: dal.value, p_al: al.value || null,
+          p_fonte: fonte.value.trim(), p_nota: nota.value.trim() || null,
+        });
+        if (error) throw error;
+      } catch (errore) {
+        mostraEsito("Salvataggio non riuscito. " + (errore.message || "Riprova tra poco."));
+        salva.disabled = false;
+        return;
+      }
+      modulo.reset();
+      mostraEsito("Conducente salvato.");
+      salva.disabled = false;
+      await caricaConducenti(x.targa, "Conducente salvato.");
+    });
+    dov.append(el("h4", { style: "margin:.6rem 0 .3rem" }, "Aggiungi chi guidava"), modulo);
     td.replaceChildren(dov);
   }
 
@@ -5422,8 +6190,18 @@
   let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [], vvContratti = [], vvOfferte = [], vvRic = [], vvFat = [], vvPag = [];
   async function caricaVeicoli() {
     avviso(""); vvVista = VV_MAP[ricorda("scheda_s8")] || "fascicoli";
-    const [a, b, c, o, r, f, pg] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200)]);
-    const err = a.error || b.error || c.error || o.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; vvContratti = c.data || []; vvOfferte = o.data || []; vvRic = r.data || []; vvFat = f.data || []; vvPag = pg.data || []; disegnaVeicoli();
+    const [a, b, c, o, r, f, pg, personali] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200), esclusioniNoleggi()]);
+    const err = a.error || b.error || c.error || o.error || r.error || f.error || pg.error || personali.errore;
+    if (err) { $("vv-corpo").replaceChildren(); avviso("Lettura non riuscita: " + err.message); return; }
+    const aziendale = (x) => !personali.targhe.has(chiaveNoleggio(x.targa));
+    vvVeicoli = (a.data || []).filter(aziendale);
+    vvDocs = (b.data || []).filter(aziendale);
+    vvContratti = (c.data || []).filter(aziendale);
+    vvOfferte = o.data || [];
+    vvRic = (r.data || []).filter(aziendale);
+    vvFat = (f.data || []).filter(aziendale);
+    vvPag = (pg.data || []).filter(aziendale);
+    disegnaVeicoli();
   }
   // Pagamenti Leasys e fatture di una targa (riconciliazione): cifre dalla vista, righe dalle tabelle.
   function riconciliazioneVeicolo(targa) {
@@ -5460,12 +6238,11 @@
       return;
     }
     if (vvVista === "fascicoli") {
-      box.append(cifreGC([["Veicoli", String(vvVeicoli.length)], ["Intestati a persone", String(vvVeicoli.filter((x) => x.intestatario_persona).length)], ["Documenti collegati", String(vvDocs.length)]]));
+      box.append(cifreGC([["Veicoli aziendali", String(vvVeicoli.length)], ["Documenti collegati", String(vvDocs.length)]]));
       box.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Intestatario", v: (x) => x.intestatari || "" },
         { t: "Noleggiatore", v: (x) => { const c = vvContratti.find((y) => y.targa === x.targa); return c ? (c.noleggiatore || "non scritto") + (c.marca_modello ? " · " + c.marca_modello : "") : ""; } },
         { t: "Verbali", n: true, v: (x) => x.verbali }, { t: "Periodo dei verbali", v: periodo }, { t: "Documenti del noleggio", n: true, v: (x) => x.documenti_noleggio },
-        { t: "Persona", v: (x) => (x.intestatario_persona ? etichettaGC("a nome di persona", "giallo") : "") },
       ], vvVeicoli, { dettaglio: (x, td) => { td.replaceChildren(); const d = vvDocs.filter((y) => y.targa === x.targa);
         td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, x.documenti_totali + " documenti citano la targa " + x.targa + (x.documenti_totali > d.length ? " (qui i " + d.length + " di noleggio, assicurazioni, PEC, cartelle, verbali e PagoPA)" : "") + "."),
           d.length ? tabellaGC([{ t: "Documento", forte: true, v: (y) => y.nome_file }, { t: "Tipo", v: (y) => y.categoria }, { t: "Originale", az: true, v: (y) => skOriginale(y) }], d.slice(0, 80)) : el("p", { class: "muted" }, "Nessun documento collegato.")));
@@ -5605,29 +6382,6 @@
     box.append(el("p", { class: "muted" }, "I modelli sono ricavati dal testo dei contratti già archiviati dal titolare: sono cambiati solo i dati della persona e le cifre, che nel testo sono segnaposto. Nel modello a tempo indeterminato la tabella retributiva del CCNL è quella del 2018 e non si ripropone: si completa a mano."));
     box.append(tabellaGC([{ t: "Modello", forte: true, v: (m) => m.nome }, { t: "Tipo", v: (m) => m.tipo }, { t: "Lunghezza", n: true, v: (m) => String(m.testo.length).replace(/\B(?=(\d{3})+$)/g, ".") + " caratteri" }], ctModelli, { dettaglio: (m, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" }); ctParagrafi(m.testo).forEach((p) => d.append(el("p", {}, p.trim()))); td.append(d); } }));
   }
-  async function caricaLavMag() {
-    avviso("");
-    const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"))]);
-    if (lv.error || nn.error) { avviso("Lettura non riuscita: " + (lv.error || nn.error).message); return; }
-    nomiNostri = nn.data || []; const dl = $("lm-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
-    const l = $("lm-lista"); l.replaceChildren();
-    if ((lv.data || []).length) l.append(tabellaGC([
-      { t: "Promemoria", forte: true, v: (v) => v.testo },
-      { t: "Quantità", n: true, v: (v) => prNum(v.quantita) + " " + v.unita },
-      { t: "Stato", v: (v) => v.stato === "da_prendere" ? etichettaGC("Da prendere", "giallo") : v.stato === "preso" ? etichettaGC("Preso", "fatto") : etichettaGC("Annullata", "neutro") },
-      { t: "Chi e quando", v: (v) => (v.stato === "preso" ? "Preso da " + v.preso_da + " il " + new Date(v.preso_il).toLocaleString("it-IT") : "") + (v.nota ? (v.stato === "preso" ? " · " : "") + v.nota : "") },
-      { t: "Azione", az: true, v: (v) => v.stato === "da_prendere" ? pulsanteGC("Annulla", async () => { await db.rpc("lavagna_annulla", { p_id: v.id }); await caricaLavMag(); }, "small sec") : "" },
-    ], lv.data, { classe: (v) => v.stato === "da_prendere" ? "giallo" : "" }));
-    if (!(lv.data || []).length) l.append(el("p", { class: "muted" }, "La lavagna è vuota."));
-  }
-  $("lm-aggiungi").addEventListener("click", async () => {
-    const nome = $("lm-nome").value.trim(), n = nomiNostri.find((x) => x.nome.toLowerCase() === nome.toLowerCase());
-    const q = Number($("lm-q").value.replace(",", ".")); if (!(q > 0)) { avviso("Scrivi la quantità."); return; }
-    if (nome && !n) { avviso("Il prodotto deve essere un nome nostro del dizionario, oppure scrivi un promemoria libero."); return; }
-    const testo = $("lm-testo").value.trim(); if (!n && !testo) { avviso("Scegli un prodotto o scrivi un promemoria."); return; }
-    const { error } = await db.rpc("lavagna_aggiungi", { p_nome: n ? n.id : null, p_testo: n ? null : testo, p_quantita: q, p_unita: $("lm-u").value });
-    if (error) { avviso(error.message); return; } ["lm-nome", "lm-q", "lm-testo"].forEach((i) => { $(i).value = ""; }); await caricaLavMag();
-  });
   let scFornitori = [], scArticoli = [];
   async function caricaScorte() {
     avviso("");
@@ -5956,14 +6710,14 @@
   // ── Prima nota: registri Cassa, Banca, SumUp come libri con saldo progressivo (21/11/2026, come la vecchia prima nota) e Carte ──
   // Righe dalla più recente, raggruppate per giorno; il saldo si calcola nelle viste prima_nota_cassa_libro / _banca_libro / _sumup_libro (migrazione 0557).
   const NOTA_REGISTRO = {
-    cassa: "Cassa: corrispettivi in contanti (entrate), pagamenti in contanti dichiarati e versamenti in banca (uscite). Saldo = riporto del 01/01/2026 più le righe. Tocca una riga per il dettaglio.",
+    cassa: "Cassa: corrispettivi in contanti (entrate), pagamenti in contanti dichiarati e versamenti in banca (uscite). Saldo per esercizio = riporto verificato più le righe. Senza riporto o con incassi contanti da riscontrare, il saldo non è definitivo. Tocca una riga per il dettaglio.",
     banca: "Conto Banco BPM 5462: tutti i movimenti dell'estratto conto, con fornitore e fattura quando sono collegati. Il saldo progressivo comprende anche le liste movimenti provvisorie acquisite. Le vendite dei registri POS si consultano per circuito.",
     sumup: "Conto SumUp: versamenti SumUp, giroconti verso la banca e bonifici a dipendenti e fornitori da estratto.",
     carta: "Pagamenti con carta (Nexi/BNL), dichiarati dal titolare. L'addebito in banca non si conta una seconda volta.",
     provvisori: "Fatture senza prova di pagamento: non entrano in nessun saldo. Il metodo è quello scritto nell'anagrafica del fornitore, mai quello dell'XML. Tocca una riga per decidere.",
   };
   const LIBRI_PN = { cassa: "prima_nota_cassa_libro", banca: "prima_nota_banca_libro", sumup: "prima_nota_sumup_libro" };
-  const PRIMO_MESE_PN = { cassa: "2026-01", banca: "2020-10", sumup: "2026-08" };
+  const PRIMO_MESE_PN = { cassa: "2026-01", banca: "2026-01", sumup: "2026-08" };
   const ESITO_PN = { riconciliato: ["Riconciliato", ""], dichiarato: ["Dichiarato", ""], da_verificare: ["Da verificare", "giallo"] };
   let primaNota = [], primaNotaScarti = [], pnRegPrec = null, pnSequenza = 0;
   async function caricaPrimaNota() {
@@ -5979,7 +6733,10 @@
   }
   const segnoEuro = (n) => (Number(n) >= 0 ? "+" : "-") + euro(Math.abs(Number(n)));
   function mesiLibro(reg) {
-    const oggi = oggiRoma(), out = []; let a = Number(oggi.slice(0, 4)), m = Number(oggi.slice(5, 7));
+    const limite = reg === "banca" ? "2026-12" : "9999-12";
+    const oggi = oggiRoma(), out = [];
+    const ultimo = oggi.slice(0, 7) < limite ? oggi.slice(0, 7) : limite;
+    let a = Number(ultimo.slice(0, 4)), m = Number(ultimo.slice(5, 7));
     for (let i = 0; i < 400; i++) { const k = a + "-" + String(m).padStart(2, "0"); out.push(k); if (k <= PRIMO_MESE_PN[reg]) break; m--; if (m === 0) { m = 12; a--; } }
     return out;
   }
@@ -5993,6 +6750,80 @@
       sc.append(d);
     });
     if (!primaNotaScarti.length) sc.append(el("p", { class: "muted" }, "Nessuna riga in attesa."));
+  }
+
+  // Gli incassi operativi riconciliano prove esistenti; non generano una seconda vendita.
+  NOTA_REGISTRO.incassi = "Menu: pagamento dichiarato dall’operatore. B&B: anticipo effettivamente catturato, non ricavo da consumo. Collega ogni quota alla chiusura RT o all’accredito già presente: nessun movimento viene sommato due volte.";
+  $("pn-registro").append(el("option", {value:"incassi"}, "Incassi operativi · Menu e B&B"));
+  async function disegnaIncassiOperativi() {
+    const box=$("lista-pn");box.textContent="Carico gli incassi…";
+    const r=await tutteLePagine(()=>db.from("incassi_operativi").select("*").order("data",{ascending:false,nullsFirst:true}).order("chiave"));
+    if($("pn-registro").value!=="incassi")return;
+    if(r.error){box.textContent="Lettura non riuscita: "+r.error.message;return;}
+    box.replaceChildren();const filtro=el("select",{"aria-label":"Stato degli incassi"},el("option",{value:"aperti"},"Da riscontrare"),el("option",{value:"tutti"},"Tutti gli incassi"));const elenco=el("div",{});box.append(el("div",{class:"row"},filtro),elenco);
+    const mostra=()=>{const righe=(r.data||[]).filter(x=>filtro.value==="tutti"||x.stato!=="riscontrato");elenco.replaceChildren();if(!righe.length){elenco.append(el("p",{class:"muted"},"Nessun incasso in questo filtro."));return;}
+      elenco.append(tabellaGC([
+        {t:"Data incasso",v:x=>x.data?data(x.data):"Da verificare"},{t:"Origine",v:x=>x.descrizione},{t:"Metodo",v:x=>x.metodo},
+        {t:"Incasso",n:true,v:x=>cassaEuro(x.importo)},{t:"Da riscontrare",n:true,v:x=>cassaEuro(x.da_riscontrare)},
+        {t:"Contabilità",v:x=>etichettaGC(x.stato==="riscontrato"?"Riscontrato":x.stato==="parziale"?"Parziale":"Da riscontrare",x.stato==="riscontrato"?"fatto":"giallo")},
+        {t:"Prove",az:true,v:x=>pulsanteGC("Collega / rettifica",()=>apriIncassoOrigine(x.ordine_id,x.ricarica_id),"small sec")}
+      ],righe));};filtro.addEventListener("change",mostra);mostra();
+  }
+  async function apriIncassoOrigine(ordine,ricarica) {
+    const sopra=el("div",{style:"position:fixed;inset:0;z-index:90;background:#0006;overflow:auto;padding:16px;display:flex;align-items:flex-start;justify-content:center"});
+    const box=el("div",{class:"card",style:"background:var(--pannello,#fff);width:min(760px,100%);margin:3vh 0;padding:20px"});
+    const corpo=el("div",{}),chiudi=pulsanteGC("Chiudi",()=>sopra.remove(),"small sec");box.append(el("div",{class:"row"},el("h2",{},"Riscontro dell’incasso"),chiudi),corpo);sopra.append(box);document.body.append(sopra);
+    const carica=async()=>{
+      corpo.textContent="Carico le prove…";
+      const campo=ordine!=null?"ordine_id":"ricarica_id",valore=ordine??ricarica;
+      const [a,b]=await Promise.all([db.from("incassi_operativi").select("*").eq(campo,valore).limit(1),db.from("incassi_riscontri").select("*").eq(campo,valore).order("id",{ascending:false})]);
+      if(a.error||b.error){corpo.textContent="Lettura non riuscita: "+(a.error||b.error).message;return;}
+      const x=(a.data||[])[0];corpo.replaceChildren();
+      if(!x){corpo.append(el("p",{},"Non c’è un incasso effettivo registrato per questa origine. Gli ordini non pagati e le ricariche in attesa non producono movimenti."));return;}
+      corpo.append(el("p",{},x.descrizione+" · "+cassaEuro(x.importo)+" · "+x.metodo+" · "+(x.data?data(x.data):"data da verificare")),el("p",{class:"muted"},"Riscontrato "+cassaEuro(x.riscontrato)+"; da riscontrare "+cassaEuro(x.da_riscontrare)+". Il collegamento usa importi già nei registri e non aggiunge ricavi o denaro."));
+      if(ordine!=null){
+        const ds=el("details",{});ds.open=!x.data;ds.append(el("summary",{},x.data?"Rettifica la data dell’incasso":"Verifica la data dell’incasso"));
+        const dt=el("input",{type:"date",value:x.data||oggiRoma(),max:oggiRoma(),"aria-label":"Data effettiva dell’incasso"});
+        const fonte=el("input",{type:"text",placeholder:"Fonte: scontrino / ricevuta / riscontro", "aria-label":"Fonte della data incasso"});
+        const stato=el("p",{class:"muted",role:"status"});
+        ds.append(el("p",{class:"muted"},"La data in cui premi Pagato non prova quando hai ricevuto il denaro. Indica la data reale verificata. Una rettifica riapre i collegamenti alle prove."),el("div",{class:"row"},dt,fonte,pulsanteGC("Conferma la data",async(b)=>{
+          if(!dt.value||fonte.value.trim().length<3){stato.textContent="Indica la data e la fonte del riscontro.";return;}b.disabled=true;
+          const r=await db.rpc("incasso_menu_data",{p_ordine:ordine,p_data:dt.value,p_motivo:fonte.value.trim()});b.disabled=false;
+          if(r.error){stato.textContent=r.error.message;return;}await carica();if($("pn-registro").value==="incassi")disegnaIncassiOperativi();
+        },"small")),stato);corpo.append(ds);
+        const storico=await db.from("incassi_date_storico").select("data_precedente,data_verificata,motivo,creato_il").eq("ordine_id",ordine).order("id",{ascending:false});
+        if(!storico.error&&(storico.data||[]).length){const h=el("details",{});h.append(el("summary",{},"Storico delle date verificate"));storico.data.forEach(r=>h.append(el("p",{class:"muted"},(r.data_precedente?data(r.data_precedente):"Non indicata")+" → "+data(r.data_verificata)+" · "+r.motivo)));corpo.append(h);}
+      }
+      if(x.anomalia)corpo.append(el("p",{class:"tag giallo"},x.anomalia));
+      if(!x.anomalia&&Number(x.da_riscontrare)>0&&x.data){
+        const tipo=el("select",{"aria-label":"Tipo di prova"},el("option",{value:"rt"},"Chiusura RT del giorno"));if(x.metodo!=="contanti")tipo.append(el("option",{value:"banca"},"Accredito bancario"));
+        const dal=el("input",{type:"date",value:x.data,"aria-label":"Accrediti dal"}),al=el("input",{type:"date",value:oggiRoma(),"aria-label":"Accrediti al"});
+        const scelta=el("select",{"aria-label":"Documento o movimento da collegare",style:"width:100%"});
+        const importo=el("input",{type:"text",inputmode:"decimal",value:String(x.da_riscontrare).replace(".",","),"aria-label":"Quota da collegare"});
+        const rif=el("input",{type:"text",placeholder:"Numero scontrino / riferimento e riscontro documentale",maxlength:"500","aria-label":"Riferimento documentale"});
+        const esito=el("p",{role:"status",class:"muted"});
+        let candidati=[];
+        const cerca=async()=>{
+          scelta.replaceChildren(el("option",{value:""},"Carico…"));esito.textContent="";
+          const q=tipo.value==="rt"?db.from("corrispettivi").select("id,data,dispositivo,progressivo,pagato_contanti,pagato_elettronico").eq("data",x.data).order("progressivo")
+            :db.from("movimenti_banca").select("id,data_contabile,importo,descrizione").gt("importo",0).gte("data_contabile",dal.value||x.data).lte("data_contabile",al.value||oggiRoma()).order("data_contabile",{ascending:false}).order("id");
+          const r=await q.limit(201);if(r.error){esito.textContent=r.error.message;scelta.replaceChildren();return;}candidati=r.data||[];
+          scelta.replaceChildren(el("option",{value:""},"Scegli una prova"),...candidati.slice(0,200).map(c=>el("option",{value:String(c.id)},tipo.value==="rt"?data(c.data)+" · RT "+c.dispositivo+" · chiusura "+c.progressivo:"#"+c.id+" · "+data(c.data_contabile)+" · "+cassaEuro(c.importo)+" · "+String(c.descrizione||"").slice(0,80))));
+          if(candidati.length>200)esito.textContent="Oltre 200 accrediti: restringi le date per trovare la prova.";else if(!candidati.length)esito.textContent="Nessuna prova nel periodo. Se il contante non è compreso nell’RT, il riscontro resta aperto: non collegarlo a un versamento bancario né creare un secondo incasso.";
+        };
+        const salva=pulsanteGC("Collega la quota",async(bottone)=>{
+          const v=Number(importo.value.replace(",","."));if(!scelta.value||!Number.isFinite(v)||v<=0||v>Number(x.da_riscontrare)||rif.value.trim().length<3){esito.textContent="Scegli una prova, una quota valida e il riferimento documentale.";return;}
+          bottone.disabled=true;const r=await db.rpc("incasso_collega",{p_ordine:ordine??null,p_ricarica:ricarica??null,p_corrispettivo:tipo.value==="rt"?scelta.value:null,p_movimento:tipo.value==="banca"?scelta.value:null,p_importo:v,p_riferimento:rif.value.trim()});bottone.disabled=false;
+          if(r.error){esito.textContent="Non collegato: "+r.error.message;return;}await carica();if($("pn-registro").value==="incassi")disegnaIncassiOperativi();
+        },"small");
+        corpo.append(el("div",{class:"row"},tipo,dal,al,pulsanteGC("Cerca prove",cerca,"small sec")),scelta,el("div",{class:"row"},el("label",{},"Quota € ",importo),rif,salva),esito);
+        tipo.addEventListener("change",cerca);await cerca();
+      }
+      if((b.data||[]).length){corpo.append(el("h3",{},"Prove e rettifiche"));(b.data||[]).forEach(r=>{
+        const row=el("div",{class:"row"},el("span",{},cassaEuro(r.importo)+" · "+(r.corrispettivo_id?"RT":"Banca #"+r.movimento_id)+" · "+r.riferimento+(r.annullato_il?" · annullato: "+r.annullato_motivo:"")));
+        if(!r.annullato_il)row.append(pulsanteGC("Rettifica",async()=>{const motivo=window.prompt("Motivo della rettifica del collegamento (il documento originale resta invariato):");if(!motivo||motivo.trim().length<3)return;const e=await db.rpc("incasso_scollega",{p_id:r.id,p_motivo:motivo.trim()});if(e.error){avviso(e.error.message);return;}await carica();if($("pn-registro").value==="incassi")disegnaIncassiOperativi();},"small sec"));corpo.append(row);
+      });}
+    };await carica();
   }
   // ── Provvisori (0595, voce 6): fatture senza prova di pagamento. Conferma in cassa (data e motivo), attendi la banca, da decidere, dubbio ──
   const GRUPPI_PROV = { saldo_gruppo: ["Saldo documentato per il gruppo · riparto aperto", "info"], storico: ["Storico indica pagata · prova da verificare", "giallo"], da_decidere: ["Da decidere", "giallo"], attesa_banca: ["In attesa della banca", "info"], cassa: ["Cassa: da confermare", "giallo"], parziale: ["Pagata in parte", "rosso"], dubbio: ["Dubbio", "rosso"] };
@@ -6137,6 +6968,7 @@
     $("pn-nota").textContent = NOTA_REGISTRO[reg];
     const prov = reg === "provvisori", circuito = { pos_numia: "NUMIA", pos_sumup: "SUMUP" }[reg]; $("pn-n").closest(".tot").hidden = prov || !!circuito; sel.hidden = prov;
     scartiPrimaNota();
+    if (reg === "incassi") { sel.hidden=true; $("pn-n").closest(".tot").hidden=true; await disegnaIncassiOperativi(); return; }
     if (prov) { pnRegPrec = reg; await disegnaProvvisori(); return; }
     if (circuito) {
       const box = $("lista-pn");
@@ -6226,7 +7058,7 @@
   function disegnaLibro(reg, righe) {
     const ent = righe.reduce((s, x) => s + Number(x.entrata), 0), usc = righe.reduce((s, x) => s + Number(x.uscita), 0);
     $("pn-n").textContent = righe.length; $("pn-ent").textContent = euro(ent); $("pn-usc").textContent = euro(usc);
-    $("pn-ver-l").textContent = "Saldo a fine periodo"; $("pn-ver").textContent = righe.length ? euro(righe[0].saldo) : "–";
+    $("pn-ver-l").textContent = "Saldo a fine periodo"; $("pn-ver").textContent = righe.length ? cassaEuro(righe[0].saldo) : "–";
     const descr = reg === "cassa" ? (x) => x.fornitore || (x.tipo === "corrispettivi" ? "Corrispettivi" : "Banca")
       : reg === "banca" ? (x) => x.fornitore || x.assegno_beneficiario || x.descrizione : (x) => x.descrizione;
     const dettBanca = (x) => { const t = x.fatture ? "Fattura " + x.fatture : (x.fornitore ? x.descrizione : "");
@@ -6241,7 +7073,7 @@
       { t: "Dettaglio", v: dett },
       { t: "Entrate", n: true, v: (x) => (Number(x.entrata) ? el("b", { class: "pos" }, euro(x.entrata)) : "–") },
       { t: "Uscite", n: true, v: (x) => (Number(x.uscita) ? el("b", { class: "neg" }, euro(x.uscita)) : "–") },
-      { t: "Saldo", n: true, v: (x) => euro(x.saldo) },
+      { t: "Saldo", n: true, v: (x) => cassaEuro(x.saldo) },
     ], righe, {
       gruppo: (x) => x.data,
       titoloGruppo: (g, items) => { const net = items.reduce((s, y) => s + Number(y.entrata) - Number(y.uscita), 0); return data(g) + " · " + items.length + (items.length === 1 ? " operazione" : " operazioni") + " · " + segnoEuro(net); },
@@ -6318,6 +7150,7 @@
           riga.append(t, el("span", { class: "a" }, euro(r.importo)));
           if (rimborsato > 0) riga.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Rimborsati " + euro(rimborsato)));
           if (r.nota) riga.append(el("span", { class: "m", style: "grid-column:1/-1" }, r.nota));
+          if (["catturata", "rimborsata"].includes(r.stato)) riga.append(pulsanteGC("Riscontro in Prima nota", () => apriIncassoOrigine(null, r.id), "btn small sec"));
           if (r.stato === "catturata") {
             const importo = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo da rimborsare", "aria-label": "Importo da rimborsare" });
             const motivo = el("input", { type: "text", placeholder: "Motivo (obbligatorio)", "aria-label": "Motivo del rimborso" });
@@ -6919,7 +7752,8 @@
     const errore = ar.error || ca.error || mo.error || saldi.error; if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     mgArt = ar.data || []; mgSaldi = saldi.data || []; mgCarrello = ca.data || [];
     $("mg-n").textContent = new Set(mgSaldi.map(x => x.nome_nostro_id)).size; $("mg-car").textContent = mgCarrello.length; $("mg-sc").textContent = mgArt.filter((x) => giorniDa(x.prima_data) > 30).length; $("mg-da").textContent = mgArt.filter((x) => !x.nome_nostro_id).length;
-    disegnaMagazzino(); disegnaMgCarrello();
+    if (mgTab === "giacenze" || mgTab === "forniture") disegnaMagazzino();
+    disegnaMgCarrello();
     const m = $("lista-mg-mov"); m.replaceChildren();
     (mo.data || []).forEach((x) => { const r = el("div", { class: "inv" + (x.tipo === "storno" ? " giallo" : "") }); r.append(el("span", { class: "f" }, (x.riga && x.riga.descrizione) || "–"), el("span", { class: "a" }, (x.tipo === "storno" ? "+" : "−") + Number(x.quantita) + " " + (x.unita || "")));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, new Date(x.creato_il).toLocaleString("it-IT") + " · " + x.origine + " · " + (x.operatore || ""))); m.append(r); });
@@ -6928,7 +7762,9 @@
   function mostraTabMg(t) {
     mgTab = t; $("mg-tab").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
     $("mg-giacenze").hidden = t !== "giacenze" && t !== "forniture"; $("mg-carrello").hidden = t !== "carrello"; $("mg-movimenti").hidden = t !== "movimenti";
+    $("mg-conta").hidden = t !== "conta";
     if (t === "giacenze" || t === "forniture") disegnaMagazzino();
+    if (t === "conta") caricaNomiContaMagazzino();
   }
   $("mg-tab").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) mostraTabMg(b.dataset.t); });
   $("mg-filtro").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; mgFiltro = b.dataset.f; $("mg-filtro").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); disegnaMagazzino(); });
@@ -6959,7 +7795,10 @@
         {t:"Giacenza totale",n:true,v:({saldo}) => el("b",{},prNum(saldo.giacenza) + " " + (saldo.unita_saldo || "") + (saldo.formato ? " · formato da verificare" : ""))},
         {t:"Fornitori",n:true,v:({saldo}) => String(saldo.fornitori)},
         {t:"Lotti",n:true,v:({saldo}) => String(saldo.lotti)},
-        {t:"Azioni",az:true,v:(_,apri) => pulsanteGC("Vedi forniture",apri,"small sec")}
+        {t:"Azioni",az:true,v:({saldo},apri) => el("div", {class:"row"},
+          pulsanteGC("Vedi forniture",apri,"small sec"),
+          pulsanteGC("Invia alla lavagna",() => apriLavagnaDaMagazzino(saldo),"small sec"),
+          pulsanteGC("Conta fisica",() => apriContaMagazzino({ id: saldo.nome_nostro_id, nome: saldo.nome_nostro }),"small sec"))}
       ],conFonti.slice(0,80),{dettaglio:({fonti},det) => {
         det.replaceChildren();
         if (fonti.length) tabellaFornitureMagazzino(fonti,det);
@@ -6997,6 +7836,7 @@
         if (error) { avviso(error.message); return; } avviso("Nel carrello: " + prNum(n) + " " + (x.unita || "") + " di " + x.descrizione + ". La giacenza non cambia.", true); await caricaMagazzino(); });
       butta.addEventListener("click", () => { const b = document.querySelector('#schede button[data-scheda="smaltimenti"]'); if (b) { b.click(); setTimeout(() => { $("sm-cerca").value = x.descrizione.split(" ").slice(0, 2).join(" "); cercaLottiSmaltimento(); }, 300); } });
       det.append(el("div", { class: "row", style: "align-items:center;margin-top:6px;gap:8px" }, qn, um, nota), el("div", { class: "row", style: "margin-top:6px;gap:8px" }, prel, ord, butta));
+      det.append(pulsanteGC("Conta fisica", () => apriContaMagazzino({ nome:x.descrizione, righe:lista(x.righe) }), "small sec"));
       det.append(el("p", { class: "muted", style: "margin:.4rem 0 0;font-size:.82rem" }, "Preleva: esce ora · Ordina: va nel carrello, la giacenza non cambia · Butta: spreco con motivo."));
     } }));
     if (vis.length > 80) l.append(el("p", { class: "muted" }, "Mostrati 80 su " + vis.length + ": restringi la ricerca."));
@@ -7004,6 +7844,204 @@
   $("mg-cerca").addEventListener("input", () => { clearTimeout(mgTimer); mgTimer = setTimeout(disegnaMagazzino, 250); });
   let mgTimer = null;
 
+
+  // Conta fisica: si conferma l'unità riportata sul lotto e si conserva la differenza nei movimenti.
+  let mgNomiConta = null, mgSelezioneConta = null;
+  const mgTentativiConta = new Map();
+  const mgNumConta = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 5 });
+
+  async function caricaNomiContaMagazzino() {
+    if (mgNomiConta === null) {
+      const r = await tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"));
+      if (r.error) { avviso("Ricerca dei prodotti non riuscita: " + r.error.message); return; }
+      mgNomiConta = r.data || [];
+    }
+    disegnaRicercaContaMagazzino();
+  }
+
+  function disegnaRicercaContaMagazzino() {
+    const box = $("mg-conta-risultati"); box.replaceChildren();
+    const testo = norm2(ricercaPulita($("mg-conta-cerca")));
+    if (testo.length < 2 || !mgNomiConta) return;
+    if (mgSelezioneConta && norm2(mgSelezioneConta.nome) === testo) return;
+    const nomi = mgNomiConta.filter(n => norm2(n.nome).includes(testo));
+    if (!nomi.length) {
+      box.append(el("p", {class:"muted"}, "Nessun prodotto trovato. Puoi contare una fornitura dal suo dettaglio."));
+      return;
+    }
+    const azioni = el("div", {class:"row"});
+    nomi.slice(0,15).forEach(n => azioni.append(pulsanteGC(n.nome, () => apriContaMagazzino(n), "small sec")));
+    box.append(azioni);
+    if (nomi.length > 15) box.append(el("p", {class:"muted"}, "Aggiungi qualche lettera per restringere la ricerca."));
+  }
+
+  $("mg-conta-cerca").addEventListener("input", () => {
+    mgSelezioneConta = null; $("mg-conta-lotti").replaceChildren();
+    disegnaRicercaContaMagazzino();
+  });
+
+  function apriContaMagazzino(prodotto) {
+    mgSelezioneConta = prodotto;
+    $("mg-conta-cerca").value = prodotto.nome;
+    mostraTabMg("conta");
+    caricaLottiContaMagazzino(prodotto);
+  }
+
+  async function caricaLottiContaMagazzino(prodotto) {
+    const box = $("mg-conta-lotti");
+    box.replaceChildren(el("p", {class:"muted"}, "Caricamento dei lotti…"));
+    const lotti = await tutteLePagine(() => {
+      const q = db.from("magazzino_lotti")
+        .select("riga_id,descrizione,fornitore,numero,data_fattura,lotto_fornitore,unita,giacenza")
+        .order("data_fattura", { ascending:false }).order("riga_id", { ascending:false });
+      return prodotto.id ? q.eq("nome_nostro_id", prodotto.id) : q.in("riga_id", prodotto.righe);
+    });
+    if (mgSelezioneConta !== prodotto) return;
+    if (lotti.error) { box.textContent = lotti.error.message; return; }
+    const righe = lotti.data || [];
+    box.replaceChildren();
+    if (!righe.length) {
+      box.append(el("p", {class:"muted"}, "Per questo prodotto non risultano lotti da contare."));
+      return;
+    }
+    box.append(el("p", {class:"muted"}, "Scegli il lotto che hai contato e inserisci la quantità presente nell’unità indicata."));
+    box.append(tabellaGC([
+      { t:"Lotto", forte:true, v:x => x.lotto_fornitore || "Fattura " + x.numero },
+      { t:"Prodotto e fornitore", v:x => x.descrizione + " · " + x.fornitore },
+      { t:"Fattura", v:x => x.numero + " del " + data(x.data_fattura) },
+      { t:"Giacenza", n:true, v:x => mgNumConta.format(Number(x.giacenza)) + " " + (x.unita || "") },
+      { t:"Azione", az:true, v:(x, apri) => x.unita ? pulsanteGC("Conta lotto", apri, "small") : "Unità da verificare" },
+    ],righe,{ dettaglio: (x, det) => disegnaContaLotto(x,det,prodotto) }));
+  }
+
+  function disegnaContaLotto(x,det,prodotto) {
+    const form = el("form",{class:"lavoro-campi"});
+    const qta = el("input",{type:"text",inputmode:"decimal",required:true,autocomplete:"off"});
+    const nota = el("input",{type:"text",maxlength:"200",autocomplete:"off"});
+    const b = el("button",{type:"submit",class:"btn"},"Conferma quantità contata");
+    const esito = el("p",{role:"status",class:"lavoro-intero"});
+    form.append(el("label",{},"Quantità contata ("+x.unita+")",qta),el("label",{},"Nota facoltativa",nota),b,esito);
+    const ultima = el("p",{class:"muted"});
+    det.replaceChildren(ultima,form);
+    db.from("magazzino_conteggi").select("contata,unita,contato_il")
+      .eq("riga_id",x.riga_id).order("contato_il",{ascending:false}).limit(1).maybeSingle().then(r => {
+        if (!r.error && r.data && ultima.isConnected) {
+          ultima.textContent="Ultima conta: "+mgNumConta.format(Number(r.data.contata))+" "+r.data.unita+
+            " · "+new Date(r.data.contato_il).toLocaleString("it-IT");
+        }
+      });
+    form.addEventListener("submit",async e => {
+      e.preventDefault();
+      if (b.disabled) return;
+      const valore = qta.value.trim().replace(",",".");
+      if (!/^\d{1,11}(?:\.\d{1,5})?$/.test(valore)) {
+        esito.textContent="Inserisci la quantità contata, anche zero."; qta.focus(); return;
+      }
+      const contata = Number(valore);
+      const testo = nota.value.trim();
+      const comando = JSON.stringify([x.riga_id,x.giacenza,contata,testo]);
+      if (!mgTentativiConta.has(comando)) mgTentativiConta.set(comando,crypto.randomUUID());
+      const chiave = mgTentativiConta.get(comando);
+      let registrata = false;
+      b.disabled=qta.disabled=nota.disabled=true; esito.textContent="";
+      try {
+        const { data:j,error } = await db.rpc("magazzino_conta_fisica",{
+          p_riga:x.riga_id,p_attesa:x.giacenza,p_contata:contata,p_nota:testo,p_chiave:chiave
+        });
+        if (error) { esito.textContent=error.message; return; }
+        if (j.esito==="giacenza_cambiata") {
+          mgTentativiConta.delete(comando);
+          await caricaLottiContaMagazzino(prodotto);
+          avviso("La giacenza del lotto è cambiata. Controlla il saldo aggiornato prima di confermare.");
+          return;
+        }
+        if (j.esito!=="ok") {
+          const messaggi={pezzi_interi:"Per questo lotto inserisci un numero intero di pezzi.",
+            rettifica_non_rappresentabile:"La differenza supera la precisione dei movimenti. Verifica la quantità del lotto.",
+            lotto_non_disponibile:"Il lotto non è più disponibile per la conta."};
+          esito.textContent=messaggi[j.esito] || "Controlla la quantità e il lotto.";
+          return;
+        }
+        mgTentativiConta.delete(comando);
+        registrata = true;
+        const differenza=Number(j.differenza);
+        const risultato="Conta registrata: "+mgNumConta.format(Number(j.giacenza))+" "+x.unita+
+          (differenza ? " ("+(differenza>0?"+":"")+mgNumConta.format(differenza)+" "+x.unita+")" : ".");
+        esito.textContent=risultato;
+        await caricaMagazzino();
+        if (mgSelezioneConta===prodotto) await caricaLottiContaMagazzino(prodotto);
+        avviso(risultato,true);
+      } catch {
+        if (registrata) avviso("Conta registrata. Ricarica la pagina per aggiornare il saldo.",true);
+        else esito.textContent="Collegamento interrotto. Riprova con la stessa quantità.";
+      } finally { b.disabled=qta.disabled=nota.disabled=false; }
+    });
+  }
+  // Lotti: richieste di prelievo sullo stesso nome canonico del magazzino.
+  let lmNomi = [], lmSaldi = null, lmDaMagazzino = null;
+  const lmTrovaNome = () => lmNomi.find((x) => norm2(x.nome) === norm2($("lm-nome").value.trim()));
+  function lmTestoSaldo(id) {
+    if (!lmSaldi) return "Giacenza non disponibile";
+    return (lmSaldi.get(String(id)) || []).join(" · ") || "Nessuna giacenza registrata";
+  }
+  function lmMostraSaldo() {
+    const n = lmTrovaNome(), saldo = $("lm-saldo");
+    saldo.hidden = !n;
+    saldo.textContent = n ? lmTestoSaldo(n.id) : "";
+  }
+  function apriLavagnaDaMagazzino(saldo) {
+    lmDaMagazzino = saldo;
+    vaiAPannello("lavmag");
+  }
+  async function caricaLavMag() {
+    avviso("");
+    const [lv, nn, saldi] = await Promise.all([
+      db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200),
+      tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id")),
+      tutteLePagine(() => db.from("magazzino_saldi_canonici").select("nome_nostro_id,unita_saldo,giacenza,formato").order("nome_nostro_id").order("unita_saldo").order("formato")),
+    ]);
+    if (lv.error || nn.error) { avviso("Lettura non riuscita: " + (lv.error || nn.error).message); return; }
+    lmNomi = nn.data || []; $("lm-nomi").replaceChildren(...lmNomi.map((n) => el("option", { value: n.nome })));
+    lmSaldi = saldi.error ? null : new Map();
+    if (lmSaldi) for (const s of saldi.data || []) {
+      const id = String(s.nome_nostro_id);
+      if (!lmSaldi.has(id)) lmSaldi.set(id, []);
+      lmSaldi.get(id).push(prNum(s.giacenza) + " " + s.unita_saldo + (s.formato ? " (formato da verificare)" : ""));
+    }
+    if (lmDaMagazzino) {
+      $("modulo-lavmag").open = true;
+      $("lm-nome").value = lmDaMagazzino.nome_nostro;
+      if ([...$("lm-u").options].some((o) => o.value === lmDaMagazzino.unita_saldo)) $("lm-u").value = lmDaMagazzino.unita_saldo;
+      $("lm-q").value = "";
+      $("lm-testo").value = "";
+      lmDaMagazzino = null;
+      if (!$("p-lavmag").hidden) $("lm-q").focus();
+    }
+    lmMostraSaldo();
+    const l = $("lm-lista"); l.replaceChildren();
+    if ((lv.data || []).length) l.append(tabellaGC([
+      { t: "Promemoria", forte: true, v: (v) => v.testo },
+      { t: "Quantità", n: true, v: (v) => prNum(v.quantita) + " " + v.unita },
+      { t: "Stato", v: (v) => v.stato === "da_prendere" ? etichettaGC("Da prendere", "giallo") : v.stato === "preso" ? etichettaGC("Preso", "fatto") : etichettaGC("Annullata", "neutro") },
+      { t: "Giacenza", v: (v) => v.stato === "da_prendere" && v.nome_nostro_id ? lmTestoSaldo(v.nome_nostro_id) : "" },
+      { t: "Chi e quando", v: (v) => (v.stato === "preso" ? "Preso da " + v.preso_da + " il " + new Date(v.preso_il).toLocaleString("it-IT") : "") + (v.nota ? (v.stato === "preso" ? " · " : "") + v.nota : "") },
+      { t: "Azione", az: true, v: (v) => v.stato === "da_prendere" ? pulsanteGC("Annulla", async () => { await db.rpc("lavagna_annulla", { p_id: v.id }); await caricaLavMag(); }, "small sec") : "" },
+    ], lv.data, { classe: (v) => v.stato === "da_prendere" ? "giallo" : "" }));
+    if (!(lv.data || []).length) l.append(el("p", { class: "muted" }, "La lavagna è vuota."));
+  }
+  $("lm-nome").addEventListener("input", lmMostraSaldo);
+  $("lm-aggiungi").addEventListener("click", async () => {
+    const nome = $("lm-nome").value.trim(), n = lmTrovaNome();
+    const q = Number($("lm-q").value.replace(",", ".")); if (!(q > 0)) { avviso("Scrivi la quantità."); return; }
+    if (nome && !n) { avviso("Il prodotto deve essere un nome nostro del dizionario, oppure scrivi un promemoria libero."); return; }
+    const testo = $("lm-testo").value.trim(); if (!n && !testo) { avviso("Scegli un prodotto o scrivi un promemoria."); return; }
+    const salva = $("lm-aggiungi"); salva.disabled = true;
+    try {
+      const { error } = await db.rpc("lavagna_aggiungi", { p_nome: n ? n.id : null, p_testo: n ? null : testo, p_quantita: q, p_unita: $("lm-u").value });
+      if (error) { avviso(error.message); return; }
+      ["lm-nome", "lm-q", "lm-testo"].forEach((i) => { $(i).value = ""; }); await caricaLavMag();
+    } finally { salva.disabled = false; }
+  });
   // ── Banco: lettura del QR ospite ──
   let bancoOccupato = false, bancoVideo = null, bancoCicli = 0;
   async function caricaBbBanco() {
@@ -7139,6 +8177,34 @@
 
   // ── F24 ───────────────────────────────────────────────────────────────────
   let f24Anno = [], f24Ids = null, f24Chiave = "", f24Banca = new Map(), f24Soli = [], f24ErroreBanca = "";
+
+  async function f24CaricaDescrizioni(righe) {
+    const codici = [...new Set(righe.map((r) => String(r.codice ?? "").trim()).filter(Boolean))];
+    const gruppi = [];
+    for (let i = 0; i < codici.length; i += 80) gruppi.push(codici.slice(i, i + 80));
+    const risposte = await Promise.all(gruppi.map((gruppo) =>
+      db.from("codici_tributo").select("tipo,codice,descrizione_ade,etichetta").in("codice", gruppo)));
+    const catalogo = risposte.flatMap((r) => r.error ? [] : r.data || []);
+    return new Map(catalogo.map((c) => [c.tipo + "|" + c.codice, c.descrizione_ade?.trim() || c.etichetta?.trim()]));
+  }
+
+  function f24DescrizioneVoce(riga, catalogo) {
+    const sezione = String(riga.sezione || "").trim().toUpperCase();
+    const tipo = sezione === "INPS" ? "causale_inps" : sezione === "INAIL" ? "voce_inail" : "codice_tributo";
+    const descrizione = catalogo.get(tipo + "|" + String(riga.codice ?? "").trim());
+    if (!descrizione) return "Descrizione non disponibile";
+    const categoria = String(riga.categoria || "").toLowerCase();
+    const dicitura = descrizione.replace(/^ravvedimento\s*[-–·:]\s*/i, "");
+    let voce = "Tributo";
+    if (/^sanzion[ei]\s+e\s+interessi\b/i.test(dicitura)) voce = "Sanzione e interessi";
+    else if (categoria === "sanzione" || /^sanzion[ei]\b/i.test(dicitura)) voce = "Sanzione";
+    else if (categoria === "interessi" || /^interessi\b/i.test(dicitura)) voce = "Interessi";
+    else if (Number(riga.credito) > 0 && !Number(riga.debito)) voce = "Credito";
+    else if (tipo === "causale_inps") voce = "Causale INPS";
+    else if (tipo === "voce_inail") voce = "Voce INAIL";
+    return voce + " · " + descrizione;
+  }
+
   // Legame F24 ↔ banca (0648-0650): si legge da f24_banca_collegati; il legame si scrive da solo dove la coppia è sicura, il resto si collega a mano dal dettaglio.
   async function f24CaricaBanca() {
     const [a, b] = await Promise.all([tutteLePagine(() => db.from("f24_banca_collegati").select("*").order("movimento_id").order("f24_id")), tutteLePagine(() => db.from("f24_banca_movimenti_senza_f24").select("*").order("data_contabile", { ascending: false }).order("movimento_id"))]);
@@ -7213,9 +8279,11 @@
       det.textContent = "Carico…";
       const { data: r, error } = await db.from("f24_righe").select("*").eq("f24_id", x.id).order("riga");
       if (error) { det.textContent = ""; avviso("Lettura non riuscita: " + error.message); return; }
+      const righe = r || [];
+      const descrizioni = await f24CaricaDescrizioni(righe);
       const t2 = el("table"); det.replaceChildren(el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "") + (Number(x.n_copie) > 0 ? " · stessa operazione letta anche da " + x.n_copie + (Number(x.n_copie) === 1 ? " altro file" : " altri file") + " (non si contano due volte)" : "")), t2);
-      tabella(t2, [["Sezione"], ["Codice"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
-        (r || []).map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
+      tabella(t2, [["Sezione"], ["Codice"], ["Descrizione"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
+        righe.map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", f24DescrizioneVoce(y, descrizioni), (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
       if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale su Drive ›"));
       f24BancaDettaglio(x, det);
     } }));
@@ -7626,56 +8694,6 @@
     });
   }
 
-  // ── Caricamento manuale di fatture XML / ZIP (funzione fatture-carica) ──
-  const bytesInBase64 = (buf) => { let b = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
-  $("fc-avvia").addEventListener("click", async () => {
-    const files = [...$("fc-file").files]; const out = $("fc-esito");
-    if (!files.length) { out.textContent = "Scegli almeno un file XML o ZIP."; return; }
-    $("fc-avvia").disabled = true; out.textContent = "Preparo i file…";
-    try {
-      const voci = [];
-      for (const f of files) {
-        if (/\.zip$/i.test(f.name)) {
-          if (!window.JSZip) throw new Error("lettore ZIP non caricato: ricaricate la pagina");
-          const z = await window.JSZip.loadAsync(await f.arrayBuffer());
-          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.xml$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
-        } else voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
-      }
-      if (!voci.length) { out.textContent = "Nessun file XML trovato."; $("fc-avvia").disabled = false; return; }
-      const nuoveImpronte = new Set();
-      const conteggio = {}; const problemi = []; let fatti = 0;
-      for (let i = 0; i < voci.length; i += 4) {
-        const gruppo = await Promise.all(voci.slice(i,i+4).map(async v => {
-          const bytes = await v.leggi();
-          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
-          const impronta = Array.from(digest,b => b.toString(16).padStart(2,"0")).join("");
-          return {nome:v.nome,base64:bytesInBase64(bytes),impronta};
-        }));
-        const r = await chiamaFunzione("fatture-carica", {file:gruppo.map(({nome,base64}) => ({nome,base64}))});
-        (r.esiti || []).forEach((e, indice) => {
-          conteggio[e.esito] = (conteggio[e.esito] || 0) + 1;
-          if (e.esito === "letto" && gruppo[indice]) nuoveImpronte.add(gruppo[indice].impronta);
-          if (!["letto","gia_presente"].includes(e.esito) && e.motivo) problemi.push(e.nome + ": " + e.motivo);
-        });
-        fatti += gruppo.length; out.textContent = "Letti " + fatti + " di " + voci.length + "…";
-      }
-      out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") + (problemi.length > 5 ? " (+" + (problemi.length - 5) + ")" : "") : "");
-      await caricaMesi();
-      if (nuoveImpronte.size) {
-        const {data:pendenti,error} = await db.rpc("lotti_pendenti_import",{p_impronte:[...nuoveImpronte]});
-        if (error) out.append(" Impossibile verificare i prodotti da decidere. Apri Fornitori e dizionario.");
-        else if (lista(pendenti).length) {
-          const apri = pulsanteGC("Decidi i prodotti di queste fatture (" + pendenti.length + ")", () => {
-            asImportati = new Set(pendenti);
-            ricorda("associa_modo","prodotti"); location.hash = "#/s14/associa";
-          }, "small");
-          out.append(" ",apri);
-        }
-      }
-    } catch (err) { out.textContent = "Non riuscito: " + err.message; }
-    $("fc-avvia").disabled = false;
-  });
-
   // ── Cedolini ──────────────────────────────────────────────────────────────
   // I periodi di rapporto si ricavano dagli eventi letti dai documenti (vista rapporto_eventi): assunzione (con data fine se a termine),
   // proroga (sposta la fine, stessa data di inizio), dimissioni/risoluzione (fine = giorno prima della decorrenza), cessazione (ultimo giorno).
@@ -7779,7 +8797,11 @@
   // ── Lotti: da associare e dizionario ──────────────────────────────────────
   let asFornitori = [], asCoda = [], nomiNostri = [], asImportati = null;
   function modoAssocia(m) {
-    $("as-modo").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.modo === m));
+    $("as-modo").querySelectorAll("button").forEach((b) => {
+      const attiva = b.dataset.modo === m;
+      b.classList.toggle("on", attiva);
+      b.setAttribute("aria-pressed", String(attiva));
+    });
     $("as-fornitori").hidden = m !== "fornitori"; $("as-prodotti").hidden = m !== "prodotti"; $("as-proposte").hidden = m !== "proposte"; $("as-schede").hidden = m !== "schede"; $("as-dizionario").hidden = m !== "dizionario";
     if (m !== "prodotti") asImportati = null;
     ricorda("associa_modo", m);
@@ -7890,7 +8912,7 @@
       { t: "Ultima fattura", v: (x) => x.ultima_fattura ? data(x.ultima_fattura) : "" },
       // I fornitori «Non è merce» non si mostrano con i loro prodotti: niente conteggi, niente esempi, niente «da associare».
       { t: "Prodotti", v: (x) => x.stato === "non_merce" ? "Non è merce: i suoi prodotti non entrano nella coda da associare."
-        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? ", di cui " + num(x.da_associare) + " da associare" : "") + " · " + lista(x.esempi).join(" · ") },
+        : num(x.prodotti) + " prodotti" + (x.stato === "merce" ? " · " + num(x.da_associare) + " da associare dal 2026" : "") + " · " + lista(x.esempi).join(" · ") },
       { t: "Azioni", az: true, v: (x) => { const w = el("span", {});
         [["merce", "Merce"], ["non_merce", "Non è merce"], ["da_decidere", "Da decidere"]].filter(([st]) => st !== x.stato).forEach(([st, n]) => {
           const b = pulsanteGC(n, async () => {
@@ -7924,27 +8946,29 @@
       l.append(el("p",{class:"muted"},"Prodotti da decidere nelle fatture appena importate: " + candidati.length + ". ",
         pulsanteGC("Mostra tutti",() => { asImportati=null; disegnaCoda(); },"small sec")));
     }
-    const vis = candidati.filter((x) => !q || x.descrizione.toLowerCase().includes(q) || x.fornitore.toLowerCase().includes(q));
-    if (!vis.length) { l.append(el("p", { class: "muted" }, candidati.length ? "Nessun prodotto con questa ricerca." : asImportati ? "Tutti i prodotti di queste fatture hanno una decisione." : "Nessun prodotto da associare. I prodotti entrano qui quando un fornitore è segnato «Merce».")); return; }
-    l.append(el("p", { class: "card" }, "Vuoi includere questo prodotto o lo vuoi escludere dalla sezione Ricette e Lotti?"));
+    const vis = candidati.filter((x) => !q || [x.descrizione, x.fornitore].some((v) => (v || "").toLowerCase().includes(q)));
+    if (!vis.length) { l.append(el("p", { class: "muted" }, candidati.length ? "Nessun prodotto con questa ricerca." : asImportati ? "Nessun prodotto da decidere nelle fatture importate dal 1° gennaio 2026." : "Nessun prodotto da associare nelle fatture dal 1° gennaio 2026.")); return; }
     vis.slice(0,100).forEach((x) => {
-      const r = el("div", { class: "inv" });
+      const r = el("div", { class: "inv as-riga" });
       r.append(el("span", { class: "f" }, x.descrizione), el("span", { class: "m", style: "text-align:right" }, x.righe + (x.righe === 1 ? " volta" : " volte")));
       r.append(el("span", { class: "m", style: "grid-column:1/-1" }, x.fornitore + " · " + (x.prima_data === x.ultima_data ? data(x.ultima_data) : "dal " + data(x.prima_data) + " al " + data(x.ultima_data)) + (x.unita_misura ? " · " + x.unita_misura : "")));
-      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico per includere il prodotto", "aria-label": "Nome nostro", style: "grid-column:1/-1;margin-top:6px" });
-      r.append(campo);
-      const bb = el("div", { class: "row", style: "grid-column:1/-1;margin-top:6px" });
+      const campo = el("input", { type: "text", list: "as-nomi", placeholder: "Nome canonico", "aria-label": "Nome canonico", autocomplete: "off" });
+      const bb = el("form", { class: "as-azioni" }, campo);
+      const suggerimenti = el("div", { class: "as-suggerimenti", hidden: true });
       // Calcolare le proposte per tutte le righe prima di mostrarle rallenta l'intera coda.
       campo.addEventListener("focus", async () => {
         const {data:riga,error} = await db.from("lotti_coda").select("proposte").eq("id",x.id).maybeSingle();
         if (error || !riga || !bb.isConnected) return;
         lista(riga.proposte).slice(0,3).forEach(nome => {
           const b = pulsanteGC(nome,() => { campo.value = nome; },"small sec");
-          bb.append(b);
+          suggerimenti.append(b);
         });
+        suggerimenti.hidden = !suggerimenti.childElementCount;
       },{once:true});
-      const ok = el("button", { type: "button", class: "small" }, "Includi in Ricette e Lotti");
-      ok.addEventListener("click", async () => {
+      const ok = el("button", { type: "submit", class: "small" }, "Associa");
+      bb.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        if (ok.disabled) return;
         const nome = campo.value.trim(); if (!nome) { avviso("Scegli o scrivi il nome canonico."); campo.focus(); return; }
         ok.disabled = no.disabled = true;
         const esiste = nomiNostri.find((n) => n.nome.toLowerCase() === nome.toLowerCase());
@@ -7954,7 +8978,7 @@
         await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
-      const no = el("button", { type: "button", class: "small sec" }, "Escludi da Ricette e Lotti");
+      const no = el("button", { type: "button", class: "small sec" }, "Escludi");
       no.addEventListener("click", async () => {
         ok.disabled = no.disabled = true;
         const { error } = await db.rpc("lotti_escludi", { p_articolo: x.id });
@@ -7962,7 +8986,7 @@
         await contaProdottiDaDecidere();
         asCoda = asCoda.filter((y) => y !== x); disegnaCoda();
       });
-      bb.append(ok, no); r.append(bb); l.append(r);
+      bb.append(ok, no); r.append(bb, suggerimenti); l.append(r);
     });
     if (vis.length>100) l.append(el("p",{class:"muted"},"Primi 100 di " + vis.length + ". Cerca il prodotto o il fornitore per restringere la lista."));
   }
@@ -8065,42 +9089,68 @@
 
   // ── Menu: prodotti ────────────────────────────────────────────────────────
   const ATTIVA = "Questa pagina si attiva quando le tabelle del Menu sono nel database.";
-  let prodotti = [], ricette = [], categorie = [], allergeniElenco = [], prodottoAperto = null;
+  let prodotti = [], ricette = [], categorie = [], allergeniElenco = [], prodottoAperto = null, importatiQromo = new Map(), letturaProdotti = 0;
   async function caricaCategorie() {
     const [c, a] = await Promise.all([db.from("menu_categorie").select("*").order("ordine"), db.from("allergeni").select("*").order("ordine")]);
     categorie = c.data || []; allergeniElenco = a.data || [];
   }
   async function caricaProdotti() {
+    const numero = ++letturaProdotti;
     $("pr-scelta").hidden = true;
-    const { data: d, error } = await db.from("menu_prodotti_elenco").select("*").order("nome");
+    const [{ data: d, error }, qromo] = await Promise.all([
+      tutteLePagine(() => db.from("menu_prodotti_elenco").select("*").order("nome").order("id")),
+      db.rpc("menu_importati_qromo"), caricaCategorie(),
+    ]);
+    if (numero !== letturaProdotti) return;
     if (error) { avviso(ATTIVA + " (" + error.message + ")"); prodotti = []; disegnaProdotti(); return; }
-    prodotti = d || []; await caricaCategorie(); disegnaProdotti();
+    prodotti = d || [];
+    importatiQromo = new Map(lista(qromo.data).map((x) => [String(x.prodotto_id), x.esito]));
+    const filtro = $("pr-categoria-filtro"), corrente = filtro.value;
+    filtro.replaceChildren(el("option", { value: "" }, "Tutte le categorie"),
+      ...categorie.map((c) => el("option", { value: c.id }, c.nome)));
+    if (categorie.some((c) => String(c.id) === corrente)) filtro.value = corrente;
+    disegnaProdotti();
   }
   function disegnaProdotti() {
-    const q = $("pr-cerca").value.trim().toLowerCase(), f = $("pr-filtro").value;
+    const normalizza = (valore) => String(valore || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const q = normalizza($("pr-cerca").value.trim()), f = $("pr-filtro").value;
+    const categoria = $("pr-categoria-filtro").value, canale = $("pr-canale-filtro").value;
     const inMenu = prodotti.filter((x) => x.visibilita !== "nascosto");
     $("pr-n").textContent = inMenu.length; $("pr-dc").textContent = inMenu.filter((x) => lista(x.da_completare).length).length;
     const l = $("pr-lista"); l.replaceChildren();
-    const vis = prodotti.filter((x) => (!q || x.nome.toLowerCase().includes(q) || x.codice.toLowerCase().includes(q))
-      && (f === "nascosti" ? x.visibilita === "nascosto" : x.visibilita !== "nascosto")
-      && (f === "tutti" || f === "nascosti" || (f === "dc" ? lista(x.da_completare).length : x.origine === f)));
+    const vis = prodotti.filter((x) => {
+      if (q && !normalizza([x.nome,x.codice,x.categoria].join(" ")).includes(q)) return false;
+      if (categoria && String(x.categoria_id) !== categoria) return false;
+      if (canale && x[canale] == null) return false;
+      const nascosto = x.visibilita === "nascosto";
+      const importato = importatiQromo.get(String(x.id));
+      if (f === "qromo") return Boolean(importato);
+      if (f === "qromo-revisione") return nascosto && importato === "inserito";
+      if (f === "nascosti") return nascosto;
+      if (f === "qualunque") return true;
+      return !nascosto && (f === "tutti" || (f === "dc" ? lista(x.da_completare).length : f === "ricetta" ? Boolean(x.ricetta_id) : !x.ricetta_id));
+    });
     if (!vis.length) { l.append(el("p", { class: "muted" }, prodotti.length ? "Nessun prodotto con questa ricerca." : "Nessun prodotto: aggiungilo da una ricetta o come prodotto che non produciamo.")); return; }
     vis.sort((a, b) => (a.categoria || "~").localeCompare(b.categoria || "~") || a.nome.localeCompare(b.nome));
     l.append(tabellaGC([
       { t: "Prodotto", forte: true, v: (x) => x.nome },
       { t: "Categoria", v: (x) => x.categoria || "Senza categoria" },
       { t: "Codice", v: (x) => x.codice },
-      { t: "Origine", v: (x) => (x.origine === "ricetta" ? "da ricetta" : "non lo produciamo") + (x.visibilita !== "sempre" ? " · " + x.visibilita : "") },
+      { t: "Origine", v: (x) => [x.ricetta_id ? "Ricetta collegata" : "Prodotto diretto",
+        importatiQromo.has(String(x.id)) ? "Qromo" : "",
+        x.visibilita === "nascosto" && importatiQromo.get(String(x.id)) === "inserito" ? "Da revisionare" : x.visibilita !== "sempre" ? x.visibilita : ""].filter(Boolean).join(" · ") },
       { t: "Da completare", v: (x) => { const t = el("span", {}); lista(x.da_completare).forEach((d) => t.append(etichettaGC(d, "giallo"))); return t.childNodes.length ? t : ""; } },
-      { t: "Tavolo", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "" },
       { t: "Banco", n: true, v: (x) => el("b", {}, x.prezzo_banco ? euro(x.prezzo_banco) : "—") },
+      { t: "Sala", n: true, v: (x) => x.prezzo_tavolo ? euro(x.prezzo_tavolo) : "—" },
     ], vis, { classe: (x) => lista(x.da_completare).length ? "giallo" : "", clic: apriProdotto }));
   }
   async function sceltaRicetta() {
     const box = $("pr-scelta"); box.hidden = !box.hidden; if (box.hidden) return;
-    const { data: d, error } = await db.from("ricette_elenco").select("id,nome,base_nome,semilavorato,prodotto_id").is("prodotto_id", null).eq("semilavorato", false).eq("nascosta", false).order("nome");
+    const { data: d, error } = await db.from("ricette_elenco").select("id,nome,base_nome,semilavorato,prodotto_id,catalogo").is("prodotto_id", null).eq("semilavorato", false).eq("nascosta", false).order("nome");
     if (error) { avviso(ATTIVA + " (" + error.message + ")"); return; }
-    ricette = d || []; disegnaSceltaRicetta();
+    ricette = lista(d).filter((r) => !r.catalogo || (!r.catalogo.consultazione && r.catalogo.ruolo === "vendibile"))
+      .map((r) => ({ ...r, nome: r.catalogo?.nome || r.nome }));
+    disegnaSceltaRicetta();
   }
   function disegnaSceltaRicetta() {
     const q = $("pr-cerca-r").value.trim().toLowerCase(), l = $("pr-lista-r"); l.replaceChildren();
@@ -8127,10 +9177,15 @@
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
     const t = $("pp-testa"); t.replaceChildren(el("h1", {}, x.nome));
-    t.append(el("p", { class: "muted" }, x.codice + " · " + (x.origine === "ricetta" ? "lo produciamo: ingredienti e allergeni vengono dalla ricetta" : "non lo produciamo: si gestisce da qui")));
-    if (x.origine === "ricetta") {
-      const a = el("button", { type: "button", class: "sec small" }, "Apri la ricetta «" + (x.ricetta_nome || "") + "»");
-      a.addEventListener("click", () => apriRicettaDaId(x.ricetta_id)); t.append(a);
+    const daQromo = importatiQromo.has(String(x.id));
+    t.append(el("p", { class: "muted" }, [x.codice, daQromo ? "Scheda prodotto da Qromo" : ""].filter(Boolean).join(" · ")));
+    if (x.ricetta_id) {
+      const fonte = el("p", { class: "muted", role: "status" }, "Lettura della fonte della ricetta…");
+      const a = el("button", { type: "button", class: "sec small" }, x.ricetta_nome ? "Apri «" + x.ricetta_nome + "»" : "Apri la ricetta");
+      a.addEventListener("click", () => apriRicettaDaId(x.ricetta_id)); t.append(fonte, a);
+      leggiFonteProdotto(x.ricetta_id, fonte, a);
+    } else {
+      t.append(el("p", { class: "muted" }, "Nessuna ricetta collegata."));
     }
     if (lista(x.da_completare).length) t.append(el("p", { class: "msg" }, "Da completare: " + lista(x.da_completare).join(", ") + "."));
     $("pp-nome").value = x.nome;
@@ -8142,16 +9197,26 @@
     $("pp-sala").checked = x.sala; $("pp-asporto").checked = x.asporto; $("pp-bb").checked = x.bb;
     const scelti = new Set(x.allergeni || []), proposti = new Set(x.allergeni_proposti || []);
     $("pp-all-nota").textContent = x.allergeni === null || !x.allergeni_confermati
-      ? (x.origine === "ricetta" ? "Non ancora confermati. Tratteggiati: proposti dagli ingredienti della ricetta, da controllare." : "Non ancora compilati: un dato mancante non vuol dire «nessun allergene».")
+      ? (x.ricetta_id ? "Proposte tratteggiate. Verifica le schede degli ingredienti prima di confermare." : "Allergeni da documentare.")
       : (scelti.size ? "Confermati." : "Confermato: nessun allergene.");
     if (x.allergeni === null) proposti.forEach((a) => scelti.add(a));
     const ch = $("pp-all"); ch.replaceChildren();
     allergeniElenco.forEach((a) => {
       const b = el("button", { type: "button", "data-codice": a.codice }, a.nome);
       b.classList.toggle("on", scelti.has(a.codice)); b.classList.toggle("prop", proposti.has(a.codice));
-      b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = true; }); ch.append(b);
+      b.addEventListener("click", () => { b.classList.toggle("on"); $("pp-all-ok").checked = false; }); ch.append(b);
     });
     $("pp-all-ok").checked = !!(x.allergeni_confermati && x.allergeni !== null);
+  }
+  async function leggiFonteProdotto(id, fonte, apri) {
+    try {
+      const { data: ricetta, error } = await db.from("ricette_elenco").select("fonte,nome,catalogo").eq("id", id).maybeSingle();
+      if (error) throw error;
+      fonte.textContent = ricetta?.fonte ? "Fonte della ricetta · " + ricetta.fonte : "Fonte della ricetta non registrata.";
+      if (ricetta?.nome) apri.textContent = "Apri «" + titoloRicetta(ricetta) + "»";
+    } catch {
+      fonte.textContent = "Fonte della ricetta non disponibile in questo momento.";
+    }
   }
   async function salvaProdotto() {
     const x = prodottoAperto; if (!x) return;
@@ -8181,52 +9246,249 @@
   $("pp-vis").addEventListener("change", () => { $("pp-orario").hidden = $("pp-vis").value !== "orario"; });
   $("pp-salva").addEventListener("click", salvaProdotto);
   $("pr-cerca").addEventListener("input", disegnaProdotti); $("pr-filtro").addEventListener("change", disegnaProdotti);
+  $("pr-categoria-filtro").addEventListener("change", disegnaProdotti);
+  $("pr-canale-filtro").addEventListener("change", disegnaProdotti);
   $("pr-da-ricetta").addEventListener("click", sceltaRicetta); $("pr-cerca-r").addEventListener("input", disegnaSceltaRicetta);
   $("pr-diretto").addEventListener("click", nuovoDiretto);
 
   // ── Lotti: ricette ────────────────────────────────────────────────────────
-  let ricetteTutte = [];
+  let ricetteTutte = [], variantiRicetta = new Map(), letturaRicette = 0;
+  const titoloRicetta = (r) => r.catalogo?.nome || r.nome;
+  const confrontaRicette = (a,b) => titoloRicetta(a).localeCompare(titoloRicetta(b), "it", { sensitivity: "base" });
+  const testoCercaRicetta = (v) => String(v ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const repartiRicette = { rosticceria: "Rosticceria", pasticceria: "Pasticceria", gelateria: "Gelateria" };
   async function caricaRicette() {
+    const lettura = ++letturaRicette;
     const { data: d, error } = await tutteLePagine(() => db.from("ricette_elenco").select("*").eq("nascosta", false).order("nome").order("id"));
-    if (error) { avviso("Questa pagina si attiva quando le tabelle delle ricette sono nel database. (" + error.message + ")"); ricetteTutte = []; disegnaRicette(); return; }
-    const fo = await tutteLePagine(() => db.from("ricette").select("id,foto_url").not("foto_url", "is", null).order("id")); const mappa = new Map((fo.data || []).map((x) => [x.id, x.foto_url]));
-    ricetteTutte = (d || []).map((r) => ({ ...r, foto_url: mappa.get(r.id) || null })); disegnaRicette();
+    if (lettura !== letturaRicette) return;
+    if (error) { avviso("Lettura del ricettario non riuscita. " + error.message); return; }
+    const uniche = [...new Map((d || []).map((r) => [r.id, r])).values()];
+    ricetteTutte = uniche.filter((r) => !r.catalogo?.padre).sort(confrontaRicette);
+    variantiRicetta = new Map();
+    for (const r of uniche) {
+      if (!r.catalogo?.padre) continue;
+      if (!variantiRicetta.has(r.catalogo.padre)) variantiRicetta.set(r.catalogo.padre, []);
+      variantiRicetta.get(r.catalogo.padre).push(r);
+    }
+    disegnaRicette();
   }
   function varianteSenzaBase(r) {
-    return !r.base_id && /\(variante di:/i.test(r.nome || "");
+    return !r.catalogo && !r.base_id && /\(variante di:/i.test(r.nome || "");
+  }
+  function nelMenuRicetta(r) {
+    return Boolean(r.prodotto_id && r.menu_visibilita !== "nascosto");
   }
   function disegnaRicette() {
-    const q = $("ri-cerca").value.trim().toLowerCase(), f = $("ri-filtro").value, l = $("ri-lista"); l.replaceChildren();
-    const vis = ricetteTutte.filter((r) => (!q || r.nome.toLowerCase().includes(q) || (r.righe || []).some((i) => (i.testo + " " + (i.nome || "")).toLowerCase().includes(q)))
-      && (f === "tutte" || (f === "menu" && r.prodotto_id) || (f === "nonmenu" && !r.prodotto_id && !r.semilavorato) || (f === "semi" && r.semilavorato)
-        || (f === "senzaporzioni" && !(Number(r.porzioni) > 0)) || (f === "senzapeso" && !(Number(r.peso_pezzo_g) > 0))
-        || (f === "senzabase" && varianteSenzaBase(r))));
-    if (!vis.length) { l.append(el("p", { class: "muted" }, ricetteTutte.length ? "Nessuna ricetta con questa ricerca." : "Nessuna ricetta nel database.")); return; }
-    const griglia = el("div", { class: "gr-ric" }); l.append(griglia);
+    const cerca = $("ri-cerca"), f = $("ri-filtro").value, l = $("ri-lista");
+    // Il browser può riproporre l'indirizzo di accesso anche in un campo di ricerca.
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cerca.value.trim())) cerca.value = "";
+    const q = testoCercaRicetta(cerca.value.trim());
+    l.replaceChildren();
+    const vis = ricetteTutte.filter((r) => {
+      const c = r.catalogo || {};
+      const gruppo = [r, ...lista(variantiRicetta.get(r.id))];
+      const corrisponde = !q || gruppo.some((v) => [titoloRicetta(v), v.prodotto_codice, v.catalogo?.testo_ingredienti,
+        ...lista(v.righe).flatMap((i) => [i.testo, i.nome])].some((v) => testoCercaRicetta(v).includes(q))) ||
+        lista(c.riferimenti).some((v) => testoCercaRicetta(v.nome).includes(q));
+      return corrisponde && (f === "tutte" || f === c.reparto || (f === "menu" && nelMenuRicetta(r)) ||
+        (f === "semi" && (c.base || r.semilavorato)) || (f === "varianti" && (gruppo.length > 1 || lista(c.riferimenti).length)));
+    });
+    $("ri-numero").textContent = vis.length === ricetteTutte.length ? vis.length + " ricette" : vis.length + " di " + ricetteTutte.length + " ricette";
+    if (!vis.length) {
+      l.append(el("p", { class: "muted" }, "Nessuna ricetta con questi filtri."));
+      if (q) l.append(pulsanteGC("Svuota ricerca", () => {
+        cerca.value = "";
+        disegnaRicette();
+        cerca.focus();
+      }, "sec small"));
+      return;
+    }
+    const griglia = el("div", { class: "gr-ric" });
+    const continua = el("button", { type: "button", class: "sec" });
     let mostrate = 0;
     function altre() {
-      const fine = Math.min(mostrate + 120, vis.length);
-      vis.slice(mostrate, fine).forEach((r) => {
+      const fine = Math.min(mostrate + 36, vis.length);
+      for (const r of vis.slice(mostrate, fine)) {
+        const c = r.catalogo || {}, v = lista(variantiRicetta.get(r.id)).length + lista(c.riferimenti).length;
         const b = el("button", { type: "button", class: "sc-ric" });
-        b.append(r.foto_url ? el("img", { src: r.foto_url, alt: r.nome, loading: "lazy" }) : el("div", { class: "no-foto" }, (r.nome || "?")[0].toUpperCase()));
-        const t = el("div", { class: "sc-txt" }, el("b", {}, r.nome), el("span", { class: "m" }, [r.base_nome ? "variante di " + r.base_nome : "", r.porzioni ? r.porzioni + " pezzi" : "", r.ingredienti + " ingr."].filter(Boolean).join(" · ")));
-        if (r.prodotto_codice) t.append(el("span", { class: "tag info" }, "nel Menu"));
-        if (r.semilavorato) t.append(el("span", { class: "tag" }, "preparazione interna"));
+        b.append(r.foto_url ? el("img", { src: r.foto_url, alt: "", loading: "lazy", decoding: "async" }) :
+          el("div", { class: "no-foto", "aria-hidden": "true" }, (titoloRicetta(r) || "?")[0].toUpperCase()));
+        const t = el("div", { class: "sc-txt" }, el("b", {}, titoloRicetta(r)), el("span", { class: "m" },
+          [repartiRicette[c.reparto], v ? v + (v === 1 ? " variante" : " varianti") : ""].filter(Boolean).join(" · ")));
+        if (r.prodotto_id) t.append(el("span", { class: "m" }, "Banco " + (r.prezzo_banco == null ? "—" : euro(r.prezzo_banco)) +
+          " · Sala " + (r.prezzo_tavolo == null ? "—" : euro(r.prezzo_tavolo))));
+        if (nelMenuRicetta(r)) t.append(el("span", { class: "tag info" }, "Nel Menu"));
+        if (c.base || r.semilavorato) t.append(el("span", { class: "tag" }, c.ruolo === "laboratorio" ? "Solo laboratorio" : "Base"));
+        if (c.finito) t.append(el("span", { class: "tag" }, "Prodotto finito"));
         b.append(t); b.addEventListener("click", () => apriRicetta(r)); griglia.append(b);
-      });
+      }
       mostrate = fine;
       continua.hidden = mostrate === vis.length;
       continua.textContent = "Mostra altre ricette (" + mostrate + " di " + vis.length + ")";
     }
-    const continua = el("button", { type: "button", class: "sec" });
     continua.addEventListener("click", altre);
-    l.append(continua);
+    l.append(griglia, continua);
     altre();
   }
-  async function apriRicettaDaId(id) {
+  function produciRicetta(r) {
+    prDaScheda = r.id;
+    mostra("v-elenco");
+    vaiAPannello("produzione");
+  }
+  function preparaTestiRicetta(dati) {
+    const area = el("div", {});
+    if (dati?.testo_ingredienti) area.append(el("p", { class: "ricetta-testo" }, dati.testo_ingredienti));
+    for (const p of lista(dati?.procedure)) {
+      if (p.tipo === "review") {
+        area.append(el("details", {}, el("summary", {}, "Procedimento storico da verificare"), el("p", { class: "ricetta-testo" }, p.testo)));
+      } else {
+        area.append(el("p", { class: "ricetta-testo" }, p.testo));
+      }
+    }
+    return area;
+  }
+  function sezionePreparazioneRicetta(r) {
+    const box = el("section", { class: "card" }, el("h3", {}, "Preparazione"));
+    const testo = preparaTestiRicetta(r.catalogo);
+    if (!testo.childElementCount) testo.append(el("p", { class: "muted" }, "Procedimento da aggiungere."));
+    box.append(testo);
+    return box;
+  }
+  function sezioneVariantiRicetta(r) {
+    const box = el("section", { class: "card" }, el("h3", {}, "Varianti"));
+    if (!r.catalogo?.consultazione) box.append(pulsanteGC("Nuova variante", () => editorVarianteRicetta(r), "small sec"));
+    for (const v of lista(variantiRicetta.get(r.id)).sort(confrontaRicette)) {
+      const nome = v.catalogo.etichetta || titoloRicetta(v);
+      const azioni = el("div", { class: "row" }, pulsanteGC(nome, () => apriRicetta(v), "small sec"));
+      if (!v.catalogo.consultazione) azioni.append(pulsanteGC("Produci " + nome, () => produciRicetta(v), "small"));
+      azioni.append(pulsanteGC("Rimuovi " + nome, async (b) => {
+        if (!window.confirm("Rimuovere " + titoloRicetta(v) + " dall’elenco delle varianti? I lotti già prodotti restano nello storico.")) return;
+        b.disabled = true;
+        const { error } = await db.rpc("ricettario_variante_archivia", { p_ricetta: v.id });
+        if (error) { avviso(error.message); b.disabled = false; return; }
+        await caricaRicette();
+        apriRicetta(r);
+      }, "small sec"));
+      box.append(azioni);
+    }
+    for (const v of lista(r.catalogo?.riferimenti)) {
+      const contenuto = preparaTestiRicetta(v);
+      if (v.nota) contenuto.append(el("p", { class: "muted" }, v.nota));
+      if (v.modalita === "proposal" && !r.catalogo?.consultazione) {
+        contenuto.append(pulsanteGC("Imposta quantità e salva", () => editorVarianteRicetta(r, v), "small sec"));
+      }
+      box.append(el("details", {}, el("summary", {}, v.etichetta || v.nome), contenuto));
+    }
+    return box;
+  }
+  async function editorVarianteRicetta(r, proposta = {}) {
+    const dlg = $("ri-variante"), corpo = $("ri-variante-corpo");
+    $("ri-variante-titolo").textContent = "Nuova variante";
+    corpo.replaceChildren(el("p", { class: "muted" }, "Caricamento ingredienti del magazzino…"));
+    if (!dlg.open) dlg.showModal();
+    const { data: ingredienti, error } = await tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"));
+    if (!dlg.open) return;
+    if (error) { corpo.replaceChildren(el("p", { class: "msg" }, error.message)); return; }
+    const opzioni = new Map(ingredienti.map((i) => [testoCercaRicetta(i.nome), i]));
+    const datalist = el("datalist", { id: "ri-varianti-canonici" }, ingredienti.map((i) => el("option", { value: i.nome })));
+    const nome = el("input", { type: "text", required: "", maxlength: "120" });
+    nome.value = proposta.nome || "";
+    const righe = el("div", {}), campi = [];
+    function aggiungi(materiale = "") {
+      const ing = el("input", { list: datalist.id, type: "text", required: "", placeholder: "Cerca nel magazzino" });
+      const q = el("input", { type: "number", min: "0.001", step: "any", required: "", inputmode: "decimal" });
+      const u = el("select", {}, ["g", "kg", "ml", "l", "pz"].map((unit) => el("option", { value: unit }, unit)));
+      ing.value = opzioni.get(testoCercaRicetta(materiale))?.nome || materiale;
+      const row = el("div", { class: "row" }, el("label", {}, "Ingrediente", ing), el("label", {}, "Quantità per dose", q), el("label", {}, "Unità", u));
+      const camp = { ing, q, u };
+      campi.push(camp);
+      if (campi.length > 1) row.append(pulsanteGC("Rimuovi riga", () => { campi.splice(campi.indexOf(camp), 1); row.remove(); }, "small sec"));
+      righe.append(row);
+    }
+    aggiungi(proposta.materiale);
+    const stato = el("p", { role: "status", class: "muted" });
+    corpo.replaceChildren(el("p", {}, "Base · " + titoloRicetta(r)), el("label", {}, "Nome della variante", nome), datalist, righe,
+      pulsanteGC("Aggiungi ingrediente", () => aggiungi(), "small sec"),
+      pulsanteGC("Salva variante", async (b) => {
+        if (!nome.reportValidity()) return;
+        const aggiunte = [];
+        for (const { ing, q, u } of campi) {
+          if (!ing.reportValidity() || !q.reportValidity()) return;
+          const i = opzioni.get(testoCercaRicetta(ing.value.trim()));
+          if (!i) { stato.textContent = "Scegli un nome dal magazzino per " + ing.value + "."; ing.focus(); return; }
+          aggiunte.push({ id: i.id, q: Number(q.value), u: u.value });
+        }
+        b.disabled = true;
+        const { error } = await db.rpc("ricettario_variante_crea", { p_base: r.id, p_nome: nome.value, p_ingredienti: aggiunte });
+        if (error) { stato.textContent = error.message; b.disabled = false; return; }
+        dlg.close();
+        await caricaRicette();
+        apriRicetta(r);
+      }), stato);
+    nome.focus();
+  }
+  async function editorSchedaRicetta(r) {
+    const dlg = $("ri-variante"), corpo = $("ri-variante-corpo");
+    $("ri-variante-titolo").textContent = "Modifica ricetta";
+    const attesa = el("p", { class: "muted" }, "Caricamento…");
+    corpo.replaceChildren(attesa);
+    if (!dlg.open) dlg.showModal();
+    const [righe, nomi] = await Promise.all([
+      db.from("ricette_ingredienti").select("id,testo,quantita,unita,nome_nostro_id").eq("ricetta_id", r.id).order("ordine"),
+      tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"))
+    ]);
+    if (!dlg.open || !attesa.isConnected) return;
+    if (righe.error || nomi.error) { corpo.replaceChildren(el("p", { class: "msg" }, "Lettura degli ingredienti non riuscita.")); return; }
+    const canonici = new Map((nomi.data || []).map((i) => [testoCercaRicetta(i.nome), i]));
+    const perId = new Map([...canonici.values()].map((i) => [i.id, i.nome]));
+    const datalist = el("datalist", { id: "ri-modifica-canonici" }, [...canonici.values()].map((i) => el("option", { value: i.nome })));
+    const unitaComuni = el("datalist", { id: "ri-unita-comuni" },
+      ["g", "kg", "ml", "l", "pz"].map((u) => el("option", { value: u })));
+    const nome = el("input", { type: "text", required: "", minlength: "2", maxlength: "120", autocomplete: "off" });
+    nome.value = titoloRicetta(r);
+    const campi = [];
+    const elenco = el("div", {});
+    if (r.base_id) elenco.append(el("p", { class: "muted" }, "Gli ingredienti della base si modificano nella sua scheda."));
+    for (const i of lista(righe.data)) {
+      const q = el("input", { type: "number", min: "0.001", step: "any", inputmode: "decimal" });
+      const u = el("input", { list: unitaComuni.id, type: "text", maxlength: "20", autocomplete: "off" });
+      const c = el("input", { list: datalist.id, type: "text", placeholder: "Cerca nel magazzino", autocomplete: "off" });
+      q.value = i.quantita ?? ""; u.value = i.unita ?? ""; c.value = perId.get(i.nome_nostro_id) || "";
+      campi.push({ i, q, u, c });
+      elenco.append(el("fieldset", {}, el("legend", {}, i.testo), el("div", { class: "ri-edit-campi" },
+        el("label", {}, "Quantità", q), el("label", {}, "Unità", u), el("label", {}, "Ingrediente di magazzino", c))));
+    }
+    const stato = el("p", { role: "status", class: "muted" });
+    const salva = pulsanteGC("Salva modifiche", async (b) => {
+      if (!nome.reportValidity()) return;
+      const modifiche = [];
+      for (const { i, q, u, c } of campi) {
+        const canonico = canonici.get(testoCercaRicetta(c.value.trim()));
+        if (c.value && !canonico) { stato.textContent = "Seleziona un ingrediente di magazzino per " + i.testo + "."; c.focus(); return; }
+        const quantita = q.value ? Number(q.value) : null, unita = u.value.trim() || null;
+        if (quantita === (i.quantita == null ? null : Number(i.quantita)) && unita === i.unita && (canonico?.id || null) === i.nome_nostro_id) continue;
+        if (!q.reportValidity()) return;
+        modifiche.push({ id: i.id, q: quantita, u: unita, canonico: canonico?.id || null });
+      }
+      b.disabled = true;
+      const { error } = await db.rpc("ricettario_scheda_modifica", { p_ricetta: r.id, p_versione: r.aggiornata_il, p_nome: nome.value, p_righe: modifiche });
+      if (error) { stato.textContent = error.message; b.disabled = false; return; }
+      dlg.close();
+      await caricaRicette();
+      await apriRicettaDaId(r.id);
+      avviso("Ricetta aggiornata.", true);
+    });
+    corpo.replaceChildren(el("label", {}, "Nome della ricetta", nome), datalist, unitaComuni, elenco,
+      el("div", { class: "ri-edit-azioni" }, stato, salva));
+    nome.focus();
+  }
+  const ricettaModificabile = (r) => Boolean(!r.nascosta && r.catalogo && !r.catalogo.consultazione);
+  async function apriRicettaDaId(id, modifica = false) {
     const { data: d, error } = await db.from("ricette_elenco").select("*").eq("id", id).maybeSingle();
     if (error || !d) { avviso("Ricetta non trovata."); return; }
     apriRicetta(d);
+    if (modifica && ricettaModificabile(d)) await editorSchedaRicetta(d);
+    else if (modifica) avviso("Questa ricetta è disponibile in consultazione.");
   }
   const categorieAllergeniRicette = {glutine:"Cereali con glutine",crostacei:"Crostacei",uova:"Uova",pesce:"Pesce",
     arachidi:"Arachidi",soia:"Soia",latte:"Latte",frutta_guscio:"Frutta a guscio",sedano:"Sedano",senape:"Senape",
@@ -8288,29 +9550,56 @@
     }
     if (mancanti.length) area.append(el("p",{class:"muted"},el("b",{},"Ingredienti senza riscontro · "),mancanti.join(", ")));
   }
+  async function apriFattureIngrediente(i) {
+    const dialogo = $("ri-fatture"), corpo = $("ri-fatture-corpo");
+    const attesa = el("p", { role: "status", class: "muted" }, "Cerco le righe XML associate a " + i.nome + "…");
+    $("ri-fatture-titolo").textContent = "Fatture per " + i.nome;
+    corpo.replaceChildren(attesa);
+    if (!dialogo.open) dialogo.showModal();
+    const { data: righe, error } = await db.rpc("ricetta_fatture_ingrediente", { p_nome: i.nome_nostro_id });
+    if (!dialogo.open || !attesa.isConnected) return;
+    if (error || !righe?.length) {
+      attesa.textContent = error ? "Lettura non riuscita. Riprova." : "Nessuna riga XML dal 2026 associata a questo nome canonico.";
+      return;
+    }
+    corpo.replaceChildren(tabellaGC([
+      { t: "Fornitore", forte: true, v: (x) => x.fornitore },
+      { t: "Descrizione XML", v: (x) => x.descrizione },
+      { t: "Quantità in fattura", n: true, v: (x) => prNum(x.quantita) + (x.unita_misura ? " " + x.unita_misura : "") },
+      { t: "Fattura", az: true, v: (x) => pulsanteGC(x.numero + " · " + data(x.data_fattura), () => {
+        dialogo.close();
+        apriFatturaDelLotto(x.fattura_id);
+      }, "small sec") },
+    ], righe.slice(0, 15)));
+    if (righe.length > 15) corpo.append(el("p", { class: "muted" }, "Mostrate le 15 righe XML più recenti."));
+  }
   function apriRicetta(r) {
     mostra("v-ricetta"); avviso("");
-    const t = $("rr-testa"); t.dataset.ricetta = r.id; t.replaceChildren(el("h1", {}, r.nome)); if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
+    const consultazione = r.nascosta || r.catalogo?.consultazione;
+    const t = $("rr-testa"); t.dataset.ricetta = r.id; t.replaceChildren(el("h1", {}, titoloRicetta(r)));
+    if (!consultazione) {
+      const azioni = el("div", { class: "row ricetta-azioni" }, pulsanteGC("Produci questa ricetta", () => produciRicetta(r)));
+      if (ricettaModificabile(r)) azioni.append(pulsanteGC("Modifica ricetta", () => editorSchedaRicetta(r), "small sec"));
+      t.append(azioni);
+    }
+    else t.append(el("p", { class: "muted" }, "Scheda di consultazione"));
+    if (r.foto_url) t.append(el("img", { src: r.foto_url, alt: r.nome, style: "max-width:100%;width:320px;border-radius:12px;display:block;margin:.4rem 0" }));
     t.append(el("p", { class: "muted" }, [r.base_nome ? "Variante di " + r.base_nome + (r.extra_per === "pezzo" ? ": qui solo gli extra per pezzo" : "") : "", r.porzioni ? r.porzioni + " pezzi per dose" : "", r.peso_pezzo_g ? num(r.peso_pezzo_g) + " g a pezzo" : ""].filter(Boolean).join(" · ")));
-    const produci = el("button", { type: "button" }, "Produci questa ricetta");
-    produci.addEventListener("click", () => {
-      prDaScheda = r.id;
-      mostra("v-elenco");
-      vaiAPannello("produzione");
-    });
-    t.append(produci);
+    t.append(sezionePreparazioneRicetta(r));
+    if (r.catalogo?.card && !r.nascosta) t.append(sezioneVariantiRicetta(r));
+    if (r.catalogo?.padre) t.append(pulsanteGC("Torna alla ricetta principale", () => apriRicettaDaId(r.catalogo.padre), "small sec"));
     const allergeni = el("details",{class:"card"});
     allergeni.append(el("summary",{},el("b",{},"Allergeni degli ingredienti e delle basi")));
-    t.append(allergeni);
+    if (!consultazione) t.append(allergeni);
     allergeni.addEventListener("toggle",() => {
       if (allergeni.open && !allergeni.dataset.letto) {
         allergeni.dataset.letto = "1";
         riscontroAllergeniRicetta(r,allergeni);
       }
     });
-    if (r.base_id) t.append(pulsanteGC("Apri la base · " + (r.base_nome || "ricetta"), () => apriRicettaDaId(r.base_id), "small sec"));
+    if (r.base_id && !r.catalogo?.padre) t.append(pulsanteGC("Apri la base · " + (r.base_nome || "ricetta"), () => apriRicettaDaId(r.base_id), "small sec"));
     if (varianteSenzaBase(r)) t.append(el("p", { class: "msg" }, "Questa variante riporta il nome della base, ma manca il collegamento. Verifica gli ingredienti della scheda prima di registrare."));
-    if (!(Number(r.porzioni) > 0) || !(Number(r.peso_pezzo_g) > 0)) {
+    if (!consultazione && r.catalogo?.unita !== "l" && (!(Number(r.porzioni) > 0) || !(Number(r.peso_pezzo_g) > 0))) {
       t.append(el("p", { class: "muted" }, !(Number(r.porzioni) > 0)
         ? "Mancano i pezzi per dose. Per produrla, indica in Produzione quante dosi hai lavorato e quanto hai ottenuto."
         : "Peso del pezzo da completare. Puoi produrre in pezzi oppure indicare kg ottenuti e dosi lavorate."));
@@ -8319,7 +9608,7 @@
       const b = el("button", { type: "button", class: "sec small" }, "Apri nel Menu (" + r.prodotto_codice + ")");
       b.addEventListener("click", async () => { await caricaProdotti(); const p = prodotti.find((x) => x.id === r.prodotto_id); if (p) apriProdotto(p); });
       t.append(b);
-    } else if (!r.semilavorato) {
+    } else if (!consultazione && !r.semilavorato && (!r.catalogo || r.catalogo.ruolo === "vendibile")) {
       const b = el("button", { type: "button", class: "small" }, "Metti nel Menu");
       b.addEventListener("click", async () => {
         b.disabled = true;
@@ -8329,17 +9618,23 @@
       });
       t.append(b);
     }
-    db.from("ricette_archivio_collegamenti").select("*").eq("ricetta_id", r.id).eq("attivo", true).limit(5).then(({ data: lg }) => {
-      if (t.dataset.ricetta !== String(r.id)) return;
-      (lg || []).forEach((c) => { const bt = el("button", { type: "button", class: "sec small" }, "Scheda sorgente: " + (c.nome_archivio || "Archivio Dolce")); bt.addEventListener("click", () => { const h = schedaDi("archiviodolce").match(/^#\/([a-z0-9-]+)\/([a-z0-9-]+)$/i); if (!h) return; ricorda("scheda_" + h[1], h[2]); ricorda("apri_" + h[2], c.archivio_id); mostra("v-elenco"); sezione(h[1]); }); t.append(bt); });
-    });
     const tb = $("rr-righe"); tb.replaceChildren();
-    const h = el("tr"); ["Ingrediente", "Nome nostro", "Quantità"].forEach((x, i) => h.append(el("th", i === 2 ? { class: "n" } : {}, x))); tb.append(h);
+    const h = el("tr"); ["Ingrediente", "Nome canonico", "Quantità"].forEach((x, i) => h.append(el("th", i === 2 ? { class: "n" } : {}, x))); tb.append(h);
     (r.righe || []).forEach((i) => {
-      const tr = el("tr"); tr.append(el("td", {}, i.testo), el("td", {}, i.nome || "—"), el("td", { class: "n" }, i.q === null ? "non scritta" : num(i.q) + " " + (i.u || "")));
+      const tr = el("tr"), canonico = el("td", {}, i.nome || "Da associare");
+      if (!consultazione && i.nome_nostro_id) {
+        const fatture = pulsanteGC("Fatture", () => apriFattureIngrediente(i), "small sec");
+        fatture.setAttribute("aria-label", "Fatture per " + i.nome);
+        canonico.replaceChildren(el("div", { class: "ri-ingrediente-azioni" }, el("span", {}, i.nome), fatture));
+      }
+      tr.append(el("td", {}, i.testo), canonico, el("td", { class: "n" }, i.q === null ? "non scritta" : num(i.q) + " " + (i.u || "")));
       tb.append(tr);
     });
-    if (!(r.righe || []).length) tb.append(el("caption", { class: "muted" }, r.base_nome ? "Nessun extra: è la ricetta base." : "Nessun ingrediente scritto."));
+    if (!(r.righe || []).length && !r.catalogo?.testo_ingredienti) tb.append(el("caption", { class: "muted" }, r.base_nome ? "Nessun extra: è la ricetta base." : "Nessun ingrediente scritto."));
+    if (consultazione) {
+      (tb.closest("table") || tb).parentElement.querySelectorAll(".rr-extra").forEach((x) => x.remove());
+      return;
+    }
     db.from("ricette_ingredienti_scheda").select("*").eq("ricetta_id", r.id).then(({ data: sc }) => {
       if (t.dataset.ricetta !== String(r.id)) return;
       const per = new Map((sc || []).map((x) => [x.testo, x])); const righe = [...tb.querySelectorAll("tr")];
@@ -8406,24 +9701,30 @@
       box.append(c);
     }
     const n = rn.data;
+    if (rn.error) box.append(el("p", { class: "msg" }, "Valori nutrizionali non disponibili: " + rn.error.message));
     if (n && n.peso_totale_g) {
-      const c = el("div", { class: "card" }); c.append(el("h4", { style: "margin:0 0 .3rem" }, "Valori nutrizionali per 100 g"));
+      const c = el("div", { class: "card" }); c.append(el("h4", { style: "margin:0 0 .3rem" }, "Stima nutrizionale della ricetta"));
       const cop = Number(n.copertura_pct);
-      c.append(el("span", { class: "tag " + (cop >= 100 ? "fatto" : "giallo") }, "calcolati sul " + cop + "% del peso"));
+      const pesoIncompleto = n.righe_pesate < n.righe_totali;
+      c.append(el("span", { class: "tag info" }, "Copertura delle quantità in grammi: " + cop + "%"));
+      if (pesoIncompleto) c.append(el("p", { class: "msg" }, "Peso da verificare per " + (n.righe_totali - n.righe_pesate) + " ingredienti."));
       const f1 = (v) => (v === null || v === undefined ? "—" : String(v).replace(".", ","));
       if (n.kcal_100g === null) c.append(el("p", { class: "muted" }, "Nessun ingrediente ha un valore nutrizionale: non si può calcolare."));
       else {
+        c.append(el("p", { class: "muted" }, cop < 100 || pesoIncompleto ? "Per 100 g dei soli ingredienti con dati disponibili." : "Per 100 g di ingredienti prima della preparazione."));
         c.append(kv("Energia", n.kcal_100g + " kcal"), kv("Grassi", f1(n.grassi_100g) + " g (di cui saturi " + f1(n.saturi_100g) + " g)"),
           kv("Carboidrati", f1(n.carboidrati_100g) + " g (di cui zuccheri " + f1(n.zuccheri_100g) + " g)"), kv("Fibre", f1(n.fibre_100g) + " g"),
           kv("Proteine", f1(n.proteine_100g) + " g"), kv("Sale", f1(n.sale_100g) + " g"));
-        if (n.kcal_pezzo !== null) c.append(kv("Energia per pezzo", n.kcal_pezzo + " kcal"));
+        if (n.kcal_pezzo !== null && cop >= 100 && !pesoIncompleto) c.append(kv("Energia per pezzo", n.kcal_pezzo + " kcal"));
         else if (n.e_variante) c.append(el("p", { class: "muted" }, "Variante: i valori per pezzo richiedono anche la base."));
         if (cop < 100) c.append(el("p", { class: "msg" }, "Solo il " + cop + "% del peso ha un valore nutrizionale: i numeri sono parziali. Gli ingredienti non coperti non contano."));
       }
-      c.append(el("p", { class: "muted" }, "Valori medi USDA, indicativi: da confermare con le schede tecniche dei prodotti usati."));
+      c.append(el("p", { class: "muted" }, "Per un’etichetta definitiva verifica le schede delle referenze usate e il peso del prodotto finito."));
       box.append(c);
     }
+    if (n && !n.peso_totale_g) box.append(el("p", { class: "muted" }, "Stima nutrizionale sospesa. Servono ingredienti con quantità in grammi o chilogrammi."));
   }
+  $("ri-variante-chiudi").addEventListener("click", () => $("ri-variante").close());
   $("ri-cerca").addEventListener("input", disegnaRicette); $("ri-filtro").addEventListener("change", disegnaRicette);
 
   // ── Sezioni e schede ─────────────────────────────────────────────────────
@@ -8534,15 +9835,15 @@
       { id: "associa", nome: "Fornitori e dizionario", pannello: "associa" },
       { id: "magazzino", nome: "Magazzino", pannello: "magazzino" },
       { id: "ricezione", nome: "Carico merci", pannello: "ricezionemerce" },
-      { id: "ricette", nome: "Ricette", pannello: "ricette" },
-      { id: "archivio-dolce", nome: "Archivio Dolce", pannello: "archiviodolce" },
+      { id: "ricette", nome: "Ricettario", pannello: "ricette" },
       { id: "costiacq", nome: "Costi acquistati", pannello: "costiacq" },
       { id: "produzione", nome: "Produzione", pannello: "produzione" },
+      { id: "banco", nome: "Banco e vendite", pannello: "bancov" },
       { id: "ordini", nome: "Ordini", pannello: "ordini", tab: "ordina" },
       { id: "lavagna", nome: "Lavagna magazzino", pannello: "lavmag" },
-      { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna" },
+      { id: "richieste", nome: "Richieste da ordinare", pannello: "ordini", tab: "lavagna", nascosta: true },
       { id: "cataloghi", nome: "Cataloghi fornitori", pannello: "cataloghi" },
-      { id: "comparatore", nome: "Confronto prezzi", pannello: "ordini", tab: "confronta" },
+      { id: "comparatore", nome: "Confronto prezzi", pannello: "ordini", tab: "confronta", nascosta: true },
       { id: "scorte", nome: "Scorte minime", pannello: "scorte" } ] },
     { id: "s15", nome: "HACCP e Lotti: registri e controlli", schede: [
       { id: "allergeni", nome: "Libro allergeni", pannello: "allergeni" },
@@ -8607,15 +9908,21 @@
   const MENU_ERP = [
     { nome: "Oggi", voci: ["s1/cose-da-guardare", "s1/dashboard", "s1/alert", "s1/inserisci", "s1/importa"] },
     { nome: "Fatture e fornitori", voci: ["s2/fatture", "s2/estere", "s2/emesse", "s2/righeacquisti", "s2/corrispettivi", "s2/fornitori", "s2/listini"] },
-    { nome: "Soldi: cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
+    { nome: "Cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
     { nome: "Tributi e fisco", voci: ["s5/tributi", "s5/avvisi", "s5/pagopa", "s6/f24", "s6/770", "s6/iva", "s6/inps", "s6/ritenute", "s6/calendario", "s3/pacchetto"] },
     { nome: "Contabilità", voci: ["s4/bilancio", "s4/piano-dei-conti", "s4/finanziaria", "s4/controllomese", "s4/dividendi", "s4/analitiche", "s4/beni"] },
     { nome: "Documenti e posta", voci: ["s2/archivio", "s2/atti", "s2/protocollo", "s2/posta", "s2/posta-parole", "s3/estratti-tutti"] },
     { nome: "Noleggi e veicoli", voci: ["s8/fascicoli-noleggio", "s8/auto-e-conducenti", "s8/verbali-dei-noleggi"] },
     { nome: "Controlli e assistenza", voci: ["s9/controlli-e-consulente"] },
     { nome: "Impostazioni", voci: ["s10/utenti", "s10/collegamenti", "s10/sistema", "s10/fonti-dati", "s10/mittenti"] } ];
+  const MENU_LOTTI = [
+    { nome: "Produzione", voci: ["s14/produzione", "s14/banco", "s14/ricette", "s15/archivio", "s15/etichette", "s17/home-reparti"] },
+    { nome: "Magazzino e ordini", voci: ["s14/magazzino", "s14/ricezione", "s14/lavagna", "s14/ordini"] },
+    { nome: "HACCP e allergeni", voci: ["s15/haccp", "s15/allergeni", "s15/smaltimenti", "s16/impostazioni-haccp"] },
+    { nome: "Fornitori e scorte", voci: ["s14/associa", "s14/costiacq", "s14/cataloghi", "s14/scorte"] },
+  ];
   const areaDi = (zid) => AREE.find((x) => x.sezioni.includes(zid)) || AREE[0];
-  const inizioArea = (x) => (x.id === "erp" ? "s1/cose-da-guardare" : x.sezioni[0]);
+  const inizioArea = (x) => ({ erp: "s1/cose-da-guardare", lotti: "s14/produzione" }[x.id] || x.sezioni[0]);
   // le schede costruite; se una sezione non ne ha ancora, quelle segnaposto
   const schedeVisibili = (z) => { if (z.tutte) return z.schede; const c = z.schede.filter((x) => x.pannello); return c.length ? c : z.schede; };
   function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").classList.remove("aperto"); }
@@ -8642,25 +9949,40 @@
       const a = el("a", { href: "#/" + zz.id + "/" + ss.id }, el("i", { class: "tiny-dot" }), ss.nome);
       if (attiva) { a.className = "active"; a.setAttribute("aria-current", "page"); }
       a.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(zz.id + "/" + ss.id); });
-      m.append(a);
+      return a;
     };
-    if (area.id === "erp") {
-      // Area ERP per lavoro da fare; gli indirizzi (#/sN/scheda) restano quelli di prima.
+    const gruppi = [];
+    const aggiungiGruppo = (nome, schede) => {
+      const voci = schede.map(([zz, ss]) => voce(zz, ss)).filter(Boolean);
+      if (!voci.length) return;
+      const attivo = voci.some((a) => a.classList.contains("active"));
+      const gruppo = el("details", { class: "nav-sezione" },
+        el("summary", {}, nome), el("div", { class: "nav-voci" }, voci));
+      if (attivo) gruppo.open = true;
+      gruppi.push(gruppo);
+      m.append(gruppo);
+    };
+    const struttura = area.id === "erp" ? MENU_ERP : area.id === "lotti" ? MENU_LOTTI : null;
+    if (struttura) {
+      // I gruppi cambiano il menu laterale senza cambiare gli indirizzi delle pagine.
       const usate = new Set(), cerca = (k) => { const [zid, sid] = k.split("/"), zz = SEZIONI.find((x) => x.id === zid), ss = zz && zz.schede.find((x) => x.id === sid && x.pannello); return zz && ss ? [zz, ss] : null; };
-      MENU_ERP.forEach((g) => { const voci = g.voci.map(cerca).filter(Boolean); if (!voci.length) return; m.append(el("div", { class: "navgroup" }, g.nome)); voci.forEach(([zz, ss]) => { usate.add(zz.id + "/" + ss.id); voce(zz, ss); }); });
+      struttura.forEach((g) => {
+        const voci = g.voci.map(cerca).filter(Boolean);
+        voci.forEach(([zz, ss]) => usate.add(zz.id + "/" + ss.id));
+        aggiungiGruppo(g.nome, voci);
+      });
       // rete di sicurezza: una pagina nuova non elencata sopra non sparisce dal menu
       const altre = []; area.sezioni.forEach((zid) => { const zz = SEZIONI.find((x) => x.id === zid); if (zz) zz.schede.forEach((ss) => { if (ss.pannello && !ss.nascosta && !usate.has(zz.id + "/" + ss.id) && !(ss.gruppo && capoGruppo.has(ss.gruppo))) altre.push([zz, ss]); }); });
-      if (altre.length) { m.append(el("div", { class: "navgroup" }, "Altre pagine")); altre.forEach(([zz, ss]) => voce(zz, ss)); }
+      aggiungiGruppo("Altre pagine", altre);
     } else {
       area.sezioni.forEach((zid) => {
         const zz = SEZIONI.find((x) => x.id === zid); if (!zz) return;
-        m.append(el("div", { class: "navgroup" }, zz.nome));
-        schedeVisibili(zz).filter((ss) => !ss.nascosta).forEach((ss) => voce(zz, ss));
+        aggiungiGruppo(zz.nome, schedeVisibili(zz).filter((ss) => !ss.nascosta).map((ss) => [zz, ss]));
       });
     }
-    m.append(el("div", { class: "sidefoot" }, "ImpresaSemplice", el("br"), "Ceraldi Group srl"));
+    if (!gruppi.some((gruppo) => gruppo.open) && gruppi[0]) gruppi[0].open = true;
     const att = m.querySelector("a.active");
-    if (att) m.scrollTop = Math.max(0, att.offsetTop - 140);
+    m.scrollTop = att ? Math.max(0, att.offsetTop - 140) : 0;
     $("bb-area-nome").textContent = area.nome;
   }
   $("b-menu").addEventListener("click", apriMenu);
@@ -8693,7 +10015,7 @@
 
   // Indirizzo di ogni scheda: https://…/#/<sezione>/<scheda> (per esempio #/s14/magazzino). Si può copiare e incollare.
   // Pagine unite o spostate (tappa 3, 23/11/2026): i vecchi indirizzi continuano a funzionare.
-  const INDIRIZZI_VECCHI = { "s1/stanze": "s1/cose-da-guardare", "s1/dafare": "s1/cose-da-guardare", "s9/cose-da-guardare": "s1/cose-da-guardare", "s3/pagopa": "s5/pagopa", "s8/costi-dei-noleggi": "s8/fascicoli-noleggio" };
+  const INDIRIZZI_VECCHI = { "s1/stanze": "s1/cose-da-guardare", "s1/dafare": "s1/cose-da-guardare", "s9/cose-da-guardare": "s1/cose-da-guardare", "s3/pagopa": "s5/pagopa", "s8/costi-dei-noleggi": "s8/fascicoli-noleggio", "s14/archivio-dolce": "s14/ricette" };
   function apriDaIndirizzo() {
     const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9._-]+))?$/i); if (!m) return false;
     const alias = m[2] && INDIRIZZI_VECCHI[m[1] + "/" + m[2]]; if (alias) { m[1] = alias.split("/")[0]; m[2] = alias.split("/")[1]; }
@@ -8759,7 +10081,6 @@
     else if (s.pannello === "assegni") caricaAssegni();
     else if (s.pannello === "primanota") caricaPrimaNota();
     else if (s.pannello === "inserisci") caricaInserisci();
-    else if (s.pannello === "importa") caricaImporta();
     else if (s.pannello === "dashboard") caricaDashboard();
     else if (s.pannello === "alert") caricaAlert();
     else if (s.pannello === "corrispettivi") caricaCorrispettivi();
@@ -8801,7 +10122,7 @@
     else if (s.pannello === "lavmag") caricaLavMag();
     else if (s.pannello === "scorte") caricaScorte();
     else if (s.pannello === "esterno") mostraEsterno(s.esterno);
-    else versoFatture(ricorda("fatture_verso") || "ricevuta");
+    else if (s.pannello !== "importa") versoFatture(ricorda("fatture_verso") || "ricevuta");
     if (chiaveNonValida) avviso("Codice pratica non valido: servono da 5 a 25 tra lettere e cifre.");
   }
 
@@ -8856,37 +10177,116 @@
       }) },
     ], r.data));
   }
-  // ── Importa: fatture XML / ZIP (stessa funzione fatture-carica, con esito per file) ──
-  let imLegato = false;
-  function caricaImporta() {
-    if (!imLegato) { imLegato = true; $("im-avvia").onclick = importaFatture; }
+  // Importazione di fatture e chiusure RT.
+  const IM_ESITI = { letto: "Registrati", gia_presente: "Già presenti", fuori_periodo: "Fuori periodo",
+    conservato: "Solo archiviati", scartato: "Scartati", errore: "Da riprovare" };
+  function bytesInBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let binario = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(binario);
   }
-  async function importaFatture() {
-    const files = [...$("im-file").files]; const out = $("im-esito"); const btn = $("im-avvia");
-    if (!files.length) { out.textContent = "Scegli almeno un file XML o ZIP."; return; }
-    btn.disabled = true; out.textContent = "Preparo i file…";
+  async function preparaFileImporta(files, esiti) {
+    const voci = [];
+    for (const f of files) {
+      try {
+        if (/\.(xml|p7m)$/i.test(f.name)) {
+          voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
+        } else if (/\.zip$/i.test(f.name)) {
+          if (!window.JSZip) throw new Error("Lettore ZIP non disponibile. Ricarica la pagina.");
+          const zip = await window.JSZip.loadAsync(await f.arrayBuffer());
+          const documenti = Object.values(zip.files).filter((v) => !v.dir && /\.(xml|p7m)$/i.test(v.name));
+          if (!documenti.length) {
+            esiti.push({ nome: f.name, esito: "scartato", motivo: "Lo ZIP non contiene file XML o P7M." });
+          }
+          documenti.forEach((v) => voci.push({ nome: v.name.split("/").pop(), leggi: () => v.async("arraybuffer") }));
+        } else {
+          esiti.push({ nome: f.name, esito: "scartato", motivo: "Formato diverso da XML, P7M o ZIP." });
+        }
+      } catch (err) { esiti.push({ nome: f.name, esito: "errore", motivo: err.message }); }
+    }
+    return voci;
+  }
+  function mostraEsitiImporta(esiti) {
+    const totali = new Map(), problemi = [];
+    for (const e of esiti) {
+      const voce = IM_ESITI[e.esito] || "Da verificare";
+      totali.set(voce, (totali.get(voce) || 0) + 1);
+      if (e.motivo || !["letto", "gia_presente"].includes(e.esito)) {
+        const motivo = e.esito === "fuori_periodo" && e.categoria === "fatture"
+          ? "Data mancante, non valida o anteriore al 1° gennaio 2026."
+          : e.motivo;
+        problemi.push(el("li", {}, el("b", {}, e.nome), " · " + (motivo || voce)));
+      }
+    }
+    $("im-esito").textContent = [...totali].map(([voce, n]) => voce + " " + n).join(" · ");
+    const dettagli = $("im-dettagli");
+    dettagli.hidden = !problemi.length;
+    dettagli.open = false;
+    $("im-problemi").replaceChildren(...problemi);
+  }
+  async function mostraProdottiImportati(esiti) {
+    const impronte = [...new Set(esiti.filter((e) => e.categoria === "fatture" &&
+      ["letto", "gia_presente"].includes(e.esito) && e.impronta_xml).map((e) => e.impronta_xml))];
+    if (!impronte.length) return;
+    const azioni = $("im-azioni");
+    const { data: riepilogo, error } = await db.rpc("lotti_riepilogo_import", { p_impronte: impronte });
+    if (error) {
+      azioni.append(el("a", { class: "btn sec", href: "#/s14/associa" }, "Apri il dizionario"));
+      $("im-esito").append(" · Verifica delle associazioni non disponibile.");
+      return;
+    }
+    const pendenti = lista(riepilogo?.articoli);
+    if (pendenti.length) azioni.append(pulsanteGC("Decidi i prodotti (" + pendenti.length + ")", () => {
+      asImportati = new Set(pendenti);
+      $("as-cerca-p").value = "";
+      ricorda("associa_modo", "prodotti");
+      vaiNav("s14/associa");
+    }));
+    if (riepilogo?.fornitori > 0) azioni.append(pulsanteGC("Classifica fornitori (" + riepilogo.fornitori + ")", () => {
+      $("as-stato").value = "da_decidere";
+      $("as-cerca-f").value = "";
+      ricorda("associa_modo", "fornitori");
+      vaiNav("s14/associa");
+    }, pendenti.length ? "sec" : ""));
+  }
+  $("im-form").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const input = $("im-file"), out = $("im-esito"), btn = $("im-avvia");
+    if (btn.disabled || !input.files.length) return;
+    btn.disabled = input.disabled = true;
+    out.textContent = "Preparo i file.";
+    $("im-dettagli").hidden = true;
+    $("im-azioni").replaceChildren();
+    const esiti = [];
     try {
-      const voci = [];
-      for (const f of files) {
-        if (/\.zip$/i.test(f.name)) {
-          if (!window.JSZip) throw new Error("lettore ZIP non caricato: ricaricate la pagina");
-          const z = await window.JSZip.loadAsync(await f.arrayBuffer());
-          for (const nome of Object.keys(z.files)) { if (z.files[nome].dir || !/\.xml$/i.test(nome)) continue; voci.push({ nome: nome.split("/").pop(), leggi: () => z.files[nome].async("arraybuffer") }); }
-        } else voci.push({ nome: f.name, leggi: () => f.arrayBuffer() });
-      }
-      if (!voci.length) { out.textContent = "Nessun file XML trovato."; return; }
-      const conteggio = {}; const problemi = []; let fatti = 0;
+      const voci = await preparaFileImporta([...input.files], esiti);
       for (let i = 0; i < voci.length; i += 4) {
-        const gruppo = await Promise.all(voci.slice(i, i + 4).map(async (v) => ({ nome: v.nome, base64: bytesInBase64(await v.leggi()) })));
-        const r = await chiamaFunzione("fatture-carica", { file: gruppo });
-        (r.esiti || []).forEach((e) => { conteggio[e.esito] = (conteggio[e.esito] || 0) + 1; if (!["letto", "gia_presente"].includes(e.esito) && e.motivo) problemi.push(e.nome + ": " + e.motivo); });
-        fatti += gruppo.length; out.textContent = "Letti " + fatti + " di " + voci.length + "…";
+        const gruppo = voci.slice(i, i + 4);
+        const letti = await Promise.allSettled(gruppo.map(async (v) => ({ nome: v.nome, base64: bytesInBase64(await v.leggi()) })));
+        const file = [];
+        letti.forEach((r, indice) => {
+          if (r.status === "fulfilled") file.push(r.value);
+          else esiti.push({ nome: gruppo[indice].nome, esito: "errore", motivo: "Impossibile leggere il file." });
+        });
+        if (file.length) {
+          try {
+            const r = await chiamaFunzione("fatture-carica", { file });
+            if (!Array.isArray(r.esiti) || r.esiti.length !== file.length) throw new Error("Risposta incompleta. Riprova.");
+            esiti.push(...r.esiti);
+          } catch (err) {
+            file.forEach((f) => esiti.push({ nome: f.nome, esito: "errore", motivo: err.message }));
+          }
+        }
+        out.textContent = "Elaborati " + (i + gruppo.length) + " di " + voci.length + ".";
       }
-      out.textContent = voci.length + " file: " + Object.entries(conteggio).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ") + "." + (problemi.length ? " Da vedere: " + problemi.slice(0, 5).join(" · ") : "");
-    } catch (err) { out.textContent = "Non riuscito: " + err.message; }
-    btn.disabled = false;
-  }
-
+      mostraEsitiImporta(esiti);
+      if (esiti.every((e) => ["letto", "gia_presente"].includes(e.esito))) input.value = "";
+      await mostraProdottiImportati(esiti);
+    } catch (err) {
+      out.append(" · " + err.message);
+    } finally { btn.disabled = input.disabled = false; }
+  });
   // ── Dashboard e Alert (sola lettura: funzioni dashboard_riepilogo e alert_riepilogo) ──
   const soldi = (n) => "€ " + Number(n || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function vaiAPannello(pannello) {
@@ -8898,8 +10298,11 @@
     const r = await db.rpc("dashboard_riepilogo");
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const d = r.data || {}; box.textContent = "";
-    const pn = d.prima_nota_2026 || [], fs = d.fatture_stati || {}, doc = d.documenti || {};
-    box.append(cifreGC([["Documenti", String(doc.totali ?? 0)], ["Senza categoria", String(doc.senza_categoria ?? 0)], ["Alert aperti", String(d.alert ?? 0)], ["Registri in prima nota", String(pn.length)]]));
+    const pn = d.prima_nota_2026 || [], fs = d.fatture_stati || {};
+    box.append(cifreGC([
+      ["Fatture ricevute 2026", String(d.fatture_ricevute_2026 ?? 0)],
+      ["Chiusure di cassa 2026", String(d.corrispettivi_2026 ?? 0)]
+    ]));
     box.append(el("h2", {}, "Prima nota 2026"));
     if (!pn.length) box.append(el("p", { class: "muted" }, "Nessuna registrazione dal 01/01/2026."));
     else box.append(tabellaGC([
@@ -8908,16 +10311,60 @@
       { t: "Entrate", n: true, v: (x) => soldi(x.entrate) },
       { t: "Uscite", n: true, v: (x) => soldi(x.uscite) },
     ], pn));
-    box.append(el("h2", {}, "Fatture: stato dei pagamenti"));
+    box.append(el("h2", {}, "Stato dei pagamenti delle fatture 2026"));
     if (!Object.keys(fs).length) box.append(el("p", { class: "muted" }, "Nessuna fattura."));
     else box.append(tabellaGC([
-      { t: "Stato", forte: true, v: ([k]) => k.replace(/_/g, " ") },
+      { t: "Stato", forte: true, v: ([k]) => k === "storico_pagata_da_verificare" ? "Pagamento da verificare" : k.replace(/_/g, " ") },
       { t: "Fatture", n: true, v: ([, n]) => el("b", {}, String(n)) },
     ], Object.entries(fs).sort((a, b) => b[1] - a[1])));
     const b = el("button", { type: "button", class: "btn" }, "Vedi gli alert (" + (d.alert ?? 0) + ")");
     b.onclick = () => vaiAPannello("alert");
     box.append(el("div", { class: "row", style: "margin-top:8px" }, b));
   }
+  const CODE_DOCUMENTI_ALERT = new Set(["scarti_documenti", "letti_documenti"]);
+  const RIGHE_DOCUMENTI_ALERT = 25;
+  let caricamentoDocumentiAlert = 0;
+
+  async function mostraDocumentiAlert(sezione, voce, inizio = 0) {
+    const richiesta = ++caricamentoDocumentiAlert;
+    sezione.hidden = false;
+    const chiudi = pulsanteGC("Chiudi elenco", () => {
+      ++caricamentoDocumentiAlert;
+      sezione.hidden = true;
+    }, "btn small");
+    const stato = el("p", { role: "status", class: "muted" }, "Carico i documenti…");
+    sezione.replaceChildren(el("h2", {}, voce.titolo), chiudi, stato);
+    if (!inizio) sezione.scrollIntoView({ block: "start" });
+
+    const { data: documenti, error } = await db.from("documenti_alert_lettura")
+      .select("id,nome_file,tipo,motivo")
+      .eq("coda", voce.pannello)
+      .order("letto_il", { ascending: false, nullsFirst: false })
+      .order("id")
+      .range(inizio, inizio + RIGHE_DOCUMENTI_ALERT);
+    if (richiesta !== caricamentoDocumentiAlert || !sezione.isConnected) return;
+    if (error) {
+      stato.textContent = "Impossibile caricare i documenti. Riprova.";
+      return;
+    }
+    if (!documenti.length) {
+      stato.textContent = "Nessun documento in attesa.";
+      return;
+    }
+    const visibili = documenti.slice(0, RIGHE_DOCUMENTI_ALERT);
+    stato.textContent = "Documenti " + (inizio + 1) + "–" + (inizio + visibili.length);
+    sezione.append(tabellaGC([
+      { t: "File", forte: true, v: (x) => x.nome_file || "—" },
+      { t: "Tipo", v: (x) => (x.tipo || "—").replace(/_/g, " ") },
+      { t: "Motivo", v: (x) => x.motivo || (voce.pannello === "letti_documenti" ? "Senza categoria" : "Motivo non disponibile") },
+      { t: "Azione", az: true, v: (x) => pulsanteGC("Apri documento", () => apriDocumento(x.id), "btn small") }
+    ], visibili));
+    const comandi = el("div", { class: "row" });
+    if (inizio > 0) comandi.append(pulsanteGC("Precedenti", () => mostraDocumentiAlert(sezione, voce, inizio - RIGHE_DOCUMENTI_ALERT), "btn small"));
+    if (documenti.length > RIGHE_DOCUMENTI_ALERT) comandi.append(pulsanteGC("Successivi", () => mostraDocumentiAlert(sezione, voce, inizio + RIGHE_DOCUMENTI_ALERT), "btn small"));
+    if (comandi.childElementCount) sezione.append(comandi);
+  }
+
   async function caricaAlert() {
     const box = $("al-box"); box.textContent = "Carico…";
     const r = await db.rpc("alert_riepilogo");
@@ -8925,13 +10372,19 @@
     const righe = r.data || []; box.textContent = "";
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun alert aperto.")); return; }
     const ordine = { alta: 0, media: 1, bassa: 2 };
+    const documenti = el("section", { class: "card", "aria-label": "Documenti da verificare" });
+    documenti.hidden = true;
+    const apriAvviso = (voce) => CODE_DOCUMENTI_ALERT.has(voce.pannello)
+      ? mostraDocumentiAlert(documenti, voce)
+      : vaiAPannello(voce.pannello);
     box.append(tabellaGC([
       { t: "Gravità", v: (x) => etichettaGC(x.gravita, x.gravita === "alta" ? "rosso" : x.gravita === "media" ? "giallo" : "neutro") },
       { t: "Alert", forte: true, v: (x) => x.titolo },
       { t: "Dettaglio", v: (x) => x.dettaglio },
       { t: "Quantità", n: true, v: (x) => x.quantita },
-      { t: "Azione", az: true, v: (x) => pulsanteGC("Apri", () => vaiAPannello(x.pannello), "btn small") },
+      { t: "Azione", az: true, v: (x) => pulsanteGC("Apri", () => apriAvviso(x), "btn small") },
     ], righe.sort((a, b) => (ordine[a.gravita] ?? 9) - (ordine[b.gravita] ?? 9)), { classe: (x) => x.gravita === "alta" ? "rosso" : x.gravita === "media" ? "giallo" : "" }));
+    box.append(documenti);
   }
 
   // ── Corrispettivi e righe acquisti (sola lettura) ──
@@ -9119,19 +10572,73 @@
     if (x.nome_nostro_id) { const b2 = el("button", { type: "button", class: "small sec" }, "Togli il collegamento"); b2.style.marginTop = ".6rem"; b2.addEventListener("click", () => salva(null, "confermato")); det.append(b2); }
   }
 
-  // ── Atti amministrativi (sola lettura) ──
+  // ── Atti amministrativi ──────────────────────────────────────────────────
+  const NOMI_ATTI = {
+    fattura_estera_integrazione: "Integrazione fattura estera",
+    fattura_estera_pagamento: "Pagamento fattura estera",
+    ravvedimento_tributo: "Ravvedimento tributo",
+  };
+  const nomeAtto = (tipo) => NOMI_ATTI[tipo] || (tipo ? tipo.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "Atto");
+  const attoChiuso = (x) => Boolean(x.chiuso_il || x.stato === "chiuso");
+
+  function oggettoAtto(x) {
+    const testo = String(x.testo || "").replace(/\s+/g, " ").trim();
+    // In elenco basta il riferimento. Il testo registrato è leggibile per intero nel dettaglio.
+    const anteprima = testo.split(/\s+(?:Ricezione|Trattamento e scadenza)\b/i)[0];
+    const breve = anteprima.length > 110 ? anteprima.slice(0, 110).replace(/\s+\S*$/, "").trim() + "…" : anteprima;
+    return breve || nomeAtto(x.tipo);
+  }
+
   async function caricaAtti() {
-    const box = $("at-box"); box.textContent = "Carico…";
-    const r = await db.from("avvisi").select("tipo,per,testo,scadenza,stato,chiuso_il").order("scadenza", { ascending: true, nullsFirst: false }).limit(300);
-    if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
-    const righe = r.data || []; box.textContent = "";
-    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessun atto.")); return; }
-    box.append(tabellaGC([
-      { t: "Atto", forte: true, v: (x) => (x.tipo || "atto") + (x.per ? " · " + x.per : "") },
-      { t: "Descrizione", v: (x) => x.testo || "" },
-      { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "senza scadenza" },
-      { t: "Stato", v: (x) => x.chiuso_il ? etichettaGC("chiuso", "fatto") : etichettaGC(x.stato || "aperto", x.scadenza && x.scadenza < new Date().toISOString().slice(0, 10) ? "rosso" : "giallo") },
-    ], righe));
+    const box = $("at-box");
+    box.textContent = "Carico…";
+    const r = await tutteLePagine(() => db.from("avvisi").select("id,tipo,per,testo,scadenza,stato,chiuso_il,documento_id")
+      .order("scadenza", { ascending: true, nullsFirst: false }).order("id"));
+    if (r.error) { box.textContent = "Atti non disponibili. Riprova a caricare la pagina."; return; }
+    const atti = r.data || [];
+    const stati = $("at-stato"), tipi = $("at-tipo"), ricerca = $("at-cerca");
+    const tipoScelto = tipi.value;
+    const categorie = [...new Set(atti.map((x) => x.tipo).filter(Boolean))].sort((a, b) => nomeAtto(a).localeCompare(nomeAtto(b), "it"));
+    tipi.replaceChildren(el("option", { value: "" }, "Tutti i tipi"),
+      ...categorie.map((tipo) => el("option", { value: tipo }, nomeAtto(tipo))));
+    if (categorie.includes(tipoScelto)) tipi.value = tipoScelto;
+
+    const disegna = () => {
+      const cerca = ricerca.value.trim().toLocaleLowerCase("it");
+      const oggi = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date());
+      const righe = atti.filter((x) => {
+        const filtroStato = stati.value === "tutti" || (stati.value === "chiusi") === attoChiuso(x);
+        const filtroTipo = !tipi.value || x.tipo === tipi.value;
+        const testo = [nomeAtto(x.tipo), x.testo, x.per].join(" ").toLocaleLowerCase("it");
+        return filtroStato && filtroTipo && (!cerca || testo.includes(cerca));
+      });
+      if (!righe.length) {
+        box.replaceChildren(el("p", { class: "muted", role: "status" }, "Nessun atto per questi filtri."));
+        return;
+      }
+      box.replaceChildren(tabellaGC([
+        { t: "Oggetto", v: (x, apri) => {
+          const b = pulsanteGC(oggettoAtto(x), apri, "atti-oggetto");
+          b.setAttribute("data-gc-dettaglio", "");
+          b.setAttribute("aria-expanded", "false");
+          return b;
+        } },
+        { t: "Tipo", v: (x) => nomeAtto(x.tipo) },
+        { t: "Scadenza", v: (x) => el("span", { class: "atti-data" }, x.scadenza ? data(x.scadenza) : "—") },
+        { t: "Stato", v: (x) => attoChiuso(x) ? etichettaGC("Chiuso", "fatto") :
+          x.scadenza && x.scadenza < oggi ? etichettaGC("Scaduto", "rosso") : etichettaGC("Da seguire", "giallo") },
+      ], righe, {
+        dettaglio: (x, cella) => cella.replaceChildren(
+          el("div", { class: "atti-dettaglio" },
+            x.per ? el("p", {}, el("strong", {}, "In carico a "), x.per) : null,
+            el("p", {}, x.testo || "Nessuna descrizione registrata."),
+            x.documento_id ? pulsanteGC("Apri scheda documento", () => apriDocumento(x.documento_id)) : null)),
+      }));
+    };
+    stati.onchange = disegna;
+    tipi.onchange = disegna;
+    ricerca.oninput = disegna;
+    disegna();
   }
 
   // ── Scheda protocollo: percorso di un documento (sola lettura) ──
@@ -9490,7 +10997,7 @@
     disegna();
 
     // Parole chiave: si accendono, si spengono e si aggiungono senza toccare il codice (una parola non si cancella)
-    const parole = el("div", { class: "card" }, el("h3", { style: "margin:.2rem 0" }, "Parole che la posta cerca (" + regole.filter((x) => x.attiva).length + " attive su " + regole.length + ")"),
+    const parole = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Parole che la posta cerca (" + regole.filter((x) => x.attiva).length + " attive su " + regole.length + ")"),
       el("p", { class: "muted" }, "«Solo oggetto» = la parola si cerca solo nell'oggetto (per parole corte o comuni, come CU o rata). Per cambiare l'elenco: accendi o spegni, oppure aggiungi una parola."));
     const nuova = el("input", { type: "text", placeholder: "nuova parola o frase" });
     const nArea = el("select", {}, ...aree.map((a) => el("option", { value: a }, a)), el("option", { value: "Altro" }, "Altro"));
@@ -9512,7 +11019,7 @@
 
     // Mittenti scartati: la ricerca li esclude, per accorciare la lista (si riattivano con un tocco; niente si cancella)
     const scarti = sc.data || [];
-    const bloccoScarti = el("div", { class: "card" }, el("h3", { style: "margin:.2rem 0" }, "Mittenti scartati (" + scarti.filter((x) => x.attivo).length + " attivi)"),
+    const bloccoScarti = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Mittenti scartati (" + scarti.filter((x) => x.attivo).length + " attivi)"),
       el("p", { class: "muted" }, "La ricerca non prende i messaggi di questi mittenti: sono avvisi automatici. Per riprenderli, spegni lo scarto. Per scartare un mittente nuovo, scrivi l'indirizzo (nome@sito.it) o il dominio (sito.it)."));
     const nuovoScarto = el("input", { type: "text", placeholder: "indirizzo o dominio da scartare" }), motivoScarto = el("input", { type: "text", placeholder: "perché (facoltativo)" });
     bloccoScarti.append(el("div", { class: "row" }, nuovoScarto, motivoScarto, pulsanteGC("Scarta", async (b) => {
@@ -9695,4 +11202,246 @@
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });
+  // Controllo delle righe documentate nei versamenti F24
+  {
+    const pannello = $("f24-controllo-ravvedimento");
+    const annoF24 = $("f24-anno");
+    const area = $("f24-controllo-righe");
+    const filtroEsiti = $("f24-controllo-esito");
+    const cercaTributo = $("f24-controllo-cerca");
+    const moduloStima = $("f24-controllo-stima");
+    const calcolatore = $("f24-calcolatore");
+    const tributoStima = $("f24-stima-tributo");
+    const esitoStima = $("f24-stima-esito");
+    let righeControllo = [], descrizioniControllo = new Map(), richiesta = 0, richiestaStima = 0;
+    const visualizzaImporto = (n) => n == null ? "—" : euro(n);
+    const classeEsito = (esito) => {
+      if (/nei termini|corrispondenti|Accessorio associato/.test(esito)) return "fatto";
+      if (/carente|differenza a debito|non riscontrato/.test(esito)) return "rosso";
+      if (/verificare|eccesso|attribuire|da associare/.test(esito)) return "giallo";
+      return "neutro";
+    };
+
+    const numeroFiscale = (n, decimali = 6) => Number(n).toLocaleString("it-IT", { maximumFractionDigits: decimali });
+    const aliquota = (n) => n == null ? "—" : numeroFiscale(n) + "%";
+    const totale = (a, b) => a == null || b == null ? null : Number(a) + Number(b);
+    const giorniFra = (dal, al) => Math.round((Date.parse(al) - Date.parse(dal)) / 86400000);
+    const indicatore = (titolo, valore) => el("div", {}, el("span", {}, titolo), el("b", {}, valore));
+    const oggiRoma = () => new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
+
+    function confrontoRavvedimento(r) {
+      const diGruppo = r.esito.startsWith("Ravvedimento di gruppo");
+      const sanzioneVersata = diGruppo ? null : r.sanzione_versata;
+      const capitale = Number(r.capitale);
+      const confronti = [
+        { voce: "Sanzione", atteso: r.sanzione_attesa, versato: sanzioneVersata, percentuale: r.percentuale,
+          percentualeVersata: capitale > 0 && sanzioneVersata != null ? Number(sanzioneVersata) / capitale * 100 : null },
+        { voce: "Interessi", atteso: r.interessi_attesi, versato: r.interessi_versati },
+        { voce: "Totale accessori", atteso: totale(r.sanzione_attesa, r.interessi_attesi),
+          versato: totale(sanzioneVersata, r.interessi_versati) },
+      ];
+      return tabellaGC([
+        { t: "Voce", forte: true, v: (x) => x.voce },
+        { t: "Calcolato", n: true, v: (x) => visualizzaImporto(x.atteso) +
+          (x.percentuale == null ? "" : " · " + aliquota(x.percentuale)) },
+        { t: "Versato da quietanza", n: true, v: (x) => visualizzaImporto(x.versato) +
+          (x.percentualeVersata == null ? "" : " · " + numeroFiscale(x.percentualeVersata, 4) + "%") },
+        { t: "Versato − calcolato", n: true, v: (x) => {
+          if (x.atteso == null || x.versato == null) return "—";
+          const delta = Math.round((Number(x.versato) - Number(x.atteso)) * 100) / 100;
+          return (delta > 0 ? "+" : "") + euro(delta);
+        } },
+      ], confronti);
+    }
+
+    async function mostraInteressi(destinazione, capitale, scadenza, versamento) {
+      const { data: periodi, error } = await db.rpc("f24_interessi_legali_periodi", {
+        p_capitale: capitale, p_scadenza: scadenza, p_versamento: versamento,
+      });
+      if (error || !periodi?.length) {
+        destinazione.textContent = "Dettaglio degli interessi non disponibile.";
+        return;
+      }
+      destinazione.replaceChildren(tabellaGC([
+        { t: "Dal", v: (x) => data(x.dal) },
+        { t: "Al", v: (x) => data(x.al) },
+        { t: "Giorni", n: true, v: (x) => x.giorni },
+        { t: "Tasso legale annuo", n: true, v: (x) => x.tasso_percentuale == null ? "Non disponibile" : aliquota(x.tasso_percentuale) },
+        { t: "Interessi del periodo", n: true, v: (x) => x.interessi == null ? "—" : numeroFiscale(x.interessi, 4) + " €" },
+      ], periodi), el("p", { class: "muted" },
+        "Gli interessi maturano dal giorno successivo alla scadenza fino al pagamento del tributo. Per ogni periodo si applica il suo tasso legale. Il totale è arrotondato dopo la somma."));
+    }
+
+    function preparaCalcolo(r) {
+      richiestaStima++;
+      moduloStima.reset();
+      moduloStima.querySelector("button").disabled = false;
+      moduloStima.elements.capitale.value = r.capitale;
+      moduloStima.elements.scadenza.value = r.scadenza;
+      moduloStima.elements.versamento.value = r.data_versamento;
+      moduloStima.elements.perfezionamento.value = r.data_versamento > oggiRoma() ? r.data_versamento : oggiRoma();
+      moduloStima.elements.dichiarazione.value = r.termine_dichiarazione || "";
+      tributoStima.textContent = r.codice + " · " + f24DescrizioneVoce(r, descrizioniControllo);
+      esitoStima.replaceChildren();
+      calcolatore.open = true;
+      moduloStima.elements.perfezionamento.focus();
+      calcolatore.scrollIntoView({ block: "start" });
+    }
+
+    function mostraDettaglioFiscale(r, cella) {
+      const dettaglio = el("div", { class: "fp-dett" });
+      const esitoDichiarazione = r.termine_dichiarazione
+        ? (r.data_versamento <= r.termine_dichiarazione ? "Versato entro il termine" : "Versato oltre il termine")
+        : "Termine da verificare";
+      dettaglio.append(el("h3", {}, r.codice + " · " + f24DescrizioneVoce(r, descrizioniControllo)),
+        el("div", { class: "tot" },
+          indicatore(r.credito > 0 && !(r.debito > 0) ? "Data compensazione" : "Pagamento del tributo", data(r.data_versamento)),
+          indicatore("Scadenza effettiva", r.scadenza ? data(r.scadenza) : "Da verificare"),
+          indicatore("Ritardo del tributo", r.giorni == null ? "—" : Math.max(Number(r.giorni), 0) + " giorni")));
+      if (r.fonte_scadenza) dettaglio.append(el("p", { class: "muted" }, r.fonte_scadenza));
+      if (r.dichiarazione) dettaglio.append(el("p", {}, el("strong", {}, "Dichiarazione " + r.dichiarazione + " · "),
+        esitoDichiarazione + (r.termine_dichiarazione ? " del " + data(r.termine_dichiarazione) : "")));
+
+      if (r.esito === "Ritardo · ravvedimento non riscontrato" && r.capitale > 0 && Number(r.debito) >= Number(r.capitale)) {
+        dettaglio.append(el("p", {}, "La quietanza documenta il pagamento del tributo. Il controllo non rileva sanzione o interessi collegati."),
+          pulsanteGC("Calcola sanzione e interessi a parte", () => preparaCalcolo(r), "small sec"));
+      }
+
+      if (r.sanzione_attesa != null || r.interessi_attesi != null) {
+        dettaglio.append(el("h3", {}, "Confronto del ravvedimento"));
+        if (r.fascia) dettaglio.append(el("p", {},
+          r.accessori?.length ? "Fascia del ravvedimento · " + r.fascia : "Fascia calcolata alla data del tributo · " + r.fascia));
+        if (r.capitale > 0) dettaglio.append(el("p", { class: "muted" }, "Base di calcolo " + euro(r.capitale)));
+        dettaglio.append(confrontoRavvedimento(r));
+      }
+
+      if (r.capitale > 0 && r.giorni > 0 && r.fascia) {
+        const periodi = el("div", {}, "Carico il dettaglio degli interessi…");
+        const boxInteressi = el("details", {}, el("summary", {}, "Tassi e giorni degli interessi legali"), periodi);
+        boxInteressi.addEventListener("toggle", () => {
+          if (boxInteressi.open) mostraInteressi(periodi, r.capitale, r.scadenza, r.data_versamento);
+        });
+        dettaglio.append(boxInteressi);
+      }
+
+      dettaglio.append(el("h3", {}, "Quietanza e documenti"), el("p", {}, r.prova + " · Protocollo " + r.protocollo));
+      if (r.accessori?.length) dettaglio.append(el("ul", {}, ...r.accessori.map((a) =>
+        el("li", {}, a.codice + " · " + f24DescrizioneVoce({ ...a, sezione: r.sezione, categoria: a.tipo }, descrizioniControllo) + " · " + euro(a.importo)))));
+      if (r.mancante != null) dettaglio.append(el("p", {}, "Accessori mancanti da verificare " + euro(r.mancante)));
+      if (r.nota) dettaglio.append(el("p", {}, r.nota));
+      const origine = f24Anno.find((f) => f.id === r.f24_id);
+      if (origine?.drive_id) dettaglio.append(skOriginale(origine, "Apri la prova del versamento"));
+      cella.replaceChildren(dettaglio);
+    }
+
+    function disegnaControlloFiscale() {
+      const q = cercaTributo.value.trim().toLowerCase();
+      const scelta = filtroEsiti.value;
+      const viste = righeControllo.filter((r) =>
+        (!q || [r.codice, r.riferimento, r.protocollo, r.ente, f24DescrizioneVoce(r, descrizioniControllo)].some((x) => String(x || "").toLowerCase().includes(q))) &&
+        (!scelta || (scelta === "ravvedimento" ? /Ravvedimento|Accessorio|Sanzione cumulativa/.test(r.esito)
+          : scelta === "ritardo" ? Number(r.giorni) > 0 : /verificare|differenza|non riscontrato|carente|attribuire|da associare/.test(r.esito))));
+      area.replaceChildren(el("p", { class: "muted" }, viste.length + " righe"));
+      if (!viste.length) {
+        area.append(el("p", {}, "Nessuna riga con questi filtri."));
+        return;
+      }
+      area.append(tabellaGC([
+        { t: "Versamento", v: (x) => data(x.data_versamento) },
+        { t: "Codice", forte: true, v: (x) => x.codice },
+        { t: "Descrizione", v: (x) => f24DescrizioneVoce(x, descrizioniControllo) },
+        { t: "Riferimento", v: (x) => [x.sezione, x.ente, [x.mese, x.anno].filter(Boolean).join("/")].filter(Boolean).join(" · ") },
+        { t: "Importi", n: true, v: (x) => {
+          const valori = [];
+          if (x.debito > 0) valori.push(el("div", {}, "Debito " + euro(x.debito)));
+          if (x.credito > 0) valori.push(el("div", {}, "Credito " + euro(x.credito)));
+          return valori.length ? el("div", {}, ...valori) : "—";
+        } },
+        { t: "Ritardo", v: (x) => x.giorni == null ? "—" : Math.max(Number(x.giorni), 0) + " g" },
+        { t: "Controllo", v: (x) => etichettaGC(x.esito, classeEsito(x.esito)) },
+      ], viste, { dettaglio: mostraDettaglioFiscale }));
+    }
+
+    async function caricaControlloFiscale() {
+      const corrente = ++richiesta;
+      const anno = Number(annoF24.value);
+      if (!anno) return;
+      area.textContent = "Carico il controllo dei versamenti…";
+      const r = await tutteLePagine(() => db.rpc("f24_controllo_versamenti", { p_anno: anno }));
+      if (corrente !== richiesta || !pannello.open) return;
+      if (r.error) {
+        area.replaceChildren(el("p", { class: "msg" }, "Lettura non riuscita. " + r.error.message),
+          pulsanteGC("Riprova", caricaControlloFiscale, "small sec"));
+        return;
+      }
+      const righe = r.data || [];
+      const descrizioni = await f24CaricaDescrizioni(righe);
+      if (corrente !== richiesta || !pannello.open) return;
+      righeControllo = righe;
+      descrizioniControllo = descrizioni;
+      disegnaControlloFiscale();
+    }
+
+    pannello.addEventListener("toggle", () => { if (pannello.open) caricaControlloFiscale(); });
+    annoF24.addEventListener("change", () => { if (pannello.open) caricaControlloFiscale(); });
+    cercaTributo.addEventListener("input", disegnaControlloFiscale);
+    filtroEsiti.addEventListener("change", disegnaControlloFiscale);
+    moduloStima.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      const corrente = ++richiestaStima;
+      const valori = new FormData(moduloStima);
+      const capitale = Number(valori.get("capitale"));
+      const scadenza = valori.get("scadenza");
+      const perfezionamento = valori.get("perfezionamento");
+      const giaVersato = Boolean(valori.get("versamento"));
+      const versamento = valori.get("versamento") || perfezionamento;
+      const termine = valori.get("dichiarazione") || null;
+      const successivo = valori.get("successiva") || null;
+      if (perfezionamento < versamento) {
+        esitoStima.textContent = "La data prevista per sanzione e interessi deve essere uguale o successiva al pagamento del tributo.";
+        return;
+      }
+      if (successivo && (!termine || successivo <= termine)) {
+        esitoStima.textContent = "Il termine della dichiarazione successiva deve seguire quello della dichiarazione annuale.";
+        return;
+      }
+      if (versamento <= scadenza) {
+        esitoStima.textContent = "Il pagamento del tributo è entro la scadenza indicata.";
+        return;
+      }
+      const bottone = moduloStima.querySelector("button");
+      bottone.disabled = true;
+      esitoStima.textContent = "Calcolo…";
+      const r = await db.rpc("f24_ravvedimento_verifica", {
+        p_capitale: capitale, p_scadenza: scadenza, p_versamento: versamento,
+        p_perfezionamento: perfezionamento, p_termine: termine, p_termine_successivo: successivo,
+      });
+      if (corrente !== richiestaStima) return;
+      bottone.disabled = false;
+      if (r.error || !r.data?.length) {
+        esitoStima.textContent = "Calcolo non disponibile per queste date.";
+        return;
+      }
+      const x = r.data[0];
+      const accessori = totale(x.sanzione, x.interessi);
+      const periodi = el("div", {}, "Carico il dettaglio degli interessi…");
+      esitoStima.replaceChildren(
+        el("h3", {}, "Prospetto del ravvedimento"),
+        el("p", {}, (giaVersato ? "Tributo pagato con " : "Ritardo previsto del tributo ") + giorniFra(scadenza, versamento) + " giorni di ritardo" +
+          " · Perfezionamento dopo " + giorniFra(scadenza, perfezionamento) + " giorni · " + x.fascia),
+        el("div", { class: "tot" },
+          indicatore("Sanzione · " + aliquota(x.percentuale), visualizzaImporto(x.sanzione)),
+          indicatore("Interessi legali", visualizzaImporto(x.interessi)),
+          indicatore("Totale sanzione e interessi", visualizzaImporto(accessori))),
+        el("p", {}, giaVersato ? "Tributo già versato " + euro(capitale) + " il " + data(versamento)
+          : "Totale con il tributo " + visualizzaImporto(totale(capitale, accessori))),
+        el("h3", {}, "Tassi e giorni degli interessi legali"), periodi);
+      if (termine) esitoStima.append(el("p", {},
+        "Dichiarazione " + data(termine) + " · tributo " + (versamento <= termine ? "entro" : "oltre") +
+        " il termine · perfezionamento " + (perfezionamento <= termine ? "entro" : "oltre") + " il termine"));
+      await mostraInteressi(periodi, capitale, scadenza, versamento);
+    });
+  }
 })();

@@ -104,7 +104,8 @@ function registra(tipo, dettaglio) {
     const menuTrovato = new Set(rotte.keys());
     for (const hash of menuAtteso) if (!menuTrovato.has(hash)) errori.push('Voce configurata assente dal menu: ' + hash);
     for (const hash of menuTrovato) if (!menuAtteso.has(hash)) errori.push('Voce menu non presente nella configurazione: ' + hash);
-    const numeroVociMenuAtteso = 109;
+    // Richieste e Confronto prezzi sono schede interne di Ordini.
+    const numeroVociMenuAtteso = 107;
     if (atteseMenu.length !== numeroVociMenuAtteso || rotte.size !== numeroVociMenuAtteso) {
       errori.push('Conteggio menu: attese ' + numeroVociMenuAtteso + ' voci visibili dalla configurazione, trovate ' + rotte.size);
     }
@@ -115,7 +116,12 @@ function registra(tipo, dettaglio) {
       try {
         // Ripristina l'area e usa il collegamento reale del menu: così funziona anche dopo l'apertura di un dettaglio.
         await page.locator('#toplinks a[href="' + voce.areaHref + '"]').click();
-        await page.locator('#menu-lat a[href="' + hash + '"]').click();
+        const selettore = 'a[href="' + hash + '"]';
+        const link = page.locator('#menu-lat ' + selettore);
+        const gruppo = page.locator('#menu-lat details:not([open])').filter({ has: page.locator(selettore) });
+        if (await gruppo.count()) await gruppo.locator('summary').click();
+        await link.click();
+        if (!(await link.isVisible())) throw new Error('Il gruppo della pagina attiva deve restare aperto');
         await page.waitForFunction(() => {
           const pannelli = [...document.querySelectorAll('main [id^="p-"]')];
           return pannelli.some(el => !el.hidden && el.getClientRects().length > 0);
@@ -128,11 +134,23 @@ function registra(tipo, dettaglio) {
         });
         if (!stato.pannelli.length) throw new Error('Nessun pannello visibile');
         if (!stato.testoVisibile) throw new Error('Pagina senza contenuto visibile');
+        if (hash === '#/s2/atti' && modo === 'pieno') {
+          await page.waitForFunction(() => document.querySelector('#at-tipo').options.length > 1, null, { timeout: 2500 });
+        }
 
         // La rotta corrente è stata aperta dal menu; non attiva azioni sulle righe.
       } catch (e) {
         errori.push(paginaCorrente + ': ' + e.message);
       }
+    }
+
+    paginaCorrente = 'Ex Archivio Dolce';
+    try {
+      await page.goto(BASE_URL + '#/s14/archivio-dolce', { waitUntil: 'domcontentloaded' });
+      await page.waitForURL('**/s14/ricette', { timeout: 5000 });
+      await page.locator('#p-ricette').waitFor({ state: 'visible', timeout: 5000 });
+    } catch (e) {
+      errori.push(paginaCorrente + ': ' + e.message);
     }
 
     // Prova tutte le rotte dichiarate in src/, incluse schede interne e placeholder.

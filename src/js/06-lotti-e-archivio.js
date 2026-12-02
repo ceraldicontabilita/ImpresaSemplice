@@ -1,10 +1,15 @@
   // ── Lotti e archivio: ricerca dei lotti prodotti, scadenze e rintracciabilità (richiamo) ──
   let arProd = [], arOrig = [];
   const norm2 = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  async function apriFatturaDelLotto(id) {
+    const { data: fattura, error } = await db.from("fatture_elenco").select("*").eq("id", id).maybeSingle();
+    if (error || !fattura) { avviso("Fattura del lotto non disponibile."); return; }
+    await apri(fattura);
+  }
   async function caricaArchivio() {
     avviso("");
     const [pr, og] = await Promise.all([
-      tutteLePagine(() => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito)").order("id", { ascending: false })),
+      tutteLePagine(() => db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,prodotto_registrato:web_dati->>product,conservazione_numero:web_dati->>storageEquipment,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito)").order("id", { ascending: false })),
       tutteLePagine(() => db.from("produzioni_origini").select("*").order("produzione_id").order("riga_id")),
     ]);
     const errore = pr.error || og.error;
@@ -30,7 +35,7 @@
     $("ar-n").textContent = arProd.length; $("ar-sc").textContent = conteggi.scadenza; $("ar-sd").textContent = conteggi.scaduto; $("ar-df").textContent = conteggi.definire;
     const corrisponde = (x) => {
       if (!q) return true;
-      const campi = [x.lotto_codice, x.ricetta && x.ricetta.nome, ...(x.ingredienti || []).map((i) => i.testo), ...(orig.get(x.id) || []).flatMap((o) => [o.lotto_fornitore, o.fornitore, o.fattura, o.descrizione])];
+      const campi = [x.lotto_codice, prNomeLotto(x), ...(x.ingredienti || []).map((i) => i.testo), ...(orig.get(x.id) || []).flatMap((o) => [o.lotto_fornitore, o.fornitore, o.fattura, o.descrizione])];
       return campi.some((c) => norm2(c).includes(q));
     };
     const origineDaVerificare = (o) => Number(o.quantita) > 0 && !String(o.lotto_fornitore || "").trim();
@@ -44,7 +49,7 @@
         const box = el("div", { class: "card" });
         box.append(el("h3", { style: "margin:0 0 6px" }, "Rintracciabilità: " + prodotti.length + (prodotti.length === 1 ? " lotto prodotto" : " lotti prodotti") + " con «" + $("ar-cerca").value.trim() + "»"));
         const righe = prodotti.map((c) => { const p = arProd.find((x) => x.lotto_codice === c) || {}; const o = trovati.find((t) => t.lotto_codice === c);
-          return c + " · " + (o.ricetta || "") + " · prodotto il " + data(o.data_produzione) + " · " + (p.destinazione || "") + " · " + (p.quantita !== undefined ? prNum(p.quantita) + " " + (p.unita === "kg" ? "kg" : "pz") : "") + " · scadenza " + (p.scadenza ? data(p.scadenza) : "da definire") + " · da " + o.fornitore + (o.lotto_fornitore ? " lotto " + o.lotto_fornitore : " fattura " + o.fattura); });
+          return c + " · " + (o.ricetta || "") + " · prodotto il " + data(o.data_produzione) + " · " + (p.destinazione || "") + " · " + (p.quantita !== undefined ? prNum(p.quantita) + " " + prUnita(p.unita) : "") + " · scadenza " + (p.scadenza ? data(p.scadenza) : "da definire") + " · da " + o.fornitore + (o.lotto_fornitore ? " lotto " + o.lotto_fornitore : " fattura " + o.fattura); });
         righe.forEach((r) => box.append(el("div", { class: "m", style: "padding:3px 0" }, r)));
         const cp = el("button", { type: "button", class: "btn small sec", style: "margin-top:8px" }, "Copia l'elenco");
         cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(righe.join("\n")); cp.textContent = "Copiato"; } catch { avviso("Copia non riuscita: selezionate il testo a mano."); } });
@@ -54,12 +59,12 @@
     const l = $("ar-lista"); l.replaceChildren();
     const ETICH_AR = { annullato: ["Annullato", "rosso"], scaduto: ["Scaduto", "rosso"], scadenza: ["Scade a breve", "giallo"], definire: ["Scadenza da definire", "giallo"], ok: ["In corso", "info"] };
     if (vis.length) l.append(tabellaGC([
-      { t: "Lotto", forte: true, v: (x) => x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "ricetta") },
+      { t: "Lotto", forte: true, v: (x) => x.lotto_codice + " · " + prNomeLotto(x) },
       { t: "Prodotto il", v: (x) => data(x.data_produzione) },
-      { t: "Destinazione", v: (x) => x.destinazione + " · " + x.modalita },
+      { t: "Destinazione", v: (x) => x.destinazione + " · " + prConservazione(x) },
       { t: "Scadenza", v: (x) => x.scadenza ? data(x.scadenza) : "da definire" },
       { t: "Stato", v: (x) => { const e = ETICH_AR[statoScadenza(x)]; return etichettaGC(e[0], e[1]); } },
-      { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")) },
+      { t: "Quantità", n: true, v: (x) => el("b", {}, prNum(x.quantita) + " " + prUnita(x.unita)) },
     ], vis, { classe: (x) => { const s = statoScadenza(x); return s === "scaduto" ? "rosso" : s === "scadenza" || s === "definire" ? "giallo" : ""; }, dettaglio: (x, det) => {
       const pannello = el("section", { class: "ar-scheda", "aria-label": "Tracciabilità del lotto " + x.lotto_codice });
       const testa = el("div", { class: "ar-testa" }, el("h3", {}, "Tracciabilità del lotto"));
@@ -78,7 +83,9 @@
           righe.append(el("li", {},
             el("div", {}, el("strong", {}, o.descrizione || "Ingrediente"), el("span", { class: "ar-fornitore" }, o.fornitore || "Fornitore non indicato")),
             campo("Quantità", [prNum(o.quantita), o.unita].filter(Boolean).join(" ")),
-            campo("Fattura", fattura || "Non indicata"),
+            campo("Fattura", o.fattura_id
+              ? pulsanteGC(fattura || "Apri fattura", () => apriFatturaDelLotto(o.fattura_id), "small sec")
+              : fattura || "Non indicata"),
             campo("Lotto fornitore", o.lotto_fornitore || "Lotto non rilevato nell’XML · da verificare su etichetta o DDT")));
         }
         pannello.append(righe);

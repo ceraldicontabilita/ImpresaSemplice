@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Archivio originali · ImpresaSemplice</title>
+  <link rel="stylesheet" href="archivio-originali.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="archivio-originali.js?v=periodo-fatture"></script>
+</head>
+<body>
+  <header><a href="./">ImpresaSemplice</a><span>Ceraldi Group</span></header>
+  <main>
+    <h1>Archivio originali</h1>
+    <p id="stato-accesso" role="status">Verifico l’accesso…</p>
+    <div id="accesso" hidden><a href="./">Accedi al gestionale</a></div>
+    <section id="archivio" hidden aria-label="Documenti archiviati">
+      <div class="filtri">
+        <label>Categoria<select id="categoria">
+          <option value="">Tutte</option>
+          <option value="fatture">Fatture</option>
+          <option value="corrispettivi">Corrispettivi</option>
+          <option value="certificazioni">Certificazioni fornitori</option>
+          <option value="altri">Altri documenti</option>
+        </select></label>
+        <label>Cerca per nome<input id="cerca" type="search" maxlength="100"></label>
+        <label id="filtro-fornitore" hidden>Fornitore<select id="fornitore-filtro"><option value="">Tutti</option></select></label>
+      </div>
+      <details id="caricamento">
+        <summary>Carica originali</summary>
+        <form id="carica">
+          <label>Categoria del documento<select id="tipo">
+            <option value="auto">Riconoscimento automatico</option>
+            <option value="altri">Altri documenti</option>
+            <option value="fatture">Fatture</option>
+            <option value="certificazioni">Certificazioni fornitori</option>
+          </select></label>
+          <label id="campo-fornitore" hidden>Fornitore<select id="fornitore"><option value="">Seleziona fornitore</option></select></label>
+          <label>File<input id="file" type="file" multiple required></label>
+          <p id="formati"></p>
+          <button id="salva" type="submit">Carica</button>
+        </form>
+      </details>
+      <p id="messaggio" role="status" hidden></p>
+      <p id="stato-elenco" role="status"></p>
+      <ul id="documenti" aria-label="Originali"></ul>
+      <button id="altri" type="button" hidden>Mostra altri</button>
+    </section>
+    <dialog id="anteprima" aria-labelledby="titolo-file">
+      <div class="intestazione"><h2 id="titolo-file"></h2><button id="chiudi" type="button">Chiudi</button></div>
+      <div id="contenuto-file"></div>
+    </dialog>
+  </main>
+</body>
+</html>

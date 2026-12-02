@@ -64,6 +64,7 @@
           riga.append(t, el("span", { class: "a" }, euro(r.importo)));
           if (rimborsato > 0) riga.append(el("span", { class: "m", style: "grid-column:1/-1" }, "Rimborsati " + euro(rimborsato)));
           if (r.nota) riga.append(el("span", { class: "m", style: "grid-column:1/-1" }, r.nota));
+          if (["catturata", "rimborsata"].includes(r.stato)) riga.append(pulsanteGC("Riscontro in Prima nota", () => apriIncassoOrigine(null, r.id), "btn small sec"));
           if (r.stato === "catturata") {
             const importo = el("input", { type: "text", inputmode: "decimal", placeholder: "Importo da rimborsare", "aria-label": "Importo da rimborsare" });
             const motivo = el("input", { type: "text", placeholder: "Motivo (obbligatorio)", "aria-label": "Motivo del rimborso" });

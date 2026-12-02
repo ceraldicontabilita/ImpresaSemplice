@@ -1,8 +1,433 @@
-## 27/11/2026 — Anagrafiche dalle fatture ricevute
+## 02/12/2026 — Allineamento della PR #367 a main
 
-La migrazione `20261127191706_anagrafica_cedente_fatture_e_rilettura` registra in `fornitori_contatti_letti` i dati letti dal blocco CedentePrestatore, con l'impronta della fattura e l'esito di rilettura. DatiAnagrafici, Sede e Contatti sono letti nelle rispettive posizioni FatturaPA. I recapiti di trasmissione SdI sono esclusi. I campi vuoti dell'anagrafica si completano con i dati documentati e si rispettano le impostazioni manuali.
+Mantenuto il lettore P7M condiviso e rigenerato il sito con l’avviso sui lotti mancanti. Verificati in Chromium, con dati sintetici, l’avviso e i filtri di Carico merci a 390 e 1280 px.
 
-La funzione `fornitori-contatti` rilegge gli originali di tutte le fatture ricevute, prova le posizioni disponibili e apre anche una busta P7M quando l'XML interno coincide con l'originale registrato. Carico merci indica la possibilità di fornire PDF, DDT o fattura firmata per comprovare un lotto mancante.
+## 01/12/2026 — Conta fisica per lotto e unità sul tablet
+
+- Magazzino › Conta fisica. Dalla riga del prodotto o dal dettaglio della fornitura si sceglie il lotto, si inserisce la quantità contata nella sua unità e si conferma. La conferma è conservata nello storico anche se il valore coincide. Solo la differenza entra nei movimenti: aumento con tipo storno, riduzione con tipo scarico, metodo manuale e causale Conta fisica. La conferma scaduta richiede il saldo aggiornato, il ritentativo con la stessa chiave resta unico.
+- Tablet: mostra insieme le unità compatibili, evidenzia i pezzi interi e seleziona l’unità nativa prevalente oppure kg quando la conversione deriva dalla confezione. Per amarene visciola mostra 39 kg e 3 pz interi.
+- Riscontro del 01/12, 21:35 ora di Roma: Lavagna ha registrato 3 pezzi di tonno Callipo. Fattura 1/10378, da 96 a 93 pezzi su quel lotto.
+
+
+## 01/12/2026 — Completamento assenze, timbrature, banco/lotti, incassi e cambio anno cassa
+
+- **Assenze e turni:** approvazione atomica senza sovrascrivere causali incompatibili o turni; revoca ripristina le celle ancora collegate alla richiesta e rende comunicabile la rettifica. Richieste orarie separate, senza ripartire ore arbitrarie fra giorni o mesi.
+- **Timbrature → presenze → consulente:** coppie consecutive entrata/uscita, notturni e ora legale; conferma esplicita con prova degli eventi. Incomplete e conflitti esclusi dal calcolo; eventi cambiati rendono obsoleta la conferma. Riepilogo v3 preserva snapshot e rettifiche missioni.
+- **Banco/lotti:** pagina raggiungibile da Lotti > Produzione > Banco e vendite; passaggio dalle riserve alloca lotti finiti FIFO della stessa unità, con controllo disponibilità/data/scadenza, retry idempotente e storno tracciato. Nessun secondo scarico degli ingredienti. Chiusura venduti e produzioni collegate protette dalle modifiche incompatibili.
+- **Incassi:** Prima nota > Incassi operativi raccoglie ordini Menu pagati e anticipi B&B live catturati. Data Menu verificata e storicizzata; quote collegate a RT/banca esistenti senza duplicare ricavi o denaro. Rettifiche origine, wallet e prove riaprono il riscontro. Il consumo wallet non diventa un secondo incasso. Contanti fuori RT restano da riscontrare.
+- **Cassa:** esercizi separati, selezione anche dell’anno successivo; saldo iniziale richiede fonte verificata. Senza riporto o con contanti non riscontrati il saldo resta non definitivo, mai zero presunto.
+- **Audit Chromium con dati sintetici:** controllati presenze a 390/1280px, conferma8h notturne e comparsa nel foglio, cambio anno2027 senza saldo inventato, registro e dialogo incassi, accesso Banco. Corrette navigazione Banco assente, controlli calendario ingombranti, date/importi non validi, mese desktop che richiedeva scorrimento. Calendario mobile a3giorni, tablet a7, desktop intero mese. Modulo Missioni richiuso per dare precedenza ai dati.
+
+Migrazioni applicate: `20261201205143_banco_lotti_finiti_collegati.sql`, `20261201205556_hr_assenze_timbrature_presenze_collegate.sql`, `20261201205856_incassi_riscontri_cassa_esercizi.sql`. Test SQL isolati e JS passati; albero0errori e RLS sulle3nuove tabelle. Test browser di regressione inserito nella CI; pubblicazione subordinata al suo esito. Nessun test crea dati aziendali. QA sintetico non equivale a sessione autenticata live.
+
+**Confini residui:** consegna ordini Menu e consumo del singolo prodotto finito non vengono dedotti automaticamente dal pagamento; abbinamenti incassi e riporto iniziale richiedono prove effettive. Non dichiarare chiuso l’intero audit del gestionale: questa voce chiude i cinque flussi richiesti, con i controlli sopra descritti.
+
+## 01/12/2026 — Collegamenti operativi: missioni, presenze e consulente
+
+**Problema confermato:** Missioni conservava il periodo senza comunicarlo nel foglio presenze. Ora la griglia mostra Mi? (programmata) o Mi (conclusa) sui giorni interessati, preservando la causale esistente. Il riepilogo del consulente legge missioni, note, permessi mensili confermati e richieste orarie approvate da un unico calcolo nel database. Segnala sovrapposizioni e incompatibilità; non inventa ore lavorate né liquida rimborsi. Le spese sono riferite all'intera missione, senza duplicarle tra mesi.
+
+Ogni «Segna come inviato» conserva la copia del testo; il database rifiuta la registrazione se i dati sono cambiati dopo la lettura. Il comando registra una comunicazione effettuata dall'utente, non invia email. Anche missioni annullate, spostate fuori mese e prospetti diventati vuoti possono essere comunicati come rettifica. Caricamenti tardivi non sostituiscono il mese o la scheda corrente.
+
+**Altri collegamenti corretti:** modifica ingredienti/ricetta invalida la conferma allergeni del prodotto Menu; le 198 rate riscossione senza riscontro compaiono nel Calendario con dicitura «pagamento da riscontrare» (non sono dichiarate insolute). Il controllo dell'albero verifica correttamente tutte le colonne delle chiavi composte: nessuna nuova chiave duplicata.
+
+**Migrazioni applicate e versionate:** 20261201201727, 20261201201731, 20261201201734, 20261201202218, 20261201202221. Test SQL isolati: periodi fra mesi, annullamenti, permessi zero, snapshot e concorrenza, rettifiche ripetute stabili, allergeni e chiavi composte. Test frontend: causali conservate, testo canonico, errori; test browser sintetico aggiunto alla suite CI. Nessun dato aziendale creato dai test. La verifica locale non equivale a una sessione autenticata live; pubblicazione subordinata alla CI.
+
+### Controllo trasversale e interventi ancora aperti
+
+| Flusso | Evidenza / stato | Intervento necessario |
+| --- | --- | --- |
+| Cedolino → persona/documento | 1.607 cedolini collegati, automatismi attivi | Conservare precedenze e rettifiche documentali |
+| UNILAV → anagrafica/contratto | Import automatico presente | Non automatizzare cessazioni contro le regole esistenti |
+| Missioni → presenze → consulente | Collegamento e snapshot aggiunti | Verifica operativa del primo invio reale |
+| Ferie/assenze → presenze | Collegamento esistente | P1: impedire sovrascrittura silenziosa di causali incompatibili; gestire revoca coerente |
+| Turni / timbrature → presenze | Passaggio incompleto | P2: conflitti con assenze; proposta ore solo con timbrature valide, inclusi turni notturni |
+| XML → canonico → scorte → produzione FIFO | Collegamenti presenti | Preservare storni, esclusioni, provenienze e idempotenza |
+| Produzione/riserve → banco | Invio quantità, senza allocazione lotto finito | P1: allocare disponibilità e lotti; evitare doppio scarico ingredienti |
+| Ordini Menu → consegna / incasso | Stati e cronologia non completano il ciclo | P1: evento consegna e scarico finiti; collegare incasso effettivo senza duplicare RT |
+| B&B → wallet | Consumi idempotenti presenti | Ricariche non collegate a prima nota/scorte; non riattivare cron disabilitati senza verifica |
+| Ricetta → allergeni Menu | Invalidazione conferma aggiunta | Confermare nuovamente dopo modifiche; nessuna azzeratura storica indiscriminata |
+| Fatture / banca / F24 / POS | Collegamenti operativi presenti | Verificare residui minimi, ritenute su pagamenti parziali e abbinamenti RT con anno/registro |
+| Cassa → esercizio successivo | Anno 2026 codificato | P1 prima cambio anno: parametrizzare esercizio e riporto esplicito, non inventare saldo |
+| Riscossione → calendario | Aggiunte rate da riscontrare | Collegare ricevute prima di dichiarare pagamento o insoluto |
+| Noleggi → costo fattura | Associazione per numero potenzialmente ambigua | Usare identificativo fattura verificato con fornitore/data |
+| Protocollo → documento collegato | Navigazione solo per alcuni tipi | Completare risoluzione dei tipi ammessi |
+| Bilanci → contabilità | Vista documentale | Non presentare come prova di un libro giornale completo |
+
+Il controllo strutturale live non restituisce più errori di chiavi esterne; restano dati storici da riconciliare: 1 proposta categoria con documento assente, 2 righe paghe senza persona, 10 fatture estere e 80 preventivi con fornitore non risolto. Nessuna associazione incerta è stata forzata. Questa verifica non certifica che tutto il gestionale sia già collegato: le righe aperte richiedono implementazione e prove dei rispettivi eventi.
+
+## 01/12/2026 — Tablet più rapido e richieste in Lavagna
+
+Dopo il PIN il tablet riceve nello stesso passaggio i nomi canonici. La giacenza FIFO si calcola sul singolo prodotto selezionato. «amarena 1 kg» cerca Amarena e imposta 1 kg, senza sostituire il prodotto con un articolo simile.
+
+«Aggiungi alla lavagna» registra la richiesta e il nominativo dell’operatore anche con giacenza zero. «Preleva ora» usa il FIFO esistente; la richiesta si può evadere dalla Lavagna con «Prendi». Il test copre ricerca, quantità, ritentativo senza doppioni, Lavagna e prelievo. I dati del test sono simulati.
+
+## 01/12/2026 — Alternativa in Ordini, prelievo al banco e DDT delle fatture
+
+- Ordini: quando il prezzo è bloccato si mostra il fornitore ordinabile con il prezzo storico minimo nella stessa unità di confronto, l’articolo esatto, l’unità di acquisto e la fattura. La scelta mette nel carrello solo l’alternativa esplicitamente selezionata e la sua quantità. Esempio: SAIMA 8,19 €/kg, Rondinella Market MANDOLPAN 15 kg a 3,52 €/kg (52,73 € per confezione).
+- Magazzino: «Preleva dal magazzino · Tablet» apre la vista da banco in magazzino.html?modo=prelievo. PIN personale, ricerca per nome canonico, quantità e conferma. Lo scarico usa il FIFO della Lavagna e registra l’operatore. Dopo il prelievo il tablet chiede il PIN al prossimo operatore.
+- Fatture: il lettore salva tutti i riferimenti DatiDDT per corpo (numero, data, righe) e li espone nel dettaglio della fattura. Un originale non esaminato resta da verificare. Un riferimento DDT non chiude automaticamente un pagamento. Kimbo: 0070015157 → 5010112501 del 06/05 e 0070014365 → 5010111918 del 29/04.
+- Archivio Drive: modalità DDT a lotti sugli originali già censiti. La rilettura verifica l’impronta dell’originale e aggiorna solo i campi DDT mancanti.
+- Controlli: ricostruzione locale del sito e sintassi. Le prove del flusso tablet usano un PIN e una giacenza simulati.
+
+## 2026-12-01 — Date assegni leggibili e PIN lavagna chiarito
+
+Correzione mirata alla segnalazione al 100% di zoom: date degli assegni indivisibili e centrate, spazio minimo per le date delle serie carnet; date del registro senza interruzioni dentro il valore. La lavagna tablet indica che richiede il PIN personale della scheda HR, non quello amministratore del Registro Protocollo né del banco B&B. Verificato il percorso live `magazzino_pin_sessione`: autentica dipendenti attivi tramite PIN HR; nessuna modifica a credenziali, ruoli o database. Non provato un PIN reale. Tabelle assegni convertite in schede quando lo spazio non consente colonne leggibili, incluso tablet 768 px. Aggiunta regressione date su 390/768/840/1024/1280/1600/1920 px, oltre alla suite esistente. Build allineata; esito completo verificabile nella CI della PR.
+
+## 01/12/2026 — Rifinitura estesa delle pagine e dei portali
+
+Proseguimento della revisione grafica delle PR #402 e #403. Intervento su filtri condivisi, contabilità, HR, Lotti/Ordini, Menu e B&B, mantenendo identità salvia/crema e funzioni esistenti.
+
+- Filtri statici e condivisi richiudibili su telefono e aperti su desktop, aggiornati anche al cambio di larghezza senza perdere i valori. Etichette dei campi associate ai controlli.
+- Nuova registrazione, nuovo carnet, scorte minime, lavagna e impostazione banco B&B in riquadri richiudibili. La precompilazione del carnet e l'arrivo dal Magazzino aprono il modulo corretto.
+- F24: ricerca e versamenti prima dei calcolatori. Estratti: importazione BPM e generazione PayPal dopo i risultati. Pacchetto commercialista: sezioni apribili singolarmente. Impostazioni Posta separate dall'elenco con dettagli richiudibili.
+- HR: selettore del periodo compatto, copia turni dopo la griglia, legenda ferie dopo il calendario, fascicolo paghe con filtri responsive e note dopo i dati. Listini/Costi/Prodotti: filtri raggruppati; Carta/QR: comandi e QR apribili insieme.
+- Portale collaboratori, banco, albergatore, magazzino, ospite, carta, privacy e cookie condividono `public/portali.css`; tema scuro conservato, focus visibile, aree touch e margini per telefoni. Archivio originali allineato alla palette. Nessuna modifica alle procedure di pagamento, autenticazione, database o testi legali.
+
+Verifica: build allineata e sintassi JS controllata. Giro dell'interfaccia con stub del repository; i valori NaN e i nomi lunghi sono dati finti. La suite GitHub ora controlla tutte le pagine a 390/768/840/1024/1280/1600, oltre agli stati pieni/vuoti/errore e ai portali; aggiunta regressione su cambio larghezza, conservazione campi e precompilazione carnet. Il detector segnala solo il font Plus Jakarta Sans, mantenuto perché fa parte dell'identità già approvata. Il browser locale non è installato: la suite completa va verificata in CI prima del merge.
+
+Perimetro: questa voce completa il passaggio di rifinitura dell'interfaccia, non certifica ogni operazione aziendale. `scansione_testi_rotti()` ha risposto «non autorizzato» con questa connessione: nessun aggiramento, nessuna modifica DB e nessuna nuova attestazione sui dati reali. Lo schermo autenticato e la stampa fisica non sono stati collaudati. Le misure di densità con intestazioni fittizie lunghe e liste senza risultati non equivalgono a una certificazione del limite di 189 px su ogni dato reale. Restano separati i punti funzionali/documentali storici, non un generico rinvio della rifinitura grafica.
+
+## 01/12/2026 — Grafica Figma nel gestionale e giro di tutte le aree
+
+Richiesta: portare su main per vedere live e continuare sulle altre pagine. Prima base grafica condivisa pubblicata con PR #402 (commit c57c6bfefcf4e9f2ce484ec6a4fae1f5f796cfff), controlli GitHub run 46717181324 conclusi con successo e “TUTTI I CONTROLLI SUPERATI”.
+
+Il sorgente aggiunto è `src/css/zz-revisione-grafica.css`, concatenato dal costruttore esistente in `public/stile.css`: barra salvia, navigazione attiva, pulsanti, intestazioni, schede, dialoghi e font del Ricettario. Vale per i componenti condivisi delle aree ERP, HR, Lotti, Menu e B&B. Le immagini Figma e i dati dimostrativi non sono stati inseriti nell'applicazione; nessuna modifica al database o alla logica degli scarichi/prezzi/paghe. Gli stili nuovi sono limitati allo schermo, non alla stampa.
+
+Secondo intervento: Magazzino con riepilogo e schede affiancati su desktop ampio, ricerca e filtri insieme, guida sotto i dati e colonna canonico protetta dalle unità lunghe; Ricettario con schede desktop più larghe; B&B con “Nuovo albergatore” richiudibile. Identificatori e comandi restano invariati. Build rigenerata e versione CSS aggiornata.
+
+**Verifica visiva:** anteprima separata con lo stub di collaudo del repository, non account reale. Visitate le 96 voci navigabili delle cinque aree al viewport disponibile (1363 px): titoli coerenti e nessuno scorrimento orizzontale nel giro DOM. Screenshot esaminati per Produzione, Ricettario, Vetrina Menu, Anagrafica HR, Strutture B&B e Magazzino. Quest'ultimo inizialmente comprimeva il nome canonico con testi lunghi: dopo la correzione, prima riga dati a 185,5 px sotto la barra, contro 369 iniziali. I NaN/Invalid Date dello stub generico non costituiscono dati aziendali. Il primo ciclo CI ha provato dati pieni/vuoti/errore, fluidità 390/1280 e portali esterni; non è una prova dello schermo autenticato.
+
+Su mobile rimossa la navigazione orizzontale duplicata (rimane il menu completo), riepilogo Magazzino dopo i dati: prima riga a 223 px. Griglia QR ospiti resa comprimibile per testi lunghi. Giro DOM aggiuntivo: 108 schermate a 390/768/840/1024/1280/1600 (648 combinazioni), titoli coerenti; le segnalazioni transitorie delle tabelle Carnet a 768 scompaiono dopo la conversione in schede. Necessaria conferma finale delle anomalie a caricamento stabilizzato.
+
+**Resta aperto:** questa è l'implementazione della base visiva, non la riprogettazione completa di ogni flusso. Il giro sulle pagine segnala ancora spazio da ridurre in alcune viste di contabilità, tributi, HR, Ordini/Scorte e Carta/QR; misure indicative a 1363 px con testi finti, da confermare sui viewport prescritti e sui dati reali. Completare revisione dettagliata mobile e portali esterni (non ridisegnati in questo intervento). Non dichiarare tutte le pagine “a posto”. Conservare i precedenti punti funzionali aperti e il riallineamento migrazioni.
+
+
+
+## 01/12/2026 — Valori nutrizionali Ceraldi nel motore Lotti
+
+Importate in Supabase 182 righe del prospetto Ceraldi, con dichiarazione originale, base, fonti e flag di verifica. Il collegamento riusa fornitore e chiave XML del dizionario Lotti. Riscontrate 180 corrispondenze, compreso lo strutto Unigrà da 25 kg la cui descrizione aveva caratteri danneggiati nel prospetto. La scheda Unigrà resta da confermare. Restano da identificare le due schede alternative Fulvi dei lotti 222–229.
+
+La vista `ricette_ingredienti_nutrizione` seleziona le schede documentali complete per 100 g quando l'ingrediente identifica la referenza o quando il canonico ha una sola referenza e il suo abbinamento è stato verificato. Negli altri casi continua a usare i profili generici esistenti. `ricette_nutrizione` mantiene l'indicatore di copertura e lascia vuota la fibra quando manca nella dichiarazione di una referenza usata. Le viste mantengono `security_invoker` e la tabella conserva le regole di accesso.
+
+Controllo Supabase: 74 profili storici conservati, 911 righe ingredienti pesate con profilo, quattro delle quali con schede del prospetto. Verificati ragù napoletano (Mutti), Francesina Ciocoolato (Caputo), cannolo siciliano grande (White Cream) e base arancini (La Torrente).
+
+Registrate nel repository le migrazioni nutrizionali `20261201183659`–`20261201183947` applicate in Supabase e le tre migrazioni Lotti `20261201141323`, `20261201141350` e `20261201141529` già applicate. Il modulo Ricette interroga le stesse viste.
+
+## 01/12/2026 — Prime schermate Figma create: proposta grafica, non implementazione
+
+Figma nuovamente operativo. File: [ImpresaSemplice — Revisione grafica](https://www.figma.com/design/HCVF12EnqTty4Jly9DVZB7).
+
+Creati quattro frame desktop 1440 × 900: Produzione (3:33), Ricettario (3:105), Magazzino (3:165), Menu (3:225), e Produzione mobile 390 × 900 (3:285). Sono una prima proposta con contenuti esemplificativi, non la riproduzione completa di tutte le pagine. Testi editabili, 65 istanze complessive di componenti condivisi, colori/spacing locali e font Plus Jakarta Sans verificato su tutti i frame; nessuna schermata appiattita in immagine. Controllo visivo della Produzione desktop e correzione di allineamento intestazioni e spaziatura.
+
+Direzione: salvia/crema, comandi leggibili, righe desktop compatte, schede su telefono, distinzione tra dato mancante e dato confermato. Nessuna giacenza inventata: le quantità operative vanno lette dal gestionale. Allergeni non confermati restano “Da verificare”; dati nutrizionali mancanti non diventano zero.
+
+**Da fare:** revisione completa degli stati e flussi, confronto con schermate autenticate, verifica delle altre larghezze e dei controlli touch, estensione a ERP/HR/Ordini/B&B; poi implementazione nei sorgenti e test. Nessun codice applicativo, database o deploy modificato in questa sessione. Le precedenti verifiche funzionali e le migrazioni da riallineare restano quelle documentate sotto.
+
+## 01/12/2026 — Verifica del passaggio di consegne e avvio della revisione grafica
+
+**Richiesta del titolare:** verificare il testo allegato in chat e aggiornare questo unico passaggio; migliorare prima la grafica complessiva, poi passare al codice. Questa verifica è sul repository e sul database operativo, non è un nuovo collaudo delle schermate autenticate o della stampante.
+
+### Riscontri aggiornati
+
+Riferimento del codice esaminato: `main` al commit `d4e5ce79d6a6df7566258c32be60fc54b25b018c`. Il testo allegato riprende la cronologia già presente qui: non va reincollato né interpretato come una lista interamente conclusa. I risultati storici restano datati; questa sessione ha ricontrollato i seguenti punti.
+
+| Punto | Verifica del 1° dicembre | Stato e limite |
+|---|---|---|
+| Fatture dal 2026, anche negli anni futuri | La funzione attiva `data_fattura_ammessa_importazione` restituisce false per 31/12/2025 e true per 01/01/2026, 01/01/2027 e 01/01/2030. Migrazione `20261201132234` presente su main e nel registro DB. | Confermato il criterio data; in questa sessione non sono stati importati documenti di prova. Regola RT separata. |
+| Ingredienti → nome canonico → fatture | `src/js/68-lotti-ricette.js` apre `ricetta_fatture_ingrediente` dal pulsante Fatture. Migrazione `20261201123704` presente su main e nel registro DB. Per Riso, limitando alle fatture ricevute dal 2026: 4 referenze, 3 fornitori. | Collegamento riscontrato in codice e dati; non dichiarare conclusa ogni associazione del dizionario. |
+| Piselli e confezioni | Nel DB la referenza “PISELLI BONDUELLE GR.580X12” ha 375 g per PZ e stato documentata. `src/js/05-produzione.js` gestisce “Conversione mancante”; la migrazione `20261201132348` verifica il cambio di unità della confezione. | Confermato. I test storici di scarico/ripristino non sono stati ripetuti. Le altre conversioni aperte restano da documentare. |
+| Ricette vendibili nel Menu | 143 ricette operative vendibili, 0 senza prodotto collegato. | Confermato il collegamento; non equivale a prezzo, allergeni o nutrizione completi. |
+| Listino Qromo | Lotto principale: 776 righe complessive e 472 schede associate; 158 schede nascoste. La precedente voce distingue 775 righe commerciali dalla riga informativa Comunicazioni. Espresso Kimbo: Banco 1,30 €, Sala 2,50 €. | Confermati conteggi e prezzo sul DB; non è stata ripetuta la lettura degli 11 PDF. |
+| Allergeni | Le migrazioni `20261201120719` e `20261201121141` sono presenti su main e nel registro DB. Nel perimetro delle 472 schede del lotto Qromo: 73 con `allergeni_confermati=true`, 399 non confermate, incluse le schede nascoste. | Lavoro parziale. Le 169 schede della voce precedente si riferiscono a un sottoinsieme del lavoro, non al totale del catalogo. Non tradurre “non confermato” in “nessun allergene”. |
+| Nutrizione, FIFO e stampa | Restano i limiti e le prove storiche già descritti nelle rispettive voci. | Nessuna nuova certificazione globale: non sono stati rieseguiti i collaudi completi, le importazioni nutrizionali o l'invio fisico Epson. |
+
+### Disallineamento da chiudere prima di ulteriori modifiche funzionali
+
+Nel registro del database risultano applicate tre versioni successive al main esaminato. Le letture dei percorsi canonici su main restituiscono 404:
+
+- `supabase/migrations/20261201141323_decisioni_canoniche_storico_origini_lotti.sql`;
+- `supabase/migrations/20261201141350_associa_referenze_xml_canonici_verificati.sql`;
+- `supabase/migrations/20261201141529_pulisce_denominazione_fornitore_etichette.sql`.
+
+Questo prova la presenza nel registro DB e l'assenza in quei percorsi su main, non l'assenza da eventuali rami di lavoro. Cercare il lavoro in corso, confrontare con gli statement applicati e salvare le versioni esatte senza rieseguirle. Nessuna modifica al database è stata fatta durante questa verifica.
+
+### Grafica: stato reale e prossimo lavoro
+
+- Emil Design Engineering e Taste Skill risultano installate nell'account; Figma è stato collegato. Il tentativo di salvare Impeccable è stato rifiutato dal controllo automatico: una copia locale non prova l'installazione persistente.
+- La chiamata di accesso Figma si è interrotta: **nessun file Figma o mockup verificato è stato creato e nessuna nuova grafica è stata applicata al gestionale in questa chat**.
+- Base visiva riscontrata in `src/css/stile.css`: Plus Jakarta Sans, sfondo crema `#faf7f0`, schede `#fffefb`, testo `#2a3329`, accento salvia `#3f5a4e`. La proposta deve partire da questa identità e dalle regole di densità già approvate.
+- Primo risultato da produrre: anteprima desktop e telefono di navigazione, Produzione, Ricettario, Magazzino e Menu; stessa gerarchia di titoli, ricerca, filtri, azione principale e stato. Seguire poi ERP, HR, Protocollo, Noleggi e B&B, riusando gli stessi componenti.
+- Produzione: quantità e conservazione subito visibili; ingredienti con nome canonico, disponibilità e conversioni da verificare; fatture e fornitori nel dettaglio espandibile. Ricettario: ricerca, reparto e scheda con azioni Modifica, Produci e Fatture. Menu: prezzi Banco/Sala, ricetta collegata e stato allergeni distinti.
+- Vincoli della proposta: massimo 189 px sopra i dati a 1600×900, barra alta esclusa; massimo 7 colonne; nessuno scorrimento laterale delle tabelle a 1280/1600; schede su telefono e filtri richiudibili; comandi tattili leggibili, focus e contrasto verificati; nessuna animazione che rallenti le operazioni frequenti.
+- Solo dopo la proposta grafica passare all'implementazione in `src/`, ricostruire `public/` e verificare 390, 768, 840, 1024, 1280 e 1600 px, stati pieni/vuoti/errore, dati reali e flussi principali. Fino ad allora il redesign resta **da fare**, non “completato”.
+
+## 01/12/2026 — Fatture dei prossimi anni e percorso Importa → Lotti
+
+- Il 1° gennaio 2026 è la data minima delle fatture, anche negli anni successivi. La regola di importazione dei corrispettivi RT è distinta.
+- Da Fatture si raggiunge la pagina Importa per XML, P7M e ZIP. Il riepilogo separa gli esiti e collega i prodotti delle fatture elaborate al dizionario, usando l’impronta dell’XML restituita dall’importatore anche per i P7M. Se serve, apre la classificazione dei fornitori. Il menu Lotti apre Produzione e il dizionario mostra prima «Da decidere», con azioni compatte.
+- Una fattura di prova del 2027 ha ripreso l’associazione Piselli e i 375 g per vaso. La nuova referenza è entrata in «Da decidere», un nuovo fornitore è emerso nel riepilogo, il corpo del 2025 è stato scartato e il caricamento ripetuto ha riconosciuto il duplicato. Il passaggio da PZ a CT ha richiesto la verifica del formato in Produzione. Le fatture di prova sono state annullate in transazione.
+
+## 01/12/2026 — Piselli e giacenze per confezione in Produzione
+
+- Per 24 arancini 7 ingredienti scaricabili, acqua senza scarico e 5 da verificare. Test con 0,667 PZ di piselli effettivamente movimentati e successivo ripristino di produzione e giacenza. La conversione riguarda la referenza Fiorentino `039P` con 375 g sgocciolati per vaso e si applica anche a Frittatina di Bucatini e Sartù di Riso al Forno.
+- L’anteprima mostra «Conversione mancante» e, sotto «Confezioni da verificare», descrizione XML, unità, fornitore e fattura per i formati ancora senza equivalenza.
+- Pelati La Torrente `049T`, fattura Fiorentino `1/13894` del 24/11/2026, 19 CT complessivi a magazzino: verificare confezioni per cartone e peso utile della confezione tramite etichetta/scheda. Burro e prezzemolo: nessun lotto nell’intervallo di produzione. Pangrattato integrale: riga AP Commerciale esclusa. Margarina: le referenze disponibili sono per crema o sfoglia, mentre la ricetta usa margarina generica misurata in ml.
+
+## 01/12/2026 — Ingredienti collegati alle righe XML
+
+- Allineate 304 righe di ingredienti in 151 schede operative ai nomi canonici dell’elenco del titolare. I riferimenti storici dei lotti conservano lo scarico registrato. Sale, zucchero, latte, grana e lieviti confluiscono nei rispettivi nomi verificati. Il pangrattato integrale identifica l’ingrediente della ricetta, mentre la referenza di fattura già esclusa non è stata riammessa.
+- In Ricettario il pulsante «Fatture» accanto al nome canonico apre le righe XML ricevute dal 2026 con descrizione, fornitore e numero. La ricerca usa l’identità canonica condivisa, anche quando il testo dell’ingrediente o il fornitore differiscono.
+- Riso ha quattro referenze associate di tre fornitori. Il pepe nero Big Food è stato collegato alla fattura V1079624. Registrati i pesi unitari espliciti del pepe e del Grana Padano a cubetti. Lo scarico usa la precisione del registro dei movimenti e riporta il peso effettivo anche con confezioni frazionate.
+
+## 01/12/2026 — Verifica Produzione, Magazzino, Lavagna e Menu
+
+- La ricevuta del lotto separa gli scarichi riusciti dagli ingredienti rimasti senza scarico. L’anteprima mostra i lotti più vecchi esclusi dal periodo già previsto e legge le conversioni documentate delle forniture. La referenza di fior di latte di Laricogar del 30/11 è stata collegata alla riga XML effettiva. Le produzioni storiche conservano i movimenti registrati.
+
+- In Magazzino si invia il prodotto canonico alla Lavagna. La richiesta rimane aperta se il tablet non riesce a scaricare. Menu Lotti riordinato in quattro gruppi, con Richieste e Confronto prezzi dentro Ordini.
+
+- Collegati 10 prodotti in vendita alle schede ricetta univoche, lasciando intatti i listini. Babà ha una scheda nascosta con allergeni già confermati e richiede un riscontro prima di trasferire il legame al prodotto in vendita. Il controllo degli allergeni è un passaggio esplicito.
+
+- La stima nutrizionale ricalcola con il nome canonico. Sul database le righe pesate con un valore di riferimento sono passate da 729 a 881. Il file nutrizionale esterno richiede un’importazione per singola referenza e fonte. I risultati parziali restano stime interne.
+
+- Fatture e chiusure RT condividono la pagina Importa, con XML, P7M e ZIP. Il collegamento agli estratti apre il percorso di caricamento BPM. Sulle 98 chiamate delle ultime 24 ore la mediana dell’importatore era 1,6 s e il massimo 30,4 s. La scrittura fattura/RT è la fase osservata più lenta al 95° percentile (1,15 s per documento).
+
+## 01/12/2026 — Allergeni dei prodotti Menu con fonti documentate
+
+- Aggiornate 244 schede. Le dichiarazioni complete verificano altri 63 prodotti, di cui 35 senza allergeni dichiarati negli ingredienti. Per 17 di questi restano esplicite le possibili tracce.
+- Le indicazioni Dammann hanno aggiunto possibili tracce di arachidi e frutta a guscio a 29 tè e tisane, conservando le conferme precedenti. Per altre 169 schede, comprese 126 ricette, i riscontri parziali restano da verificare.
+- La scheda conserva la fonte del produttore o del distributore, la descrizione Qromo oppure il riscontro tra ricettario master e ingredienti attuali. La carta dei clienti legge gli allergeni confermati e le relative tracce.
+- Red Bull Energy Drink è stata riallineata alle informazioni attuali sulla composizione. Nei biscotti di pasta frolla alle mandorle sono registrati i riscontri dalla ricetta. Migrazioni `20261201120719_allergeni_menu_fonti_documentate.sql` e `20261201121141_allergeni_birre_e_tracce_dammann.sql`.
+
+## 01/12/2026 — Listino Qromo e ricette vendibili nel Menu
+
+- Confrontati gli 11 PDF del 1° dicembre con il lotto Qromo: 775 righe commerciali su 472 schede. L'unico prezzo base da aggiornare è l'Espresso (Kimbo, Miscela Extreme), a € 1,30 al Banco e € 2,50 in Sala. Lo storico conserva il precedente prezzo Banco di € 1,20 e il riferimento alla pagina 1 del PDF Banco - Bar & Dolci. La riga Comunicazioni ha natura informativa.
+- In **Menu → Prodotti** il filtro **Importati da Qromo** mostra tutte le schede del lotto. Di queste, 158 hanno visibilità nascosta. **Da revisionare · Qromo** mostra le 153 nuove schede ancora da rivedere.
+- Collegamenti completati per tutte le 143 ricette vendibili operative, con sette schede già presenti e i biscotti di pasta frolla alle mandorle aggiunti con il prezzo da definire. Le preparazioni interne restano nel Ricettario.
+- Migrazioni `20261201114048_collega_ricette_vendibili_al_menu.sql` e `20261201115033_allinea_prezzo_banco_espresso_qromo.sql`. Il collaudo in transazione ha verificato che rieseguirle non duplica schede, importazioni o storico prezzi.
+
+## 01/12/2026 — Verifica dell’elenco aggiornato delle ricette
+
+Il Ricettario online coincide con le 149 schede attive di Ricettario_Ceraldi_scadenze_automatiche.html. Le schede archiviate dalla fonte sono escluse dal catalogo. La variante operativa da 300 g di funghi è sotto Arancini di riso, con la prova da 200 g consultabile nella fonte. Il backup conferma 59 pezzi e sei ingredienti per Babà. Dal nuovo elenco è stato applicato il reparto Rosticceria a Cervellatine. Le tre referenze di albicocca confluiscono nel canonico Passata di albicocca.
+
+## 01/12/2026 — Fatture e fornitori sulle etichette
+
+- Anteprima, browser ed Epson stampano una volta il nome dell’ingrediente. Sotto il nome compaiono le forniture degli scarichi registrati, con fattura, data, fornitore e lotto se presente. Una ricetta può attingere allo stesso canonico da più fornitori. Le fatture restano apribili a schermo.
+- Confrontata la lista del titolare con le referenze delle fatture dal 2026. Allineate 31 decisioni per il dizionario, riusando i nomi già adottati nelle ricette. Riunite sotto «Uova» le uova fresche dell’elenco e corretto il collegamento dell’olio di girasole. Le associazioni contrastanti per Hoplà e i dischi di cioccolato restano da verificare. Gli alias del ricettario provengono da righe prive di partita IVA.
+- Per la Millefoglie `P261201-002` sono documentati Farina 00 da ME.PA. (fattura 123833) e Zucchero a velo da Rondinella (fattura 1890). Il riferimento agli altri ingredienti va cercato negli scarichi della produzione.
+
+## 01/12/2026 — Etichetta compatta e modifica ricetta
+
+- Anteprima, stampa dal browser e stampa Epson presentano in alto nome, lotto, date, conservazione e quantità. Ingredienti e allergeni hanno blocchi distinti. Le origini degli scarichi e le fatture sono consultabili a video sotto l’etichetta.
+- **Modifica ricetta** è in cima alla scheda operativa e nella pagina **Etichette**. L’editor riusa il salvataggio con controllo versione e permette di cambiare nome, quantità, unità e collegamento al magazzino. Il dialogo è esterno alle viste che si nascondono durante la navigazione.
+- La stampa dei lotti con ingredienti registrati usa le righe della produzione. Le modifiche all’anagrafica si applicano alle produzioni successive.
+
+## 01/12/2026 — Contrasto dei comandi, etichette e fatture dei lotti
+
+- **Ricettario e comandi del gestionale.** Il passaggio del mouse sostituiva lo sfondo chiaro di alcune schede con il verde scuro dei pulsanti principali. L’evidenziazione mantiene i colori della scheda e il collaudo Chromium verifica lo sfondo al passaggio del mouse.
+- **Etichette.** La verifica sul lotto `P261201-001` ha riprodotto sia il timeout nel recupero delle schede sia il mancato collegamento alla Epson locale. Il caricamento usa solo gli ID dei lotti in elenco, le verifiche delle schede leggono le origini registrate e resta disponibile «Stampa dal browser» anche quando è selezionata Epson.
+- **Tracciabilità.** Archivio ed Etichette aprono la fattura tramite l’identificativo della riga usata. Cipolla e Riso hanno due origini registrate sul lotto `P261201-001` e schede in bozza con le fonti. Le bozze restano da confermare e l’etichetta segnala la verifica. Le righe senza scarico richiedono riscontro del lotto effettivamente utilizzato, senza retroattribuzione da acquisti simili.
+- **Sistema → Operazioni automatiche.** L’interrogazione in timeout ripeteva le letture del registro per ciascun job. La vista ora ricava stato, orario e fallimenti in un solo passaggio senza cambiare chi può accedere.
+- **Collaudo.** In Chromium autenticato sono state raggiunte 108 destinazioni dei cinque menu ed esaminati i comandi visibili al primo caricamento. Le prove con dati finti coprono le azioni di stampa e apertura delle schede. L’invio fisico alla Epson dipende dalla rete e dalla stampante configurate.
+
+## 01/12/2026 — Ricerca del Ricettario
+
+Il Ricettario esclude dalla ricerca gli indirizzi email che il browser può inserire nel campo. Se una ricerca non trova risultati, il pulsante «Svuota ricerca» ripristina l’elenco per il reparto selezionato. Il controllo Chromium verifica il campo, la ricerca per ingrediente e l’apertura della scheda.
+
+## 01/12/2026 — Associazioni Lotti, conducenti e fonte delle ricette
+
+- **Lotti → Associa → Da decidere** considera le fatture ricevute dal 1° gennaio 2026. Per le referenze con storico misto parte dal primo acquisto nel periodo e conta solo le relative righe. Le anagrafiche e le associazioni già decise restano disponibili. La migrazione `20261201082338_associa_lotti_da_2026.sql` esclude 640 referenze in coda, tutte esclusivamente storiche al momento del controllo.
+- **Auto e conducenti** distingue lo storico dalle assegnazioni in corso. Validazione ed esito del salvataggio appaiono accanto al modulo. Il dettaglio resta aperto alla conferma. Confrontati due esemplari di `Dati_noleggi_gestionale.xlsx` e la sezione «Driver per periodo» di `Targhe_noleggio_associazioni.xlsx`. Presenti 13 periodi verificati. La riga `QW980EP` ripete i dati di `GW980EP` e resta nella fonte storica. La targa `GG473WT` ha un verbale senza conducente documentato.
+- **Menu → Prodotti** mostra la fonte registrata della ricetta collegata nella scheda del prodotto. Le schede importate da Qromo indicano la provenienza commerciale e mostrano esplicitamente quando manca la ricetta collegata.
+
+## 01/12/2026 — Ricettario Ceraldi (149 schede)
+
+La PR [#386](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/386) ha unificato l’accesso al ricettario Ceraldi da Menu e Lotti, con 149 schede, varianti, preparazioni, ingredienti canonici e foto collegate. Mantiene gli identificativi e lo storico dei lotti. La produzione supporta litri, resa misurata, dieci frighi, dieci congelatori e il nome della variante nelle etichette. Il Menu usa il listino Banco/Sala esistente e mostra lo stato delle importazioni Qromo. Le modifiche al database sono nelle migrazioni da `20261201072725_menu_listini_qromo.sql` a `20261201073628_ricettario_dosi_aggiunte.sql`. Le schede precedenti restano nel backup `ricettario_backup`.
+
+## 01/12/2026 — Importazione diretta BPM e veicoli personali
+
+- **Documenti e posta → Estratti → Importa movimenti Banco BPM**. Seleziona il PDF «Saldo e movimenti C/C - On line» con filtro «Tutti», leggi l’anteprima e conferma. L’IBAN individua il conto. Il sistema confronta il saldo e considera le occorrenze già registrate prima di accodare le righe nuove. Il medesimo PDF è riconosciuto dall’impronta. L’originale è conservato nell’archivio privato e si apre da Estratti quando contiene movimenti nuovi, oppure da Archivio originali.
+- La lista alimenta Prima Nota con le descrizioni del lettore BPM già usato per il CSV. Le prove e i candidati si consultano nelle pagine di riconciliazione esistenti. Fatture, soggetti e quietanze ambigui restano da verificare.
+- **Noleggi e veicoli** esclude i veicoli nella lista personale dai fascicoli, dai conducenti e dalle liste operative dei verbali. I verbali personali per numero e le ricevute o PEC riconducibili a quei riferimenti restano fuori dalle liste operative. Lo storico e gli originali si conservano. Il veicolo DW730ZF era già classificato come personale. Il controllo della vista dei fascicoli aziendali restituisce 10 veicoli.
+- La prova sul PDF BPM del 01/12 ha letto 31 righe. Per il conto …5462 il saldo riportato era 5.785,60 €. Il controllo del saldo respinge una differenza di un centesimo. La ripetizione del PDF già archiviato lascia invariato il registro.
+
+## 01/12/2026 — Navigazione compatta e verifica delle fonti
+
+Il menu delle cinque aree apre il gruppo della pagina attiva. Le altre sezioni si aprono dalla loro intestazione. Le 109 destinazioni del menu mantengono gli indirizzi precedenti. In **Atti amministrativi** l’elenco mostra oggetto, tipo, scadenza e stato. Si apre su **Da seguire** e consente di cercare, filtrare e aprire il testo completo. Se esiste un documento collegato, il dettaglio apre la Scheda protocollo.
+
+### Controllo in produzione sui dati del 01/12/2026
+
+| Area | Riscontro | Punto da chiudere |
+|---|---|---|
+| Cartelle da posta | 32 atti distinti, tra cartelle e avvisi di addebito INPS, con allegato riscontrato per impronta o posizione. 30 hanno righe di ruolo, 9 hanno una mappatura a un codice F24. | Ricostruire il ruolo dei due atti senza righe e verificare gli altri riferimenti dal contenuto. La mappatura a un codice non equivale al collegamento a uno specifico modello o versamento. |
+| F24, avvisi e cartelle | 337 modelli aziendali, 742 versamenti unici e 84 righe debitorie con residuo positivo. 7 residui hanno una cartella associata. Sulle 47 scadenze di atti F24, 39 contengono una data di versamento. | Mostrare modello, prove di versamento, quota residua ed eventuale atto nella stessa pratica. Determinare i collegamenti con identificativo, ente, periodo e quota documentata. |
+| Riscossione e INPS | AdER: 204 rate in cinque piani, 6 con data di pagamento e 198 scadute senza associazione a una prova nel piano. INPS: 32 rate in cinque piani con riferimento F24 e data di pagamento. | Verificare anche la copertura degli avvisi originari. Per l’avviso INPS che termina in 608000, lo stato della cartella indica «pagata» per presenza di ricevuta. L’importo dell’atto è 909,06 € e la ricevuta collegata riporta 144,48 €. Ricostruire eventuali altri versamenti, dilazioni e sgravi prima di confermare la chiusura. Lo stesso controllo è aperto per due cartelle che terminano in 092000 e 507000. |
+| Prima Nota e SumUp | Banca: 2.032 righe fino al 18/11. Cassa: 1.020 righe fino al 18/11. Conto SumUp: 196 righe fino al 16/11. Le vendite SumUp sono acquisite fino al 30/11. | Recuperare i movimenti dei conti e le date mancanti dai rispettivi estratti. Confrontare incassi POS e accrediti separatamente. |
+| PayPal | 120 movimenti 2026. 60 hanno riscontro tramite allegato di posta, 43 hanno un movimento di banca, 5 risultano collegati a una fattura estera e 3 hanno sia allegato di posta sia fattura estera. Nessuno dei 120 presenta tutte e tre le associazioni (posta, fattura estera, movimento di banca). | Distinguere le operazioni che richiedono una fattura dalle altre e mostrare la prova mancante per ogni acquisto. |
+| Cedolini e portale | 137 cedolini 2026, tutti associati a una persona e a un file, fino a ottobre. Il lettore dei nuovi cedolini è attivo. Gli originali dei singoli cedolini non hanno un legame Gmail dimostrabile per impronta, neppure passando dal PDF padre. La posta del 23/11 «PAGHE OTTOBRE 2026» ha 3 allegati registrati da entrambi i lettori. Libro unico e riepilogo sono presenti su Drive dopo la ricezione, ma i due ID Drive risultano assenti da `documenti_posizioni`. | Rendere visibile il percorso messaggio → allegato → PDF individuale → persona. Il lavoro separato di divisione in blocco resta disattivato per scelta del 23/11. I 45 PDF in coda risalgono ad acquisizioni entro il 19/11. |
+| Portale collaboratori | Pagina e funzione online. 11 attivi su 13 hanno un PIN impostato. Il registro al momento della verifica non contiene richieste né timbrature da portale. | Collaudo autenticato con un account reale per accesso al proprio fascicolo e invio di una richiesta autorizzata. |
+
+Questi conteggi riguardano il perimetro di ciascuna fonte. L’assenza di un collegamento nel gestionale indica una prova da verificare. Lo scostamento IRAP 3800 di 33,20 € resta documentato. Il titolare ha escluso la ricerca del prospetto dello studio.
+
+## 01/12/2026 — Handoff esecutivo F24 e continuità del lavoro
+
+### Ripartenza
+
+Leggere `AGENTS.md`, `CLAUDE.md`, `docs/INDICE.md` e questa sezione. Usare il repository `ceraldicontabilita/ImpresaSemplice` sul ramo `main` e il progetto Supabase `qswbzkfyphpzivjogthe`. GestionaleCloud e i due ZIP allegati nella chat del titolare servono a recuperare logiche e prove storiche. Le modifiche operative vanno in ImpresaSemplice.
+
+- [Pagina F24](https://impresasemplice.onrender.com/?version=756fe9ca#/s6/f24). Render pubblica da `main`. Se una scheda era già aperta, verificare la versione `756fe9ca` su `app.js` o riaprire dal link.
+- [Importa XML di fatture e corrispettivi](https://impresasemplice.onrender.com/archivio-originali.html?carica=1). Il riconoscimento automatico si basa sul contenuto anche per i P7M. I nuovi caricamenti dell'Archivio originali usano il contenitore privato Supabase Storage `archivio-originali`. Lo storico usa anche fonti Drive o PEC già collegate.
+- [Avvisi e cartelle](https://impresasemplice.onrender.com/#/s5/avvisi), [Verbali dei noleggi](https://impresasemplice.onrender.com/#/s8/verbali-dei-noleggi) e [Alert](https://impresasemplice.onrender.com/#/s1/alert).
+
+### F24 in produzione
+
+| Intervento | PR su main | Migrazione applicata |
+|---|---|---|
+| Scadenza ISA e quietanze IRAP collegate | [#380](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/380) | `20261130161529_collega_saldo_irap_2024_proroga_isa_e_quietanze.sql` |
+| Denominazioni IVA e IRAP verificate | [#381](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/381) | `20261201041315_descrizioni_ufficiali_codici_f24_iva_irap.sql` |
+| Confronto, ritardo, interessi per periodo e calcolo separato | [#382](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/382) | `20261201042150_f24_prospetto_interessi_legali.sql` |
+
+Le tre PR sono state unite con CI verde. Il rilascio del commit `ca993666f79d0fbea9cdfb7e80745c1d5975b68c` è stato verificato su Render e in Chrome con la sessione già autenticata. Il successivo accorpamento di debito e credito in «Importi» mantiene sette colonne nella tabella dei controlli, con i giorni di ritardo a vista.
+
+### Regole da conservare
+
+- Quietanza, delega predisposta, riscontro del Cassetto e movimento bancario sono fonti distinte. Contare una volta il versamento anche se più PDF descrivono lo stesso pagamento. Per i casi ambigui mantenere «da verificare».
+- Leggere la denominazione dal catalogo `codici_tributo`, per sezione e codice. `descrizione_ade` prevale sull'etichetta interna. Verifica diretta svolta per 6494, 8904, 1991, 3800, 3812, 3813, 8907 e 1993. Una riga senza codice identificabile mostra «Descrizione non disponibile».
+- Separare scadenza ordinaria, scadenza effettiva, data di versamento, termine ordinario della dichiarazione e data di perfezionamento. «Versato entro il termine della dichiarazione» riguarda il pagamento e il termine visualizzato. La fascia del ravvedimento considera la data di perfezionamento.
+- Per i tributi gestiti dall’Agenzia delle Entrate, se il capitale è pagato prima degli accessori, gli interessi vanno dal giorno successivo alla scadenza alla data di pagamento del capitale. La riduzione della sanzione dipende dalla data di perfezionamento. Usare la tabella `f24_tassi_interessi` e il tasso legale di ciascun periodo con divisore 365. Arrotondare il totale degli interessi dopo la somma. Se manca un tasso, il totale resta da calcolare. Il simulatore è in sola lettura.
+- La colonna «Versato − calcolato» confronta le cifre documentate in quietanza con il calcolo ordinario. La quietanza prova gli importi versati. Per ricostruire il metodo del commercialista serve il suo prospetto analitico.
+
+Fonti per riprendere la verifica fiscale. [Catalogo codici IVA](https://www1.agenziaentrate.gov.it/servizi/codici/ricerca/elencoTributi.php?Q3=IVA), [catalogo IRAP](https://www1.agenziaentrate.gov.it/servizi/codici/ricerca/elencoTributi.php?Q1=Tutte&Q2=Tutte&Q3=IRAP), [tasso legale 2025](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=24A06721&atto.dataPubblicazioneGazzetta=2024-12-16&tipoSerie=serie_generale&tipoVigenza=originario), [tasso legale 2026](https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=25A06705&atto.dataPubblicazioneGazzetta=2025-12-13&tipoSerie=serie_generale&tipoVigenza=originario). Riferimenti per il versamento separato: art. 13-bis del D.Lgs. 472/1997 e art. 15 del D.Lgs. 173/2024 dal 01/01/2027.
+
+### Casi di collaudo ripetibili
+
+| Caso | Dato da ritrovare |
+|---|---|
+| IRAP 3800, anno 2024, capitale 5.164,00 € | Scadenza ordinaria 30/06/2025. Proroga ISA documentata al 21/07/2025 per questa società. Versato il 21/10/2026, 457 giorni dopo, entro il termine dichiarativo del 02/11/2026. Non estendere la proroga a soggetti o periodi privi della stessa prova. |
+| Confronto IRAP 3800 | Sanzione 161,38 € (3,125%) contro 184,43 € (+23,05 €). Interessi 112,67 € contro 122,82 € (+10,15 €). Totale 274,05 € contro 307,25 € (+33,20 €). Interessi su 163 giorni al 2% e 294 giorni all’1,60%. Il prospetto dello studio resta da trovare. |
+| Quietanza Erario 21/10/2026, saldo 475,45 € | 6494 integrazione IVA per gli ISA, 8904 sanzione pecuniaria IVA, 1991 interessi sul ravvedimento IVA. Descrizioni verificate nella quietanza aperta. |
+| F24 1040 del 22/09/2025 | Capitale 210 €, scadenza 16/09/2025, ritardo 6 giorni. «Calcola sanzione e interessi a parte» precompila le date e la base. Il collaudo del 01/12/2026 ha mostrato la data del capitale distinta dal perfezionamento, senza registrare versamenti. |
+
+Riferimenti tecnici. `src/js/57-f24.js` per quietanze e catalogo, `src/js/zz-controllo-ravvedimento-f24.js` per controllo e calcolatore, `public/index.html` per i campi e `strumenti/costruisci_sito.js` per rigenerare gli asset. `f24_controllo_versamenti` legge il confronto storico, `f24_ravvedimento_verifica` restituisce il confronto numerico e `f24_interessi_legali_periodi` espone i periodi. Eseguire i controlli in una sessione autorizzata per i dati effettivi. Verifiche minime in sola lettura:
+
+```sql
+select codice, scadenza, data_versamento, giorni, termine_dichiarazione,
+       sanzione_attesa, sanzione_versata, interessi_attesi, interessi_versati, esito
+from public.f24_controllo_versamenti(2026)
+where codice = '3800' and anno = 2024 and data_versamento = date '2026-10-21';
+
+select *
+from public.f24_interessi_legali_periodi(5164, date '2025-07-21', date '2026-10-21');
+```
+
+### Dalla chat precedente
+
+- L'import dei registri operativi accetta solo date documento del 2026. Per le fatture vale `DatiGeneraliDocumento/Data`, per i corrispettivi `DataOraRilevazione` in Europe/Rome. Prima Nota cassa e banca mostra il 2026. La pulizia dei registri anteriori è già registrata nelle voci del 27/11 e dispone della copia di recupero `privato.recupero_contabile_20261127`. Conservare lo storico di UNILAV, cessazioni e dimissioni, cedolini, F24, quietanze, Unico, LIPE, dichiarazioni e verbali. I filtri contabili non si applicano allo storico fiscale e del personale.
+- Il vecchio contatore di 8.944 scarti includeva duplicati e documenti tecnici. La migrazione `20261128010439` allinea il conteggio e i file che restano da vedere. Per cartelle e avvisi occorre estendere la verifica a tutti gli atti. Il piano 396164 ha una sola lettera visibile perché le due copie contengono lo stesso testo. Le rate si associano al debito originale per numero letto nella lettera. La sezione del 28/11 riporta le prove già recuperate e i fascicoli incompleti.
+- I verbali stradali appartengono a Noleggi. Verificare targa e assegnazione alla data, prova di pagamento, termine di cinque giorni quando documentato, comunicazione dei dati del conducente con prova PEC o protocollo, eventuale sanzione accessoria e trattenuta su cedolino. Se manca soltanto la decisione sul recupero, il sistema apre un promemoria. L'autorizzazione del titolare precede ogni trattenuta. Le voci del 28/11 distinguono gli automatismi attivi e i fascicoli ancora da completare.
+
+### Prossimo passo utile
+
+Cercare nelle fonti riconosciute del fascicolo il prospetto con cui lo studio ha determinato gli accessori IRAP del 21/10/2026. Acquisire base, date, aliquota della sanzione, periodi degli interessi ed eventuali conguagli. Associare il prospetto alle quietanze esistenti solo dopo il riscontro. Finché manca, lo scostamento resta documentato e il suo motivo da ricostruire. Estendere le scadenze F24 per codici ancora senza regola solo con fonte e presupposti verificati. Il calcolo ordinario rimane distinto dai casi con atti intervenuti, sanzione cumulativa e associazioni ambigue.
+
+Per gli aggiornamenti successivi usare un ramo e una PR, mantenere SQL e ledger allineati, rigenerare gli asset se cambia il sito, attendere CI verde, unire su `main` e controllare il deploy. Verificare l'interfaccia con dati reali, quando la sessione è già autorizzata, senza operazioni di prova sui registri.
+
+## 01/12/2026 — Prospetto F24 del ravvedimento e calcolo separato
+
+La pagina mostra ritardo, scadenza effettiva e posizione del versamento rispetto al termine dichiarativo. Nel dettaglio confronta sanzione, interessi e totale della quietanza con il calcolo ordinario e distingue lo scostamento di ogni voce. Gli interessi riportano giorni, tasso legale e importo per periodo.
+
+Il calcolatore può partire dalla riga del tributo pagato in ritardo con ravvedimento non riscontrato, oppure da dati immessi a mano. Gli interessi maturano fino al versamento del tributo. La data prevista di perfezionamento determina la riduzione della sanzione. Il risultato è una stima ordinaria e non scrive versamenti. Riferimenti: art. 13-bis del D.Lgs. 472/1997 e art. 15 del D.Lgs. 173/2024. Migrazione `20261201042150_f24_prospetto_interessi_legali.sql`.
+
+## 01/12/2026 — Descrizioni delle righe F24
+
+Il dettaglio della quietanza e il controllo del ravvedimento mostrano il tipo della voce e il nome associato al codice. La ricerca nel controllo accetta anche la descrizione. La colonna usa il catalogo `codici_tributo`, con precedenza alle diciture ufficiali e ricerca per sezione per distinguere i codici tributo dalle causali INPS e dalle voci INAIL.
+
+Verificate sul catalogo dell'Agenzia delle Entrate le descrizioni del 6494 (integrazione IVA ISA), 8904 e 1991 (sanzione e interessi IVA), 3800, 3812, 3813, 8907 e 1993 (IRAP). Migrazione `20261201041315_descrizioni_ufficiali_codici_f24_iva_irap.sql`.
+
+## 30/11/2026 — IRAP 2024, scadenza e accessori
+
+Il codice 3800 del 2024 (€ 5.164,00) è il saldo dichiarato in IR26. Lo scadenzario AdE indica il 30/06/2025 come termine ordinario. La dichiarazione IRAP della società riporta i dati ISA, quindi per il saldo e il primo acconto 2025 il controllo usa la proroga al 21/07/2025 senza maggiorazione (art. 13 DL 84/2025).
+
+Le due quietanze del 21/10/2026 coincidono con le due deleghe dello stesso PDF del commercialista. La riga 3800 ha 457 giorni di ritardo e mostra € 184,43 di sanzione 8907 e € 122,82 di interessi 1993. Il confronto ordinario produce € 161,38 e € 112,67. La differenza è da spiegare con il prospetto di calcolo dello studio. Il secondo acconto rimane nel suo protocollo. Migrazione `20261130161529_collega_saldo_irap_2024_proroga_isa_e_quietanze.sql`.
+
+## 28/11/2026 — Versamenti F24 e controllo del ravvedimento
+
+Il controllo F24 legge le righe senza duplicare la registrazione del versamento: 742 F24 e 2.796 righe al primo controllo. Distingue quietanza, riscontro del Cassetto, copia storica, crediti e accessori. Gli accessori si associano per codice, riferimento, sezione ed ente, anche tra i moduli della stessa quietanza. Una sanzione comune ai tributi del gruppo si confronta una volta. I versamenti con date, capitali o codici incerti restano da verificare. Il codice 8966 indica una sanzione unica da verificare con il prospetto.
+
+La pagina F24 espone la scadenza originaria dove nota, la fonte, i giorni, il termine dichiarativo ordinario e il confronto fra importi dovuti e documentati. La simulazione ordinaria applica le riduzioni prima o dopo il 01/09/2024 e calcola gli interessi per anno, con divisore 365 (Risoluzione AdE 296/E del 2008). Il calcolo rimane leggibile per i nuovi F24 acquisiti dal lettore già attivo. Il controllo non registra nuovi movimenti o versamenti. Migrazione `20261128060805_controlla_versamenti_e_ravvedimento_f24.sql`.
+
+Le quietanze del 22/07/2026 protocollo 26072212145126820 confermano 0,32 € di interessi per 1001 e 0,02 € per 1012. La riga 8947 comune, in un altro modulo dello stesso protocollo, indica 6,75 € di sanzione, a fronte di 6,53 € attesi nel calcolo ordinario. Il versamento 1040 di giugno è documentato. La ripartizione degli accessori richiede una verifica di 0,06 € per interessi.
+
+## 28/11/2026 — PEC punti e domande sulle trattenute
+
+Il fascicolo del verbale distingue protocollo dell’ente, consegna PEC, accettazione e ricevuta ancora da trovare. Il collegamento richiede un solo numero di verbale riconoscibile. Tra le PEC da collegare resta la consegna del Comune di Mondragone (protocollazione 63900 del 15/09/2023), con numero di verbale da identificare. Il verbale SCV0006855529 è stato recuperato dal plico di cinque pagine e collegato alla PEC di consegna del 27/04/2022. La relata documenta la spedizione postale, la data di ricezione e il pagamento restano da verificare. Migrazione `20261128051758_recupera_verbale_scv0006855529_e_collega_pec.sql`. La comunicazione di S22280043251 risulta protocollata a Cellole. Il modulo firmato di SCV0006855529 indica un conducente diverso da quello nello storico. Il fascicolo mostra entrambe le fonti e sospende la proposta di trattenuta. Il nominativo verificato resta nel registro operativo. Le citazioni di sanzioni accessorie conservano un estratto, senza interpretare le caselle OCR.
+
+Il controllo buste risolve il nome completo sull’identità dei cedolini anche con nome e cognome invertiti, poi usa il dipendente identificato e cerca una riga di trattenuta con il numero del verbale. Con pagamento documentato, targa e assegnazione univoci e cedolini consultati, un solo promemoria chiede al titolare se proporre il recupero. Il cron ogni dieci minuti crea le nuove domande e chiude quelle per cui arriva la prova in busta. Le decisioni in busta e le comunicazioni al consulente seguono l’autorizzazione del titolare. Prima esecuzione: 25 promemoria aperti. Migrazione `20261128050910_collega_pec_punti_e_promemoria_trattenute_verbali`.
+
+## 28/11/2026 — Lettura automatica dei nuovi verbali
+
+Il lavoro `leggi-verbali-nuovi` esegue ogni dieci minuti il lettore esistente sui documenti con testo acquisito di recente e non ancora letti dal motore verbali. Conserva le letture storiche. I nuovi verbali riconosciuti alimentano il fascicolo, l’assegnazione alla data e il controllo dei primi cinque giorni. Il controllo del pagamento usa quietanze e ricevute eseguite collegate al numero del verbale e tiene fuori le distinte stipendi. La migrazione `20261128041813_programma_lettura_incrementale_verbali` contiene il programma di lettura e l’aggiornamento dei controlli.
+
+## 28/11/2026 — Controlli di cartelle, rate, F24 e verbali
+
+La migrazione `20261128040226_collega_cartelle_rate_versamenti_e_verbali` collega le rate al debito per numero di cartella letto nella lettera. Applica il controllo a tutto l’elenco e alle nuove lettere che seguono il tracciato riconosciuto. La lettera del piano 396164 è presentata una volta sola: stesso testo in due PDF. Le rate dei piani 313922, 325328 e 812706 sono state caricate dopo controllo al centesimo. Sono 198 rate previste in quattro piani, comprese le 72 già presenti. Per il piano 304739 restano da verificare le componenti di alcune rate e per 904285 due lettere con importi differenti. Nessuna rata è stata dichiarata pagata in base al prospetto. I 18 atti F24 mostrano le 104 fonti per data, con la distinzione fra copia per chi versa e quietanza. L’avviso originario si collega soltanto per codice atto documentato.
+
+Il piano originario 904285 del 01/10/2025 contiene tre cartelle e sei rate per € 7.566,83. Le sei quietanze CBILL si collegano per codice avviso esatto e importo al modulo AdER. Il secondo prospetto per € 3.759,29 di capitale resta tra le lettere. La corrispondenza con il piano originario documenta i pagamenti effettuati. L’esito del rimborso IRAP 2022 resta da verificare. Migrazione `20261128053922_collega_quietanze_al_piano_originario_904285.sql`.
+
+Per l’atto F24 48229860910 è stato recuperato su Drive l’avviso dell’Agenzia delle Entrate, già acquisito nell’archivio con identica impronta. Il PDF contiene il prospetto di sette rate per €11.661,91 di capitale. La rata 4 del 30/04/2012 corrisponde alla fonte F24 del 03/05/2012 per codice atto e importi. Le altre rate restano con prova da trovare. Migrazione `20261128040723_recupera_avviso_originario_e_scadenze_f24`.
+
+I fascicoli IVA 2012 e 2013 recuperati da Drive contengono i prospetti dell’Agenzia delle Entrate. Sono state confrontate tutte le 40 scadenze: 20 documenti F24 abbinati per IVA 2012, 18 per IVA 2013. Per le rate 19 e 20 del 2013 gli interessi nei versamenti differiscono dal prospetto, quindi l’abbinamento resta da verificare. Il fascicolo 2012 include la stampa dell’avviso d’origine, quello 2013 include il prospetto e i modelli F24, con l’avviso da trovare. Migrazione `20261128041137_collega_i_prospetti_iva_f24_2012_e_2013`.
+
+Le 90 fonti stradali prima in Tributi locali si leggono in Verbali dei noleggi, raggruppate per codice avviso quando disponibile. Il fascicolo espone la prova di pagamento, la targa e l’assegnazione alla data, le citazioni da verificare su punti e sanzioni accessorie, la ricevuta PEC di consegna quando identificata e la verifica del cedolino. L’alert dei primi cinque giorni si apre se la notifica e l’importo ridotto sono documentati e manca prova sufficiente. Il controllo ha trovato 75 verbali, una PEC di consegna collegata e 25 casi da verificare per la trattenuta. La verifica non iscrive addebiti in busta. Le fonti sono consultabili dall’archivio autorizzato.
+
+## 28/11/2026 — Cartelle e avvisi senza righe ripetute
+
+La pagina Cartelle e avvisi raggruppa l’atto di pagamento e i prospetti del portale AdER con lo stesso numero di cartella a 20 cifre e senza codici fiscali discordanti. La riga apre prioritariamente l’atto di pagamento. Il pulsante Tutti apre l’elenco dei documenti collegati, con la data delle consultazioni e link distinti per l’atto e per i prospetti scaricati. I filtri considerano anche i documenti collegati. Notifiche, ricevute di pagamento, rateizzi e atti con numero mancante o intestatari discordanti conservano le rispettive righe.
+
+Verifica del 28/11/2026 sui 392 documenti della vista: 256 righe in elenco. La cartella segnalata dal titolare passa da sette righe a una. Il link principale corrisponde al PDF firmato allegato alla PEC di notifica del 01/04/2024. I sei prospetti restano consultabili nella pratica. La correzione riguarda la consultazione, senza cancellazioni dall’archivio.
+
+## 28/11/2026 — Dashboard operativa 2026
+
+La dashboard mostra il numero di fatture ricevute e chiusure di cassa del 2026. I totali di Cassa e Banca provengono dagli stessi libri della Prima Nota, con entrate, uscite e numero di righe dello stesso periodo. Gli stati pagamento sono circoscritti alle fatture del 2026. L'archivio documentale e le categorie fiscali e del personale restano consultabili nei rispettivi pannelli.
+
+La migrazione `20261128010222_allinea_dashboard_ai_libri_del_2026` aggiorna la lettura. Verifica con un ruolo ammesso nel gestionale: 1.020 righe di cassa, 2.032 di banca, 1.200 fatture ricevute e 266 chiusure del 2026.
+
+L’avviso «Documenti scartati dalla lettura» sommava 8.826 copie già acquisite, cinque file tecnici SdI/PEC e 113 versioni di cedolini già guardate. La migrazione `20261128010439_corregge_avvisi_lettura_documenti` usa una coda comune al conteggio e al dettaglio, senza modificare gli esiti archiviati. Rimangono 114 documenti letti senza categoria e non ancora guardati. Il pulsante Apri mostra i file, il motivo e il collegamento alla rispettiva scheda di protocollo.
+
+## 27/11/2026 — Pulizia contabile fino al 31/12/2025
+
+Rimosse dai registri operativi 5.732 fatture, 55 voci del registro fatture emesse, 23 voci del registro fatture estere, 1.081 corrispettivi e 91 registrazioni di Prima Nota anteriori al 2026. Le evidenze documentali, le fonti bancarie e lo storico del personale e del fisco restano disponibili. Una registrazione di Prima Nota con data del 2026 e 61 righe di preventivi sono state conservate scollegando la fattura storica. I collegamenti bancari rimossi, le prove delle registrazioni archiviate e i dettagli fiscali delle fatture e dei corrispettivi sono compresi nella copia di recupero.
+
+La migrazione `20261127210858_rimuove_registri_contabili_fino_al_2025_con_copia` conserva 66.954 record originali in `privato.recupero_contabile_20261127`, inaccessibile agli utenti del gestionale. La copia comprende la riga precedente alle modifiche, il nome della tabella originaria e l’azione eseguita. I controlli hanno confermato 1.020 righe nel libro cassa e 2.032 nel libro banca, tutte del 2026, con saldo banca del 2026 identico prima e dopo la pulizia. La selezione mesi di cassa e banca è limitata al 2026. La migrazione `20261127211250_rimuove_fattura_estera_storica_senza_data_documento` completa la pulizia con una fattura estera senza data documento, ricondotta al 2019 dalla ricezione e dall’anno del fascicolo.
+
+## 27/11/2026 — Filtro all’importazione dei corrispettivi del 2026
+
+I nuovi XML dei corrispettivi vengono importati solo per chiusure con data italiana dal 1° gennaio al 31 dicembre 2026. Il filtro legge `DataOraRilevazione` e usa il fuso Europe/Rome per il giorno di registrazione. I file fuori periodo o con data mancante o non valida vengono scartati prima di salvarli. La data di trasmissione rimane un dato del corrispettivo. I documenti già importati restano consultabili.
+
+La migrazione `20261127205241_limita_importazione_corrispettivi_al_2026` applica la regola nel lettore comune e nei corrispettivi elaborati direttamente. Verificate in una transazione annullata chiusure e trasmissioni in anni diversi, fusi orari, date non valide e importazioni duplicate.
+
+## 27/11/2026 — Filtro all’importazione delle fatture del 2026
+
+Le nuove acquisizioni XML e P7M importano solo le fatture con data documento valida dal 1° gennaio al 31 dicembre 2026. La data proviene da `DatiGeneraliDocumento/Data` di ogni corpo. Gli originali con tutte le date fuori periodo, mancanti o non valide vengono scartati prima di registrarli o conservarli nell’Archivio originali. In un XML misto si conserva il file originale e si registrano i soli corpi del 2026, con l’indice originale e l’esito riportato nel caricamento. I corrispettivi seguono il lettore già in uso. Il filtro è prospettico e lascia in archivio i documenti precedenti già presenti.
+
+La migrazione `20261127204238_limita_importazione_fatture_al_2026` verifica il periodo nel lettore comune, anche nei caricamenti XML fuori dall’Archivio originali. Prove su fattura 2025, fatture miste con date valide e non valide e nuova acquisizione dello stesso originale, eseguite in una transazione annullata.
+
+## 27/11/2026 — Caricamento XML con riconoscimento automatico
+
+L’Archivio originali propone il riconoscimento automatico come scelta iniziale. Accetta fatture FatturaPA e chiusure del registratore telematico anche nello stesso caricamento. Il servizio riconosce `FatturaElettronica` oppure `DatiCorrispettivi` con dati RT a partire dal tracciato XML, anche in P7M. Conserva i file nella rispettiva categoria dell’archivio privato e usa il lettore esistente per scrivere in Fatture o Corrispettivi. I file con un altro tracciato vengono archiviati come altri documenti con l’esito mostrato all’utente. Il caricamento di certificazioni per fornitore conserva la propria scelta esplicita.
+
+La migrazione `20261127202446_classifica_xml_originale` aggiunge il riconoscimento SQL senza modificare i registri. Una prova in transazione ha registrato e riletto una chiusura dal valore lordo di 11 euro, confermando il riconoscimento di un secondo caricamento dello stesso contenuto. La transazione di prova è stata annullata.
+
+## 27/11/2026 — Archivio originali in Supabase e rilettura cedenti
+
+I nuovi documenti caricati dall’Archivio originali sono conservati nell’area privata `archivio-originali` di Supabase Storage. L’accesso usa la sessione ImpresaSemplice e l’elenco utenti ammessi. L’archivio cerca per nome e categoria, mostra un’anteprima per PDF e file testuali e scarica tutti gli originali. Il collegamento da Carico merci apre le certificazioni, che richiedono un fornitore già censito. Gli allegati storici e le altre acquisizioni automatiche mantengono il percorso già configurato.
+
+Il caricamento fatture conserva l’originale XML o P7M prima di elaborare l’XML FatturaPA, anche quando il documento è già registrato. Il P7M conserva la busta originale e usa il contenuto estratto per l’importazione. Il lettore cedenti usa `CedentePrestatore` e i recapiti documentati completano solo i campi vuoti. L’estrazione del contenuto P7M non è una verifica della firma.
+
+La migrazione `20261127191706_anagrafica_cedente_fatture_e_rilettura` registra in `fornitori_contatti_letti` l'impronta della fattura e l'esito della rilettura del cedente. Legge DatiAnagrafici, Sede e Contatti nelle rispettive posizioni FatturaPA, esclude i recapiti di trasmissione SdI e rispetta le impostazioni manuali.
+
+La funzione `fornitori-contatti` prova le posizioni disponibili e usa il lettore P7M condiviso per verificare che l’XML estratto coincida con l’originale registrato. Carico merci indica quali PDF, DDT e fatture firmate possono documentare un lotto mancante.
+
+Riletti e salvati i cedenti di 6.909 fatture ricevute, di cui 484 provenienti da P7M. Sono stati recuperati 175 originali locali tramite impronta SHA-256 dopo l’errore di ricerca del file su Drive. La compilazione dei recapiti ha completato un’ulteriore scheda. Le 83 fatture di BIG FOOD SRL non riportano recapiti nel cedente. L’indirizzo generale info@big-food.it è stato registrato nella scheda da una fonte separata, il sito ufficiale del fornitore con la stessa partita IVA. La rilettura dei dati storici non equivale al trasferimento dei file nell’archivio.
 
 ## 27/11/2026 — Riferimenti Eurouova e lotti da fattura PDF
 

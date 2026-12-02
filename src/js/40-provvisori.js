@@ -141,6 +141,7 @@
     $("pn-nota").textContent = NOTA_REGISTRO[reg];
     const prov = reg === "provvisori", circuito = { pos_numia: "NUMIA", pos_sumup: "SUMUP" }[reg]; $("pn-n").closest(".tot").hidden = prov || !!circuito; sel.hidden = prov;
     scartiPrimaNota();
+    if (reg === "incassi") { sel.hidden=true; $("pn-n").closest(".tot").hidden=true; await disegnaIncassiOperativi(); return; }
     if (prov) { pnRegPrec = reg; await disegnaProvvisori(); return; }
     if (circuito) {
       const box = $("lista-pn");
@@ -230,7 +231,7 @@
   function disegnaLibro(reg, righe) {
     const ent = righe.reduce((s, x) => s + Number(x.entrata), 0), usc = righe.reduce((s, x) => s + Number(x.uscita), 0);
     $("pn-n").textContent = righe.length; $("pn-ent").textContent = euro(ent); $("pn-usc").textContent = euro(usc);
-    $("pn-ver-l").textContent = "Saldo a fine periodo"; $("pn-ver").textContent = righe.length ? euro(righe[0].saldo) : "–";
+    $("pn-ver-l").textContent = "Saldo a fine periodo"; $("pn-ver").textContent = righe.length ? cassaEuro(righe[0].saldo) : "–";
     const descr = reg === "cassa" ? (x) => x.fornitore || (x.tipo === "corrispettivi" ? "Corrispettivi" : "Banca")
       : reg === "banca" ? (x) => x.fornitore || x.assegno_beneficiario || x.descrizione : (x) => x.descrizione;
     const dettBanca = (x) => { const t = x.fatture ? "Fattura " + x.fatture : (x.fornitore ? x.descrizione : "");
@@ -245,7 +246,7 @@
       { t: "Dettaglio", v: dett },
       { t: "Entrate", n: true, v: (x) => (Number(x.entrata) ? el("b", { class: "pos" }, euro(x.entrata)) : "–") },
       { t: "Uscite", n: true, v: (x) => (Number(x.uscita) ? el("b", { class: "neg" }, euro(x.uscita)) : "–") },
-      { t: "Saldo", n: true, v: (x) => euro(x.saldo) },
+      { t: "Saldo", n: true, v: (x) => cassaEuro(x.saldo) },
     ], righe, {
       gruppo: (x) => x.data,
       titoloGruppo: (g, items) => { const net = items.reduce((s, y) => s + Number(y.entrata) - Number(y.uscita), 0); return data(g) + " · " + items.length + (items.length === 1 ? " operazione" : " operazioni") + " · " + segnoEuro(net); },

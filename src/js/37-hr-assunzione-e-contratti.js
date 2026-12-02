@@ -3,11 +3,24 @@
   const CT_VISTE = [["rapporti", "Rapporti"], ["genera", "Genera contratto"], ["modelli", "Modelli"]];
   let ctVista = "rapporti", ctRap = [], ctAna = new Map(), ctModelli = [], ctForm = {};
   /* PAGINE DELLO SCHELETRO COLLEGATE AL DATABASE NUOVO (19/11/2026): IVA, INPS, Verbali dei noleggi, PayPal, Soci */
+  const schermoFiltri = window.matchMedia("(max-width:900px)");
+  function filtroAdattivo(griglia) {
+    const d = el("details", { class: "card filtri-adattivi" }, el("summary", {}, "Filtri"), griglia);
+    d.open = !schermoFiltri.matches;
+    return d;
+  }
+  function aggiornaFiltriAdattivi() {
+    document.querySelectorAll("details.filtri-adattivi").forEach((d) => { d.open = !schermoFiltri.matches; });
+  }
+  schermoFiltri.addEventListener("change", aggiornaFiltriAdattivi);
+  document.querySelectorAll("#v-elenco .fp-filtri").forEach((g) => { const d = filtroAdattivo(g.cloneNode(false)); g.replaceWith(d); d.lastChild.replaceWith(g); });
+  aggiornaFiltriAdattivi();
   const skFiltro = (...campi) => {
-    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => el("div", {}, el("label", {}, etichetta), ctl)));
-    // telefono: i filtri stanno in un riquadro chiuso (regola dello spazio, 21/11/2026)
-    if (window.innerWidth <= 900 && campi.length > 1) return el("details", { class: "card filtri-tel", style: "margin:6px 0" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Filtri"), griglia);
-    return griglia;
+    const griglia = el("div", { class: "fp-filtri" }, ...campi.map(([etichetta, ctl]) => {
+      if (!ctl.getAttribute("aria-label") && !ctl.id) ctl.setAttribute("aria-label", etichetta);
+      return el("div", {}, el("label", ctl.id ? { for: ctl.id } : {}, etichetta), ctl);
+    }));
+    return campi.length > 1 ? filtroAdattivo(griglia) : griglia;
   };
   const skOpzioni = (valori, tutti) => [el("option", { value: "" }, tutti), ...valori.map((v) => el("option", { value: v }, v))];
   const skOriginale = (r, testo = "Apri originale") => (r.drive_id ? fpLink(r.drive_id, testo) : "");
@@ -161,54 +174,185 @@
   }
 
   // VERBALI DEI NOLEGGI
-  let vbRighe = [], vbEsito = "", vbCerca = "", vbMotivo = {}, vbCond = {}, vbVecchi = [];
-  async function caricaVerbali() {
-    avviso(""); const r = await tutteLePagine(() => db.from("verbali_elenco").select("*").order("data_violazione", { ascending: false, nullsFirst: false }));
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } vbRighe = r.data || [];
-    const m = await db.from("verbali_senza_pagamento").select("numero,motivo,veicolo_personale"); vbMotivo = {}; (m.data || []).forEach((x) => { vbMotivo[x.numero] = x; });
-    const cd = await db.from("verbali_conducente").select("numero,conducente"); vbCond = {}; (cd.data || []).forEach((x) => { if (x.conducente) vbCond[x.numero] = x.conducente; });
-    const vg = await db.from("verbali_altri").select("*").order("pagato_il", { ascending: false, nullsFirst: false }); vbVecchi = vg.error ? [] : (vg.data || []);
-    const kp = chiavePratica("verbali-dei-noleggi"); if (kp) vbPratica(kp); else disegnaVerbali();
+
+  let vbRighe = [], vbVecchi = [], vbRicevute = [], vbPecSospese = [], vbFiltro = "", vbCerca = "";
+  const vbLink = (n) => "#/s8/verbali-dei-noleggi/" + encodeURIComponent(n);
+  const vbProve = (x) => Array.isArray(x.prove_pagamento) ? x.prove_pagamento : [];
+  const vbAssegnati = (x) => Array.isArray(x.assegnati) ? x.assegnati : [];
+  const vbPagato = (x) => x.saldo_5gg === true || x.saldo_60gg === true;
+  function vbStato(x) {
+    if (x.saldo_5gg === true) return "Pagato entro 5 giorni";
+    if (x.saldo_60gg === true) return "Pagato entro 60 giorni";
+    if (x.alert_5_giorni === true) return "Controlla nei primi 5 giorni";
+    return vbProve(x).length ? "Importo e termine da verificare" : "Prova di pagamento da trovare";
   }
-  // #/s8/verbali-dei-noleggi/<codice>: numero del verbale (o targa). Solo lettura.
-  function vbPratica(k) {
-    const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() || String(x.numero || "").toLowerCase().includes(k.toLowerCase()) };
-    if (!vbRighe.some(att.trova)) { disegnaVerbali(); nessunaPratica(k); return; }
-    vbEsito = ""; vbCerca = k;
+  const chiaveNoleggio = (valore) => String(valore || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  async function esclusioniNoleggi() {
+    const [auto, verbali] = await Promise.all([
+      tutteLePagine(() => db.from("veicoli_personali").select("targa").order("targa")),
+      tutteLePagine(() => db.from("verbali_personali").select("numero_verbale").order("numero_verbale")),
+    ]);
+    const errore = auto.error || verbali.error;
+    if (errore) return { errore };
+    const targhe = new Set((auto.data || []).map((x) => chiaveNoleggio(x.targa)).filter(Boolean));
+    const numeri = new Set((verbali.data || []).map((x) => chiaveNoleggio(x.numero_verbale)).filter(Boolean));
+    return { targhe, numeri };
+  }
+  async function caricaVerbali() {
+    avviso(""); $("vb-corpo").textContent = "Carico verbali e ricevute…";
+    const [r, v, p, pec, personali] = await Promise.all([
+      tutteLePagine(() => db.from("verbali_adempimenti_operativo").select("*").order("data_violazione", { ascending: false, nullsFirst: false }).order("numero")),
+      tutteLePagine(() => db.from("verbali_altri").select("*").order("numero")),
+      tutteLePagine(() => db.from("verbali_ricevute_operativo").select("*").order("data_pagamento", { ascending: false, nullsFirst: false }).order("documento_id")),
+      tutteLePagine(() => db.from("verbali_pec_adempimenti").select("*").is("numero_collegato", null).in("stato", ["consegnata", "protocollata"]).order("data", { ascending: false }).order("message_id")),
+      esclusioniNoleggi(),
+    ]);
+    const errore = r.error || v.error || p.error || pec.error || personali.errore;
+    if (errore) { avviso("Lettura non riuscita: " + errore.message); $("vb-corpo").textContent = ""; return; }
+    const letture = [...(r.data || []), ...(v.data || [])];
+    for (const x of letture) {
+      const numero = chiaveNoleggio(x.numero);
+      if (numero && (x.veicolo_personale === true || personali.targhe.has(chiaveNoleggio(x.targa)))) personali.numeri.add(numero);
+    }
+    const aziendale = (x) => x.veicolo_personale !== true && !personali.targhe.has(chiaveNoleggio(x.targa)) &&
+      !personali.numeri.has(chiaveNoleggio(x.numero || x.numero_verbale || x.numero_citato));
+    vbRighe = (r.data || []).filter(aziendale);
+    vbRicevute = (p.data || []).filter(aziendale);
+    vbPecSospese = (pec.data || []).filter((x) => aziendale(x) &&
+      ![...personali.targhe].some((t) => chiaveNoleggio(x.oggetto).includes(t)));
+    const letti = new Set(vbRighe.map((x) => String(x.numero)));
+    vbVecchi = (v.data || []).filter((x) => aziendale(x) && !letti.has(String(x.numero)));
+    const k = chiavePratica("verbali-dei-noleggi");
+    if (!k) { vbFiltro = ""; vbCerca = ""; disegnaVerbali(); return; }
+    const att = { chiave: k, trova: (x) => String(x.numero || "").toLowerCase() === k.toLowerCase() };
+    vbFiltro = ""; vbCerca = k;
     if (!conPratica(att, disegnaVerbali)) { vbCerca = ""; disegnaVerbali(); nessunaPratica(k); }
   }
-  const vbTag = (e) => etichettaGC(e.startsWith("ok") ? "pagato" : e.startsWith("ritardo") ? "differenza da pagare" : e === "nessun pagamento trovato" ? "nessun pagamento trovato" : e, e.startsWith("ok") ? "fatto" : e.startsWith("ritardo") ? "rosso" : "giallo");
+  const VB_PUNTI = {
+    protocollata: "Protocollata dall’ente", consegnata: "PEC consegnata", accettata: "Accettata dal gestore PEC, consegna da verificare",
+    ricevuta_da_trovare: "Obbligo citato nel verbale. Ricevuta da trovare", obbligo_da_verificare: "Obbligo e comunicazione da verificare",
+  };
+  function vbApriPec(id, label) {
+    if (typeof id !== "string" || !/^<[^<>\s]+@[^<>\s]+>$/.test(id)) return "";
+    return el("a", { class: "btn small sec", target: "_blank", rel: "noopener",
+      href: "https://mail.google.com/mail/u/?authuser=ceraldigroupsrl%40gmail.com#search/" + encodeURIComponent("rfc822msgid:" + id.slice(1, -1)) }, label);
+  }
+  function vbTrattenuta(x) {
+    if (x.stato_trattenuta === "riscontro_cedolino") return el("span", {}, "Riferimento trovato nel cedolino. ",
+      skOriginale({ drive_id: x.prova_cedolino_drive }, "Apri cedolino"));
+    if (x.stato_trattenuta === "proposta") {
+      const domanda = x.stato_promemoria === "chiuso" ? "Promemoria chiuso" : "Domanda al titolare" + (x.promemoria_id ? " n. " + x.promemoria_id : "");
+      const link = el("a", { href: "#/s9/controlli-e-consulente" }, domanda);
+      link.addEventListener("click", () => { coVista = "domande"; });
+      return el("span", {}, link, " · " + x.cedolini_controllati + " cedolini controllati");
+    }
+    if (x.stato_trattenuta === "conducente_discordante") return "Conducente dichiarato diverso dall’assegnatario. Verifica prima della trattenuta.";
+    if (x.stato_trattenuta === "veicolo_personale") return "Veicolo personale";
+    if (x.stato_trattenuta === "cedolini_da_trovare") return "Cedolini del periodo da trovare";
+    if (x.stato_trattenuta === "conducente_da_verificare") return "Conducente da verificare nell’anagrafica paghe";
+    return "Pagamento da verificare";
+  }
+  function vbDettaglio(x) {
+    const assegnati = vbAssegnati(x);
+    return el("div", { class: "fp-dett" },
+      el("p", {}, [x.ente, x.articolo ? "Articolo " + x.articolo : "", x.data_notifica ? "Notificato il " + data(x.data_notifica) : "Data di notifica da trovare"].filter(Boolean).join(" · ")),
+      el("p", {}, "Assegnazione alla data · ", x.conducente || (assegnati.length > 1 ? "Assegnazioni sovrapposte: " + assegnati.join(", ") : "Assegnazione da verificare"),
+        x.targa ? el("a", { class: "btn small sec", href: "#/s8/auto-e-conducenti/" + encodeURIComponent(x.targa) }, "Assegnazioni " + x.targa) : ""),
+      x.conducente_dichiarato ? el("p", {}, "Conducente dichiarato nel modulo firmato · " + x.conducente_dichiarato,
+        x.data_dichiarazione_conducente ? " · " + data(x.data_dichiarazione_conducente) + " " : " ",
+        skOriginale(x, "Apri modulo e verbale")) : "",
+      el("p", {}, "Pagamento · " + vbStato(x), x.importo_5gg != null ? " · importo a 5 giorni " + euro(x.importo_5gg) : "",
+        x.importo_60gg != null ? " · importo a 60 giorni " + euro(x.importo_60gg) : ""),
+      vbProve(x).length ? el("ul", {}, ...vbProve(x).map((p) => el("li", {}, data(p.data) + " · " + euro(p.importo) + " ", skOriginale(p, "Apri prova di pagamento")))) : "",
+      el("p", {}, "Sanzione accessoria · " + (x.sanzione_riferimento ? "Riferimento da verificare nel verbale" : "Da verificare nel verbale")),
+      x.sanzione_riferimento ? el("blockquote", {}, x.sanzione_riferimento) : "",
+      el("p", {}, "Comunicazione punti · " + (VB_PUNTI[x.stato_punti] || VB_PUNTI.obbligo_da_verificare),
+        x.punti_data ? " · " + data(x.punti_data) + " " : " ", vbApriPec(x.punti_message_id, "Apri evidenza PEC")),
+      el("p", {}, "Trattenuta in busta · ", vbTrattenuta(x))
+    );
+  }
+  function vbRaggruppaRicevute(righe) {
+    const gruppi = new Map();
+    for (const x of righe) {
+      const codice = String(x.codice_avviso || "").replace(/\s/g, "");
+      const chiave = /^\d{15,25}$/.test(codice) ? "avviso:" + codice : "documento:" + x.documento_id;
+      if (!gruppi.has(chiave)) gruppi.set(chiave, []);
+      gruppi.get(chiave).push(x);
+    }
+    return [...gruppi.values()].map((fonti) => {
+      const eseguite = fonti.filter((x) => /^eseguit[oa]$/i.test(x.esito || ""));
+      const scelta = eseguite[0] || fonti[0];
+      const importi = new Set(eseguite.map((x) => x.importo_totale).filter((v) => v != null).map(Number));
+      return { ...scelta, fontiRicevute: fonti, discordanti: importi.size > 1 };
+    });
+  }
   function disegnaVerbali() {
     const box = $("vb-corpo"); box.replaceChildren();
-    const esiti = [...new Set(vbRighe.map((x) => x.esito))].sort(), se = el("select", { "aria-label": "Esito" }, ...skOpzioni(esiti, "Tutti gli esiti")), ce = el("input", { type: "search", placeholder: "Numero o targa", autocomplete: "off", "aria-label": "Cerca" });
-    se.value = vbEsito; ce.value = vbCerca; box.append(skFiltro(["Esito", se], ["Cerca", ce]));
+    const filtri = {
+      urgente: ["Controllo nei primi 5 giorni", (x) => x.alert_5_giorni === true],
+      pagato: ["Pagamento documentato nei termini", vbPagato],
+      senza: ["Prova di pagamento da trovare", (x) => !vbProve(x).length],
+      trattenuta: ["Domande sulla trattenuta", (x) => x.stato_trattenuta === "proposta" && x.stato_promemoria === "aperto"],
+      punti: ["Comunicazione punti da verificare", (x) => x.stato_punti === "ricevuta_da_trovare" || x.stato_punti === "accettata"],
+    };
+    const se = el("select", { "aria-label": "Controllo" }, el("option", { value: "" }, "Tutti i controlli"),
+      ...Object.entries(filtri).map(([k,[nome]]) => el("option", { value: k }, nome)));
+    const ce = el("input", { type: "search", placeholder: "Numero, targa o conducente", autocomplete: "off", "aria-label": "Cerca" });
+    se.value = vbFiltro; ce.value = vbCerca; box.append(skFiltro(["Controllo", se], ["Cerca", ce]));
     const out = el("div", {}); box.append(out);
-    const vai = () => { vbEsito = se.value; vbCerca = ce.value; out.replaceChildren(); const q = vbCerca.trim().toLowerCase();
-      const r = vbRighe.filter((x) => (!vbEsito || x.esito === vbEsito) && (!q || ((x.numero || "") + " " + (x.targa || "")).toLowerCase().includes(q)));
-      const aperti = r.filter((x) => !x.esito.startsWith("ok"));
-      out.append(cifreGC([["Verbali", String(r.length)], ["Da controllare", String(aperti.length)], ["Importo a 5 giorni dei da controllare", euro(aperti.reduce((t, x) => t + Number(x.importo_5gg || 0), 0))], ["Differenze da pagare", euro(r.reduce((t, x) => t + Math.max(Number(x.differenza || 0), 0), 0))], ["Su veicoli personali", String(r.filter((x) => vbMotivo[x.numero] && vbMotivo[x.numero].veicolo_personale).length)]]));
+    const vai = () => {
+      vbFiltro = se.value; vbCerca = ce.value; out.replaceChildren();
+      const q = vbCerca.trim().toLowerCase(), trova = (...v) => v.join(" ").toLowerCase().includes(q);
+      const cerca = vbRighe.filter((x) => trova(x.numero, x.targa, x.conducente, x.conducente_dichiarato));
+      const r = filtri[vbFiltro] ? cerca.filter(filtri[vbFiltro][1]) : cerca;
+      out.append(cifreGC([["Verbali", String(cerca.length)],
+        ...["urgente", "senza", "trattenuta"].map((k) => [filtri[k][0], String(cerca.filter(filtri[k][1]).length)])]));
       out.append(tabellaGC([
         { t: "Verbale", forte: true, v: (x) => x.numero },
         { t: "Targa", v: (x) => x.targa || "" },
-        { t: "Violazione", v: (x) => (x.data_violazione ? data(x.data_violazione) : "") },
-        { t: "5 giorni", n: true, v: (x) => (x.importo_5gg === null ? "" : euro(x.importo_5gg)) },
-        { t: "60 giorni", n: true, v: (x) => (x.importo_60gg === null ? "" : euro(x.importo_60gg)) },
-        { t: "Pagato", n: true, v: (x) => (Number(x.pagato || 0) ? euro(x.pagato) : "") },
-        { t: "Conducente", v: (x) => vbCond[x.numero] || "" },
-        { t: "Esito", v: (x) => vbTag(x.esito) },
-        { t: "Originale", az: true, v: (x) => skOriginale(x, "Apri verbale") },
-      ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, [x.ente ? "Ente: " + x.ente : "", x.articolo ? "articolo " + x.articolo : "", x.intestatario ? "intestatario " + x.intestatario : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
-        el("p", {}, "Notificato " + (x.data_notifica ? data(x.data_notifica) : "—") + " · a ruolo " + (x.importo_ruolo === null ? "—" : euro(x.importo_ruolo)) + " · pagamenti trovati: " + (x.n_pagamenti || 0) + (x.prima_data ? " (dal " + data(x.prima_data) + " al " + data(x.ultima_data) + ", " + x.giorni + " giorni dalla notifica)" : "") + (x.differenza && Number(x.differenza) ? " · differenza " + euro(x.differenza) : "") + "."), vbMotivo[x.numero] ? el("p", {}, "Perché non c'è pagamento: " + vbMotivo[x.numero].motivo + ". «Nessun pagamento trovato» non vuol dire «non pagato».") : "", vbCond[x.numero] ? el("p", {}, "Conducente in quella data: " + vbCond[x.numero] + " (periodi scritti in Auto e conducenti).") : "")); } }));
-      if (vbVecchi.length && !vbEsito && !q) {
-        out.append(el("h3", { style: "margin:1rem 0 .4rem" }, "Altri verbali (" + vbVecchi.length + ")"));
-        out.append(el("p", { class: "muted" }, "Numeri di verbale che risultano dai documenti (ricevute di bonifico, avvisi PagoPA) o dal file del vecchio gestionale, ma senza il documento del verbale. Il pagamento è «provato» solo da una ricevuta letta; «in banca» vuol dire che c'è anche un movimento con lo stesso importo e la stessa data. «Nessun pagamento» non vuol dire «non pagato»."));
+        { t: "Violazione", v: (x) => x.data_violazione ? data(x.data_violazione) : "" },
+        { t: "Conducente", v: (x) => x.conducente_dichiarato || x.conducente || (vbAssegnati(x).length > 1 ? "Assegnazioni sovrapposte" : "Da verificare") },
+        { t: "Pagamento", v: (x) => etichettaGC(vbStato(x), vbPagato(x) ? "fatto" : x.alert_5_giorni === true ? "rosso" : "giallo") },
+        { t: "Documenti", az: true, v: (x, mostra) => el("div", {}, skOriginale(x, "Apri verbale"), pulsanteGC("Verifiche", mostra, "ghost")) },
+      ], r, { dettaglio: (x, td) => td.replaceChildren(vbDettaglio(x)) }));
+      if (vbFiltro) return;
+      const pecSospese = vbPecSospese.filter((x) => trova(x.numero_citato, x.oggetto));
+      if (pecSospese.length) {
+        out.append(el("h3", {}, "PEC punti da collegare al verbale (" + pecSospese.length + ")"),
+          tabellaGC([
+            { t: "Data", v: (x) => x.data ? data(x.data) : "" },
+            { t: "Numero citato", forte: true, v: (x) => x.numero_citato || "Da identificare" },
+            { t: "Oggetto", v: (x) => x.oggetto },
+            { t: "Evidenza", az: true, v: (x) => vbApriPec(x.message_id, "Apri ricevuta PEC") },
+          ], pecSospese));
+      }
+      const altri = vbVecchi.filter((x) => trova(x.numero, x.targa, x.driver_nel_file));
+      if (altri.length) {
+        out.append(el("h3", {}, "Verbali senza originale collegato (" + altri.length + ")"));
         out.append(tabellaGC([
-          { t: "Verbale", forte: true, v: (x) => x.numero }, { t: "Targa", v: (x) => (x.targa || "") + (x.veicolo_personale ? " (personale)" : "") },
-          { t: "Infrazione", v: (x) => (x.data_infrazione ? data(x.data_infrazione) : "") },
-          { t: "Pagato", n: true, v: (x) => (x.pagato_il ? data(x.pagato_il) + " · " + euro(x.importo_pagato) : "—") },
-          { t: "Prova", v: (x) => (x.prova ? etichettaGC(x.prova.startsWith("solo") ? "non provato" : x.movimento_in_banca ? "ricevuta + banca" : "ricevuta letta", x.prova.startsWith("solo") ? "rosso" : "fatto") : etichettaGC("nessun pagamento", "giallo")) },
-        ], vbVecchi, { dettaglio: (x, td) => { td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, "Documenti: " + (x.documenti || "nessuno") + " (" + x.n_documenti + ")." + (x.nel_vecchio_gestionale ? " Presente anche nel vecchio gestionale" + (x.driver_nel_file ? " (driver " + x.driver_nel_file + ")" : "") + "." : "") + (x.prova ? " Prova: " + x.prova + "." : "") + (x.situazione ? " Situazione: " + x.situazione + "." : "")))); } }));
-      } };
+          { t: "Verbale", forte: true, v: (x) => x.numero },
+          { t: "Targa", v: (x) => x.targa || "" },
+          { t: "Infrazione", v: (x) => x.data_infrazione ? data(x.data_infrazione) : "" },
+          { t: "Fonte", v: (x) => x.prova || (x.nel_vecchio_gestionale ? "Vecchio gestionale" : "Documento collegato") },
+        ], altri, { dettaglio: (x, td) => td.replaceChildren(el("div", { class: "fp-dett" }, el("p", {}, x.situazione || "Originale da trovare"), el("p", {}, x.documenti || ""))) }));
+      }
+      const ricevute = vbRicevute.filter((x) => trova(x.numero_verbale, x.targa, x.codice_avviso, x.oggetto));
+      if (ricevute.length) {
+        const gruppi = vbRaggruppaRicevute(ricevute);
+        out.append(el("h3", {}, "Pagamenti e ricevute delle sanzioni stradali (" + gruppi.length + ")"));
+        out.append(tabellaGC([
+          { t: "Data", v: (x) => x.data_pagamento ? data(x.data_pagamento) : "" },
+          { t: "Importo", n: true, v: (x) => x.discordanti || x.importo_totale == null ? "" : euro(x.importo_totale) },
+          { t: "Esito della ricevuta", v: (x) => x.discordanti ? "Importi discordanti" : x.esito || "Da verificare" },
+          { t: "Verbale", v: (x) => x.numero_verbale ? el("a", { href: vbLink(x.numero_verbale) }, x.numero_verbale) : "Da collegare" },
+          { t: "Ricevute", az: true, v: (x, mostra) => x.fontiRicevute.length > 1
+            ? pulsanteGC("Documenti (" + x.fontiRicevute.length + ")", mostra, "ghost")
+            : skOriginale(x, "Apri ricevuta") },
+        ], gruppi, { dettaglio: (x, td) => td.replaceChildren(el("ul", {}, ...x.fontiRicevute.map((p) =>
+          el("li", {}, [p.data_pagamento ? data(p.data_pagamento) : "", p.esito, p.importo_totale == null ? "" : euro(p.importo_totale)].filter(Boolean).join(" · "), " ", skOriginale(p, "Apri ricevuta"))
+        ))) }));
+      }
+    };
     se.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
 
@@ -434,52 +578,156 @@
   const AV_VISTE = [["riscossione", "Cartelle e avvisi"], ["rateizzi", "Rateizzi"], ["atti", "Atti pagati con F24"], ["locali", "Tributi locali"]];
   let avVista = "riscossione", avRis = [], avAtti = [], avLoc = [], avRz = [], avRate = [], avFam = "", avTipo = "", avCerca = "", avAnno = "";
   const avNome = (s) => (s || "senza tipo").replace(/_/g, " ");
-  const AV_L = lettureLazy({ riscossione: ["ris"], rateizzi: ["rz", "rate"], atti: ["atti"], locali: ["loc"] }, {
+
+  const AV_DOCUMENTI_PORTALE = {
+    dettaglio_cartella: "Dettaglio della cartella",
+    situazione_debitoria_portale: "Situazione debitoria",
+    dettaglio_importi_portale: "Dettaglio degli importi",
+  };
+  const avDaPortale = (tipo) => Object.hasOwn(AV_DOCUMENTI_PORTALE, tipo);
+  const avDocumenti = (x) => Array.isArray(x.documentiCartella) ? x.documentiCartella : [x];
+  const avNumeroCartella = (numero) => {
+    const cifre = String(numero || "").trim().replace(/[ .\/-]/g, "");
+    return /^\d{20}$/.test(cifre) ? cifre : "";
+  };
+  const avDataAtto = (x) => x.sottotipo === "cartella_pagamento" ? x.data_notifica || x.data_atto : x.data_atto || x.data_notifica;
+  const avApriDocumento = (x) => skOriginale(x, x.sottotipo === "cartella_pagamento" ? "Apri cartella" : avDaPortale(x.sottotipo) ? "Apri dettaglio scaricato" : "Apri documento");
+
+  function avRaggruppaCartelle(righe) {
+    const cartelle = new Map(), altri = [];
+    for (const x of righe) {
+      const numero = avNumeroCartella(x.numero_atto);
+      if (!numero || (x.sottotipo !== "cartella_pagamento" && !avDaPortale(x.sottotipo))) {
+        altri.push(x);
+        continue;
+      }
+      if (!cartelle.has(numero)) cartelle.set(numero, []);
+      cartelle.get(numero).push(x);
+    }
+    for (const [numero, documenti] of cartelle) {
+      const intestatari = new Set(documenti.map((x) => x.codice_fiscale?.trim().toUpperCase()).filter(Boolean));
+      if (intestatari.size > 1) {
+        altri.push(...documenti);
+        continue;
+      }
+      const atti = documenti.filter((x) => x.sottotipo === "cartella_pagamento");
+      const principale = atti.find((x) => x.drive_id && x.completo) || atti.find((x) => x.drive_id) || atti[0] || documenti[0];
+      const notifiche = new Set(documenti.map((x) => x.data_notifica).filter(Boolean));
+      const notifica = principale.data_notifica || (notifiche.size === 1 ? [...notifiche][0] : null);
+      altri.push({ ...principale, numero_atto: numero, data_notifica: notifica, documentiCartella: documenti });
+    }
+    return altri.sort((a, b) => (avDataAtto(b) || "").localeCompare(avDataAtto(a) || ""));
+  }
+
+  let avLegami = [], avLettere = [], avVersamenti = [], avScadenzeF24 = [], avDebiti = [], avStrada = new Set();
+  const avHref = (id) => "#/s5/avvisi/" + encodeURIComponent(id);
+  const avLettereDi = (protocollo) => avLettere.filter((x) => x.protocollo === protocollo);
+  function avDocumentiPiano(protocollo) {
+    const fonti = avLettereDi(protocollo);
+    return el("div", {}, ...fonti.map((x) => skOriginale(x, fonti.length === 1 ? "Lettera di accoglimento" : "Lettera" + (x.importo_lettera ? " · " + euro(String(x.importo_lettera).replace(",", ".")) : ""))));
+  }
+  function avDebitiPiano(protocollo) {
+    return el("div", {}, ...avLegami.filter((x) => x.protocollo === protocollo).map((x) =>
+      el("p", {}, avRis.some((r) => r.numero_atto === x.numero_cartella) ? el("a", { href: avHref(x.numero_cartella) }, x.numero_cartella) : x.numero_cartella + " · originale da trovare",
+        x.importo_cartella != null ? " · importo originario " + euro(x.importo_cartella) : "")
+    ));
+  }
+  function avControlloCartella(x) {
+    const raw = String(x.numero_atto || "").replace(/[ .\/-]/g, "");
+    const numero = avNumeroCartella(raw) || (/^\d{17}$/.test(raw) ? raw + "000" : "");
+    if (!numero || (!["cartella_pagamento", "avviso_addebito_inps", "scheda_avviso_cartella_inps"].includes(x.sottotipo) && !avDaPortale(x.sottotipo))) return "";
+    const debito = avDebiti.find((d) => d.numero_cartella === numero);
+    const legami = avLegami.filter((l) => l.numero_cartella === numero);
+    return el("div", {},
+      debito?.residuo_portale != null && debito.data_portale ? el("p", {}, "Residuo da prospetto · " + euro(debito.residuo_portale) + " al " + data(debito.data_portale)) : "",
+      legami.length ? el("ul", {}, ...legami.map((l) => {
+        const piano = avRz.find((p) => p.protocollo === l.protocollo);
+        return el("li", {}, el("a", { href: avHref(l.protocollo) }, "Piano " + l.protocollo),
+          piano ? " · " + piano.n_rate + " rate previste · " + piano.rate_pagate + " con prova collegata" : " · prospetto da verificare");
+      })) : el("p", {}, debito?.rateizzata === true ? "Il portale indica una rateizzazione. Piano da collegare." : "Nessun piano di rate collegato.")
+    );
+  }
+  const AV_L = lettureLazy({
+    riscossione: ["ris", "legami", "debiti", "rz"], rateizzi: ["rz", "rate", "lettere", "legami", "ris"],
+    atti: ["atti", "versamenti", "scadenzeF24", "ris"], locali: ["loc", "strada"],
+  }, {
     ris: () => tutteLePagine(() => db.from("riscossione_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
-    atti: () => db.from("atti_riscossione").select("*").order("primo_versamento").limit(500),
+    atti: () => tutteLePagine(() => db.from("atti_riscossione").select("*").order("primo_versamento").order("codice_atto")),
     loc: () => tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
-    rz: () => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).limit(200),
+    rz: () => tutteLePagine(() => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).order("protocollo")),
     rate: () => tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n")),
-  }, { ris: (d) => { avRis = d; }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; }, rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; } });
+    legami: () => tutteLePagine(() => db.from("riscossione_legami_cartella_operativo").select("*").order("protocollo").order("numero_cartella")),
+    lettere: () => tutteLePagine(() => db.from("riscossione_lettere_operativo").select("*").order("protocollo").order("documento_id")),
+    versamenti: () => tutteLePagine(() => db.from("riscossione_versamenti_operativo").select("*").order("codice_atto").order("data_versamento").order("documento_id")),
+    scadenzeF24: () => tutteLePagine(() => db.from("riscossione_scadenze_f24_operativo").select("*").order("codice_atto").order("n")),
+    debiti: () => tutteLePagine(() => db.from("cartelle_stato").select("numero_cartella,residuo_portale,data_portale,rateizzata").order("numero_cartella")),
+    strada: () => tutteLePagine(() => db.from("verbali_ricevute_operativo").select("documento_id").order("documento_id")),
+  }, {
+    ris: (d) => { avRis = avRaggruppaCartelle(d.filter((x) => x.sottotipo !== "rateizzazione_accoglimento")); }, atti: (d) => { avAtti = d; }, loc: (d) => { avLoc = d; },
+    rz: (d) => { avRz = d; }, rate: (d) => { avRate = d; }, legami: (d) => { avLegami = d; },
+    lettere: (d) => { avLettere = d; }, versamenti: (d) => { avVersamenti = d; }, debiti: (d) => { avDebiti = d; },
+    scadenzeF24: (d) => { avScadenzeF24 = d; },
+    strada: (d) => { avStrada = new Set(d.filter((x) => x.documento_id).map((x) => x.documento_id)); },
+  });
   const avMostra = async () => { if (await AV_L.assicura(avVista)) disegnaCartelle(); };
   async function caricaCartelle() {
     avviso(""); AV_L.azzera(); avRis = []; avAtti = []; avLoc = []; avRz = []; avRate = [];
+    avLegami = []; avLettere = []; avVersamenti = []; avScadenzeF24 = []; avDebiti = []; avStrada = new Set();
     const kp = chiavePratica("avvisi");
-    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti"])) avPratica(kp); } else await avMostra();
+    if (kp) { if (await AV_L.assicura(avVista, ["rz", "rate", "ris", "atti", "legami", "lettere", "versamenti", "scadenzeF24", "debiti"])) avPratica(kp); } else await avMostra();
   }
   // #/s5/avvisi/<codice>: rateizzazione (protocollo o cartella), cartella o avviso (numero atto, codice rateizzazione), atto pagato con F24 (codice atto)
   function avPratica(k) {
+    const numero = avNumeroCartella(k);
+    const stessaCartella = (x) => Array.isArray(x.documentiCartella) && x.numero_atto === numero;
+    const esatta = numero && avRis.some(stessaCartella);
     const att = { chiave: k };
-    if (avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
-    else if (avRis.some((x) => corrispondePratica(x, att))) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
-    else if (avAtti.some((x) => corrispondePratica(x, att))) avVista = "atti";
+    const stessaPratica = (x) => avDocumenti(x).some((d) => corrispondePratica(d, att));
+    if (!esatta && (avRz.some((x) => x.protocollo === k) || avLettere.some((x) => x.protocollo === k))) avVista = "rateizzi";
+    else if (esatta) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
+    else if (avAtti.some((x) => x.codice_atto === k)) avVista = "atti";
+    else if (avRz.some((x) => corrispondePratica(x, att))) avVista = "rateizzi";
+    else if (avRis.some(stessaPratica)) { avVista = "riscossione"; avFam = ""; avTipo = ""; avAnno = ""; avCerca = k; }
     else { disegnaCartelle(); nessunaPratica(k); return; }
-    if (!conPratica(att, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
+    const pratica = avVista === "riscossione" ? { ...att, trova: esatta ? stessaCartella : stessaPratica } : att;
+    if (!conPratica(pratica, disegnaCartelle)) { avCerca = ""; disegnaCartelle(); nessunaPratica(k); }
   }
   function disegnaCartelle() { skTabs("av-tabs", AV_VISTE, avVista, (k) => { avVista = k; avFam = ""; avTipo = ""; avCerca = ""; avAnno = ""; }, avMostra); const box = $("av-corpo"); box.replaceChildren(); ({ riscossione: avRiscossione, rateizzi: avRateizzi, atti: avAttiF24, locali: avLocali })[avVista](box); }
   function avRiscossione(box) {
-    const fam = [...new Set(avRis.map((x) => x.famiglia))].sort(), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), st = el("select", { "aria-label": "Tipo di documento" }), ce = el("input", { type: "search", placeholder: "Numero atto o intestatario", autocomplete: "off", "aria-label": "Cerca" });
-    const riempiTipi = () => { const tipi = [...new Set(avRis.filter((x) => !sf.value || x.famiglia === sf.value).map((x) => x.sottotipo))].sort(); st.replaceChildren(el("option", { value: "" }, "Tutti i tipi"), ...tipi.map((t) => el("option", { value: t || "" }, avNome(t)))); if (tipi.includes(avTipo)) st.value = avTipo; else avTipo = ""; };
+    const documenti = avRis.flatMap(avDocumenti);
+    const fam = [...new Set(documenti.map((x) => x.famiglia))].sort(), sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), st = el("select", { "aria-label": "Tipo di documento" }), ce = el("input", { type: "search", placeholder: "Numero atto o intestatario", autocomplete: "off", "aria-label": "Cerca" });
+    const riempiTipi = () => { const tipi = [...new Set(documenti.filter((x) => !sf.value || x.famiglia === sf.value).map((x) => x.sottotipo))].sort(); st.replaceChildren(el("option", { value: "" }, "Tutti i tipi"), ...tipi.map((t) => el("option", { value: t || "" }, avNome(t)))); if (tipi.includes(avTipo)) st.value = avTipo; else avTipo = ""; };
     sf.value = avFam; riempiTipi(); box.append(skFiltro(["Famiglia", sf], ["Tipo", st], ["Cerca", ce])); ce.value = avCerca;
     const out = el("div", {}); box.append(out);
     const vai = () => { avFam = sf.value; avTipo = st.value; avCerca = ce.value; out.replaceChildren(); const q = avCerca.trim().toLowerCase();
-      const r = avRis.filter((x) => (!avFam || x.famiglia === avFam) && (!avTipo || (x.sottotipo || "") === avTipo) && (!q || ((x.numero_atto || "") + " " + (x.intestatario || "") + " " + (x.codice_rateizzazione || "")).toLowerCase().includes(q)));
+      const numero = avNumeroCartella(q);
+      const r = avRis.filter((x) => avDocumenti(x).some((d) =>
+        (!avFam || d.famiglia === avFam) && (!avTipo || d.sottotipo === avTipo) &&
+        (!q || (numero && x.numero_atto === numero) || [d.numero_atto, d.intestatario, d.codice_rateizzazione].join(" ").toLowerCase().includes(q))
+      ));
       const conScad = r.filter((x) => x.scadenza && x.scadenza >= new Date().toISOString().slice(0, 10));
-      out.append(cifreGC([["Documenti letti", String(r.length)], ["Con scadenza futura", String(conScad.length)], ["Da completare (dati mancanti)", String(r.filter((x) => !x.completo).length)]]));
-      out.append(el("p", { class: "muted" }, r.length > 300 ? "Mostro i primi 300 documenti: restringi con i filtri." : "Tutti i documenti scelti."));
+      out.append(cifreGC([["Pratiche e documenti", String(r.length)], ["Con scadenza futura", String(conScad.length)], ["Da completare (dati mancanti)", String(r.filter((x) => !x.completo).length)]]));
+      if (r.length > 300) out.append(el("p", { class: "muted" }, "Mostro le prime 300 righe. Restringi la ricerca con i filtri."));
       out.append(tabellaGC([
-        { t: "Data atto", v: (x) => (x.data_atto ? data(x.data_atto) : x.data_notifica ? data(x.data_notifica) : "") },
+        { t: "Data / notifica", v: (x) => avDataAtto(x) ? data(avDataAtto(x)) : "" },
         { t: "Tipo", forte: true, v: (x) => avNome(x.sottotipo) },
         { t: "Numero atto", v: (x) => x.numero_atto || "" },
         { t: "Importo", n: true, v: (x) => (x.importo_totale === null ? "" : euro(x.importo_totale)) },
         { t: "Residuo", n: true, v: (x) => (x.importo_residuo === null ? "" : euro(x.importo_residuo)) },
         { t: "Scadenza", v: (x) => (x.scadenza ? data(x.scadenza) : "") },
         { t: "Lettura", v: (x) => (x.completo ? "" : etichettaGC("incompleta", "giallo")) },
-        { t: "Originale", az: true, v: (x) => skOriginale(x) },
+        { t: "Documenti", az: true, v: (x, mostra) => el("div", {},
+          avApriDocumento(x),
+          avDocumenti(x).length > 1 ? pulsanteGC("Tutti (" + avDocumenti(x).length + ")", mostra, "ghost") : "",
+        ) },
       ], r.slice(0, 300), { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" },
         el("p", {}, [x.famiglia, x.ente_emittente ? "emesso da " + x.ente_emittente : "", x.ente_creditore ? "creditore " + x.ente_creditore : "", x.anno ? "anno " + x.anno : ""].filter(Boolean).join(" · ")),
         el("p", {}, [x.intestatario ? "Intestatario " + x.intestatario : "", x.codice_rateizzazione ? "rateizzazione " + x.codice_rateizzazione : "", x.numero_rate ? x.numero_rate + " rate" : "", x.data_notifica ? "notificato il " + data(x.data_notifica) : ""].filter(Boolean).join(" · ") || "Nessun altro dato letto."),
-        x.campi_mancanti && x.campi_mancanti.length ? el("p", { class: "muted" }, "Dati non trovati nel documento: " + x.campi_mancanti.join(", ") + ".") : "", x.note_lettura ? el("p", { class: "muted" }, x.note_lettura) : "")); } }));
+        x.campi_mancanti && x.campi_mancanti.length ? el("p", { class: "muted" }, "Dati non trovati nel documento: " + x.campi_mancanti.join(", ") + ".") : "", x.note_lettura ? el("p", { class: "muted" }, x.note_lettura) : "",
+        avControlloCartella(x),
+        avDocumenti(x).length > 1 ? el("ul", {}, ...avDocumenti(x).map((d) =>
+          el("li", {}, (AV_DOCUMENTI_PORTALE[d.sottotipo] || avNome(d.sottotipo)) + (avDataAtto(d) ? " · " + data(avDataAtto(d)) : "") + " ", avApriDocumento(d))
+        )) : "")); } }));
     };
     sf.addEventListener("change", () => { avTipo = ""; riempiTipi(); vai(); }); st.addEventListener("change", vai); ce.addEventListener("input", vai); vai();
   }
@@ -488,15 +736,24 @@
     const scadute = avRz.reduce((t, x) => t + Number(x.rate_scadute_da_associare || 0), 0), pagate = avRz.reduce((t, x) => t + Number(x.rate_pagate || 0), 0);
     box.append(cifreGC([["Piani letti", String(avRz.length)], ["Rate pagate collegate", String(pagate)], ["Rate scadute senza pagamento collegato", String(scadute)]]));
     box.append(el("p", { class: "muted" }, "Le rate si leggono dalla lettera di accoglimento (Equitalia / Agenzia delle entrate-Riscossione). Una rata diventa «pagata» solo dopo aver visto il pagamento: movimento di banca, F24 o ricevuta del bollettino. Il piano non si carica se le cifre non quadrano."));
-    if (!avRz.length) { box.append(el("p", { class: "muted" }, "Nessun piano di rateizzazione letto.")); return; }
+    const daVerificare = [...new Set(avLettere.map((x) => x.protocollo))].filter((p) => p && !avRz.some((x) => x.protocollo === p));
+    if (daVerificare.length) {
+      box.append(el("h3", {}, "Prospetti da verificare"), tabellaGC([
+        { t: "Protocollo", forte: true, v: (x) => x.protocollo },
+        { t: "Cartelle", v: (x) => avDebitiPiano(x.protocollo) },
+        { t: "Lettere", az: true, v: (x) => avDocumentiPiano(x.protocollo) },
+        { t: "Controllo", v: (x) => avLettereDi(x.protocollo).length > 1 ? "Versioni diverse da confrontare" : "Importi delle rate da verificare" },
+      ], daVerificare.map((protocollo) => ({ protocollo }))));
+    }
+    if (!avRz.length) return;
     box.append(tabellaGC([
       { t: "Protocollo", forte: true, v: (x) => x.protocollo },
       { t: "Istanza del", v: (x) => (x.data_istanza ? data(x.data_istanza) : "") },
-      { t: "Cartella", v: (x) => lista(x.cartelle).join(", ") + (x.ente_creditore ? " (" + x.ente_creditore + ")" : "") },
+      { t: "Cartelle collegate", v: (x) => avDebitiPiano(x.protocollo) },
       { t: "Importo rateizzato", n: true, v: (x) => euro(x.importo_rateizzato) },
       { t: "Rate", n: true, v: (x) => x.n_rate + " (" + data(x.prima_scadenza) + " – " + data(x.ultima_scadenza) + ")" },
       { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
-      { t: "Originali", az: true, v: (x) => el("span", {}, ...lista(x.drive_piano).map((d, i) => el("span", {}, i ? " " : "", skOriginale({ drive_id: d }, "Lettera " + (i + 1))))) },
+      { t: "Lettera", az: true, v: (x) => avDocumentiPiano(x.protocollo) },
     ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const rr = avRate.filter((y) => y.protocollo === x.protocollo), out = el("div", {});
       const pannello = el("div", {}), pagBox = el("div", {}), f24Prot = {};
       // rate pagate: data, importo e F24 collegato (solo lettura); se non c'è nulla lo dice
@@ -545,16 +802,53 @@
       { t: "Ultimo", v: (x) => (x.ultimo_versamento ? data(x.ultimo_versamento) : "") },
       { t: "Imposta (9001)", n: true, v: (x) => euro(x.imposta_9001) },
       { t: "Sanz. e int. (9002)", n: true, v: (x) => (x.sanzioni_interessi_9002 === null ? "" : euro(x.sanzioni_interessi_9002)) },
-      { t: "Stato", v: (x) => (x.da_confermare ? etichettaGC("da confermare", "giallo") : etichettaGC("confermato", "fatto")) },
-    ], avAtti, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, el("p", {}, x.evidenza || "Nessuna spiegazione scritta per questo atto."), x.da_associare ? el("p", { class: "muted" }, "Manca l'avviso originale collegato a questo codice atto.") : "")); } }));
+      { t: "Origine e versamenti", v: (x, mostra) => pulsanteGC("Verifiche", mostra, "ghost") },
+
+    ], avAtti, { dettaglio: (x, td) => {
+      const debiti = avRis.filter((d) => d.numero_atto === x.codice_atto && ["comunicazione_irregolarita","comunicazione_54bis_iva"].includes(d.sottotipo));
+      const scadenze = avScadenzeF24.filter((r) => r.codice_atto === x.codice_atto);
+      const perData = new Map();
+      for (const v of avVersamenti.filter((r) => r.codice_atto === x.codice_atto)) {
+        if (!perData.has(v.data_versamento)) perData.set(v.data_versamento, []);
+        perData.get(v.data_versamento).push(v);
+      }
+      td.replaceChildren(el("div", { class: "fp-dett" },
+        x.evidenza ? el("p", {}, x.evidenza) : "",
+        debiti.length ? el("div", {}, ...debiti.map((d) => el("p", {}, "Avviso di origine ",
+          skOriginale(d, "Apri avviso dell’Agenzia"), d.importo_totale == null ? "" : " · importo originario " + euro(d.importo_totale)
+        ))) : el("p", {}, "Avviso di origine da collegare al codice atto."),
+        scadenze.length ? el("div", {}, el("h3", {}, "Scadenze dal prospetto"),
+          skOriginale({ drive_id: scadenze[0].piano_drive_id }, "Apri prospetto delle rate"),
+          tabellaGC([
+            { t: "Rata", v: (r) => r.n },
+            { t: "Scadenza", v: (r) => data(r.scadenza) },
+            { t: "Capitale", n: true, v: (r) => euro(r.capitale) },
+            { t: "Interessi", n: true, v: (r) => euro(r.interessi) },
+            { t: "Versamento corrispondente", v: (r) => r.data_versamento ? data(r.data_versamento) : "Prova da trovare" },
+            { t: "Fonte", az: true, v: (r) => skOriginale(r, "Apri fonte F24") },
+          ], scadenze)
+        ) : el("p", {}, "Prospetto delle scadenze da trovare."),
+        perData.size ? el("div", {}, el("h3", {}, "Versamenti e quietanze collegati"),
+          el("ul", {}, ...[...perData].map(([giorno, prove]) => el("li", {},
+            giorno ? data(giorno) : "Data da verificare",
+            el("ul", {}, ...prove.map((p) => el("li", {},
+              [p.fonte, p.imposta_9001 == null ? "" : "9001 " + euro(p.imposta_9001), p.sanzioni_9002 == null ? "" : "9002 " + euro(p.sanzioni_9002)].filter(Boolean).join(" · "), " ",
+              skOriginale(p, "Apri fonte F24")
+            )))
+          )))) : el("p", {}, "Fonti dei versamenti da trovare.")
+      ));
+    } }));
   }
   function avLocali(box) {
-    const fam = [...new Set(avLoc.map((x) => x.famiglia))].sort(), anni = [...new Set(avLoc.map((x) => x.anno).filter(Boolean))].sort().reverse().map(String);
+    const fiscali = avLoc.filter((x) => !avStrada.has(x.documento_id));
+    const fam = [...new Set(fiscali.map((x) => x.famiglia))].sort(), anni = [...new Set(fiscali.map((x) => x.anno).filter(Boolean))].sort().reverse().map(String);
     const sf = el("select", { "aria-label": "Famiglia" }, ...skOpzioni(fam, "Tutte le famiglie")), sa = el("select", { "aria-label": "Anno" }, ...skOpzioni(anni, "Tutti gli anni")), ce = el("input", { type: "search", placeholder: "Oggetto, numero o codice avviso", autocomplete: "off", "aria-label": "Cerca" });
     sf.value = avFam; sa.value = avAnno; ce.value = avCerca; box.append(skFiltro(["Famiglia", sf], ["Anno", sa], ["Cerca", ce]));
-    const out = el("div", {}); box.append(out);
+    const out = el("div", {});
+    if (avStrada.size) box.append(el("p", {}, el("a", { href: "#/s8/verbali-dei-noleggi" }, "Vai alle ricevute delle sanzioni stradali")));
+    box.append(out);
     const vai = () => { avFam = sf.value; avAnno = sa.value; avCerca = ce.value; out.replaceChildren(); const q = avCerca.trim().toLowerCase();
-      const r = avLoc.filter((x) => (!avFam || x.famiglia === avFam) && (!avAnno || String(x.anno) === avAnno) && (!q || ((x.oggetto || "") + " " + (x.numero_atto || "") + " " + (x.codice_avviso || "")).toLowerCase().includes(q)));
+      const r = fiscali.filter((x) => (!avFam || x.famiglia === avFam) && (!avAnno || String(x.anno) === avAnno) && (!q || ((x.oggetto || "") + " " + (x.numero_atto || "") + " " + (x.codice_avviso || "")).toLowerCase().includes(q)));
       out.append(cifreGC([["Documenti letti", String(r.length)], ["Importo dei documenti con cifra", euro(r.reduce((t, x) => t + Number(x.importo_totale || 0), 0))], ["Da completare", String(r.filter((x) => !x.completo).length)]]));
       out.append(el("p", { class: "muted" }, r.length > 300 ? "Mostro i primi 300 documenti: restringi con i filtri." : "Tutti i documenti scelti."));
       out.append(tabellaGC([
@@ -744,7 +1038,7 @@
       { t: "Dove", v: (x) => olDove(x) },
       { t: "Cosa", v: (x) => (olRighe.get(x.id) || []).map((y) => y.quantita + "× " + y.nome).join(", ") },
       { t: "Totale", n: true, v: (x) => euro(x.totale) },
-      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
+      { t: "Pagamento", v: (x) => (x.stato === "annullato" ? "" : x.pagato ? etichettaGC("pagamento dichiarato · " + (x.metodo_pagamento || ""), "fatto") : etichettaGC("da pagare", "giallo")) },
       { t: "Stato", v: (x) => etichettaGC(olNomeStato(x.stato), x.stato === "annullato" ? "rosso" : x.stato === "completato" ? "fatto" : x.stato === "pronto" ? "info" : "giallo") },
       { t: "Azioni", az: true, v: (x) => olAzioni(x) },
     ], r, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett" }, ...(olRighe.get(x.id) || []).map((y) => el("p", {}, y.quantita + " × " + y.nome + " · " + euro(y.prezzo) + (y.nota ? " · " + y.nota : ""))), x.nota ? el("p", {}, "Nota: " + x.nota) : "", x.annullato_motivo ? el("p", {}, "Annullato: " + x.annullato_motivo) : "", el("p", { class: "muted" }, "Fonte: " + (x.fonte === "cliente" ? "cliente" : "cassa") + (x.coperti ? " · coperti " + x.coperti : "")))); } }));
@@ -754,6 +1048,7 @@
   async function olCambia(o, stato, motivo) { const r = await db.rpc("ordine_stato", { p_id: o.id, p_stato: stato, p_motivo: motivo || null }); if (r.error) { avviso("Non cambiato: " + r.error.message); return; } await caricaOrdiniLocale(); }
   function olAzioni(o) {
     const w = el("div", { class: "row", style: "justify-content:flex-start" });
+    if (o.pagato) w.append(pulsanteGC("Riscontro in Prima nota", () => apriIncassoOrigine(o.id, null), "btn small sec"));
     if (o.stato === "nuovo") w.append(pulsanteGC("Inizia", () => olCambia(o, "in_corso"), "btn small"));
     if (o.stato === "nuovo" || o.stato === "in_corso") w.append(pulsanteGC("Pronto", () => olCambia(o, "pronto"), "btn small"));
     if (o.stato === "pronto") w.append(pulsanteGC("Consegnato", () => olCambia(o, "completato"), "btn small"));
@@ -1185,7 +1480,11 @@
     box.append(cifreGC([["Domande aperte", String(coDomande.length)]]));
     if (!coDomande.length) { box.append(el("p", { class: "muted" }, "Nessuna domanda aperta.")); return; }
     box.append(tabellaGC([{ t: "Argomento", forte: true, v: (x) => x.argomento }, { t: "Da riproporre il", v: (x) => (x.da_riproporre_il ? data(x.da_riproporre_il) : "") }],
-      coDomande, { dettaglio: (x, td) => { td.replaceChildren(); td.append(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "")); } }));
+      coDomande, { dettaglio: (x, td) => {
+        const numero = /^Trattenuta verbale ([A-Za-z0-9/-]+)$/.exec(x.argomento || "")?.[1];
+        td.replaceChildren(el("div", { class: "fp-dett", style: "white-space:pre-wrap" }, x.dettaglio || "",
+          numero ? el("p", {}, el("a", { href: vbLink(numero) }, "Apri fascicolo del verbale")) : ""));
+      } }));
   }
 
   /* CARNET E ASSEGNI (19/11/2026): carnet, registro, prima nota provvisoria; ciclo di vita completo con storico */
@@ -1222,7 +1521,7 @@
       const r = await db.rpc("assegni_carnet_crea", { p_conto: sc.value, p_nome: inNome.value.trim(), p_prefisso: inPre.value.trim(), p_primo: inPrimo.value.trim(), p_quantita: inQ.value ? Number(inQ.value) : null, p_ultimo: inUlt.value.trim() || null, p_apertura: inData.value || null, p_nota: inNota.value.trim() || null });
       if (r.error) { asErrore(r.error); return; } avviso("Carnet creato."); await caricaCarnet();
     }, "small", "Genera in sequenza tutti i numeri, conservando prefisso e zeri iniziali");
-    box.append(el("h3", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea));
+    const nuovoCarnet = el("details", { class: "card modulo-compatto" }, el("summary", {}, "Nuovo carnet"), f, el("div", { class: "as-azioni" }, crea)); box.append(nuovoCarnet);
     box.append(el("h3", {}, "Carnet"));
     if (!asCarnet.length) box.append(el("p", { class: "muted" }, "Nessun carnet ancora. Crea il primo qui sopra oppure parti da una serie vista in banca (più sotto)."));
     else box.append(tabellaGC([
@@ -1250,7 +1549,7 @@
     box.append(el("h3", {}, "Numeri visti in banca"), el("p", { class: "muted" }, "Ogni riga è una serie di assegni (da un numero all'altro) che la banca ha già pagato. Il carnet è il libretto di assegni: crearlo serve a sapere quali moduli sono ancora in bianco o mancano. «Compila il modulo» copia numeri e date nel modulo «Nuovo carnet» qui sopra: tu controlli e premi «Crea il carnet». Non crea nulla da solo e non cambia gli assegni già visti in banca."));
     if (!asSerie.length) box.append(el("p", { class: "muted" }, "Nessun numero visto solo in banca."));
     else box.append(tabellaGC([{ t: "Dal numero", forte: true, v: (x) => x.primo }, { t: "Al numero", v: (x) => x.ultimo }, { t: "In banca", n: true, v: (x) => x.assegni_in_banca }, { t: "Moduli nella serie", n: true, v: (x) => x.moduli_nella_serie }, { t: "Dal", v: (x) => (x.dal ? data(x.dal) : "") }, { t: "Al", v: (x) => (x.al ? data(x.al) : "") }, { t: "Totale", n: true, v: (x) => asNumero(x.totale) }, { t: "Carnet", v: (x) => (x.in_carnet ? etichettaGC("già in un carnet", "fatto") : etichettaGC("senza carnet", "giallo")) },
-      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
+      { t: "", az: true, v: (x) => (x.in_carnet ? "" : asPulsante("Compila il modulo", async () => { nuovoCarnet.open = true; inNome.value = "Serie " + x.primo; inPrimo.value = x.primo; inUlt.value = x.ultimo; inQ.value = ""; inNome.scrollIntoView({ block: "center" }); avviso("Modulo compilato con questa serie: controlla i numeri e premi «Crea il carnet»."); }, "sec small", "Riempie il modulo del nuovo carnet con questa serie")) }], asSerie));
   }
   function asStampa(titolo, righe) {
     const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa: consenti i popup."); return; }
@@ -1418,12 +1717,13 @@
   }
 
   let cdRighe = [], cdCerca = "";
-  async function caricaConducenti() {
+  async function caricaConducenti(targaAperta = "", esito = "") {
     avviso("");
-    const r = await db.from("veicoli_conducenti_elenco").select("*").order("verbali", { ascending: false, nullsFirst: false });
-    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; } cdRighe = r.data || []; disegnaConducenti();
+    const r = await db.from("veicoli_conducenti_elenco").select("*").eq("veicolo_personale", false).order("verbali", { ascending: false, nullsFirst: false });
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    cdRighe = r.data || []; disegnaConducenti(targaAperta, esito);
   }
-  function disegnaConducenti() {
+  function disegnaConducenti(targaAperta, esito) {
     const box = $("cd-corpo"); box.replaceChildren();
     const ce = el("input", { type: "search", placeholder: "Targa o intestatario", autocomplete: "off", "aria-label": "Cerca" }); ce.value = cdCerca; box.append(skFiltro(["Cerca", ce]));
     const out = el("div", {}); box.append(out);
@@ -1432,37 +1732,79 @@
       out.append(cifreGC([["Targhe", String(r.length)], ["Verbali", String(r.reduce((t, x) => t + Number(x.verbali || 0), 0))], ["Verbali senza conducente indicato", String(r.reduce((t, x) => t + Number(x.verbali_senza_conducente || 0), 0))]]));
       out.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa },
-        { t: "Intestato a", v: (x) => (x.intestatari || "—") + (x.veicolo_personale ? " (personale)" : "") },
+        { t: "Intestato a", v: (x) => x.intestatari || "—" },
         { t: "Verbali", n: true, v: (x) => x.verbali || 0 },
-        { t: "Conducente", v: (x) => (x.conducente_attuale ? etichettaGC(x.conducente_attuale, "fatto") : etichettaGC("non indicato", "giallo")) },
+        { t: "Conducente", v: (x) => vediConducente(x) },
         { t: "Senza conducente", n: true, v: (x) => x.verbali_senza_conducente || 0 },
-      ], r, { dettaglio: (x, td) => cdDettaglio(x, td) })); };
-    ce.addEventListener("input", vai); vai();
+      ], r, { aperta: (x) => x.targa === targaAperta, dettaglio: (x, td) => cdDettaglio(x, td, x.targa === targaAperta ? esito : "") })); };
+    ce.addEventListener("input", () => { targaAperta = ""; esito = ""; vai(); }); vai();
   }
-  async function cdDettaglio(x, td) {
+  function vediConducente(x) {
+    if (x.conducente_attuale) return etichettaGC(x.conducente_attuale, "fatto");
+    if (Number(x.assegnazioni) > 0) return etichettaGC("Vedi storico", "info");
+    return etichettaGC("Da indicare", "giallo");
+  }
+  async function cdDettaglio(x, td, esito) {
     td.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const r = await db.from("veicoli_conducenti").select("*").eq("targa", x.targa).is("annullato_il", null).order("dal", { ascending: false });
     if (r.error) { td.replaceChildren(el("p", { class: "muted" }, "Lettura non riuscita: " + r.error.message)); return; }
     const lista = r.data || [], dov = el("div", { class: "fp-dett" });
-    dov.append(el("p", { class: "muted" }, "I documenti dicono solo a chi è intestato il verbale, non chi guidava. Qui scrivi chi guidava, il periodo e da dove lo sai."));
     if (lista.length) dov.append(tabellaGC([
       { t: "Conducente", forte: true, v: (c) => c.conducente },
       { t: "Dal", v: (c) => data(c.dal) }, { t: "Al", v: (c) => (c.al ? data(c.al) : "in corso") },
       { t: "Fonte", v: (c) => c.fonte + (c.nota ? " · " + c.nota : "") },
       { t: "Azioni", az: true, v: (c) => { const w = el("span", {});
-        if (!c.al) w.append(pulsanteGC("Chiudi", async () => { const d = prompt("Fino a che giorno guidava? (aaaa-mm-gg)", new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })); if (!d) return; const e = await db.rpc("conducente_chiudi", { p_id: c.id, p_al: d }); if (e.error) { avviso("Non chiuso: " + e.error.message); return; } await caricaConducenti(); }, "btn small"), " ");
-        w.append(pulsanteGC("Annulla", async () => { const m = prompt("Perché annulli? (resta nello storico)"); if (!m) return; const e = await db.rpc("conducente_annulla", { p_id: c.id, p_motivo: m }); if (e.error) { avviso("Non annullato: " + e.error.message); return; } await caricaConducenti(); }, "btn small"));
+        if (!c.al) w.append(pulsanteGC("Chiudi", async () => { const d = prompt("Fino a che giorno guidava? (aaaa-mm-gg)", new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })); if (!d) return; const e = await db.rpc("conducente_chiudi", { p_id: c.id, p_al: d }); if (e.error) { avviso("Non chiuso: " + e.error.message); return; } await caricaConducenti(x.targa, "Periodo chiuso."); }, "btn small"), " ");
+        w.append(pulsanteGC("Annulla", async () => { const m = prompt("Perché annulli? (resta nello storico)"); if (!m) return; const e = await db.rpc("conducente_annulla", { p_id: c.id, p_motivo: m }); if (e.error) { avviso("Non annullato: " + e.error.message); return; } await caricaConducenti(x.targa, "Assegnazione annullata."); }, "btn small"));
         return w; } },
     ], lista));
     else dov.append(el("p", {}, "Nessun conducente scritto per questa targa."));
     const nome = el("input", { type: "text", placeholder: "Nome e cognome", "aria-label": "Conducente" }), dal = el("input", { type: "date", "aria-label": "Dal" }), al = el("input", { type: "date", "aria-label": "Al (vuoto = in corso)" }),
       fonte = el("input", { type: "text", placeholder: "Fonte: documento, messaggio, parola del titolare", "aria-label": "Fonte" }), nota = el("input", { type: "text", placeholder: "Nota (facoltativa)", "aria-label": "Nota" });
-    const salva = pulsanteGC("Salva conducente", async (b) => {
-      if (!nome.value.trim() || !dal.value || !fonte.value.trim()) { avviso("Servono nome, data di inizio e fonte."); return; }
-      b.disabled = true; const e = await db.rpc("conducente_assegna", { p_targa: x.targa, p_conducente: nome.value, p_dal: dal.value, p_al: al.value || null, p_fonte: fonte.value, p_nota: nota.value || null });
-      if (e.error) { b.disabled = false; avviso("Non salvato: " + e.error.message); return; }
-      avviso("Conducente salvato.", true); await caricaConducenti(); }, "btn small");
-    dov.append(el("h4", { style: "margin:.6rem 0 .3rem" }, "Aggiungi chi guidava"), skFiltro(["Conducente", nome], ["Dal", dal], ["Al (vuoto = in corso)", al], ["Fonte (obbligatoria)", fonte], ["Nota", nota]), salva);
+    const stato = el("p", { class: "msg", role: "status", "aria-atomic": "true" }, esito);
+    stato.hidden = !esito;
+    const mostraEsito = (testo) => { stato.hidden = false; stato.textContent = testo; };
+    const salva = el("button", { class: "btn small", type: "submit" }, "Salva conducente");
+    const modulo = el("form", {}, skFiltro(["Conducente", nome], ["Dal", dal], ["Al (vuoto = in corso)", al], ["Fonte (obbligatoria)", fonte], ["Nota", nota]), salva, stato);
+    modulo.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      if (salva.disabled) return;
+      const mancanti = [[nome, "il nome del conducente"], [dal, "la data di inizio"], [fonte, "la fonte"]].filter(([campo]) => !campo.value.trim());
+      if (mancanti.length) {
+        mostraEsito("Compila " + mancanti.map(([, voce]) => voce).join(", ") + ".");
+        mancanti[0][0].focus();
+        return;
+      }
+      if (al.value && al.value < dal.value) {
+        mostraEsito("La data di fine deve essere uguale o successiva alla data di inizio.");
+        al.focus();
+        return;
+      }
+      const sovrapposto = lista.find((c) => (!al.value || c.dal <= al.value) && (!c.al || c.al >= dal.value));
+      if (sovrapposto) {
+        mostraEsito("Periodo già assegnato a " + sovrapposto.conducente + " dal " + data(sovrapposto.dal) +
+          (sovrapposto.al ? " al " + data(sovrapposto.al) + "." : " ed è ancora in corso."));
+        return;
+      }
+      salva.disabled = true;
+      mostraEsito("Salvataggio in corso…");
+      try {
+        const { error } = await db.rpc("conducente_assegna", {
+          p_targa: x.targa, p_conducente: nome.value.trim(), p_dal: dal.value, p_al: al.value || null,
+          p_fonte: fonte.value.trim(), p_nota: nota.value.trim() || null,
+        });
+        if (error) throw error;
+      } catch (errore) {
+        mostraEsito("Salvataggio non riuscito. " + (errore.message || "Riprova tra poco."));
+        salva.disabled = false;
+        return;
+      }
+      modulo.reset();
+      mostraEsito("Conducente salvato.");
+      salva.disabled = false;
+      await caricaConducenti(x.targa, "Conducente salvato.");
+    });
+    dov.append(el("h4", { style: "margin:.6rem 0 .3rem" }, "Aggiungi chi guidava"), modulo);
     td.replaceChildren(dov);
   }
 
@@ -1779,8 +2121,18 @@
   let vvVista = "fascicoli", vvVeicoli = [], vvDocs = [], vvContratti = [], vvOfferte = [], vvRic = [], vvFat = [], vvPag = [];
   async function caricaVeicoli() {
     avviso(""); vvVista = VV_MAP[ricorda("scheda_s8")] || "fascicoli";
-    const [a, b, c, o, r, f, pg] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200)]);
-    const err = a.error || b.error || c.error || o.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; } vvVeicoli = a.data || []; vvDocs = b.data || []; vvContratti = c.data || []; vvOfferte = o.data || []; vvRic = r.data || []; vvFat = f.data || []; vvPag = pg.data || []; disegnaVeicoli();
+    const [a, b, c, o, r, f, pg, personali] = await Promise.all([db.from("noleggi_veicoli_elenco").select("*").order("verbali", { ascending: false }).limit(200), tutteLePagine(() => db.from("noleggi_veicoli_documenti_elenco").select("*").order("targa").order("nome_file")), db.from("noleggi_contratti").select("*").order("targa").limit(200), db.from("noleggi_offerte").select("*").order("offerta").limit(100), db.from("noleggi_riconciliazione_targa").select("*").limit(50), db.from("noleggi_fatture_targa").select("*").order("data").limit(500), db.from("noleggi_pagamenti").select("*").order("data_pagamento").limit(200), esclusioniNoleggi()]);
+    const err = a.error || b.error || c.error || o.error || r.error || f.error || pg.error || personali.errore;
+    if (err) { $("vv-corpo").replaceChildren(); avviso("Lettura non riuscita: " + err.message); return; }
+    const aziendale = (x) => !personali.targhe.has(chiaveNoleggio(x.targa));
+    vvVeicoli = (a.data || []).filter(aziendale);
+    vvDocs = (b.data || []).filter(aziendale);
+    vvContratti = (c.data || []).filter(aziendale);
+    vvOfferte = o.data || [];
+    vvRic = (r.data || []).filter(aziendale);
+    vvFat = (f.data || []).filter(aziendale);
+    vvPag = (pg.data || []).filter(aziendale);
+    disegnaVeicoli();
   }
   // Pagamenti Leasys e fatture di una targa (riconciliazione): cifre dalla vista, righe dalle tabelle.
   function riconciliazioneVeicolo(targa) {
@@ -1817,12 +2169,11 @@
       return;
     }
     if (vvVista === "fascicoli") {
-      box.append(cifreGC([["Veicoli", String(vvVeicoli.length)], ["Intestati a persone", String(vvVeicoli.filter((x) => x.intestatario_persona).length)], ["Documenti collegati", String(vvDocs.length)]]));
+      box.append(cifreGC([["Veicoli aziendali", String(vvVeicoli.length)], ["Documenti collegati", String(vvDocs.length)]]));
       box.append(tabellaGC([
         { t: "Targa", forte: true, v: (x) => x.targa }, { t: "Intestatario", v: (x) => x.intestatari || "" },
         { t: "Noleggiatore", v: (x) => { const c = vvContratti.find((y) => y.targa === x.targa); return c ? (c.noleggiatore || "non scritto") + (c.marca_modello ? " · " + c.marca_modello : "") : ""; } },
         { t: "Verbali", n: true, v: (x) => x.verbali }, { t: "Periodo dei verbali", v: periodo }, { t: "Documenti del noleggio", n: true, v: (x) => x.documenti_noleggio },
-        { t: "Persona", v: (x) => (x.intestatario_persona ? etichettaGC("a nome di persona", "giallo") : "") },
       ], vvVeicoli, { dettaglio: (x, td) => { td.replaceChildren(); const d = vvDocs.filter((y) => y.targa === x.targa);
         td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, x.documenti_totali + " documenti citano la targa " + x.targa + (x.documenti_totali > d.length ? " (qui i " + d.length + " di noleggio, assicurazioni, PEC, cartelle, verbali e PagoPA)" : "") + "."),
           d.length ? tabellaGC([{ t: "Documento", forte: true, v: (y) => y.nome_file }, { t: "Tipo", v: (y) => y.categoria }, { t: "Originale", az: true, v: (y) => skOriginale(y) }], d.slice(0, 80)) : el("p", { class: "muted" }, "Nessun documento collegato.")));
@@ -1962,29 +2313,6 @@
     box.append(el("p", { class: "muted" }, "I modelli sono ricavati dal testo dei contratti già archiviati dal titolare: sono cambiati solo i dati della persona e le cifre, che nel testo sono segnaposto. Nel modello a tempo indeterminato la tabella retributiva del CCNL è quella del 2018 e non si ripropone: si completa a mano."));
     box.append(tabellaGC([{ t: "Modello", forte: true, v: (m) => m.nome }, { t: "Tipo", v: (m) => m.tipo }, { t: "Lunghezza", n: true, v: (m) => String(m.testo.length).replace(/\B(?=(\d{3})+$)/g, ".") + " caratteri" }], ctModelli, { dettaglio: (m, td) => { td.replaceChildren(); const d = el("div", { class: "fp-dett" }); ctParagrafi(m.testo).forEach((p) => d.append(el("p", {}, p.trim()))); td.append(d); } }));
   }
-  async function caricaLavMag() {
-    avviso("");
-    const [lv, nn] = await Promise.all([db.from("lavagna_magazzino").select("*").order("id", { ascending: false }).limit(200), tutteLePagine(() => db.from("nomi_nostri").select("id,nome").order("nome").order("id"))]);
-    if (lv.error || nn.error) { avviso("Lettura non riuscita: " + (lv.error || nn.error).message); return; }
-    nomiNostri = nn.data || []; const dl = $("lm-nomi"); dl.replaceChildren(); nomiNostri.forEach((n) => dl.append(el("option", { value: n.nome })));
-    const l = $("lm-lista"); l.replaceChildren();
-    if ((lv.data || []).length) l.append(tabellaGC([
-      { t: "Promemoria", forte: true, v: (v) => v.testo },
-      { t: "Quantità", n: true, v: (v) => prNum(v.quantita) + " " + v.unita },
-      { t: "Stato", v: (v) => v.stato === "da_prendere" ? etichettaGC("Da prendere", "giallo") : v.stato === "preso" ? etichettaGC("Preso", "fatto") : etichettaGC("Annullata", "neutro") },
-      { t: "Chi e quando", v: (v) => (v.stato === "preso" ? "Preso da " + v.preso_da + " il " + new Date(v.preso_il).toLocaleString("it-IT") : "") + (v.nota ? (v.stato === "preso" ? " · " : "") + v.nota : "") },
-      { t: "Azione", az: true, v: (v) => v.stato === "da_prendere" ? pulsanteGC("Annulla", async () => { await db.rpc("lavagna_annulla", { p_id: v.id }); await caricaLavMag(); }, "small sec") : "" },
-    ], lv.data, { classe: (v) => v.stato === "da_prendere" ? "giallo" : "" }));
-    if (!(lv.data || []).length) l.append(el("p", { class: "muted" }, "La lavagna è vuota."));
-  }
-  $("lm-aggiungi").addEventListener("click", async () => {
-    const nome = $("lm-nome").value.trim(), n = nomiNostri.find((x) => x.nome.toLowerCase() === nome.toLowerCase());
-    const q = Number($("lm-q").value.replace(",", ".")); if (!(q > 0)) { avviso("Scrivi la quantità."); return; }
-    if (nome && !n) { avviso("Il prodotto deve essere un nome nostro del dizionario, oppure scrivi un promemoria libero."); return; }
-    const testo = $("lm-testo").value.trim(); if (!n && !testo) { avviso("Scegli un prodotto o scrivi un promemoria."); return; }
-    const { error } = await db.rpc("lavagna_aggiungi", { p_nome: n ? n.id : null, p_testo: n ? null : testo, p_quantita: q, p_unita: $("lm-u").value });
-    if (error) { avviso(error.message); return; } ["lm-nome", "lm-q", "lm-testo"].forEach((i) => { $(i).value = ""; }); await caricaLavMag();
-  });
   let scFornitori = [], scArticoli = [];
   async function caricaScorte() {
     avviso("");

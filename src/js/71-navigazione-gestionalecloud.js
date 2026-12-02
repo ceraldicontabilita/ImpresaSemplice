@@ -9,15 +9,21 @@
   const MENU_ERP = [
     { nome: "Oggi", voci: ["s1/cose-da-guardare", "s1/dashboard", "s1/alert", "s1/inserisci", "s1/importa"] },
     { nome: "Fatture e fornitori", voci: ["s2/fatture", "s2/estere", "s2/emesse", "s2/righeacquisti", "s2/corrispettivi", "s2/fornitori", "s2/listini"] },
-    { nome: "Soldi: cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
+    { nome: "Cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
     { nome: "Tributi e fisco", voci: ["s5/tributi", "s5/avvisi", "s5/pagopa", "s6/f24", "s6/770", "s6/iva", "s6/inps", "s6/ritenute", "s6/calendario", "s3/pacchetto"] },
     { nome: "Contabilità", voci: ["s4/bilancio", "s4/piano-dei-conti", "s4/finanziaria", "s4/controllomese", "s4/dividendi", "s4/analitiche", "s4/beni"] },
     { nome: "Documenti e posta", voci: ["s2/archivio", "s2/atti", "s2/protocollo", "s2/posta", "s2/posta-parole", "s3/estratti-tutti"] },
     { nome: "Noleggi e veicoli", voci: ["s8/fascicoli-noleggio", "s8/auto-e-conducenti", "s8/verbali-dei-noleggi"] },
     { nome: "Controlli e assistenza", voci: ["s9/controlli-e-consulente"] },
     { nome: "Impostazioni", voci: ["s10/utenti", "s10/collegamenti", "s10/sistema", "s10/fonti-dati", "s10/mittenti"] } ];
+  const MENU_LOTTI = [
+    { nome: "Produzione", voci: ["s14/produzione", "s14/banco", "s14/ricette", "s15/archivio", "s15/etichette", "s17/home-reparti"] },
+    { nome: "Magazzino e ordini", voci: ["s14/magazzino", "s14/ricezione", "s14/lavagna", "s14/ordini"] },
+    { nome: "HACCP e allergeni", voci: ["s15/haccp", "s15/allergeni", "s15/smaltimenti", "s16/impostazioni-haccp"] },
+    { nome: "Fornitori e scorte", voci: ["s14/associa", "s14/costiacq", "s14/cataloghi", "s14/scorte"] },
+  ];
   const areaDi = (zid) => AREE.find((x) => x.sezioni.includes(zid)) || AREE[0];
-  const inizioArea = (x) => (x.id === "erp" ? "s1/cose-da-guardare" : x.sezioni[0]);
+  const inizioArea = (x) => ({ erp: "s1/cose-da-guardare", lotti: "s14/produzione" }[x.id] || x.sezioni[0]);
   // le schede costruite; se una sezione non ne ha ancora, quelle segnaposto
   const schedeVisibili = (z) => { if (z.tutte) return z.schede; const c = z.schede.filter((x) => x.pannello); return c.length ? c : z.schede; };
   function chiudiMenu() { $("menu-velo").hidden = true; $("menu-lat").classList.remove("aperto"); }
@@ -44,25 +50,40 @@
       const a = el("a", { href: "#/" + zz.id + "/" + ss.id }, el("i", { class: "tiny-dot" }), ss.nome);
       if (attiva) { a.className = "active"; a.setAttribute("aria-current", "page"); }
       a.addEventListener("click", (ev) => { ev.preventDefault(); vaiNav(zz.id + "/" + ss.id); });
-      m.append(a);
+      return a;
     };
-    if (area.id === "erp") {
-      // Area ERP per lavoro da fare; gli indirizzi (#/sN/scheda) restano quelli di prima.
+    const gruppi = [];
+    const aggiungiGruppo = (nome, schede) => {
+      const voci = schede.map(([zz, ss]) => voce(zz, ss)).filter(Boolean);
+      if (!voci.length) return;
+      const attivo = voci.some((a) => a.classList.contains("active"));
+      const gruppo = el("details", { class: "nav-sezione" },
+        el("summary", {}, nome), el("div", { class: "nav-voci" }, voci));
+      if (attivo) gruppo.open = true;
+      gruppi.push(gruppo);
+      m.append(gruppo);
+    };
+    const struttura = area.id === "erp" ? MENU_ERP : area.id === "lotti" ? MENU_LOTTI : null;
+    if (struttura) {
+      // I gruppi cambiano il menu laterale senza cambiare gli indirizzi delle pagine.
       const usate = new Set(), cerca = (k) => { const [zid, sid] = k.split("/"), zz = SEZIONI.find((x) => x.id === zid), ss = zz && zz.schede.find((x) => x.id === sid && x.pannello); return zz && ss ? [zz, ss] : null; };
-      MENU_ERP.forEach((g) => { const voci = g.voci.map(cerca).filter(Boolean); if (!voci.length) return; m.append(el("div", { class: "navgroup" }, g.nome)); voci.forEach(([zz, ss]) => { usate.add(zz.id + "/" + ss.id); voce(zz, ss); }); });
+      struttura.forEach((g) => {
+        const voci = g.voci.map(cerca).filter(Boolean);
+        voci.forEach(([zz, ss]) => usate.add(zz.id + "/" + ss.id));
+        aggiungiGruppo(g.nome, voci);
+      });
       // rete di sicurezza: una pagina nuova non elencata sopra non sparisce dal menu
       const altre = []; area.sezioni.forEach((zid) => { const zz = SEZIONI.find((x) => x.id === zid); if (zz) zz.schede.forEach((ss) => { if (ss.pannello && !ss.nascosta && !usate.has(zz.id + "/" + ss.id) && !(ss.gruppo && capoGruppo.has(ss.gruppo))) altre.push([zz, ss]); }); });
-      if (altre.length) { m.append(el("div", { class: "navgroup" }, "Altre pagine")); altre.forEach(([zz, ss]) => voce(zz, ss)); }
+      aggiungiGruppo("Altre pagine", altre);
     } else {
       area.sezioni.forEach((zid) => {
         const zz = SEZIONI.find((x) => x.id === zid); if (!zz) return;
-        m.append(el("div", { class: "navgroup" }, zz.nome));
-        schedeVisibili(zz).filter((ss) => !ss.nascosta).forEach((ss) => voce(zz, ss));
+        aggiungiGruppo(zz.nome, schedeVisibili(zz).filter((ss) => !ss.nascosta).map((ss) => [zz, ss]));
       });
     }
-    m.append(el("div", { class: "sidefoot" }, "ImpresaSemplice", el("br"), "Ceraldi Group srl"));
+    if (!gruppi.some((gruppo) => gruppo.open) && gruppi[0]) gruppi[0].open = true;
     const att = m.querySelector("a.active");
-    if (att) m.scrollTop = Math.max(0, att.offsetTop - 140);
+    m.scrollTop = att ? Math.max(0, att.offsetTop - 140) : 0;
     $("bb-area-nome").textContent = area.nome;
   }
   $("b-menu").addEventListener("click", apriMenu);
@@ -95,7 +116,7 @@
 
   // Indirizzo di ogni scheda: https://…/#/<sezione>/<scheda> (per esempio #/s14/magazzino). Si può copiare e incollare.
   // Pagine unite o spostate (tappa 3, 23/11/2026): i vecchi indirizzi continuano a funzionare.
-  const INDIRIZZI_VECCHI = { "s1/stanze": "s1/cose-da-guardare", "s1/dafare": "s1/cose-da-guardare", "s9/cose-da-guardare": "s1/cose-da-guardare", "s3/pagopa": "s5/pagopa", "s8/costi-dei-noleggi": "s8/fascicoli-noleggio" };
+  const INDIRIZZI_VECCHI = { "s1/stanze": "s1/cose-da-guardare", "s1/dafare": "s1/cose-da-guardare", "s9/cose-da-guardare": "s1/cose-da-guardare", "s3/pagopa": "s5/pagopa", "s8/costi-dei-noleggi": "s8/fascicoli-noleggio", "s14/archivio-dolce": "s14/ricette" };
   function apriDaIndirizzo() {
     const m = location.hash.match(/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9._-]+))?$/i); if (!m) return false;
     const alias = m[2] && INDIRIZZI_VECCHI[m[1] + "/" + m[2]]; if (alias) { m[1] = alias.split("/")[0]; m[2] = alias.split("/")[1]; }
@@ -161,7 +182,6 @@
     else if (s.pannello === "assegni") caricaAssegni();
     else if (s.pannello === "primanota") caricaPrimaNota();
     else if (s.pannello === "inserisci") caricaInserisci();
-    else if (s.pannello === "importa") caricaImporta();
     else if (s.pannello === "dashboard") caricaDashboard();
     else if (s.pannello === "alert") caricaAlert();
     else if (s.pannello === "corrispettivi") caricaCorrispettivi();
@@ -203,7 +223,7 @@
     else if (s.pannello === "lavmag") caricaLavMag();
     else if (s.pannello === "scorte") caricaScorte();
     else if (s.pannello === "esterno") mostraEsterno(s.esterno);
-    else versoFatture(ricorda("fatture_verso") || "ricevuta");
+    else if (s.pannello !== "importa") versoFatture(ricorda("fatture_verso") || "ricevuta");
     if (chiaveNonValida) avviso("Codice pratica non valido: servono da 5 a 25 tra lettere e cifre.");
   }
 

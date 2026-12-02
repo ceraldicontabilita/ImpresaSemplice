@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Magazzino · Lavagna</title>
-<meta name="theme-color" content="#14181f">
+<link rel="preconnect" href="https://qswbzkfyphpzivjogthe.supabase.co" crossorigin>
+<meta name="theme-color" content="#3f5a4e">
 <style>
   :root { --sfondo:#f6f7f9; --carta:#ffffff; --testo:#14181f; --tenue:#5b6472; --linea:#dde1e7; --acc:#14181f; --acc-testo:#ffffff; --ok:#1c7c4a; --err:#b3261e; --avv:#a15c00; }
   @media (prefers-color-scheme: dark) { :root { --sfondo:#0f1216; --carta:#181d24; --testo:#eef1f5; --tenue:#9aa4b2; --linea:#2a313b; --acc:#eef1f5; --acc-testo:#0f1216; --ok:#4fc486; --err:#ff8a80; --avv:#e0a23b; } }
@@ -28,21 +29,68 @@
   .tasti { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
   .tasti button { min-height:68px; font-size:1.6rem; background:var(--carta); color:var(--testo); border-color:var(--linea); }
   .sessione { background:var(--carta); border:1px solid var(--linea); border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; margin:8px 0; }
+  .prelievo-link { display:inline-flex; align-items:center; min-height:48px; color:var(--testo); font-weight:700; padding:0 12px; }
+  .prelievo-intestazione, .prelievo-azioni { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  #tablet-cerca, #tablet-quantita, #tablet-unita { box-sizing:border-box; font:inherit; min-height:56px; padding:10px 14px; border:1px solid var(--linea); border-radius:12px; background:var(--carta); color:var(--testo); }
+  #tablet-cerca { width:100%; margin-top:4px; }
+  #tablet-quantita { width:9ch; max-width:100%; text-align:center; }
+  #tablet-elenco .voce { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; overflow-wrap:anywhere; }
+  #tablet-elenco .voce b { font-size:1.13rem; }
+  #tablet-elenco button { padding:0 14px; }
+  #tablet-dettaglio { border:1px solid var(--linea); border-radius:16px; padding:16px; background:var(--carta); margin-top:12px; }
+  #tablet-dettaglio:focus { outline:2px solid currentColor; outline-offset:2px; }
+  .prelievo-quantita { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
+  .prelievo-quantita button { min-width:56px; padding:0 14px; }
+  @media (max-width:420px) { .tasti button { min-height:52px; padding:0 12px; } .sessione { flex-wrap:wrap; gap:8px; } }
   [hidden] { display:none !important; }
 </style>
+<link rel="stylesheet" href="portali.css?v=20261201">
 </head>
 <body>
 <main>
-  <h1>Lavagna del magazzino</h1>
-  <p class="tenue">Prodotti da prendere. Tocca «Prendi» e metti il tuo PIN personale: dopo pochi minuti il PIN scade e va rimesso.</p>
+  <header class="prelievo-intestazione">
+    <h1 id="titolo">Lavagna del magazzino</h1>
+    <a class="prelievo-link" id="cambia-vista" href="magazzino.html?modo=prelievo">Preleva dal magazzino</a>
+  </header>
+  <p class="tenue" id="lavagna-guida">Prodotti da prendere. Tocca «Prendi» e metti il tuo PIN personale.</p>
   <div id="sessione" class="sessione" hidden><span>Operatore: <b id="s-nome"></b> · scade tra <b id="s-tempo">3:00</b></span><button class="sec" id="s-esci" type="button" style="min-height:44px">Esci</button></div>
-  <div id="msg" class="msg" hidden></div>
+  <div id="msg" class="msg" role="status" hidden></div>
   <div id="voci"></div>
   <p class="tenue" id="vuota" hidden>Niente da prendere.</p>
+  <section id="tablet" hidden>
+    <div id="tablet-accesso">
+      <p class="tenue">Entra con il PIN personale della scheda dipendente.</p>
+      <button id="tablet-accedi" type="button">Inserisci PIN operatore</button>
+    </div>
+    <section id="tablet-prodotti" hidden>
+      <label for="tablet-cerca">Cerca prodotto</label>
+      <input type="search" id="tablet-cerca" autocomplete="off" placeholder="Es. amarena 1 kg">
+      <div id="tablet-elenco"></div>
+    </section>
+    <section id="tablet-dettaglio" aria-labelledby="tablet-nome" tabindex="-1" hidden>
+      <h2 id="tablet-nome"></h2>
+      <p class="tenue" id="tablet-saldo"></p>
+      <label for="tablet-quantita">Quantità</label>
+      <div class="prelievo-quantita">
+        <button id="tablet-meno" class="sec" type="button" aria-label="Diminuisci quantità">−</button>
+        <input id="tablet-quantita" type="text" inputmode="decimal" autocomplete="off" value="1">
+        <button id="tablet-piu" class="sec" type="button" aria-label="Aumenta quantità">+</button>
+        <select id="tablet-unita" aria-label="Unità di misura">
+          <option value="pz">pezzi</option><option value="kg">kg</option><option value="L">litri</option>
+        </select>
+      </div>
+      <div class="prelievo-azioni">
+        <button id="tablet-indietro" class="sec" type="button">Cambia prodotto</button>
+        <button id="tablet-richiesta" type="button">Aggiungi alla lavagna</button>
+        <button id="tablet-conferma" class="sec" type="button" disabled>Preleva ora</button>
+      </div>
+    </section>
+  </section>
 </main>
 <div id="pin-box" hidden>
-  <div class="pin">
-    <b>Il tuo PIN personale</b>
+  <div class="pin" role="dialog" aria-modal="true" aria-labelledby="titolo-pin">
+    <b id="titolo-pin">PIN personale HR</b>
+    <p class="tenue">Usa il PIN della tua scheda in HR · Anagrafica.</p>
     <div class="vis" id="pin-vis" aria-live="polite"></div>
     <div class="tasti" id="tasti"></div>
     <div style="display:flex;gap:10px;margin-top:12px"><button class="sec" id="pin-annulla" type="button" style="flex:1">Annulla</button><button id="pin-ok" type="button" style="flex:1">Conferma</button></div>
@@ -54,6 +102,137 @@
   const API = "https://qswbzkfyphpzivjogthe.supabase.co/functions/v1/magazzino-tablet";
   const $ = (id) => document.getElementById(id);
   let token = null, nome = "", scade = 0, voci = [], inAttesa = null, pin = "", timer = null;
+  const modoTablet = new URLSearchParams(location.search).get("modo") === "prelievo";
+  const numeroIt = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 });
+  let prodottiTablet = [], sceltoTablet = null, tentativoTablet = null, operazioneTablet = false;
+  const normalizzaTablet = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const nuovo = (tag, testo, classe) => {
+    const n = document.createElement(tag); n.textContent = testo;
+    if (classe) n.className = classe;
+    return n;
+  };
+  function chiudiTablet() {
+    prodottiTablet = []; sceltoTablet = null;
+    $("tablet-cerca").value = "";
+    $("tablet-elenco").replaceChildren();
+    $("tablet-accesso").hidden = false;
+    $("tablet-prodotti").hidden = $("tablet-dettaglio").hidden = true;
+  }
+  function accessoTablet(prodotti) {
+    if (!Array.isArray(prodotti)) throw new Error("Non riesco a caricare i nomi dei prodotti. Riprova.");
+    prodottiTablet = prodotti.map(p => ({ ...p, ricerca: normalizzaTablet(p.nome) }));
+    $("tablet-accesso").hidden = true;
+    $("tablet-prodotti").hidden = false;
+    disegnaTablet();
+    $("tablet-cerca").focus();
+  }
+  function leggiRicercaTablet() {
+    const testo = normalizzaTablet($("tablet-cerca").value).trim();
+    const m = testo.match(/^(.+?)\s+(\d+(?:[.,]\d{1,3})?)\s*(kg|l|lt|litri|pz|pezzi|pezzo)$/);
+    if (!m) return { nome: testo };
+    const unita = { kg: "kg", l: "L", lt: "L", litri: "L", pz: "pz", pezzi: "pz", pezzo: "pz" };
+    return { nome: m[1].trim(), quantita: m[2], unita: unita[m[3]] };
+  }
+  function aggiornaGiacenzaTablet() {
+    if (!sceltoTablet) return;
+    const unita = $("tablet-unita").value;
+    const saldo = sceltoTablet.saldi?.[unita];
+    const misure = saldo == null ? [] : [unita, ...Object.keys(sceltoTablet.saldi).filter(u => u !== unita && sceltoTablet.saldi[u] > 0)];
+    const valore = misure.map(u => numeroIt.format(sceltoTablet.saldi[u]) + " " + (u === "pz" && misure.length > 1 ? "pz interi" : u));
+    $("tablet-saldo").textContent = sceltoTablet.erroreSaldo ? "Giacenza non disponibile. Puoi registrare la richiesta in lavagna." :
+      saldo == null ? "Controllo giacenza…" : "Disponibile per il prelievo: " + valore.join(" · ");
+    $("tablet-conferma").disabled = operazioneTablet || !(saldo > 0);
+  }
+  async function caricaSaldoTablet(scelta) {
+    const attiva = () => sceltoTablet === scelta && sessioneValida();
+    try {
+      const j = await chiama({ azione: "saldo", token, prodotto: scelta.nome_nostro_id });
+      if (!attiva()) return;
+      if (j.sessione_scaduta) { token = null; aggiornaSessione(); msg("Sessione scaduta. Rimetti il PIN.", "avv"); return; }
+      if (j.esito !== "ok") throw new Error("saldo non disponibile");
+      scelta.saldi = { kg: 0, L: 0, pz: 0 };
+      for (const s of j.saldi || []) scelta.saldi[s.unita] = Number(s.disponibile);
+      if (!scelta.unitaScelta && !operazioneTablet) {
+        const saldi = (j.saldi || []).filter(r => Number(r.disponibile) > 0);
+        if (saldi.length) $("tablet-unita").value = saldi[0].unita;
+      }
+    } catch { if (attiva()) scelta.erroreSaldo = true; }
+    if (attiva()) aggiornaGiacenzaTablet();
+  }
+  function scegliTablet(p, ricerca) {
+    const scelta = { ...p, unitaScelta: Boolean(ricerca.unita) };
+    sceltoTablet = scelta;
+    $("tablet-nome").textContent = p.nome;
+    $("tablet-quantita").value = ricerca.quantita || "1";
+    $("tablet-unita").value = ricerca.unita || "pz";
+    $("tablet-prodotti").hidden = true;
+    $("tablet-dettaglio").hidden = false;
+    $("tablet-dettaglio").focus();
+    msg("", "");
+    aggiornaGiacenzaTablet();
+    caricaSaldoTablet(scelta);
+  }
+  function disegnaTablet() {
+    const ricerca = leggiRicercaTablet();
+    const parole = ricerca.nome.split(/\s+/).filter(Boolean);
+    const lista = $("tablet-elenco"); lista.replaceChildren();
+    if (!parole.length) return;
+    const visibili = prodottiTablet.filter(p => parole.every(parola => p.ricerca.includes(parola)));
+    const esatto = visibili.findIndex(p => p.ricerca === ricerca.nome);
+    if (esatto > 0) visibili.unshift(visibili.splice(esatto, 1)[0]);
+    if (!visibili.length) lista.append(nuovo("p", "Nessun prodotto trovato.", "tenue"));
+    for (const p of visibili.slice(0, 40)) {
+      const riga = nuovo("div", "", "voce");
+      const azione = nuovo("button", "Scegli");
+      azione.type = "button"; azione.setAttribute("aria-label", "Scegli " + p.nome);
+      azione.addEventListener("click", () => scegliTablet(p, ricerca));
+      riga.append(nuovo("b", p.nome), azione); lista.append(riga);
+    }
+    if (visibili.length > 40) lista.append(nuovo("p", "Aggiungi qualche lettera per restringere la ricerca.", "tenue"));
+  }
+  async function inviaTablet(azione) {
+    if (operazioneTablet || !sceltoTablet || !sessioneValida()) return;
+    const p = sceltoTablet, unita = $("tablet-unita").value;
+    const scritto = $("tablet-quantita").value.trim().replace(",", ".");
+    const quantita = Number(scritto);
+    if (!/^\d+(?:\.\d{1,3})?$/.test(scritto) || !Number.isFinite(quantita) || quantita <= 0 ||
+        (unita === "pz" && !Number.isInteger(quantita))) {
+      msg(unita === "pz" ? "Inserisci un numero intero di pezzi." : "Inserisci una quantità positiva con massimo tre decimali.", "avv");
+      $("tablet-quantita").focus(); return;
+    }
+    const saldo = p.saldi?.[unita];
+    if (azione === "preleva" && !(quantita <= saldo)) {
+      msg(saldo == null ? "Attendi la verifica della giacenza." : "Disponibili al massimo " + numeroIt.format(saldo) + " " + unita + ".", "avv");
+      return;
+    }
+    const comando = [azione,p.nome_nostro_id,unita,quantita].join("/");
+    if (tentativoTablet?.comando !== comando) tentativoTablet = { comando, chiave: crypto.randomUUID() };
+    operazioneTablet = true;
+    for (const id of ["tablet-richiesta","tablet-conferma","tablet-indietro","tablet-unita","tablet-quantita","tablet-meno","tablet-piu","s-esci"]) $(id).disabled = true;
+    try {
+      const j = await chiama({ azione, token, prodotto: p.nome_nostro_id, unita, quantita, chiave: tentativoTablet.chiave });
+      if (j.sessione_scaduta) {
+        token = null; aggiornaSessione(); msg("Sessione scaduta. Rimetti il PIN.", "avv"); return;
+      }
+      if (j.esito === "aggiunto_lavagna" || j.esito === "scaricato" || j.esito === "gia_scaricato") {
+        tentativoTablet = null; token = null; aggiornaSessione();
+        const prefisso = j.esito === "aggiunto_lavagna" ? "Aggiunto alla lavagna: " : "Prelevati ";
+        msg(prefisso + numeroIt.format(quantita) + " " + unita + " di " + p.nome + " · " + j.nome, "ok");
+        $("tablet-accedi").focus(); return;
+      }
+      if (j.esito === "giacenza_insufficiente") {
+        tentativoTablet = null; p.saldi[unita] = Number(j.disponibile);
+        msg("La giacenza è cambiata. Controlla la quantità disponibile.", "avv"); return;
+      }
+      msg(j.motivo || "Operazione non registrata. Controlla i dati.", "err");
+    } catch {
+      msg("Connessione interrotta. Tocca di nuovo lo stesso pulsante per verificare l’operazione.", "err");
+    } finally {
+      operazioneTablet = false;
+      for (const id of ["tablet-richiesta","tablet-indietro","tablet-unita","tablet-quantita","tablet-meno","tablet-piu","s-esci"]) $(id).disabled = false;
+      aggiornaGiacenzaTablet();
+    }
+  }
   const fmt = (v) => (v.testo + ""), q = (v) => new Intl.NumberFormat("it-IT", { maximumFractionDigits: 3 }).format(v.quantita) + " " + v.unita;
   const msg = (t, tipo) => { const m = $("msg"); m.hidden = !t; m.textContent = t || ""; m.className = "msg " + (tipo || ""); };
   async function chiama(corpo) { const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }); const j = await r.json().catch(() => ({})); if (!r.ok && !j.esito) throw new Error(j.motivo || j.errore || "errore " + r.status); return j; }
@@ -72,7 +251,11 @@
   function sessioneValida() { return token && Date.now() < scade; }
   function aggiornaSessione() {
     const resto = Math.max(0, Math.round((scade - Date.now()) / 1000));
-    if (!token || resto === 0) { token = null; $("sessione").hidden = true; clearInterval(timer); return; }
+    if (!token || resto === 0) {
+      token = null; $("sessione").hidden = true; clearInterval(timer);
+      if (modoTablet) chiudiTablet();
+      return;
+    }
     $("sessione").hidden = false; $("s-nome").textContent = nome; $("s-tempo").textContent = Math.floor(resto / 60) + ":" + String(resto % 60).padStart(2, "0");
   }
   async function prendi(v, bt) {
@@ -82,27 +265,71 @@
       const j = await chiama({ azione: "prendi", token, voce: v.id });
       if (j.sessione_scaduta) { token = null; aggiornaSessione(); inAttesa = { v, bt }; bt.disabled = false; apriPin(); return; }
       if (j.esito === "preso") msg("Preso da " + j.nome + ": " + fmt(v) + (j.nota ? " (" + j.nota + ")" : ""), j.nota ? "avv" : "ok");
+      else if (j.esito === "giacenza_insufficiente" || j.esito === "unita_non_valida") msg(j.nota || "Prelievo da verificare.", "avv");
+      else if (j.esito === "errore") msg(j.motivo || "Prelievo non riuscito.", "err");
       else msg("Questa voce non è più disponibile.", "avv");
     } catch (e) { msg(e.message, "err"); bt.disabled = false; }
     await carica();
   }
-  function apriPin() { pin = ""; $("pin-vis").textContent = ""; $("pin-err").textContent = ""; $("pin-box").hidden = false; }
+  function apriPin() { pin = ""; $("pin-vis").textContent = ""; $("pin-err").textContent = ""; $("pin-box").hidden = false; $("tasti").firstElementChild.focus(); }
   function chiudiPin() { $("pin-box").hidden = true; pin = ""; $("pin-vis").textContent = ""; }
   ["1","2","3","4","5","6","7","8","9","⌫","0","C"].forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = k;
-    b.addEventListener("click", () => { if (k === "⌫") pin = pin.slice(0, -1); else if (k === "C") pin = ""; else if (pin.length < 6) pin += k; $("pin-vis").textContent = "•".repeat(pin.length); if (pin.length === 6) $("pin-ok").click(); }); $("tasti").append(b); });
-  $("pin-annulla").addEventListener("click", () => { inAttesa = null; chiudiPin(); });
+    b.addEventListener("click", () => {
+      if ($("pin-ok").disabled) return;
+      if (k === "⌫") pin = pin.slice(0, -1); else if (k === "C") pin = ""; else if (pin.length < 6) pin += k;
+      $("pin-vis").textContent = "•".repeat(pin.length); if (pin.length === 6) $("pin-ok").click();
+    }); $("tasti").append(b); });
+  $("pin-annulla").addEventListener("click", () => { inAttesa = null; chiudiPin(); if (modoTablet) $("tablet-accedi").focus(); });
   $("pin-ok").addEventListener("click", async () => {
     if (!/^\d{6}$/.test(pin)) { $("pin-err").textContent = "Il PIN è di 6 cifre."; return; }
-    $("pin-ok").disabled = true;
+    $("pin-ok").disabled = true; $("pin-annulla").disabled = true;
     try {
-      const j = await chiama({ azione: "pin", pin });
-      if (j.esito === "ok") { token = j.token; nome = j.nome; scade = Date.now() + 180000 - 3000; clearInterval(timer); timer = setInterval(aggiornaSessione, 1000); aggiornaSessione(); chiudiPin(); const a = inAttesa; inAttesa = null; if (a) await prendi(a.v, a.bt); }
-      else { $("pin-err").textContent = j.esito === "bloccato" ? "Troppi tentativi: riprova tra 15 minuti." : "PIN non corretto."; pin = ""; $("pin-vis").textContent = ""; }
+      const j = await chiama({ azione: "pin", pin, tablet: modoTablet });
+      if (j.esito === "ok") {
+        token = j.token; nome = j.nome; scade = Date.now() + 177000;
+        clearInterval(timer); timer = setInterval(aggiornaSessione, 1000); aggiornaSessione(); chiudiPin();
+        const a = inAttesa; inAttesa = null;
+        if (modoTablet) {
+          try { accessoTablet(j.prodotti); }
+          catch (e) { token = null; aggiornaSessione(); msg(e.message, "err"); }
+        } else if (a) await prendi(a.v, a.bt);
+      } else {
+        $("pin-err").textContent = j.esito === "bloccato" ? "Troppi tentativi: riprova tra 15 minuti." : "PIN personale HR non corretto. Usa quello della tua scheda in HR.";
+        pin = ""; $("pin-vis").textContent = "";
+      }
     } catch (e) { $("pin-err").textContent = e.message; }
-    $("pin-ok").disabled = false;
+    finally { $("pin-ok").disabled = false; $("pin-annulla").disabled = false; }
   });
   $("s-esci").addEventListener("click", () => { token = null; aggiornaSessione(); msg("Sessione chiusa.", ""); });
-  carica(); setInterval(carica, 20000);
+  if (modoTablet) {
+    document.title = "Preleva dal magazzino";
+    $("titolo").textContent = document.title; $("lavagna-guida").hidden = true;
+    $("cambia-vista").textContent = "Apri lavagna"; $("cambia-vista").href = "magazzino.html";
+    $("tablet").hidden = false;
+    $("tablet-accedi").addEventListener("click", () => { msg("", ""); apriPin(); });
+    $("tablet-cerca").addEventListener("input", disegnaTablet);
+    $("tablet-indietro").addEventListener("click", () => {
+      sceltoTablet = null; $("tablet-dettaglio").hidden = true; $("tablet-prodotti").hidden = false;
+      disegnaTablet(); $("tablet-cerca").focus();
+    });
+    function spostaQuantita(passo) {
+      if (!sceltoTablet) return;
+      const attuale = Number($("tablet-quantita").value.replace(",", ".")) || 0;
+      const minima = $("tablet-unita").value === "pz" ? 1 : 0.001;
+      const prossimo = Math.max(minima, attuale + passo);
+      $("tablet-quantita").value = String(Number(prossimo.toFixed(3))).replace(".", ",");
+    }
+    $("tablet-meno").addEventListener("click", () => spostaQuantita(-1));
+    $("tablet-piu").addEventListener("click", () => spostaQuantita(1));
+    $("tablet-unita").addEventListener("change", () => {
+      if (sceltoTablet) sceltoTablet.unitaScelta = true;
+      aggiornaGiacenzaTablet();
+    });
+    $("tablet-richiesta").addEventListener("click", () => inviaTablet("richiedi"));
+    $("tablet-conferma").addEventListener("click", () => inviaTablet("preleva"));
+  } else {
+    carica(); setInterval(carica, 20000);
+  }
 })();
 </script>
 </body>

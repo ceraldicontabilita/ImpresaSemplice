@@ -1,26 +1,24 @@
   // ── HR: Timbrature ──
   const HB_VISTE = [["giorno", "Timbrature del giorno"], ["mese", "Ore del mese"], ["nuova", "Nuova timbratura"], ["sedi", "Sedi"]];
-  let hbVista = "giorno", hbPers = [], hbSedi = [], hbTimb = [], hbSedeMod = null;
+  let hbVista = "giorno", hbPers = [], hbSedi = [], hbTimb = [], hbSedeMod = null, hbOreGiorni = [], hbCaricamento = 0;
   const hbGiorno = () => { const v = $("hb-giorno").value; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : hrOggi(); };
   const hbOraTxt = (iso) => new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
   const hbFmt = (min) => Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0") + " min";
-  function hbCalcola(ev) {
-    let tot = 0, aperto = null, inc = 0;
-    ev.forEach((e) => { const t = new Date(e.momento).getTime(); if (e.tipo === "entrata") { if (aperto !== null) inc++; aperto = t; } else if (aperto !== null) { tot += t - aperto; aperto = null; } else inc++; });
-    if (aperto !== null) inc++; return { min: Math.round(tot / 60000), inc };
-  }
   async function caricaHrTimb() {
+    const richiesta = ++hbCaricamento;
     avviso("");
     if (!$("hb-giorno").value) $("hb-giorno").value = hrOggi();
     const g = hbGiorno(), m = g.slice(0, 7);
     const da = hbVista === "mese" ? new Date(m + "-01T00:00:00") : new Date(g + "T00:00:00"), a = hbVista === "mese" ? new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1) : new Date(da.getTime() + 86400000);
-    const [pe, se, ti] = await Promise.all([
+    const [pe, se, ti, ore] = await Promise.all([
       db.from("anagrafica_collaboratori").select("id,nominativo,attivo").order("nominativo").limit(500),
       db.from("sedi").select("*").order("nome"),
       tutteLePagine(() => db.from("timbrature").select("*").eq("annullata", false).gte("momento", da.toISOString()).lt("momento", a.toISOString()).order("momento").order("id")),
+      db.rpc("timbrature_presenze_mese", {p_mese: m + "-01"}),
     ]);
-    const err = pe.error || se.error || ti.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    hbPers = pe.data || []; hbSedi = se.data || []; hbTimb = ti.data || [];
+    if (richiesta !== hbCaricamento) return;
+    const err = pe.error || se.error || ti.error || ore.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    hbPers = pe.data || []; hbSedi = se.data || []; hbTimb = ti.data || []; hbOreGiorni = ore.data || [];
     disegnaHrTimb();
   }
   function disegnaHrTimb() {
@@ -31,29 +29,33 @@
   }
   const hbNome = (id) => { const x = hbPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
   function hbGruppi() { const per = new Map(); hbTimb.forEach((x) => { if (!per.has(x.dipendente_id)) per.set(x.dipendente_id, []); per.get(x.dipendente_id).push(x); }); return per; }
-  function hbGiornoVista(box) {
-    const per = hbGruppi(), righe = [...per.entries()].map(([id, ev]) => ({ id, nome: hbNome(id), ev, ...hbCalcola(ev) })).sort((a, b) => (a.nome < b.nome ? -1 : 1));
-    box.append(cifreGC([["Persone che hanno timbrato", String(righe.length)], ["Fuori raggio", String(hbTimb.filter((x) => x.fuori_raggio).length)]]));
-    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna timbratura in questo giorno.")); return; }
+  function hbGiornoVista(box) { hbOreVista(box, hbOreGiorni.filter(x => x.data === hbGiorno())); }
+  function hbMeseVista(box) { hbOreVista(box, hbOreGiorni); }
+  function hbOreVista(box, righe) {
+    box.append(el("p", {class:"muted"}, "Le coppie entrata/uscita sono attribuite al giorno italiano di entrata, anche nei turni notturni. Solo le ore confermate entrano nel Foglio presenze e nel riepilogo del consulente. Le sequenze incomplete restano da correggere."));
+    box.append(cifreGC([["Ore confermate", hbFmt(Math.round(righe.reduce((n,x)=>n+Number(x.ore_confermate || 0),0)*60))], ["Giorni da verificare", String(righe.filter(x=>!x.confermata).length)]]));
+    if (!righe.length) { box.append(el("p", {class:"muted"}, "Nessuna timbratura attribuita a questo periodo.")); return; }
     box.append(tabellaGC([
-      { t: "Persona", forte: true, v: (x) => x.nome },
-      { t: "Timbrature", v: (x) => x.ev.map((e) => hbOraTxt(e.momento) + (e.tipo === "entrata" ? " ▶" : " ■")).join("  ") },
-      { t: "Ore", v: (x) => hbFmt(x.min) },
-      { t: "Esito", v: (x) => { const w = el("span", {}); if (x.inc) w.append(etichettaGC("Incompleta", "giallo")); if (x.ev.some((e) => e.fuori_raggio)) w.append(etichettaGC("Fuori raggio", "rosso")); return w.childNodes.length ? w : etichettaGC("A posto", "fatto"); } },
-    ], righe, { dettaglio: (x, td) => {
-      td.replaceChildren(); const d = el("div", { class: "fp-dett" });
-      x.ev.forEach((e) => { const sede = hbSedi.find((s) => s.id === e.sede_id);
-        d.append(el("p", {}, hbOraTxt(e.momento) + " · " + e.tipo + (sede ? " · " + sede.nome : "") + (e.distanza_m !== null && e.distanza_m !== undefined ? " · a " + e.distanza_m + " m" : "") + " · " + e.fonte + (e.nota ? " · " + e.nota : "") + " ", e.fuori_raggio ? etichettaGC("Fuori raggio", "rosso") : null, " ",
-          pulsanteGC("Annulla", async () => { const n = prompt("Perché annulli questa timbratura?", ""); if (n === null) return; const r = await db.rpc("timbratura_annulla", { p_id: e.id, p_nota: n }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } await caricaHrTimb(); }, "small sec"))); });
-      td.append(d); } }));
-  }
-  function hbMeseVista(box) {
-    const m = hbGiorno().slice(0, 7), per = new Map();
-    hbTimb.forEach((x) => { const id = x.dipendente_id, g = new Date(x.momento); const k = g.getFullYear() + "-" + String(g.getMonth() + 1).padStart(2, "0") + "-" + String(g.getDate()).padStart(2, "0"); if (!per.has(id)) per.set(id, new Map()); const gg = per.get(id); if (!gg.has(k)) gg.set(k, []); gg.get(k).push(x); });
-    const righe = [...per.entries()].map(([id, gg]) => { let min = 0, inc = 0; gg.forEach((ev) => { const c = hbCalcola(ev); min += c.min; inc += c.inc; }); return { nome: hbNome(id), giorni: gg.size, min, inc }; }).sort((a, b) => (a.nome < b.nome ? -1 : 1));
-    box.append(el("h2", {}, "Ore di " + nomeMese(m + "-01")), cifreGC([["Ore totali", hbFmt(righe.reduce((t, x) => t + x.min, 0))], ["Persone", String(righe.length)]]));
-    if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna timbratura in questo mese.")); return; }
-    box.append(tabellaGC([{ t: "Persona", forte: true, v: (x) => x.nome }, { t: "Giorni", n: true, v: (x) => x.giorni }, { t: "Ore", n: true, v: (x) => hbFmt(x.min) }, { t: "Da controllare", v: (x) => (x.inc ? etichettaGC(x.inc + " incomplete", "giallo") : "—") }], righe));
+      {t:"Persona", forte:true, v:x=>x.nominativo}, {t:"Giorno di entrata",v:x=>hrData(x.data)},
+      {t:"Ore rilevate",v:x=>x.ore_rilevate == null ? "Non calcolabili" : hbFmt(Math.round(Number(x.ore_rilevate)*60))},
+      {t:"Esito",v:x=>x.confermata ? "Confermate in presenze" : [x.da_rivedere ? "Conferma da rifare" : "Da confermare", x.anomalie ? "Sequenza incompleta/non valida" : "",x.conflitto ? "Conflitto con la causale" : "",x.fuori_raggio ? "Fuori raggio" : ""].filter(Boolean).join(" · ")},
+      {t:"Azioni",az:true,v:x=>{
+        if(x.confermata || x.anomalie || x.conflitto || x.ore_rilevate == null) return "—";
+        return pulsanteGC("Conferma in presenze",async()=>{
+          const nota=prompt("Confermi " + hbFmt(Math.round(Number(x.ore_rilevate)*60)) + " di " + x.nominativo + " il " + hrData(x.data) + "? Nota" + (x.fuori_raggio ? " obbligatoria per il fuori raggio" : " facoltativa") + ":", "");
+          if(nota===null) return;
+          const r=await db.rpc("timbrature_conferma_presenza",{p_dip:x.dipendente_id,p_data:x.data,p_prova_attesa:x.prova,p_nota:nota});
+          if(r.error){avviso("Non confermato: "+r.error.message);return;} await caricaHrTimb();
+        },"small");
+      }}
+    ],righe,{dettaglio:(x,td)=>{
+      td.replaceChildren(); const ev=new Map();
+      (x.prova || []).forEach(p=>{ if(p.evento) ev.set(p.evento.id,p.evento); if(p.successivo) ev.set(p.successivo.id,p.successivo); });
+      [...ev.values()].sort((a,b)=>a.momento.localeCompare(b.momento)).forEach(e=>td.append(el("p",{},
+        new Date(e.momento).toLocaleString("it-IT",{timeZone:"Europe/Rome"})+" · "+e.tipo+(e.nota ? " · "+e.nota : "")+" ",
+        pulsanteGC("Annulla timbratura",async()=>{const nota=prompt("Motivo dell’annullamento:","");if(nota===null)return;if(!nota.trim()){avviso("Scrivi il motivo.");return;}
+          const r=await db.rpc("timbratura_annulla",{p_id:e.id,p_nota:nota});if(r.error){avviso("Non salvato: "+r.error.message);return;}await caricaHrTimb();},"small sec"))));
+    }}));
   }
   function hbPosizione(lat, lon, stato) {
     const b = el("button", { type: "button", class: "sec" }, "Usa la mia posizione");

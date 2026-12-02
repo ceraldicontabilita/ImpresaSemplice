@@ -44,7 +44,7 @@
       const r = await db.rpc("turni_genera_settimana", { p_da: dal, p_a: l, p_anteprima: false }); if (r.error) { avviso("Non riuscito: " + r.error.message); return; }
       await caricaHrTurni();
     });
-    box.append(el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Copia i turni dalla settimana del"), da), gen));
+    box.append(el("details", { class: "card modulo-compatto" }, el("summary", {}, "Copia i turni di una settimana"), el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Copia i turni dalla settimana del"), da), gen)));
     if (!htTipi.filter((x) => x.attivo).length) box.append(el("div", { class: "msg" }, "Non c'è ancora nessun turno configurato: vai in «Turni configurati» e creane uno (per esempio Mattina 06:00-14:00)."));
     if (!htPers.length) { box.append(el("p", { class: "muted" }, "Nessuna persona in forza.")); return; }
     const w = el("div", { class: "hp-gw" }), tb = el("table", { class: "hp-grid" }), h = el("tr", {}, el("th", { class: "hp-n" }, "Persona"));
@@ -56,7 +56,7 @@
           ti ? ti.nome : "", ti && ti.inizio ? el("br") : null, ti && ti.inizio ? htOra(ti.inizio) + "-" + htOra(ti.fine) : null, x && x.sostituisce_id ? el("br") : null, x && x.sostituisce_id ? "per " + htNome(x.sostituisce_id).split(" ")[0] : null, ass ? el("br") : null, ass ? "(" + ass + ")" : null);
         b.addEventListener("click", () => { htSel = { dip: p.id, data: g, nome: p.nominativo }; disegnaHrTurni(); htEditor(); }); r.append(el("td", {}, b)); });
       body.append(r); });
-    tb.append(body); w.append(tb); box.append(w);
+    tb.append(body); w.append(tb); box.insertBefore(w, box.querySelector(".modulo-compatto"));
     if (htSel) htEditor();
   }
   function htEditor() {

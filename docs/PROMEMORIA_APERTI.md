@@ -407,3 +407,7 @@ Il programma Google (Apps Script) del promemoria 64 funzionava fino a ieri; dal 
 - **119 (23/11/2026) 14ª di luglio 2025 e soci**: (1) la 14ª di luglio 2025 fu pagata a parte (5 bonifici dell'8/8/2025 «luglio e 14esima»); il cedolino separato di quei 5 (e degli altri) non è nel gestionale: va caricato? (2) Ceraldi Vincenzo nel 2026 ha pagato 42.730 € contro dovuto 10.513 € e Ceraldi Antonietta dovuto 11.525 € senza pagamenti: per i soci i pagamenti sono stipendio o prestito (regola del vecchio gestionale): vuoi indicare quali sono prestiti?
 - **118 chiuso (23/11/2026)**: novembre 2025 di Russo Carmine è «non in forza» (contratto a termine finito il 10/10/2025, nuova assunzione dal 13/12/2025; dimissioni volontarie dal 01/11/2026, inviate il 15/10/2026): la risposta era già nei documenti letti (`rapporto_eventi`).
 - **Estratti BNL 3192 da chiedere alla banca** (titolare, 23/11/2026, promemoria 41, migrazione `0672`): mancano 04/2018-09/2019 e 04/2020-06/2021 (e dal 2024); non si trovano né sul Drive né nella posta. Vanno chiesti alla banca; la contabilità parte intanto con i dati che ci sono. Quando arrivano: PDF su Drive e collegamento in `documenti_posizioni`.
+
+## Verbali: verifica del recupero in busta
+
+La coda corrente è «Controlli e consulente → Domande per il titolare». Cerca l’argomento «Trattenuta verbale», apri il fascicolo per vedere assegnazione e prova di pagamento e indica se proporre il recupero. Ogni verbale ha una sola domanda. Il riscontro documentale nel cedolino chiude il promemoria corrispondente.

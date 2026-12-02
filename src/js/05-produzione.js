@@ -1,8 +1,22 @@
   // ── Produzione: anteprima (dosi, scarichi FIFO, scadenza), registrazione con lotto P…, storico e annullamento con storno ──
-  const ESITO_PR = { scaricato: ["Si scarica dal magazzino", ""], insufficiente: ["Giacenza insufficiente: segnalato, scarico a mano", "giallo"], senza_nome: ["Senza nome nostro: scarico a mano", "giallo"],
-    senza_quantita: ["Senza quantità nella ricetta", "giallo"], nessuna_unita: ["Senza unità nella ricetta", "giallo"], non_convertibile: ["Unità non convertibile: scarico a mano", "giallo"], saltato: ["Non conta (acqua, ghiaccio)", ""] };
+  const ESITO_PR = { scaricato: ["Pronto allo scarico", ""], insufficiente: ["Giacenza utilizzabile insufficiente", "giallo"], senza_nome: ["Da associare al magazzino", "giallo"],
+    senza_quantita: ["Quantità da compilare", "giallo"], nessuna_unita: ["Unità da compilare", "giallo"], non_convertibile: ["Unità da verificare", "giallo"], saltato: ["Senza scarico", ""] };
   let prRicette = [], prRichiesta = null, prAnte = null, prDaScheda = null, prVersione = 0, prScelte = {}, prSalvataggio = false;
   const prNum = (n) => n == null || !Number.isFinite(Number(n)) ? "–" : num(n);
+  const prUnita = (u) => ({ l: "l", kg: "kg", pz: "pz" })[u] || u || "pz";
+  const prNomeLotto = (x) => x.prodotto_registrato || x.ricetta?.nome || "Ricetta";
+  function prConservazione(x) {
+    const modo = { frigo: "Frigo", congelatore: "Congelatore", abbattitore: "Abbattitore", ambiente: "Fuori frigo" }[x.modalita] || x.modalita;
+    return [modo, x.conservazione_numero].filter(Boolean).join(" ");
+  }
+  function suggerisciUnitaProduzione(r) {
+    const liquida = r?.catalogo?.unita === "l" || /^(bagna|sciroppo|succo|spremuta|brodo|bibita|limonata)\b/i.test(r?.nome || "");
+    const preparazioneSenzaPezzi = r && (r.semilavorato || r.catalogo?.ruolo === "laboratorio") && !(Number(r.porzioni) > 0);
+    $("pr-u").value = liquida ? "l" : preparazioneSenzaPezzi ? "kg" : "pz";
+    $("pr-q").value = $("pr-u").value === "pz" && Number(r?.porzioni) > 0 ? r.porzioni : "";
+    $("pr-misurate").value = "";
+    $("pr-resa-litri").value = "";
+  }
   function mostraProduzione() {
     const dialogo = $("pr-dialogo");
     if (!dialogo.open) dialogo.showModal();
@@ -15,12 +29,13 @@
   async function caricaProduzione() {
     avviso("");
     const [ri, st] = await Promise.all([
-      tutteLePagine(() => db.from("ricette").select("id,nome,semilavorato,nascosta,porzioni,peso_pezzo_g,dosi_base").eq("nascosta", false).order("nome").order("id")),
-      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito,scaricato_quantita,scaricato_unita)").order("id", { ascending: false }).limit(50),
+      tutteLePagine(() => db.from("ricette").select("id,nome,semilavorato,nascosta,porzioni,peso_pezzo_g,dosi_base,catalogo:web_dati->ricettario_unico").eq("nascosta", false).order("nome").order("id")),
+      db.from("produzioni").select("id,lotto_codice,quantita,unita,destinazione,modalita,prodotto_registrato:web_dati->>product,conservazione_numero:web_dati->>storageEquipment,data_produzione,scadenza,scadenza_stato,stato,annullata_motivo,ricetta:ricette(nome),ingredienti:produzioni_ingredienti(testo,esito,scaricato_quantita,scaricato_unita)").order("id", { ascending: false }).limit(50),
     ]);
     const errore = ri.error || st.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
-    prRicette = ri.data || [];
+    prRicette = (ri.data || []).filter((x) => !x.catalogo?.consultazione).map((x) => ({ ...x, nome: x.catalogo?.nome || x.nome }));
+    prRicette.sort((a, b) => a.nome.localeCompare(b.nome, "it", { sensitivity: "base" }));
     const sel = $("pr-ricetta"); const corrente = sel.value; sel.replaceChildren();
     if (!prRicette.length) sel.append(el("option", { value: "" }, "Nessuna ricetta: inseriscile in Lotti › Ricette"));
     prRicette.forEach((x) => sel.append(el("option", { value: x.id }, x.nome + (x.semilavorato ? " (preparazione interna)" : ""))));
@@ -31,11 +46,10 @@
       azzeraAnteprima();
       $("pr-ricevuta").replaceChildren();
       const r = prRicette.find((x) => String(x.id) === sel.value);
-      $("pr-u").value = "pz";
-      $("pr-q").value = r && Number(r.porzioni) > 0 ? r.porzioni : "";
-      $("pr-misurate").value = "";
+      suggerisciUnitaProduzione(r);
       if (!$("p-produzione").hidden) mostraProduzione();
     }
+    if (!scelta && !corrente) suggerisciUnitaProduzione(prRicette[0]);
     mostraResaProduzione();
     if (!$("pr-data").value) $("pr-data").value = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
     disegnaStoricoProduzione(st.data || []);
@@ -55,9 +69,9 @@
   function disegnaStoricoProduzione(righe) {
     const l = $("pr-storico"); l.replaceChildren();
     if (righe.length) l.append(tabellaGC([
-      { t: "Lotto", forte: true, v: (x) => { const t = el("span", {}, x.lotto_codice + " · " + ((x.ricetta && x.ricetta.nome) || "ricetta")); if (x.stato === "annullata") t.append(etichettaGC("Annullata", "rosso")); return t; } },
-      { t: "Produzione", v: (x) => el("div", {}, data(x.data_produzione), el("small", { class: "lavoro-secondario" }, [x.destinazione, x.modalita].filter(Boolean).join(" · "))) },
-      { t: "Quantità e scadenza", v: (x) => el("div", {}, el("b", {}, prNum(x.quantita) + " " + (x.unita === "kg" ? "kg" : "pz")), el("small", { class: "lavoro-secondario" }, x.scadenza ? "Scade " + data(x.scadenza) : "Scadenza da definire")) },
+      { t: "Lotto", forte: true, v: (x) => { const t = el("span", {}, x.lotto_codice + " · " + prNomeLotto(x)); if (x.stato === "annullata") t.append(etichettaGC("Annullata", "rosso")); return t; } },
+      { t: "Produzione", v: (x) => el("div", {}, data(x.data_produzione), el("small", { class: "lavoro-secondario" }, [x.destinazione, prConservazione(x)].filter(Boolean).join(" · "))) },
+      { t: "Quantità e scadenza", v: (x) => el("div", {}, el("b", {}, prNum(x.quantita) + " " + prUnita(x.unita)), el("small", { class: "lavoro-secondario" }, x.scadenza ? "Scade " + data(x.scadenza) : "Scadenza da definire")) },
       { t: "Ingredienti", v: (x) => {
         if (x.stato === "annullata") return x.annullata_motivo || "Produzione annullata";
         const ingredienti = lista(x.ingredienti);
@@ -82,12 +96,19 @@
   }
   function mostraResaProduzione() {
     const r = prRicette.find((x) => String(x.id) === $("pr-ricetta").value);
+    const unita = $("pr-u").value;
+    const modalita = $("pr-mod").value;
+    $("pr-quantita-label").textContent = { pz: "Quanti pezzi vuoi produrre?", kg: "Quanti chili vuoi produrre?", l: "Quanti litri vuoi produrre?" }[unita];
+    $("pr-conservazione-label").hidden = !["frigo", "congelatore"].includes(modalita);
+    $("pr-conservazione-titolo").textContent = modalita === "frigo" ? "Quale frigo?" : "Quale congelatore?";
+    $("pr-resa-litri-label").hidden = !r || unita !== "l";
     const senzaPezzi = !(Number(r?.porzioni) > 0);
     const senzaPeso = $("pr-u").value === "kg" && !(Number(r?.peso_pezzo_g) > 0);
-    $("pr-misurate-label").hidden = !r || !(senzaPezzi || senzaPeso);
+    $("pr-misurate-label").hidden = !r || unita === "l" || !(senzaPezzi || senzaPeso);
     const resa = [];
     if (Number(r?.porzioni) > 0) resa.push(prNum(r.porzioni) + " pezzi per dose");
     if (Number(r?.peso_pezzo_g) > 0) resa.push(prNum(r.peso_pezzo_g) + " g per pezzo");
+    if (unita === "l") { $("pr-resa").textContent = ""; return; }
     if (r && (senzaPezzi || senzaPeso)) resa.push("Manca la resa per questa unità. Indica le dosi lavorate e la quantità ottenuta.");
     $("pr-resa").textContent = resa.join(" · ");
   }
@@ -113,12 +134,17 @@
     prAnte = null;
     $("pr-anteprima").replaceChildren();
     const q = Number($("pr-q").value);
-    const misurate = $("pr-misurate-label").hidden ? null : Number($("pr-misurate").value);
+    const unita = $("pr-u").value, modalita = $("pr-mod").value;
+    const litriPerDose = Number($("pr-resa-litri").value);
+    const numero = $("pr-conservazione-label").hidden ? "" : $("pr-conservazione-numero").value;
+    const misurate = unita === "l" ? q / litriPerDose : $("pr-misurate-label").hidden ? null : Number($("pr-misurate").value);
     if (!$("pr-ricetta").value || !(q > 0) || !$("pr-data").value) { avvisoProduzione("Scegli la ricetta e compila quantità e data."); return; }
     if ($("pr-u").value === "pz" && !Number.isInteger(q)) { avvisoProduzione("I pezzi sono numeri interi."); return; }
+    if (!$("pr-conservazione-label").hidden && !numero) { avvisoProduzione("Scegli un " + modalita + " da 1 a 10."); return; }
+    if (unita === "l" && !(litriPerDose > 0)) { avvisoProduzione("Indica quanti litri ottieni con una dose."); return; }
     if (misurate !== null && !(misurate > 0)) { avvisoProduzione("Scrivi quante dosi hai effettivamente lavorato."); return; }
-    const arg = { p_ricetta: $("pr-ricetta").value, p_quantita: q, p_unita: $("pr-u").value, p_modalita: $("pr-mod").value,
-      p_data: $("pr-data").value, p_dosi_misurate: misurate, p_scelte: { ...prScelte } };
+    const arg = { p_ricetta: $("pr-ricetta").value, p_quantita: q, p_unita: unita, p_modalita: modalita,
+      p_data: $("pr-data").value, p_dosi_misurate: misurate, p_scelte: { ...prScelte, ...(numero ? { __conservazione: numero } : {}) } };
     $("pr-anteprima").textContent = "Calcolo delle dosi e dei lotti…";
     const { data: ris, error } = await db.rpc("produzione_piano", arg);
     if (versione !== prVersione) return;
@@ -148,15 +174,31 @@
     const dosi = Number(ris.dosi) * (Number(ricetta?.dosi_base) || 1);
     c.append(el("h3", {}, "Anteprima · " + prNum(arg.p_quantita) + " " + arg.p_unita + " · " + prNum(dosi) + (dosi === 1 ? " dose" : " dosi")),
       el("p", {}, scaricabili + (scaricabili === 1 ? " ingrediente da scaricare" : " ingredienti da scaricare") + " · " + manuali.length + " da verificare"));
-    if (manuali.length) c.append(el("p", { class: "msg" }, "Restano da verificare: " + manuali.map((i) => i.testo).join(", ") + "."));
-    (ris.ingredienti || []).forEach((i) => {
-      const [testo, colore] = ESITO_PR[i.esito] || [i.esito, ""];
+    const pronti = el("details", { class: "pr-dettagli" }, el("summary", {}, "Dosi e lotti selezionati"));
+    const daVerificare = el("div", { class: "pr-eccezioni" });
+    c.append(daVerificare, pronti);
+    righe.forEach((i) => {
+      const formati = i.formati_da_verificare || [];
+      const [testo, colore] = formati.length && i.esito === "insufficiente"
+        ? ["Conversione mancante", "giallo"]
+        : ESITO_PR[i.esito] || [i.esito, ""];
       const r = el("div", { class: "inv" + (colore === "giallo" ? " giallo" : "") });
       const t = el("span", { class: "f" }, i.testo);
       t.append(el("span", { class: "tag " + (colore || "info") }, testo));
       const um = i.famiglia === "massa" ? "g" : i.famiglia === "volume" ? "ml" : "pz";
       r.append(t, el("span", { class: "a" }, i.richiesto_base == null ? "–" : prNum(i.richiesto_base) + " " + um));
-      r.append(el("span", { class: "m", style: "grid-column:1/-1" }, (i.nome_nostro ? "Nome nostro: " + i.nome_nostro : "Nessun nome nostro") + (i.disponibile_base !== null && i.disponibile_base !== undefined ? " · in magazzino " + prNum(i.disponibile_base) + " " + um : "") + (i.esito !== "saltato" ? " · conservazione " + (i.giorni ? i.giorni + " giorni" : "non scritta") : "")));
+      if (i.esito === "insufficiente") {
+        const riscontro = ["Utilizzabili " + prNum(i.disponibile_base) + " " + um];
+        if (i.lotti_precedenti) riscontro.push("Ci sono lotti a magazzino con fattura prima del " + data(i.dal));
+        r.append(el("span", { class: "m", style: "grid-column:1/-1" }, riscontro.join(" · ")));
+        if (formati.length) {
+          const acquisti = el("details", { class: "pr-dettagli", style: "grid-column:1/-1;min-width:0" });
+          acquisti.append(el("summary", {}, "Confezioni da verificare"));
+          formati.forEach((f) => acquisti.append(el("div", { class: "m" },
+            [f.descrizione, f.unita, f.fornitore, "Fattura " + f.fattura + " del " + data(f.data)].filter(Boolean).join(" · "))));
+          r.append(acquisti);
+        }
+      }
       if (i.modificabile) {
         const dettaglio = el("details", { "data-ingrediente": i.chiave, "data-previsto": i.previsto_base, style: "grid-column:1/-1;min-width:0" });
         dettaglio.append(el("summary", {}, "Quantità effettiva e lotto"));
@@ -177,7 +219,7 @@
         if (o) r.append(el("div", { class: "m", style: "grid-column:1/-1" }, prNum(m.base) + " " + um + " · " + o.descrizione + " · " + o.fornitore + " · " + (o.lotto || "lotto non rilevato nell’XML") + " · fattura " + o.fattura + " del " + data(o.data)));
       });
       if (i.nome_nostro_id && i.esito !== "saltato" && !i.giorni) {
-        const riga = el("div", { class: "row", style: "grid-column:1/-1" });
+        const riga = el("details", { style: "grid-column:1/-1" }, el("summary", {}, "Imposta durata di conservazione"));
         const inp = el("input", { type: "number", inputmode: "numeric", min: "1", max: "90", placeholder: "Giorni di conservazione (" + arg.p_modalita + ")", "aria-label": "Giorni di conservazione" });
         const b = el("button", { class: "btn small sec", type: "button" }, "Salva durata");
         b.addEventListener("click", async () => {
@@ -187,12 +229,12 @@
           if (error) { avvisoProduzione("Non salvata: " + error.message); return; }
           await anteprimaProduzione();
         });
-        riga.append(inp, b); r.append(riga);
+        riga.append(el("div", { class: "row" }, inp, b)); r.append(riga);
       }
-      c.append(r);
+      (manuali.includes(i) ? daVerificare : pronti).append(r);
     });
     const sc = ris.scadenza || {};
-    c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire: manca la durata di conservazione di almeno un ingrediente (scrivila sopra) o la ricetta non ha ingredienti."));
+    c.append(el("p", { class: sc.stato === "calcolata" ? "msg ok" : "msg" }, sc.stato === "calcolata" ? "Scadenza: " + data(sc.scadenza) : "Scadenza da definire. Verifica le durate di conservazione nei dettagli."));
     const reg = el("button", { type: "button", style: "display:flex;margin:10px auto" }, "Registra produzione");
     reg.addEventListener("click", async () => {
       if (!$("pr-dest").value) { avvisoProduzione("Scegli la destinazione della produzione."); $("pr-dest").focus(); return; }
@@ -208,6 +250,8 @@
         azzeraAnteprima(); $("pr-q").value = ""; $("pr-misurate").value = "";
         const ricevuta = $("pr-ricevuta");
         ricevuta.replaceChildren(el("h3", {}, "Produzione registrata · " + out.lotto));
+        ricevuta.append(el("p", {}, "Scarico registrato per " + scaricabili + (scaricabili === 1 ? " ingrediente." : " ingredienti.")));
+        if (manuali.length) ricevuta.append(el("p", { class: "msg" }, "Senza scarico: " + manuali.map((i) => i.testo).join(", ") + "."));
         ricevuta.append(azioniLottoProduzione(out.lotto, destinazione));
         await caricaProduzione();
         ricevuta.scrollIntoView({ block: "center" });
@@ -220,7 +264,7 @@
       const accetto = el("input", { type: "checkbox" });
       reg.disabled = true;
       accetto.addEventListener("change", () => { reg.disabled = !accetto.checked || modifichePendenti; });
-      c.append(el("label", {}, accetto, " Ho verificato gli ingredienti che resteranno senza scarico automatico."));
+      c.append(el("label", {}, accetto, " Confermo la registrazione con " + manuali.length + (manuali.length === 1 ? " ingrediente senza scarico." : " ingredienti senza scarico.")));
     }
     c.append(reg);
     box.append(c);
@@ -234,9 +278,11 @@
   $("pr-chiudi").addEventListener("click", () => $("pr-dialogo").close());
   $("pr-dialogo").addEventListener("cancel", (e) => { if (prSalvataggio) e.preventDefault(); });
   $("pr-calcola").addEventListener("click", anteprimaProduzione);
-  ["pr-ricetta", "pr-q", "pr-u", "pr-mod", "pr-data", "pr-misurate"].forEach((id) => {
+  ["pr-ricetta", "pr-q", "pr-u", "pr-mod", "pr-data", "pr-misurate", "pr-resa-litri", "pr-conservazione-numero"].forEach((id) => {
     const campo = $(id);
     campo.addEventListener(campo.tagName === "SELECT" ? "change" : "input", () => {
+      if (id === "pr-ricetta") suggerisciUnitaProduzione(prRicette.find((x) => x.id === campo.value));
+      if (id === "pr-mod") $("pr-conservazione-numero").value = "";
       azzeraAnteprima(); mostraResaProduzione();
       $("pr-ricevuta").replaceChildren();
     });

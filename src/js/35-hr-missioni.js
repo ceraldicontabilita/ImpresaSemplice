@@ -9,6 +9,7 @@
   const hmNome = (id) => { const x = hmPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
   function disegnaHrMiss() {
     const box = $("hm-corpo"); box.replaceChildren(); const m = hmMod;
+    box.append(el("p", {class:"muted"}, "Le missioni salvate compaiono nel Foglio presenze e nel riepilogo per il consulente. Le programmate restano da confermare; le concluse sono distinte dalle annullate."), pulsanteGC("Apri presenze e riepilogo",()=>vaiA("s11/presenze"),"sec"));
     const pers = el("select", { "aria-label": "Persona" }, el("option", { value: "" }, "Scegli una persona"), ...hmPers.filter((p) => p.attivo || (m && m.dipendente_id === p.id)).map((p) => el("option", { value: p.id }, p.nominativo))); pers.value = m ? m.dipendente_id : "";
     const dove = el("input", { type: "text", value: m ? m.destinazione : "", placeholder: "Per esempio Roma, fiera", autocomplete: "off", "aria-label": "Dove" }), motivo = el("input", { type: "text", value: m && m.motivo ? m.motivo : "", placeholder: "Facoltativo", autocomplete: "off", "aria-label": "Motivo" });
     const dal = el("input", { type: "date", value: m ? m.dal : hrOggi(), "aria-label": "Dal" }), al = el("input", { type: "date", value: m ? m.al : hrOggi(), "aria-label": "Al" });
@@ -22,8 +23,11 @@
       if (r.error) { salva.disabled = false; avviso("Non salvata: " + r.error.message); return; } hmMod = null; await caricaHrMiss();
     });
     const riga = el("div", { class: "row", style: "margin-top:10px" }, salva); if (m) { const an = el("button", { type: "button", class: "sec" }, "Lascia stare"); an.addEventListener("click", () => { hmMod = null; disegnaHrMiss(); }); riga.append(an); }
-    box.append(el("div", { class: "hp-forma card" }, el("b", {}, m ? "Modifica la missione" : "Nuova missione"), el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
+    const modulo = el("details", {class:"card modulo-compatto", id:"hm-modulo"}, el("summary",{},m ? "Modifica la missione" : "Nuova missione"));
+    modulo.open = Boolean(m);
+    modulo.append(el("div", { class: "hp-forma card" }, el("label", {}, "Persona"), pers, el("label", {}, "Dove"), dove,
       el("div", { class: "hp-barra" }, el("div", {}, el("label", {}, "Dal"), dal), el("div", {}, el("label", {}, "Al"), al)), el("label", {}, "Motivo"), motivo, el("label", {}, "Spese (euro)"), spese, el("label", {}, "Nota"), nota, riga));
+    box.append(modulo);
     const lab = el("label", { style: "display:flex;align-items:center;gap:8px;margin:6px 0;font-size:1rem" }), cb = el("input", { type: "checkbox", style: "width:auto;min-height:0" });
     cb.checked = hmSoloAperte; cb.addEventListener("change", () => { hmSoloAperte = cb.checked; disegnaHrMiss(); }); lab.append(cb, "Solo le missioni programmate"); box.append(lab);
     const lista = hmLista.filter((x) => !hmSoloAperte || x.stato === "programmata");
@@ -34,6 +38,7 @@
       { t: "Motivo", v: (x) => x.motivo || "—" }, { t: "Spese", n: true, v: (x) => (x.spese !== null && x.spese !== undefined ? euro(x.spese) : "—") },
       { t: "Stato", v: (x) => etichettaGC(x.stato, x.stato === "conclusa" ? "fatto" : x.stato === "programmata" ? "info" : "neutro") },
       { t: "Azioni", az: true, v: (x) => { const w = el("span", {}); w.append(pulsanteGC("Modifica", () => { hmMod = x; disegnaHrMiss(); window.scrollTo({ top: 0 }); }, "small sec"));
-        if (x.stato === "programmata") w.append(" ", pulsanteGC("Conclusa", () => stato(x, "conclusa"), "small"), " ", pulsanteGC("Annulla", () => { if (confirm("Annullare questa missione?")) stato(x, "annullata"); }, "small sec")); return w; } },
+        if (x.stato === "programmata") w.append(" ", pulsanteGC("Conclusa", () => stato(x, "conclusa"), "small"));
+        if (x.stato !== "annullata") w.append(" ", pulsanteGC("Annulla", () => { if (confirm("Annullare questa missione? Se è già stata comunicata, invia al consulente il riepilogo aggiornato.")) stato(x, "annullata"); }, "small sec")); return w; } },
     ], lista));
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=37570213">
+<link rel="stylesheet" href="stile.css?v=1e6dbc56">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -77,8 +77,37 @@
         <div><span>Versamenti</span><b id="f24-n">–</b></div>
         <div><span>Totale versato</span><b id="f24-tot">–</b></div>
       </div>
-      <input id="f24-cerca" type="search" placeholder="Cerca codice tributo o protocollo" aria-label="Cerca">
+      <input id="f24-cerca" type="search" autocomplete="off" placeholder="Cerca codice tributo o protocollo" aria-label="Cerca">
       <div id="f24-lista"></div>
+      <details id="f24-calcolatore" class="card">
+        <summary>Calcola il ravvedimento</summary>
+        <p id="f24-stima-tributo"></p>
+        <form id="f24-controllo-stima" class="row">
+          <label>Importo originario del tributo (€) <input name="capitale" type="number" min="0.01" step="0.01" required></label>
+          <label>Scadenza effettiva <input name="scadenza" type="date" required></label>
+          <label>Data del pagamento del tributo, se già versato <input name="versamento" type="date"></label>
+          <label>Data prevista per sanzione e interessi <input name="perfezionamento" type="date" required></label>
+          <label>Termine della dichiarazione annuale <input name="dichiarazione" type="date"></label>
+          <label>Termine della dichiarazione successiva, se applicabile <input name="successiva" type="date"></label>
+          <button type="submit" class="btn small">Calcola</button>
+        </form>
+        <p class="muted">Stima ordinaria per i tributi gestiti dall’Agenzia delle Entrate. Se il tributo è ancora da pagare, lascia vuota la sua data per simulare il versamento insieme a sanzione e interessi. Per avvisi o altri atti già ricevuti occorre verificare la procedura applicabile.</p>
+        <div id="f24-stima-esito" aria-live="polite"></div>
+      </details>
+      <details id="f24-controllo-ravvedimento" class="card">
+        <summary>Controllo versamenti e ravvedimento</summary>
+        <div class="row">
+          <input id="f24-controllo-cerca" type="search" autocomplete="off" aria-label="Cerca per codice tributo, descrizione o protocollo" placeholder="Codice tributo, descrizione o protocollo">
+          <select id="f24-controllo-esito" aria-label="Esito del controllo">
+            <option value="">Tutti gli esiti</option>
+            <option value="ravvedimento">Ravvedimenti e accessori</option>
+            <option value="ritardo">Versamenti oltre scadenza</option>
+            <option value="verifica">Da verificare</option>
+          </select>
+        </div>
+        <div id="f24-controllo-righe" aria-live="polite"></div>
+      </details>
+
       <div id="f24-soli"></div>
       <p class="muted">Da quietanze dell'Agenzia e copie di sportello lette da Drive. Un versamento entra solo se i tributi a debito meno i crediti fanno il saldo, al centesimo.</p>
     </div>
@@ -136,26 +165,34 @@
       <p class="muted">Netto per dipendente (13ª = tredicesima, 14ª = quattordicesima). I periodi di rapporto si leggono dai documenti già archiviati: ricevute UNILAV (assunzione, proroga, cessazione) e moduli di recesso (dimissioni). Il rapporto finisce il giorno prima della decorrenza delle dimissioni. Un mese senza cedolino <b>dentro</b> il rapporto è «manca» (da richiedere al consulente); <b>fuori</b> dal rapporto è «non in forza». Senza documenti per quel dipendente vale il vecchio controllo: «manca» tra il primo e l'ultimo cedolino. Cedolini da dicembre 2022 per Vincenzo e Valerio Ceraldi, dal 2023 per tutti.</p>
     </div>
     <div id="p-associa" hidden>
-      <div class="tabs" id="as-modo"><button type="button" data-modo="fornitori" class="on">Fornitori</button><button type="button" data-modo="proposte">Proposte</button><button type="button" data-modo="schede">Schede tecniche</button><button type="button" data-modo="prodotti">Da decidere</button><button type="button" data-modo="dizionario">Dizionario</button></div>
-      <div id="as-fornitori">
+      <div class="tabs" id="as-modo" role="group" aria-label="Viste del dizionario">
+        <button type="button" data-modo="prodotti" aria-pressed="false">Da decidere</button>
+        <button type="button" data-modo="dizionario" aria-pressed="false">Dizionario</button>
+        <button type="button" data-modo="fornitori" aria-pressed="false">Fornitori</button>
+        <button type="button" data-modo="schede" aria-pressed="false">Schede tecniche</button>
+        <button type="button" data-modo="proposte" aria-pressed="false">Proposte</button>
+      </div>
+      <div id="as-fornitori" hidden>
         <div class="forn-banner"></div>
-        <div class="card"><b>Quali fornitori vendono merce per la produzione?</b><p class="muted" style="margin:4px 0 0">Solo i prodotti dei fornitori di merce entrano in coda. Bollette, servizi e affitti: «Non è merce».</p></div>
         <div class="row"><select id="as-stato" aria-label="Fornitori"><option value="da_decidere">Da decidere</option><option value="merce">Merce</option><option value="non_merce">Non è merce</option></select>
           <input id="as-cerca-f" type="search" placeholder="Cerca fornitore" aria-label="Cerca fornitore"></div>
         <div id="as-lista-f"></div>
       </div>
       <div id="as-proposte" hidden>
-        <p class="muted">Per ogni nome del ricettario, gli articoli di fattura non ancora associati che lo contengono. Sono <b>proposte</b>: spunta solo quelli giusti e conferma. «Seleziona quelli che iniziano col nome» spunta i più probabili (es. «ZUCCHERO SUPERFINE…»), ma controlla sempre: «PASTA NIDI SEMOLA» non è semola.</p>
+        <details class="as-guida"><summary>Come confermare le proposte</summary><p>Controlla la descrizione XML prima di scegliere il nome canonico.</p></details>
         <input id="as-cerca-pr" type="search" placeholder="Cerca un nome o un articolo" aria-label="Cerca nelle proposte" autocomplete="off">
         <div id="as-lista-pr"></div>
       </div>
       <div id="as-schede" hidden>
-        <p class="muted">Per ogni prodotto che usi nelle ricette o che è entrato con fattura serve la <b>scheda tecnica</b> del fornitore: ingredienti, allergeni, additivi (coloranti, conservanti). Gli allergeni scritti qui entrano nella ricetta e sull'etichetta. Copia i dati dalla scheda (o dall'etichetta del prodotto): una scheda resta «da confermare» finché non la confermi.</p>
+        <details class="as-guida"><summary>Da dove prendere i dati</summary><p>Usa la scheda tecnica del fornitore o l&rsquo;etichetta del prodotto per ingredienti e allergeni.</p></details>
         <input id="as-cerca-sc" type="search" placeholder="Cerca un prodotto" aria-label="Cerca un prodotto" autocomplete="off">
         <div id="as-lista-sc"></div>
       </div>
       <div id="as-prodotti" hidden>
-        <input id="as-cerca-p" type="search" placeholder="Cerca prodotto o fornitore" aria-label="Cerca prodotto">
+        <div class="lavoro-barra">
+          <input id="as-cerca-p" type="search" placeholder="Cerca prodotto o fornitore" aria-label="Cerca in Da decidere" autocomplete="off">
+          <a class="btn sec" href="#/s1/importa">Importa fatture</a>
+        </div>
         <datalist id="as-nomi"></datalist>
         <div id="as-lista-p"></div>
       </div>
@@ -166,18 +203,21 @@
     </div>
     </div>
     <div id="p-prodotti" hidden>
+      <div class="lavoro-barra"><a class="btn sec" href="#/s14/ricette">Ricettario</a><button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
+        <button type="button" id="pr-diretto" class="sec">+ Prodotto che non produciamo</button>
+      </div>
       <div class="tot">
         <div><span>Prodotti</span><b id="pr-n">–</b></div>
         <div><span>Da completare</span><b id="pr-dc">–</b></div>
       </div>
-      <div class="row">
+      <details class="filtri-adattivi card"><summary>Cerca e filtra prodotti</summary>
+<div class="row">
         <input id="pr-cerca" type="search" placeholder="Cerca prodotto o codice" aria-label="Cerca prodotto">
-        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">Tutti</option><option value="dc">Da completare</option><option value="ricetta">Li produciamo (da ricetta)</option><option value="diretto">Non li produciamo</option><option value="nascosti">Nascosti (basi, non in menu)</option></select>
+        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">In vendita</option><option value="qromo">Importati da Qromo</option><option value="qromo-revisione">Da revisionare · Qromo</option><option value="dc">Da completare</option><option value="ricetta">Da ricetta</option><option value="diretto">Prodotti diretti</option><option value="nascosti">Nascosti</option><option value="qualunque">Tutti i prodotti</option></select>
+        <select id="pr-categoria-filtro" aria-label="Categoria del menu"><option value="">Tutte le categorie</option></select>
+        <select id="pr-canale-filtro" aria-label="Canale del prezzo"><option value="">Banco e sala</option><option value="prezzo_banco">Con prezzo banco</option><option value="prezzo_tavolo">Con prezzo sala</option></select>
       </div>
-      <div class="row" style="margin:8px 0">
-        <button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
-        <button type="button" id="pr-diretto" class="sec">+ Prodotto che non produciamo</button>
-      </div>
+      </details>
       <div id="pr-scelta" class="card" hidden>
         <b>Scegli la ricetta</b>
         <input id="pr-cerca-r" type="search" placeholder="Cerca ricetta" aria-label="Cerca ricetta" style="margin-top:6px">
@@ -188,14 +228,17 @@
     </div>
     <div id="p-costiacq" hidden>
       <p class="msg">Prodotti <b>acquistati</b> da Acquaviva/Vandemoortele: costo di <b>un pezzo</b> = ultimo prezzo di fattura al kg × grammi del pezzo. Il margine è sul prezzo al banco e <b>non è l'utile netto</b> (mancano personale, affitto, imposte). Gli abbinamenti ai prodotti del banco sono da confermare.</p>
-      <label>Mostra<select id="ca-filtro"><option value="tutti">Tutti i prodotti acquistati</option><option value="banco">Solo quelli collegati al banco (con margine)</option><option value="controllo">Prezzo da controllare</option></select></label>
+      <details class="filtri-adattivi card"><summary>Filtri prodotti</summary><div class="filtri-griglia">
+<label>Mostra<select id="ca-filtro"><option value="tutti">Tutti i prodotti acquistati</option><option value="banco">Solo quelli collegati al banco (con margine)</option><option value="controllo">Prezzo da controllare</option></select></label>
       <label>Cerca<input id="ca-cerca" type="search" placeholder="es. cornetto, sfogliatella"></label>
+      </div></details>
       <div id="ca-box"></div>
     </div>
     <div id="p-ricette" hidden>
       <div class="row">
-        <input id="ri-cerca" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta">
-        <select id="ri-filtro" aria-label="Quali ricette"><option value="tutte">Tutte</option><option value="menu">Nel Menu</option><option value="nonmenu">Non nel Menu</option><option value="semi">Preparazioni interne</option><option value="senzaporzioni">Mancano i pezzi per dose</option><option value="senzapeso">Manca il peso del pezzo</option><option value="senzabase">Varianti senza base collegata</option></select>
+        <input id="ri-cerca" name="ricettario_ricerca" type="search" autocomplete="off" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta">
+        <select id="ri-filtro" aria-label="Filtra ricettario"><option value="tutte">Tutte</option><option value="rosticceria">Rosticceria</option><option value="pasticceria">Pasticceria</option><option value="gelateria">Gelateria</option><option value="menu">Nel Menu</option><option value="semi">Basi e preparazioni interne</option><option value="varianti">Con varianti</option></select>
+        <span id="ri-numero" class="muted" aria-live="polite"></span>
       </div>
       <div id="ri-lista"></div>
     </div>
@@ -204,6 +247,7 @@
       <div class="row">
         <select id="mese" aria-label="Mese"></select>
         <input id="cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca">
+        <a class="btn sec" href="#/s1/importa">Importa fatture</a>
       </div>
       <div class="tot">
         <div><span>Fatture del mese</span><b id="n-mese">–</b></div>
@@ -213,13 +257,6 @@
       </div>
       <p id="nota-mese" class="muted"></p>
       <div id="lista"></div>
-      <details class="card" id="fc-box">
-        <summary style="font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center">Carica fatture XML (anche uno ZIP)</summary>
-        <p class="muted">Per esempio l'esportazione «Fatture ricevute» dell'Agenzia delle Entrate. Ogni fattura già presente viene riconosciuta e non si duplica; un file che non è una fattura resta segnalato con il motivo.</p>
-        <input id="fc-file" type="file" accept=".xml,.zip,application/zip,text/xml,application/xml" multiple>
-        <div class="row" style="margin-top:10px"><button type="button" id="fc-avvia">Carica le fatture</button></div>
-        <p id="fc-esito" class="muted"></p>
-      </details>
       <div class="forn-banner"></div>
     </div>
     <div id="p-cassa" hidden>
@@ -334,7 +371,8 @@
     </div>
     <div id="p-inserisci" hidden>
       <p class="muted">Registra a mano un'entrata o un'uscita. La registrazione va alla data del fatto e vale dal 01/01/2026 in poi.</p>
-      <div class="inv" style="grid-template-columns:1fr 1fr">
+      <details class="card modulo-compatto" id="modulo-inserisci"><summary>Nuova registrazione</summary>
+<div class="inv" style="grid-template-columns:1fr 1fr">
         <select id="ins-registro" aria-label="Registro">
           <option value="cassa">Prima Nota Cassa</option><option value="banca">Prima Nota Banca</option>
           <option value="sumup">Mastercard SumUp</option><option value="carta">Carte</option>
@@ -354,18 +392,29 @@
         <button type="button" id="ins-indietro" class="btn">Indietro</button>
         <button type="button" id="ins-salva" class="btn primary">Salva</button>
       </div>
+      </details>
       <h3 style="margin:.8rem 0 .2rem">Ultime registrazioni fatte a mano</h3>
       <p class="muted">Se hai sbagliato, «Annulla»: la riga non si cancella, resta annullata con la data. I corrispettivi e i versamenti in banca non si inseriscono qui: arrivano dai file del registratore e dall'estratto della banca.</p>
       <div id="ins-ultimi"></div>
     </div>
     <div id="p-importa" hidden>
-      <p class="muted">Carica fatture elettroniche (XML o ZIP con XML). Le fatture già presenti vengono riconosciute e non si duplicano. I PDF, gli estratti e gli F24 arrivano da Drive, nella cartella «00 DA LEGGERE»: il sistema li legge da solo ogni 5 minuti.</p>
-      <label>File XML o ZIP<input id="im-file" type="file" accept=".xml,.zip" multiple></label>
-      <div class="inv" style="grid-template-columns:1fr 1fr">
-        <button type="button" id="im-avvia" class="btn primary">Importa</button>
-        <span></span>
-      </div>
-      <p id="im-esito" class="muted"></p>
+      <form class="card im-caricamento" id="im-form">
+        <div class="im-selezione">
+          <label for="im-file">Fatture e corrispettivi <span class="muted">XML, P7M o ZIP</span></label>
+          <input id="im-file" type="file" accept=".xml,.p7m,.zip" multiple required>
+        </div>
+        <button type="submit" id="im-avvia">Importa file</button>
+      </form>
+      <p id="im-esito" role="status"></p>
+      <div id="im-azioni"></div>
+      <details id="im-dettagli" hidden>
+        <summary>Dettagli dei file</summary>
+        <ul id="im-problemi"></ul>
+      </details>
+      <nav class="im-link" aria-label="Altri documenti">
+        <a href="#/s3/estratti-tutti">Estratti e movimenti BPM</a>
+        <a href="archivio-originali.html">Archivio originali</a>
+      </nav>
     </div>
     <div id="p-dashboard" hidden>
       <p class="muted">Riepilogo dell'attività. Ogni numero rimanda alla pagina che lo produce.</p>
@@ -376,7 +425,7 @@
       <div id="al-box"></div>
     </div>
     <div id="p-corrispettivi" hidden>
-      <p class="muted">Chiusure giornaliere del registratore di cassa (sola lettura). Dal 2026 in avanti.</p>
+      <div class="lavoro-barra"><a class="btn sec" href="#/s1/importa">Importa chiusure del registratore</a></div>
       <div id="cor-box"></div>
     </div>
     <div id="p-righeacquisti" hidden>
@@ -386,17 +435,27 @@
     </div>
     <div id="p-listini" hidden>
       <p class="msg">Prezzi <b>indicativi</b> dai listini dei fornitori (catalogo bar di luglio 2026 e listino Acquaviva 2026), IVA esclusa. <b>Non sono prezzi pagati</b>: il prezzo pagato resta quello della fattura. Da confermare con i listini originali.</p>
-      <div class="row">
+      <details class="filtri-adattivi card"><summary>Filtri listini</summary><div class="filtri-griglia">
+<div class="row">
         <label>Fornitore<select id="li-forn"></select></label>
         <label>Categoria<select id="li-cat"></select></label>
       </div>
       <label>Nome nostro<select id="li-nn"><option value="">Tutti</option><option value="coll">Collegati al nome nostro</option><option value="prop">Collegamenti da confermare</option><option value="no">Non collegati</option></select></label>
       <label>Cerca<input id="li-cerca" type="search" placeholder="es. peroni, farina, CC-0155"></label>
       <label class="ck"><input id="li-conf" type="checkbox"> Confronta i fornitori: solo prodotti presenti in più listini</label>
+      </div></details>
       <div id="li-box"></div>
     </div>
     <div id="p-atti" hidden>
-      <p class="muted">Comunicazioni, avvisi e atti degli enti (sola lettura).</p>
+      <div class="atti-filtri" role="group" aria-label="Filtri atti amministrativi">
+        <select id="at-stato" aria-label="Stato">
+          <option value="aperti">Da seguire</option>
+          <option value="chiusi">Chiusi</option>
+          <option value="tutti">Tutti gli stati</option>
+        </select>
+        <select id="at-tipo" aria-label="Tipo di atto"><option value="">Tutti i tipi</option></select>
+        <input id="at-cerca" type="search" aria-label="Cerca negli atti" placeholder="Cerca negli atti">
+      </div>
       <div id="at-box"></div>
     </div>
     <div id="p-protocollo" hidden>
@@ -443,7 +502,7 @@
         <div><span>Credito totale</span><b id="bs-tot">–</b></div>
         <div><span>Pagamenti da assegnare</span><b id="bs-da">–</b></div>
       </div>
-      <h3 style="margin:.8rem 0 .4rem">Nuovo albergatore</h3>
+      <details class="card bb-nuovo"><summary>Nuovo albergatore</summary>
       <div class="inv" style="grid-template-columns:1fr 1fr">
         <input id="bs-nuovo" type="text" placeholder="Nome della struttura" aria-label="Nome della struttura" style="grid-column:1/-1">
         <input id="bs-referente" type="text" placeholder="Referente" aria-label="Referente">
@@ -454,6 +513,7 @@
         <button id="bs-aggiungi" class="btn small" type="button" style="grid-column:1/-1">Crea e prepara l'invito</button>
       </div>
       <p class="muted">Dopo aver creato l'anagrafica ti compare il link da inviare per WhatsApp o per posta. L'albergatore lo apre, sceglie lui il PIN (tu non lo vedi mai) e mette l'app sulla schermata Home. Il nome è quello dei link di pagamento: «Ricarica colazioni – nome».</p>
+      </details>
       <div id="bs-invito" class="inv" hidden></div>
       <div id="lista-bs"></div>
       <h3 style="margin:1rem 0 .4rem">Pagamenti SumUp da assegnare</h3>
@@ -469,13 +529,14 @@
       <button id="bn-camera" class="btn small" type="button" hidden>Leggi con la fotocamera</button>
       <video id="bn-video" playsinline muted hidden style="width:100%;max-height:50vh;margin-top:.5rem;border-radius:10px;background:#000"></video>
       <p class="muted">Ogni QR si legge una sola volta: qui si scala il credito dell'albergo. Un QR già usato o annullato non scala nulla.</p>
-      <h3 style="margin:1rem 0 .4rem">Banco da tablet</h3>
+<details class="card modulo-compatto"><summary>Configura il banco da tablet</summary>      <h3 style="margin:1rem 0 .4rem">Banco da tablet</h3>
       <p class="muted">Il tablet del banco apre la pagina «banco.html» e legge i QR con un PIN del banco (6 cifre, scelto da te). Vede solo la lettura dei QR, nient'altro del gestionale.</p>
       <div class="inv" style="grid-template-columns:1fr auto">
         <input id="bn-pin" type="password" inputmode="numeric" maxlength="6" placeholder="Nuovo PIN del banco" aria-label="PIN del banco">
         <button id="bn-pin-salva" class="btn small" type="button">Imposta il PIN</button>
       </div>
       <p><a id="bn-link-tablet" class="btn small" href="banco.html" target="_blank" rel="noopener">Apri la pagina del tablet</a></p>
+</details>
       <h3 style="margin:1rem 0 .4rem">Ultime letture</h3>
       <div id="lista-bn"></div>
     </div>
@@ -557,9 +618,11 @@
         <div><span>Non pubblicati</span><b id="cq-no">–</b></div>
       </div>
       <p class="muted">La carta dei clienti si aggiorna da sola dal Menu: compaiono i prodotti sempre visibili o nel loro orario (ora italiana) con almeno un prezzo deciso. Gli allergeni si vedono solo se confermati.</p>
-      <div class="inv" style="grid-template-columns:1fr auto"><input id="cq-link" type="text" readonly aria-label="Indirizzo della carta"><button id="cq-copia" class="btn small" type="button">Copia</button></div>
+      <details class="card modulo-compatto"><summary>Apri, copia o stampa la carta e il QR</summary>
+<div class="inv" style="grid-template-columns:1fr auto"><input id="cq-link" type="text" readonly aria-label="Indirizzo della carta"><button id="cq-copia" class="btn small" type="button">Copia</button></div>
       <p><a id="cq-apri" class="btn small" href="carta.html" target="_blank" rel="noopener">Apri la carta</a> <button id="cq-stampa" class="btn small" type="button">Stampa il QR</button></p>
       <div id="cq-qr" style="width:200px;max-width:60vw;background:#fff;padding:8px;border-radius:10px"></div>
+      </details>
       <h3 style="margin:1rem 0 .4rem">Prodotti non pubblicati</h3>
       <div id="lista-cq"></div>
     </div>
@@ -574,22 +637,36 @@
       <div id="lista-vt"></div>
     </div>
     <div id="p-magazzino" hidden>
-      <div class="tot">
+      <div class="mg-sintesi">
+<div class="tot">
         <div><span>Prodotti con giacenza</span><b id="mg-n">–</b></div>
         <div><span>Nel carrello</span><b id="mg-car">–</b></div>
         <div><span>In scadenza o scaduti</span><b id="mg-sc">–</b></div>
         <div><span>Senza nome nostro</span><b id="mg-da">–</b></div>
       </div>
-      <div class="tabs" id="mg-tab"><button type="button" data-t="giacenze" class="on">Giacenze per prodotto</button><button type="button" data-t="forniture">Dettaglio forniture</button><button type="button" data-t="carrello">Carrello</button><button type="button" data-t="movimenti">Movimenti</button></div>
+      <div class="tabs" id="mg-tab"><button type="button" data-t="giacenze" class="on">Giacenze per prodotto</button><button type="button" data-t="forniture">Dettaglio forniture</button><button type="button" data-t="carrello">Carrello</button><button type="button" data-t="movimenti">Movimenti</button><button type="button" data-t="conta">Conta fisica</button></div>
+      </div>
       <div id="mg-giacenze">
+
+        <div class="lavoro-barra mg-ricerca">
+        <a class="btn" href="magazzino.html?modo=prelievo" target="_blank" rel="noopener">Preleva dal magazzino · Tablet</a>
+        <input id="mg-cerca" type="search" placeholder="Cerca un prodotto o un fornitore" aria-label="Cerca un prodotto" autocomplete="off">
+        <div class="tabs" id="mg-filtro"><button type="button" data-f="tutti" class="on">Tutti</button><button type="button" data-f="scad">Vecchi (oltre 30 giorni)</button><button type="button" data-f="carrello">Già nel carrello</button></div>
+        </div>
+        <div id="lista-mg"></div>
         <details class="card" style="margin:.4rem 0"><summary style="font-weight:700;cursor:pointer">Tre azioni, non confonderle</summary>
           <ul style="margin:.3rem 0 0;padding-left:1.1rem"><li><b>Preleva</b>: il prodotto esce dal magazzino adesso (lo usi o lo porti via). La giacenza scende.</li><li><b>Ordina</b>: lo metti nel carrello per comprarlo. La giacenza non cambia finché non arriva la fattura.</li><li><b>Butta</b>: lo smaltisci con il motivo. Conta come spreco.</li></ul></details>
-        <input id="mg-cerca" type="search" placeholder="Cerca un prodotto o un fornitore" aria-label="Cerca un prodotto" autocomplete="off" style="margin:.5rem 0">
-        <div class="tabs" id="mg-filtro"><button type="button" data-f="tutti" class="on">Tutti</button><button type="button" data-f="scad">Vecchi (oltre 30 giorni)</button><button type="button" data-f="carrello">Già nel carrello</button></div>
-        <div id="lista-mg"></div>
       </div>
       <div id="mg-carrello" hidden></div>
       <div id="mg-movimenti" hidden><div id="lista-mg-mov"></div></div>
+      <section id="mg-conta" hidden>
+        <div class="lavoro-barra">
+          <label for="mg-conta-cerca">Prodotto da contare</label>
+          <input id="mg-conta-cerca" type="search" placeholder="Cerca per nome canonico" autocomplete="off">
+        </div>
+        <div id="mg-conta-risultati"></div>
+        <div id="mg-conta-lotti" aria-live="polite"></div>
+      </section>
     </div>
     <div id="p-produzione" hidden>
       <div class="lavoro-barra">
@@ -604,12 +681,14 @@
         <div class="lavoro-campi">
           <label class="lavoro-intero">Ricetta<select id="pr-ricetta"></select></label>
           <div id="pr-resa" class="muted lavoro-intero" aria-live="polite"></div>
-          <label>Quantità<input id="pr-q" type="number" inputmode="decimal" min="0" step="any" placeholder="Es. 2"></label>
-          <label>Unità<select id="pr-u"><option value="kg">kg</option><option value="pz">pezzi</option></select></label>
+          <label><span id="pr-quantita-label">Quanto vuoi produrre?</span><input id="pr-q" type="number" inputmode="decimal" min="0" step="any" placeholder="Es. 2"></label>
+          <label>Unità<select id="pr-u"><option value="kg">Chili (kg)</option><option value="pz">Pezzi</option><option value="l">Litri (l)</option></select></label>
           <label>Destinazione<select id="pr-dest"><option value="">Scegli la destinazione</option><option value="banco">Banco</option><option value="riserve">Riserve</option><option value="standard">Standard</option></select></label>
-          <label>Conservazione<select id="pr-mod"><option value="frigo">Frigo</option><option value="congelatore">Congelatore</option><option value="abbattitore">Abbattitore</option><option value="ambiente">Ambiente</option></select></label>
+          <label>Conservazione<select id="pr-mod"><option value="frigo">Frigo</option><option value="congelatore">Congelatore</option><option value="abbattitore">Abbattitore</option><option value="ambiente">Fuori frigo (temperatura ambiente)</option></select></label>
+          <label id="pr-conservazione-label"><span id="pr-conservazione-titolo">Quale frigo?</span><select id="pr-conservazione-numero"><option value="">Scegli numero</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
           <label for="pr-data">Data di produzione<input id="pr-data" type="date"></label>
           <label id="pr-misurate-label" hidden>Dosi effettivamente lavorate<input id="pr-misurate" type="number" min="0.001" step="any" inputmode="decimal"></label>
+          <label id="pr-resa-litri-label" hidden>Litri ottenuti con una dose<input id="pr-resa-litri" type="number" min="0.001" step="any" inputmode="decimal"></label>
         </div>
         <div class="lavoro-barra"><button type="button" id="pr-calcola" class="btn">Calcola anteprima</button></div>
         <p id="pr-errore" class="msg" role="status" hidden></p>
@@ -621,6 +700,7 @@
         <input id="rm-cerca" type="search" aria-label="Cerca prodotto, fornitore, fattura o lotto" placeholder="Cerca prodotto, fornitore, fattura o lotto">
         <select id="rm-filtro" aria-label="Stato del lotto"><option value="tutti">Tutte le righe</option><option value="verifica">Lotto in XML da verificare</option><option value="presente">Lotto rilevato nell’XML</option></select>
       </div>
+      <p class="muted"><a href="archivio-originali.html?tipo=certificazioni">Carica o consulta certificazioni fornitori</a></p>
       <div id="rm-conteggi" aria-live="polite"></div>
       <div id="rm-lista" aria-live="polite"></div>
       <details class="lavoro-note"><summary>Quando il codice non è riportato nell’XML</summary><p>Verifica l’etichetta o il DDT. La scadenza o il TMC con almeno giorno e mese consentono, nei casi previsti, di omettere un codice separato (art. 17, comma 7, lett. a, D.Lgs. 231/2017). La verifica va documentata sulla singola consegna.</p><p>Questa pagina legge le righe già entrate in magazzino dalle fatture.</p></details>
@@ -1004,18 +1084,22 @@
       <div id="hc-corpo"></div>
     </div>
     <div id="p-lavmag" hidden>
-      <p class="muted">Promemoria dei prodotti da prendere dal magazzino: li vede il tablet del magazzino. Chi li prende mette il suo PIN personale e il magazzino scarica da solo (FIFO) segnando chi l'ha preso. Tablet: <a id="lm-link" href="magazzino.html" target="_blank" rel="noopener">apri la lavagna del tablet</a>.</p>
-      <div class="card">
+      <div class="lavoro-barra"><a class="btn sec" href="#/s14/magazzino">Magazzino</a><a class="btn sec" id="lm-link" href="magazzino.html" target="_blank" rel="noopener">Apri sul tablet</a></div>
+      <details class="card modulo-compatto" id="modulo-lavmag"><summary>Aggiungi alla lavagna</summary>
+<div class="card">
         <label for="lm-nome">Prodotto (nome nostro)</label><input id="lm-nome" type="text" list="lm-nomi" placeholder="Scrivi e scegli un nome nostro" autocomplete="off"><datalist id="lm-nomi"></datalist>
+        <p id="lm-saldo" class="muted" role="status" hidden></p>
         <div class="row"><div><label for="lm-q">Quantità</label><input id="lm-q" type="text" inputmode="decimal" placeholder="Es. 2"></div><div><label for="lm-u">Unità</label><select id="lm-u"><option>kg</option><option>g</option><option>l</option><option>ml</option><option>pz</option></select></div></div>
-        <label for="lm-testo">Oppure scrivi un promemoria libero (senza scarico)</label><input id="lm-testo" type="text" placeholder="Es. teglie del forno" autocomplete="off">
+        <details><summary>Promemoria senza scarico</summary><label for="lm-testo">Promemoria</label><input id="lm-testo" type="text" placeholder="Es. teglie del forno" autocomplete="off"></details>
         <div class="row" style="margin-top:8px"><button type="button" id="lm-aggiungi">Aggiungi alla lavagna</button></div>
       </div>
+      </details>
       <div id="lm-lista"></div>
     </div>
     <div id="p-scorte" hidden>
       <p class="muted">Per ogni prodotto: la scorta minima e che cosa ordinare quando scende sotto. Il magazzino scala da solo ad ogni produzione e ad ogni prelievo; sotto la soglia l'articolo scelto entra nel <b>carrello</b> (Ordini) con la quantità preimpostata. L'amministratore conferma o modifica e poi invia l'ordine, diviso per fornitore.</p>
-      <div class="card">
+      <details class="card modulo-compatto" id="modulo-scorte"><summary>Imposta una scorta minima</summary>
+<div class="card">
         <label for="sc-nome">Prodotto (nome nostro)</label><select id="sc-nome"></select>
         <div class="row"><div><label for="sc-fam">Si misura in</label><select id="sc-fam"><option value="massa">peso (grammi / kg)</option><option value="volume">volume (ml / litri)</option><option value="pezzi">pezzi</option></select></div><div><label for="sc-min">Scorta minima</label><input id="sc-min" type="text" inputmode="decimal" placeholder="Es. 5"></div><div><label for="sc-u">in</label><select id="sc-u"></select></div></div>
         <label for="sc-forn">Ordina da</label><select id="sc-forn"></select>
@@ -1023,6 +1107,7 @@
         <div class="row"><div><label for="sc-q">Quantità da ordinare</label><input id="sc-q" type="text" inputmode="decimal" placeholder="Es. 2"></div><div><label for="sc-qu">Unità dell'ordine (come in fattura)</label><input id="sc-qu" type="text" placeholder="Es. KG, CT, PZ"></div></div>
         <div class="row" style="margin-top:8px"><button type="button" id="sc-salva">Salva la scorta minima</button></div>
       </div>
+      </details>
       <div id="sc-lista"></div>
     </div>
     <div id="p-analitiche" hidden>
@@ -1041,7 +1126,7 @@
       <div class="row"><div><label for="bv-data">Giorno</label><input id="bv-data" type="date"></div><div style="align-self:end"><button type="button" class="small sec" id="bv-ieri">Ieri</button> <button type="button" class="small sec" id="bv-oggi">Oggi</button></div></div>
       <h3 style="margin:1rem 0 .3rem">Mandati al banco</h3>
       <div id="bv-lista"></div>
-      <details class="card" style="margin-top:12px"><summary><b>Manda al banco</b> (dalle riserve o fuori produzione)</summary>
+      <details class="card" style="margin-top:12px"><summary><b>Manda al banco</b> (dai lotti disponibili in riserve)</summary>
         <input id="bv-cerca" type="search" list="bv-ricette" placeholder="Prodotto (scrivi e scegli)" autocomplete="off" aria-label="Prodotto">
         <datalist id="bv-ricette"></datalist>
         <div class="row"><div><label for="bv-q">Quantità</label><input id="bv-q" type="text" inputmode="decimal" placeholder="Es. 10"></div><div><label for="bv-u">Unità</label><select id="bv-u"><option value="pz">pezzi</option><option value="kg">kg</option></select></div></div>
@@ -1065,9 +1150,21 @@
       <div id="ca-corpo"></div>
     </div>
     <div id="p-estrattitutti" hidden>
-      <h2 style="margin:.2rem 0">Estratti</h2>
-      <p class="muted">Tutti gli estratti letti dal sistema (conti correnti, carte di credito, PayPal, SumUp, POS), per società e per mese, dal più vecchio al più recente. «Scarica» scarica il PDF originale dal Drive; «Apri» lo apre.</p>
       <div id="et-corpo"></div>
+      <details class="card" id="bpm-importa">
+        <summary>Importa movimenti Banco BPM</summary>
+        <form id="bpm-form">
+          <label for="bpm-file">PDF «Saldo e movimenti C/C - On line»</label>
+          <div class="row">
+            <input id="bpm-file" type="file" accept=".pdf,application/pdf" required>
+            <button type="submit" id="bpm-leggi">Leggi PDF</button>
+          </div>
+          <p id="bpm-esito" role="status" aria-live="polite"></p>
+          <div id="bpm-anteprima"></div>
+          <button type="button" id="bpm-conferma" hidden>Registra movimenti</button>
+        </form>
+      </details>
+
     </div>
     <div id="p-pacchetto" hidden>
       <h2 style="margin:.2rem 0">Pacchetto mensile per il commercialista</h2>
@@ -1171,10 +1268,18 @@
   <a href="#" id="bb-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16"/></svg>Menu</a>
   <a href="#" id="bb-prezzi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10"/></svg>Prezzi</a>
 </nav>
+<dialog id="ri-variante" aria-labelledby="ri-variante-titolo">
+  <div class="row"><h2 id="ri-variante-titolo">Nuova variante</h2><button id="ri-variante-chiudi" type="button" class="sec">Chiudi</button></div>
+  <div id="ri-variante-corpo"></div>
+</dialog>
+<dialog id="ri-fatture" class="lavoro-dialogo" aria-labelledby="ri-fatture-titolo">
+  <div class="lavoro-barra"><h2 id="ri-fatture-titolo">Fatture per ingrediente</h2><form method="dialog"><button type="submit" class="sec">Chiudi</button></form></div>
+  <div id="ri-fatture-corpo"></div>
+</dialog>
 <div id="et-stampa" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=9f137393"></script>
+<script src="app.js?v=f06f9ece"></script>
 </body>
 </html>
