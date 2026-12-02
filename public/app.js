@@ -1591,12 +1591,21 @@
   // ── Cassa pasticceria: pulsanti locali e conto non fiscale ──
   let cpConfig, cpRighe = [], cpOccupata = false, cpQuantita = "", cpCategoria = "Tutti";
   const CP_COLORI = ["#267548", "#009b83", "#c96d13", "#13a7bd", "#987638", "#745699"];
-  function cpCarica() {
+  let cpVersione = null;
+  async function cpCarica() {
+    $('cp-corpo').replaceChildren(el('p', {class:'cp-vuoto'}, 'Caricamento pulsanti…'));
+    $('cp-config').hidden = true; cpVersione = null;
     try {
-      cpConfig = JSON.parse(localStorage.getItem('cassa_pasticceria_v1') || 'null') || {ip:'192.168.1.66',dispositivo:'local_printer',tasti:[]};
-      if (!Array.isArray(cpConfig.tasti) || !cpConfig.tasti.every(t => typeof t.nome === 'string' && Number.isSafeInteger(t.centesimi) && t.centesimi > 0)) throw new Error('Dati non validi');
-      cpDisegna();
-    } catch(e) { avviso('Impossibile leggere i pulsanti salvati: ' + e.message); }
+      let locale = {};
+      try { locale = JSON.parse(localStorage.getItem('cassa_pasticceria_v1') || '{}') || {}; } catch { /* La tastiera resta nel gestionale. */ }
+      const {data, error} = await db.rpc('cassa_pasticceria_leggi');
+      if (error) throw new Error(error.message);
+      if (!data || !Array.isArray(data.tasti) || typeof data.versione !== 'string') throw new Error('Configurazione non disponibile.');
+      cpConfig = {ip:locale.ip || '192.168.1.66', dispositivo:locale.dispositivo || 'local_printer', tasti:data.tasti};
+      cpVersione = data.versione; cpDisegna();
+    } catch (e) {
+      $('cp-corpo').replaceChildren(el('p', {class:'cp-vuoto'}, 'Pulsanti non disponibili. ' + e.message), cpBottone('Riprova', cpCarica));
+    }
   }
   function cpBottone(t, f, classe = 'sec') {
     const b = el('button',{type:'button',class:classe},t); b.disabled=cpOccupata; b.addEventListener('click',f); return b;
@@ -1665,7 +1674,7 @@
   function cpModifica() {
     const box=$('cp-config');box.replaceChildren();box.hidden=false;
     const form=el('form'),ip=el('input',{value:cpConfig.ip,required:'','aria-label':'Indirizzo stampante'}),dispositivo=el('input',{value:cpConfig.dispositivo,required:'','aria-label':'ID dispositivo ePOS'});
-    form.append(el('h3',{},'Configura pulsanti e stampante'),el('p',{class:'muted'},'Impostazioni salvate in questo browser. Il conto si svuota con «Nuovo conto» o ricaricando la pagina.'),el('label',{},'Indirizzo stampante',ip),el('label',{},'ID dispositivo ePOS',dispositivo));
+    form.append(el('h3',{},'Configura pulsanti e stampante'),el('p',{class:'muted'},'Pulsanti salvati nel gestionale per tutte le postazioni. Stampante impostata in questo browser. Il conto si svuota con «Nuovo conto» o ricaricando la pagina.'),el('label',{},'Indirizzo stampante',ip),el('label',{},'ID dispositivo ePOS',dispositivo));
     const righe=el('div'),campi=[];
     const aggiungi=(t={nome:'',centesimi:0})=>{
       const row=el('div',{class:'cp-campi'}),nome=el('input',{value:t.nome,placeholder:'Dicitura',maxlength:'60',required:'','aria-label':'Dicitura'}),prezzo=el('input',{value:t.centesimi?(t.centesimi/100).toFixed(2):'',placeholder:'Prezzo €',inputmode:'decimal',required:'','aria-label':'Prezzo'}), categoria=el('input',{value:t.categoria||'Pasticceria',maxlength:'30','aria-label':'Reparto',placeholder:'Reparto'}), colore=el('select',{'aria-label':'Colore'});
@@ -1675,15 +1684,26 @@
     };
     cpConfig.tasti.forEach(aggiungi);
     form.append(righe,cpBottone('Aggiungi pulsante',()=>aggiungi()),el('button',{type:'submit'},'Salva configurazione'),cpBottone('Chiudi',()=>{box.hidden=true;}));
-    form.addEventListener('submit',e=>{
+    form.addEventListener('submit',async e=>{
       e.preventDefault();const indirizzo=ip.value.trim();
       if(!/^(\d{1,3}\.){3}\d{1,3}$/.test(indirizzo)||indirizzo.split('.').some(n=>Number(n)>255))return avviso('Inserisci un indirizzo IPv4 valido.');
       if(!/^[A-Za-z0-9_.-]{1,30}$/.test(dispositivo.value.trim()))return avviso('ID dispositivo ePOS non valido.');
       const tasti=[];
       for(const c of campi){const p=c.prezzo.value.trim().replace(',','.');if(!c.nome.value.trim()||!/^\d{1,4}(\.\d{1,2})?$/.test(p)||Number(p)<=0)return avviso('Indica dicitura e prezzo da 0,01 a 9999,99 euro per ogni pulsante.');tasti.push({nome:c.nome.value.trim(),centesimi:Math.round(Number(p)*100),categoria:c.categoria.value.trim()||"Pasticceria",colore:c.colore.value});}
       const config={ip:indirizzo,dispositivo:dispositivo.value.trim(),tasti};
-      try{localStorage.setItem('cassa_pasticceria_v1',JSON.stringify(config));}catch(e){return avviso('Configurazione non salvata: '+e.message);}
-      cpConfig=config;box.hidden=true;cpDisegna();avviso('Configurazione salvata.',true);
+      const controlli = [...form.querySelectorAll('button,input,select')];
+      controlli.forEach(c => c.disabled = true);
+      try {
+        const {data, error} = await db.rpc('cassa_pasticceria_salva', {p_tasti:tasti,p_versione:cpVersione});
+        if (error) throw new Error(error.message);
+        if (!data || typeof data.versione !== 'string') throw new Error('Esito del salvataggio non disponibile. Riapri la cassa per verificare.');
+        cpVersione = data.versione; cpConfig = config;
+        let messaggio = 'Pulsanti salvati nel gestionale.';
+        try { localStorage.setItem('cassa_pasticceria_v1',JSON.stringify({ip:indirizzo,dispositivo:config.dispositivo})); }
+        catch { messaggio += ' Indirizzo stampante valido per questa sessione: il browser non consente di conservarlo.'; }
+        box.hidden=true; cpDisegna(); avviso(messaggio,true);
+      } catch(e) { avviso('Configurazione non salvata: '+e.message); }
+      finally { controlli.forEach(c => c.disabled = false); }
     });box.append(form);box.scrollIntoView({block:'nearest'});
   }
   async function cpStampa() {

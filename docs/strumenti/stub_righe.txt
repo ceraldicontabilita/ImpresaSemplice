@@ -15,4 +15,4 @@ const mk = (t) => { const q = {};
   q.maybeSingle = () => Promise.resolve(esito(null)); q.single = () => Promise.resolve(esito(null));
   q.then = (res, rej) => Promise.resolve(esito(MODO === 'vuoto' ? [] : [RIGA(), RIGA()])).then(res, rej); window.__chiamate.push(t); return q; };
 window.supabase = { createClient: () => ({ auth: { getUser: async()=>({data:{user:{id:'u1',email:'x@y.it'}},error:null}), onAuthStateChange: (f) => { setTimeout(() => f('SIGNED_IN', window.__sessione), 30); return { data: { subscription: { unsubscribe(){} } } }; }, getSession: async () => ({ data: { session: Object.assign({ access_token: 'x' }, window.__sessione) } }), signOut: async () => ({}) },
-  from: (t) => mk(t), rpc: async (n) => { window.__chiamate.push('rpc:' + n); return esito(null); }, storage: { from: () => ({ list: async () => esito([]), download: async () => esito(null) }) } }) };
+  from: (t) => mk(t), rpc: async (n) => { window.__chiamate.push('rpc:' + n); return esito(n === 'cassa_pasticceria_leggi' ? {tasti:[],versione:'vuoto'} : null); }, storage: { from: () => ({ list: async () => esito([]), download: async () => esito(null) }) } }) };
