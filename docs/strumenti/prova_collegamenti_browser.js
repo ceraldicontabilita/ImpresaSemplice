@@ -40,8 +40,10 @@ function routeFor(panel){
   await page.getByRole('button',{name:'Pagamenti effettuati',exact:true}).click();
   await page.locator('#fp-corpo tbody tr.gc-r').filter({hasText:'Natura da verificare'}).waitFor();
   await page.getByRole('button',{name:'Cedolini',exact:true}).click();
-  await page.locator('#fp-corpo').getByRole('columnheader',{name:'Competenza',exact:true}).waitFor();
-  assert.equal(await page.locator('#fp-corpo').getByRole('columnheader',{name:/Bonifici/}).count(),0);
+  const competenza=page.locator('#fp-corpo tbody td[data-l="Competenza"]');
+  await competenza.waitFor();
+  assert.match(await competenza.innerText(),/ottobre 2026/);
+  assert.doesNotMatch(await page.locator('#fp-corpo thead').textContent(),/Bonifici/);
   assert.equal(await page.evaluate(()=>window.__chiamate.includes('cedolini_abbinamenti')),false);
   await navigate('s11/presenze');
   await page.locator('#hp-corpo .hp-grid').waitFor();
