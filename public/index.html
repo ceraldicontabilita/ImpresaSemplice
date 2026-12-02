@@ -203,9 +203,7 @@
     </div>
     </div>
     <div id="p-prodotti" hidden>
-      <div class="lavoro-barra"><a class="btn sec" href="#/s14/ricette">Ricettario</a><button type="button" id="pr-da-ricetta">+ Da una ricetta</button>
-        <button type="button" id="pr-diretto" class="sec">+ Prodotto che non produciamo</button>
-      </div>
+      <div class="lavoro-barra"><a class="btn sec" href="#/s14/ricette">Seleziona ricette in Lotti</a></div>
       <div class="tot">
         <div><span>Prodotti</span><b id="pr-n">–</b></div>
         <div><span>Da completare</span><b id="pr-dc">–</b></div>
@@ -213,18 +211,13 @@
       <details class="filtri-adattivi card"><summary>Cerca e filtra prodotti</summary>
 <div class="row">
         <input id="pr-cerca" type="search" placeholder="Cerca prodotto o codice" aria-label="Cerca prodotto">
-        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">In vendita</option><option value="qromo">Importati da Qromo</option><option value="qromo-revisione">Da revisionare · Qromo</option><option value="dc">Da completare</option><option value="ricetta">Da ricetta</option><option value="diretto">Prodotti diretti</option><option value="nascosti">Nascosti</option><option value="qualunque">Tutti i prodotti</option></select>
+        <select id="pr-filtro" aria-label="Quali prodotti"><option value="tutti">In vendita</option><option value="qromo">Importati da Qromo</option><option value="qromo-revisione">Da revisionare · Qromo</option><option value="dc">Da completare</option><option value="ricetta">Aggiunti da Lotti</option><option value="nascosti">Nascosti · Qromo</option></select>
         <select id="pr-categoria-filtro" aria-label="Categoria del menu"><option value="">Tutte le categorie</option></select>
         <select id="pr-canale-filtro" aria-label="Canale del prezzo"><option value="">Banco e sala</option><option value="prezzo_banco">Con prezzo banco</option><option value="prezzo_tavolo">Con prezzo sala</option></select>
       </div>
       </details>
-      <div id="pr-scelta" class="card" hidden>
-        <b>Scegli la ricetta</b>
-        <input id="pr-cerca-r" type="search" placeholder="Cerca ricetta" aria-label="Cerca ricetta" style="margin-top:6px">
-        <div id="pr-lista-r"></div>
-      </div>
       <div id="pr-lista"></div>
-      <p class="muted">Un solo prodotto per Menu, Lotti, B&amp;B e Cassa. Quelli che produciamo nascono dalla ricetta e ne prendono ingredienti e allergeni proposti; bibite e caffè si inseriscono qui. Senza prezzo banco la vendita al banco è bloccata; senza prezzo tavolo il prodotto non compare ai clienti.</p>
+      <p class="muted">Il Menu mostra le voci importate da Qromo e quelle aggiunte con «Mostra nel Menu» in Lotti › Ricette.</p>
     </div>
     <div id="p-costiacq" hidden>
       <p class="msg">Prodotti <b>acquistati</b> da Acquaviva/Vandemoortele: costo di <b>un pezzo</b> = ultimo prezzo di fattura al kg × grammi del pezzo. Il margine è sul prezzo al banco e <b>non è l'utile netto</b> (mancano personale, affitto, imposte). Gli abbinamenti ai prodotti del banco sono da confermare.</p>
@@ -1286,6 +1279,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=345bfff6"></script>
+<script src="app.js?v=0004807f"></script>
 </body>
 </html>

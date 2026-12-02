@@ -1458,6 +1458,7 @@ Richiesta del titolare (06/11/2026): scheda dividendi per socio con il link all'
 - Ricerca web: un solo ingresso (`cerca_sul_web`). La categoria si assegna in automatico solo con confidenza alta, almeno una fonte, accordo col testo fattura e categoria ammessa. Altrimenti è una proposta da confermare. AI e web non sostituiscono la prova.
 
 ## Menu e prodotto unico
+- La carta parte dalle voci documentate dall'importazione Qromo. Il titolare aggiunge o toglie le altre ricette vendibili con «Mostra nel Menu» in Lotti. La scelta opera sulla visibilità della scheda commerciale collegata e conserva la ricetta e lo storico.
 - Menu, Lotti, B&B e Cassa usano lo stesso prodotto: ID, codice, nome, allergeni, prezzi, categorie. Non si dà per completata l'unificazione finché le migrazioni non sono applicate e verificate sul database reale.
 - Codice prodotto: formato `PRD-000123`, assegnato dal database. Mai dall'app, mai `max + 1`.
 - Per ogni prodotto c'è un solo punto di gestione, deciso dalla provenienza:

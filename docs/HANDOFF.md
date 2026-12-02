@@ -1,12 +1,20 @@
+## 02/12/2026 — Menu Qromo e scelta delle ricette da Lotti
+
+## 02/12/2026 — Consegne Menu e B&B, allergeni e confezioni
+
+La consegna usa FIFO sui lotti finiti del banco. I prodotti diretti usano il magazzino del nome canonico. Le righe ancora senza associazione restano da verificare. L’asporto usa le quantità consegnate e la lettura del QR si registra una volta. Lo storno Menu conserva storico e motivo e richiede che i prodotti siano rimasti al banco. Una chiusura o una conta successiva richiede la verifica prima del rientro.
+
+- Migrazione Banco 20261202021253 applicata e verificata. Superati i controlli su database isolato e la suite Chromium sul primo ramo. Nessun movimento aziendale creato da prove.
+- Confermati 10 prodotti Menu e la scheda Nutkao NP080 dalla dichiarazione SAIMA. Migrazione 20261202020019 applicata.
+- Registrati 8 fattori documentati su 14 lotti e corretto il canonico di Caputo Pizzeria in Farina 00. Migrazione 20261202020037 applicata.
+- Verificate nella sessione aziendale le schermate Ordini, Banco B&B, Foglio presenze e Invii al consulente. Nessun invio presente. La prova Epson ha ricevuto un rifiuto della connessione HTTPS.
+
+- La base della carta è l'importazione Qromo per ID di prodotto. Su 472 schede riconducibili a Qromo, la carta alle 12:00 ne mostra 314 con le condizioni di vendita attive. Le voci Qromo già nascoste restano consultabili nei filtri di importazione.
+- Nascondi 37 schede fuori importazione nel riallineamento iniziale. Il totale rimane 777. Verificata l'impronta di tutti gli altri dati di prodotto prima e dopo.
+- In Lotti › Ricette, «Mostra nel Menu» aggiunge o toglie una ricetta vendibile con il ponte esistente. Categoria e prezzi regolano la comparsa in carta. Le voci Qromo collegate hanno la loro provenienza e la scheda Menu. Nessun aggiornamento di giacenze o ordini già registrati.
+- Migrazione applicata `20261202015853_menu_qromo_e_selezione_ricette.sql`. Collaudi Chromium su dati simulati e prova lato database con rollback per selezione, ripetizione, rimozione e tutela di Qromo.
+
 ## 02/12/2026 — Riscontri di ricette, allergeni e nutrizione per le voci Menu
-
-## 02/12/2026 — Consegne Menu e consumazioni B&B con scorte
-
-La consegna usa FIFO sui lotti finiti del banco. Le quantità dei prodotti diretti seguono il nome canonico e le conversioni disponibili. I prodotti ancora senza associazione sono evidenziati e la scorta resta da associare. I coperti non sono merce. L’asporto addebita e scarica le sole quantità consegnate, il QR si registra una volta e la chiusura del Banco mostra il venduto già documentato.
-
-Lo storno Menu richiede un motivo e che i prodotti siano ancora al banco. Una chiusura già registrata o una conta fisica successiva richiede la verifica del dato prima del rientro. L’eventuale rimborso dell’incasso segue il riscontro già presente.
-
-Build e sintassi verificate in locale. Prova con database isolato e controlli Chromium in CI. Nessun movimento aziendale creato dal collaudo.
 
 - Esaminate 291 voci attive dell’elenco Ceraldi. Nel Ricettario aggiunte 247 schede di consultazione, mentre 44 voci corrispondono a 39 ricette operative esistenti. Le nuove schede si leggono nel Ricettario e restano fuori da ordini, produzione e scarichi. Le dosi di riferimento dei cocktail sono indicate come tali. Ricetta e marchio da acquisire restano visibili in scheda.
 - Nel Menu registrati riscontri per 125 voci. Esempi: Aspritz (solfiti dallo spumante), Nutellotto (nocciole, latte, soia), Negroni Sour (uova e solfiti), Succo di Pomodoro Condito (orzo e pesce dalla Worcestershire riscontrata). Le conferme già registrate sono preservate. Per le nuove proposte resta attivo lo stato di verifica. Assenza documentata per Chivas Regal e nella scheda tecnica di Ramazzotti, da confrontare con l’etichetta effettiva.

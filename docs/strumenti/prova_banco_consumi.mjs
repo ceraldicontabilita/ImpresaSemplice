@@ -62,7 +62,7 @@ try {
     insert into banco_invii values (1,${ricetta},${today},null),(2,${ricetta},${today},null);
     insert into banco_invio_lotti values (1,1,2),(2,3,99);
   `);
-  await db.exec(readFileSync(new URL('../../supabase/migrations/20261202090000_banco_consumi_consegne.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../../supabase/migrations/20261202021253_banco_consumi_consegne.sql', import.meta.url), 'utf8'));
   await db.exec(`
     insert into menu_ordini (id,stato,pagato) values (1,'pronto',true),(2,'pronto',false),(3,'pronto',false),(4,'pronto',false);
     insert into menu_ordini_righe values
