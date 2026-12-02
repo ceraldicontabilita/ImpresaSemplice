@@ -2422,22 +2422,27 @@
     }
   }
 
+  let richiestaEstratti = 0;
   async function caricaEstrattiTutti() {
+    const richiesta = ++richiestaEstratti;
     avviso("");
     const [{ data: d, error }, originali] = await Promise.all([
       tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id")),
       tutteLePagine(() => db.from("documenti").select("id,sha256").eq("sottotipo", "lista_movimenti_bpm").order("id")),
     ]);
+    if (richiesta !== richiestaEstratti) return;
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
-    const righe = d || [], c = $("et-corpo"); c.replaceChildren();
+    const righe = d || [], c = $("et-corpo");
     const archiviati = new Map((originali.data || []).map((x) => [x.id, "altri/" + x.sha256 + ".pdf"]));
     const ids = [...new Set(righe.map((x) => x.documento_id).filter(Boolean))];
     for (let i = 0; i < ids.length; i += 100) {
       const copie = await db.from("documenti_originali_storage")
         .select("documento_id,percorso").in("documento_id", ids.slice(i, i + 100)).eq("stato", "verificato");
+      if (richiesta !== richiestaEstratti) return;
       if (copie.error) { avviso("Stato degli originali verificati temporaneamente non disponibile."); break; }
       for (const copia of copie.data || []) archiviati.set(copia.documento_id, copia.percorso);
     }
+    c.replaceChildren();
     const conPdf = (x) => archiviati.has(x.documento_id) || x.drive_id;
     const senza = righe.filter((x) => !conPdf(x)).length;
     c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF", String(righe.length - senza)], ["Senza PDF", String(senza)]]));
