@@ -3,7 +3,7 @@
 | Documento | Quando consultarlo |
 | --- | --- |
 | [AGENT_RULES.md](AGENT_RULES.md) | Regole del titolare, responsabilità dei dati e criteri di verifica. |
-| [PERCORSO_DOCUMENTI.md](PERCORSO_DOCUMENTI.md) | Caricamento, archivio degli originali, posta e lettori Drive ancora in uso. |
+| [PERCORSO_DOCUMENTI.md](PERCORSO_DOCUMENTI.md) | Ingresso degli allegati, archivio in Supabase Storage e recupero dei documenti pregressi. |
 | [ALBERO_RELAZIONI.md](ALBERO_RELAZIONI.md) | Legami ammessi tra dati e controlli strutturali del database. |
 | [HANDOFF.md](HANDOFF.md) | Lavori e collaudi aperti, con criteri di chiusura. |
 | [PROMEMORIA_APERTI.md](PROMEMORIA_APERTI.md) | Decisioni e documenti da chiedere al titolare o al consulente. |
