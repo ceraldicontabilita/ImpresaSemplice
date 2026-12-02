@@ -1,3 +1,9 @@
+## 02/12/2026 — Conferme documentate degli allergeni e scheda Nutkao
+
+- Confermati dieci prodotti diretti e conservate le rispettive fonti nel Menu. Solfiti per Cocchi rosso, Offley Tawny e Sandeman Fine White. Cereali con glutine per Ceres Strong Ale e Tennent’s Super. Nessun allergene dichiarato per Bitter Campari 25% 1 L, Sanbittèr Bianco 10 cl, Crodino classico, Cocktail Sanpellegrino rosso 20 cl e Schweppes Arancia 18 cl. Per Campari Soda resta da verificare la dichiarazione della confezione in uso.
+- La scheda Nutkao 41000317 / NP080 da 12 kg inviata da SAIMA conferma i nove valori già importati per 100 g, inclusi 522 kcal. Registrate per la referenza soia e possibili tracce di latte e frutta a guscio. Le due alternative Fulvi restano da identificare dall’etichetta o da un codice articolo. Le descrizioni XML di LARICOGAR prive di codice non permettono la scelta.
+- Migrazione `20261202020019_conferme_menu_e_nutrizione_nutkao_np080.sql` provata due volte in transazione annullata, poi applicata. Controllo live: dieci conferme, un profilo Nutkao confermato, nessun errore dell’albero. Dopo gli aggiornamenti concorrenti sul catalogo risultavano 248 voci visibili ancora da confermare.
+
 ## 02/12/2026 — Riscontri di ricette, allergeni e nutrizione per le voci Menu
 
 - Esaminate 291 voci attive dell’elenco Ceraldi. Nel Ricettario aggiunte 247 schede di consultazione, mentre 44 voci corrispondono a 39 ricette operative esistenti. Le nuove schede si leggono nel Ricettario e restano fuori da ordini, produzione e scarichi. Le dosi di riferimento dei cocktail sono indicate come tali. Ricetta e marchio da acquisire restano visibili in scheda.
