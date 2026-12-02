@@ -3,20 +3,20 @@
   const CHIAVE_PUBBLICA = "sb_publishable_8HozqKCYGdsUh2ai1Euk8g_QvlqG2ir"; // chiave pubblica: da sola non legge nulla
   const $ = (id) => document.getElementById(id);
   const avviso = (testo, ok) => { const a = $("avviso"); a.textContent = testo || ""; a.hidden = !testo; a.className = "msg" + (ok ? " ok" : ""); };
+  const euro = (v) => v === null || v === undefined ? "non indicato"
+    : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare"
+    : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  // Un elemento con attributi e, dopo, testo o altri elementi (stringhe e numeri diventano testo; null, undefined e false si saltano).
+  const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); figli.flat(Infinity).forEach((f) => { if (f === undefined || f === null || f === false) return; e.append(f instanceof Node ? f : document.createTextNode(String(f))); }); return e; };
+
   if (!window.supabase) { avviso("La pagina non è riuscita a caricarsi del tutto. Ricaricate."); return; }
   let inRecupero = /type=recovery/.test(location.hash + location.search); // link «password dimenticata» arrivato per email
   const db = window.supabase.createClient(URL_DB, CHIAVE_PUBBLICA);
 
-  const euro = (v) => v === null || v === undefined ? "non indicato"
-    : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare"
-    : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
   const num = (v, max = 3) => v === null || v === undefined ? "" : !Number.isFinite(Number(v)) || String(v).trim()==="" ? "Da verificare" : Number(v).toLocaleString("it-IT", { maximumFractionDigits: max });
   const data = (iso) => !iso ? "" : typeof iso === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:$|T| )/.test(iso) ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "Data da verificare";
   const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
   const nomeMese = (m) => typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])(?:-|$)/.test(m) ? MESI[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4) : "Periodo da verificare";
-  // Un elemento con attributi e, dopo, testo o altri elementi (stringhe e numeri diventano testo; null, undefined e false si saltano).
-  const el = (tag, attrs = {}, ...figli) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); figli.flat(Infinity).forEach((f) => { if (f === undefined || f === null || f === false) return; e.append(f instanceof Node ? f : document.createTextNode(String(f))); }); return e; };
-
   let verso = "ricevuta", mesi = [], righeMese = [], datiPersonaliVerificati = false;
 
   function mostra(vista) {
@@ -1453,6 +1453,24 @@
   const EPOS_LARGHEZZA = 576, EPOS_NS = "http://www.epson-pos.com/schemas/2011/03/epos-print";
   const MSG_EPOS = { DeviceNotFound: "risponde ma non trova il dispositivo con questo ID: controlla l'ID dispositivo ePOS nella configurazione web", SchemaError: "non ha accettato il comando", PrintSystemError: "segnala un errore del sistema di stampa: spegnila e riaccendila", EPTR_COVER_OPEN: "ha il coperchio aperto", EPTR_REC_EMPTY: "ha finito la carta", EPTR_CUTTER: "ha la taglierina bloccata", EPTR_MECHANICAL: "ha un errore meccanico", EX_DEVICE_BUSY: "è occupata con un altro lavoro: riprova tra qualche secondo", EX_TIMEOUT: "non ha finito di stampare in tempo: controlla carta e coperchio" };
   function righeCanvas(ctx, testo, maxW) { const out = []; let cur = ""; String(testo || "").split(/\s+/).filter(Boolean).forEach((w) => { const t = cur ? cur + " " + w : w; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = w; } else cur = t; }); if (cur) out.push(cur); return out; }
+  function rasterizza(data, w, h, soglia) { const per = Math.ceil(w / 8), out = new Uint8Array(per * h); for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; const lum = data[i + 3] === 0 ? 255 : 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; if (lum < (soglia || 160)) out[y * per + (xx >> 3)] |= 0x80 >> (xx & 7); } return out; }
+  function eposImmagine(bytes, w, h) { let b = ""; for (let i = 0; i < bytes.length; i += 0x8000) b += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return '<image width="' + w + '" height="' + h + '" color="color_1" mode="mono">' + btoa(b) + '</image>';
+  }
+  function eposDocumentoImmagini(immagini) {
+    return '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="' + EPOS_NS + '">' + immagini.join('') + '<feed line="2"/><cut type="feed"/></epos-print></s:Body></s:Envelope>'; }
+  function xmlEpos(bytes, w, h) { return eposDocumentoImmagini([eposImmagine(bytes, w, h)]); }
+  async function inviaEpos(ip, devid, xml) {
+    if (!ip) throw new Error("Scrivi l'indirizzo IP della stampante.");
+    if (!/^[A-Za-z0-9_.-]{1,30}$/.test(devid)) throw new Error("ID dispositivo ePOS non valido: solo lettere, cifre, «_», «.» e «-», al massimo 30 caratteri.");
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 12000); let res;
+    try { res = await fetch("https://" + ip + "/cgi-bin/epos/service.cgi?devid=" + encodeURIComponent(devid) + "&timeout=10000", { method: "POST", headers: { "Content-Type": "text/xml; charset=utf-8", SOAPAction: '""' }, body: xml, signal: ctrl.signal, targetAddressSpace: "local" }); }
+    catch (e) { throw new Error(e.name === "AbortError" ? "La stampante non risponde (" + ip + "): controlla che sia accesa, nella stessa rete wifi e che l'IP sia giusto." : "Non riesco a parlare con la stampante. Controlla: 1) apri https://" + ip + " in Chrome e accetta il certificato; 2) consenti a Chrome l'accesso alla rete locale (lucchetto accanto all'indirizzo); 3) stampante accesa e IP giusto; 4) ePOS-Print attivo nella configurazione web."); }
+    finally { clearTimeout(t); }
+    if (!res.ok) throw new Error("La stampante ha risposto con errore " + res.status + ": verifica che ePOS-Print sia attivo nella sua configurazione web.");
+    const corpo = await res.text(); if (/success="true"/i.test(corpo)) return true;
+    const code = (corpo.match(/code="([^"]*)"/i) || [])[1] || ""; throw new Error("La stampante " + (MSG_EPOS[code] || "ha rifiutato il lavoro" + (code ? " (" + code + ")" : "")) + ".");
+  }
   function disegnaEtichettaCanvas(x) {
     const d = datiEtichetta(x), W = EPOS_LARGHEZZA, P = 10, maxW = W - 2 * P;
     const prova = document.createElement("canvas"); prova.width = W; prova.height = 10; const c0 = prova.getContext("2d");
@@ -1489,24 +1507,6 @@
       y += b.h;
     }
     return { cv, c, W, H };
-  }
-  function rasterizza(data, w, h, soglia) { const per = Math.ceil(w / 8), out = new Uint8Array(per * h); for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = (y * w + xx) * 4; const lum = data[i + 3] === 0 ? 255 : 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; if (lum < (soglia || 160)) out[y * per + (xx >> 3)] |= 0x80 >> (xx & 7); } return out; }
-  function eposImmagine(bytes, w, h) { let b = ""; for (let i = 0; i < bytes.length; i += 0x8000) b += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return '<image width="' + w + '" height="' + h + '" color="color_1" mode="mono">' + btoa(b) + '</image>';
-  }
-  function eposDocumentoImmagini(immagini) {
-    return '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="' + EPOS_NS + '">' + immagini.join('') + '<feed line="2"/><cut type="feed"/></epos-print></s:Body></s:Envelope>'; }
-  function xmlEpos(bytes, w, h) { return eposDocumentoImmagini([eposImmagine(bytes, w, h)]); }
-  async function inviaEpos(ip, devid, xml) {
-    if (!ip) throw new Error("Scrivi l'indirizzo IP della stampante.");
-    if (!/^[A-Za-z0-9_.-]{1,30}$/.test(devid)) throw new Error("ID dispositivo ePOS non valido: solo lettere, cifre, «_», «.» e «-», al massimo 30 caratteri.");
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 12000); let res;
-    try { res = await fetch("https://" + ip + "/cgi-bin/epos/service.cgi?devid=" + encodeURIComponent(devid) + "&timeout=10000", { method: "POST", headers: { "Content-Type": "text/xml; charset=utf-8", SOAPAction: '""' }, body: xml, signal: ctrl.signal, targetAddressSpace: "local" }); }
-    catch (e) { throw new Error(e.name === "AbortError" ? "La stampante non risponde (" + ip + "): controlla che sia accesa, nella stessa rete wifi e che l'IP sia giusto." : "Non riesco a parlare con la stampante. Controlla: 1) apri https://" + ip + " in Chrome e accetta il certificato; 2) consenti a Chrome l'accesso alla rete locale (lucchetto accanto all'indirizzo); 3) stampante accesa e IP giusto; 4) ePOS-Print attivo nella configurazione web."); }
-    finally { clearTimeout(t); }
-    if (!res.ok) throw new Error("La stampante ha risposto con errore " + res.status + ": verifica che ePOS-Print sia attivo nella sua configurazione web.");
-    const corpo = await res.text(); if (/success="true"/i.test(corpo)) return true;
-    const code = (corpo.match(/code="([^"]*)"/i) || [])[1] || ""; throw new Error("La stampante " + (MSG_EPOS[code] || "ha rifiutato il lavoro" + (code ? " (" + code + ")" : "")) + ".");
   }
   async function stampaEpsonEtichetta(x, copie) {
     const ip = $("et-ip").value.trim(), devid = $("et-devid").value.trim() || "local_printer";
@@ -1596,16 +1596,59 @@
   let cpConfig, cpRighe = [], cpOccupata = false, cpQuantita = "", cpCategoria = "Tutti";
   const CP_COLORI = ["#267548", "#009b83", "#c96d13", "#13a7bd", "#987638", "#745699"];
   let cpVersione = null;
+  const cpDipendente = document.body.hasAttribute('data-cassa-dipendente');
+  async function cpListinoDipendente() {
+    const risposta = await fetch(URL_DB + '/rest/v1/rpc/cassa_dipendente_leggi', {
+      method:'POST', headers:{apikey:CHIAVE_PUBBLICA, 'Content-Type':'application/json'},
+      body:JSON.stringify({p_token:location.hash.slice(1)})
+    });
+    if (!risposta.ok) throw new Error(risposta.status >= 500 ? 'Servizio temporaneamente indisponibile.' : 'Link non valido o revocato.');
+    return risposta.json();
+  }
+  async function cpCondividi() {
+    const box = $('cp-config');
+    box.hidden = false;
+    box.replaceChildren(el('p', {}, 'Preparazione del link…'));
+    box.scrollIntoView({block:'nearest'});
+    try {
+      const {data, error} = await db.rpc('cassa_crea_link', {p_ip:cpConfig.ip, p_dispositivo:cpConfig.dispositivo});
+      if (error || !/^[0-9a-f]{64}$/.test(data)) throw new Error('Creazione del link non riuscita.');
+      const link = new URL('cassa-dipendente.html', location.href);
+      link.hash = data;
+      const campo = el('input', {readonly:'', value:link.href, 'aria-label':'Link per il dipendente'});
+      const copia = cpBottone('Copia link', async () => {
+        try { await navigator.clipboard.writeText(link.href); avviso('Link copiato.', true); }
+        catch { campo.select(); avviso('Seleziona Copia per copiare il link.'); }
+      });
+      box.replaceChildren(el('h3', {}, 'Link per il dipendente'), el('p', {}, 'Chi riceve il link può aprire la cassa e stampare dalla rete del locale.'), campo, copia);
+      if (navigator.share) box.append(cpBottone('Condividi…', async () => {
+        try { await navigator.share({title:'Cassa pasticceria',url:link.href}); }
+        catch (e) { if (e.name !== 'AbortError') avviso('Usa Copia link per condividerlo.'); }
+      }));
+      box.append(cpBottone('Revoca tutti i link', async () => {
+        if (!confirm('Disattivare tutti i link dipendente della cassa?')) return;
+        const {error} = await db.rpc('cassa_revoca_link');
+        if (error) return avviso('Revoca non riuscita.');
+        box.hidden = true;
+        avviso('Link dipendente revocati.', true);
+      }));
+    } catch (e) { box.replaceChildren(el('p', {}, e.message)); }
+  }
   async function cpCarica() {
     $('cp-corpo').replaceChildren(el('p', {class:'cp-vuoto'}, 'Caricamento pulsanti…'));
     $('cp-config').hidden = true; cpVersione = null;
     try {
+      if (cpDipendente) {
+        cpConfig = await cpListinoDipendente();
+        cpDisegna();
+        return;
+      }
       let locale = {};
       try { locale = JSON.parse(localStorage.getItem('cassa_pasticceria_v1') || '{}') || {}; } catch { /* La tastiera resta nel gestionale. */ }
       const {data, error} = await db.rpc('cassa_pasticceria_leggi');
       if (error) throw new Error(error.message);
       if (!data || !Array.isArray(data.tasti) || typeof data.versione !== 'string') throw new Error('Configurazione non disponibile.');
-      cpConfig = {ip:locale.ip || '192.168.1.66', dispositivo:locale.dispositivo || 'local_printer', tasti:data.tasti};
+      cpConfig = {ip:locale.ip || '192.168.1.66', dispositivo:locale.dispositivo || 'Stampante-Sala-Eaterna', tasti:data.tasti};
       cpVersione = data.versione; cpDisegna();
     } catch (e) {
       $('cp-corpo').replaceChildren(el('p', {class:'cp-vuoto'}, 'Pulsanti non disponibili. ' + e.message), cpBottone('Riprova', cpCarica));
@@ -1615,10 +1658,52 @@
     const b = el('button',{type:'button',class:classe},t); b.disabled=cpOccupata; b.addEventListener('click',f); return b;
   }
   function cpTotale() { return cpRighe.reduce((s,r)=>s+r.centesimi*r.quantita,0); }
+  const cpOrdine = new Intl.Collator('it', {sensitivity:'base', numeric:true});
+  function cpChiediImporto(nome, aggiungi) {
+    const finestra = el('dialog', {class:'cp-importo', 'aria-label':nome});
+    const display = el('output', {'aria-label':'Importo', 'aria-live':'polite'});
+    const numeri = el('div', {class:'cp-numeri'});
+    let valore = '';
+    function centesimi() {
+      const [euroInteri, decimali = ''] = valore.split(',');
+      return Number(euroInteri) * 100 + Number(decimali.padEnd(2, '0'));
+    }
+    function digita(tasto) {
+      if (tasto === '⌫') valore = valore.slice(0, -1);
+      else {
+        const prossimo = (valore || (tasto === ',' ? '0' : '')) + tasto;
+        if (!/^\d{1,4}(,\d{0,2})?$/.test(prossimo)) return;
+        valore = prossimo.replace(/^0(?=\d)/, '');
+      }
+      display.textContent = (valore || '0') + ' €';
+      conferma.disabled = centesimi() <= 0;
+    }
+    const conferma = cpBottone('Aggiungi al conto', () => {
+      const prezzo = centesimi();
+      if (prezzo <= 0 || !finestra.open) return;
+      finestra.close();
+      aggiungi(prezzo);
+    });
+    for (const tasto of ['7','8','9','4','5','6','1','2','3',',','0','⌫']) {
+      numeri.append(cpBottone(tasto, () => digita(tasto), 'cp-numero'));
+    }
+    finestra.addEventListener('keydown', e => {
+      if (/^[0-9.,]$/.test(e.key) || e.key === 'Backspace') {
+        e.preventDefault();
+        digita(e.key === 'Backspace' ? '⌫' : e.key.replace('.', ','));
+      }
+    });
+    finestra.append(el('h3', {}, nome), display, numeri, conferma, cpBottone('Annulla', () => finestra.close()));
+    finestra.addEventListener('close', () => finestra.remove(), {once:true});
+    $('cp-corpo').append(finestra);
+    digita('⌫');
+    finestra.showModal();
+  }
   function cpDisegna() {
     const box = $('cp-corpo'); box.replaceChildren();
     const comandi = el('div', {class:'cp-barra'}, el('strong', {}, 'CERALDI · Cassa pasticceria'),
-      cpBottone('Configura pulsanti', cpModifica), cpBottone('Nuovo conto', () => {
+      cpDipendente ? null : cpBottone('Configura pulsanti', cpModifica),
+      cpDipendente ? null : cpBottone('Condividi cassa', cpCondividi), cpBottone('Nuovo conto', () => {
         if (cpRighe.length && !confirm('Svuotare il conto corrente?')) return;
         cpRighe = []; cpQuantita = ''; cpDisegna();
       }));
@@ -1631,20 +1716,28 @@
       const b = cpBottone(c, () => { cpCategoria = c; cpDisegna(); }, 'cp-reparto');
       b.setAttribute('aria-pressed', String(cpCategoria === c)); reparti.append(b);
     });
-    cpConfig.tasti.forEach((t, i) => {
+    const ordinati = cpConfig.tasti.map((t, i) => ({t, i})).sort((a, b) =>
+      cpOrdine.compare(a.t.nome, b.t.nome) || a.t.centesimi - b.t.centesimi);
+    ordinati.forEach(({t, i}) => {
       if (cpCategoria !== 'Tutti' && (t.categoria || 'Pasticceria') !== cpCategoria) return;
-      const b = cpBottone('', () => {
+      const variabile = cpOrdine.compare(t.nome.trim(), 'Pasticceria a peso') === 0;
+      const aggiungi = centesimi => {
         const q = Number(cpQuantita || 1);
         if (!Number.isInteger(q) || q < 1 || q > 999) return avviso('Indica una quantità da 1 a 999.');
-        const r = cpRighe.find(r => r.indice === i && r.nome === t.nome && r.centesimi === t.centesimi);
+        const r = cpRighe.find(r => r.indice === i && r.nome === t.nome && r.centesimi === centesimi);
         if (r && r.quantita + q > 999) return avviso('Quantità massima per prodotto: 999.');
-        if (r) r.quantita += q; else cpRighe.push({...t, indice:i, quantita:q});
+        if (r) r.quantita += q; else cpRighe.push({...t, centesimi, indice:i, quantita:q});
         cpQuantita = ''; cpDisegna();
+      };
+      const b = cpBottone('', () => {
+        if (variabile) cpChiediImporto(t.nome, aggiungi);
+        else aggiungi(t.centesimi);
       }, 'cp-tasto');
       b.style.setProperty('--cp-colore', CP_COLORI.includes(t.colore) ? t.colore : CP_COLORI[i % CP_COLORI.length]);
-      b.append(el('span', {class:'cp-prezzo'}, euro(t.centesimi / 100)), el('strong', {}, t.nome)); tastiera.append(b);
+      b.append(el('span', {class:'cp-prezzo'}, variabile ? 'Importo libero' : euro(t.centesimi / 100)), el('strong', {}, t.nome)); tastiera.append(b);
     });
-    if (!cpConfig.tasti.length) tastiera.append(el('div', {class:'cp-vuoto'}, el('strong', {}, 'La tua tastiera prodotti'), el('p', {}, 'Imposta dicitura, prezzo, reparto e colore per ogni pulsante.'), cpBottone('Aggiungi pulsante', cpModifica)));
+    if (cpDipendente && !cpConfig.tasti.length) tastiera.append(el('p', {}, 'Nessun prodotto disponibile.'));
+    if (!cpDipendente && !cpConfig.tasti.length) tastiera.append(el('div', {class:'cp-vuoto'}, el('strong', {}, 'La tua tastiera prodotti'), el('p', {}, 'Imposta dicitura, prezzo, reparto e colore per ogni pulsante.'), cpBottone('Aggiungi pulsante', cpModifica)));
     prodotti.append(reparti, tastiera);
     conto.append(el('div', {class:'cp-conto-titolo'}, 'Conto corrente', el('span', {}, 'NON FISCALE')));
     const righe = el('div', {class:'cp-righe'});
@@ -1771,6 +1864,7 @@
     $('cp-config').hidden = true;
     cpDisegna();
     try {
+      if (cpDipendente) await cpListinoDipendente();
       await inviaEpos(cpConfig.ip, cpConfig.dispositivo, cpXmlConto());
       avviso('La stampante ha confermato il comando di stampa.', true);
     } catch (e) {

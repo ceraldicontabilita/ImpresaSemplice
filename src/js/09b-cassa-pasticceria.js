@@ -2,16 +2,59 @@
   let cpConfig, cpRighe = [], cpOccupata = false, cpQuantita = "", cpCategoria = "Tutti";
   const CP_COLORI = ["#267548", "#009b83", "#c96d13", "#13a7bd", "#987638", "#745699"];
   let cpVersione = null;
+  const cpDipendente = document.body.hasAttribute('data-cassa-dipendente');
+  async function cpListinoDipendente() {
+    const risposta = await fetch(URL_DB + '/rest/v1/rpc/cassa_dipendente_leggi', {
+      method:'POST', headers:{apikey:CHIAVE_PUBBLICA, 'Content-Type':'application/json'},
+      body:JSON.stringify({p_token:location.hash.slice(1)})
+    });
+    if (!risposta.ok) throw new Error(risposta.status >= 500 ? 'Servizio temporaneamente indisponibile.' : 'Link non valido o revocato.');
+    return risposta.json();
+  }
+  async function cpCondividi() {
+    const box = $('cp-config');
+    box.hidden = false;
+    box.replaceChildren(el('p', {}, 'Preparazione del link…'));
+    box.scrollIntoView({block:'nearest'});
+    try {
+      const {data, error} = await db.rpc('cassa_crea_link', {p_ip:cpConfig.ip, p_dispositivo:cpConfig.dispositivo});
+      if (error || !/^[0-9a-f]{64}$/.test(data)) throw new Error('Creazione del link non riuscita.');
+      const link = new URL('cassa-dipendente.html', location.href);
+      link.hash = data;
+      const campo = el('input', {readonly:'', value:link.href, 'aria-label':'Link per il dipendente'});
+      const copia = cpBottone('Copia link', async () => {
+        try { await navigator.clipboard.writeText(link.href); avviso('Link copiato.', true); }
+        catch { campo.select(); avviso('Seleziona Copia per copiare il link.'); }
+      });
+      box.replaceChildren(el('h3', {}, 'Link per il dipendente'), el('p', {}, 'Chi riceve il link può aprire la cassa e stampare dalla rete del locale.'), campo, copia);
+      if (navigator.share) box.append(cpBottone('Condividi…', async () => {
+        try { await navigator.share({title:'Cassa pasticceria',url:link.href}); }
+        catch (e) { if (e.name !== 'AbortError') avviso('Usa Copia link per condividerlo.'); }
+      }));
+      box.append(cpBottone('Revoca tutti i link', async () => {
+        if (!confirm('Disattivare tutti i link dipendente della cassa?')) return;
+        const {error} = await db.rpc('cassa_revoca_link');
+        if (error) return avviso('Revoca non riuscita.');
+        box.hidden = true;
+        avviso('Link dipendente revocati.', true);
+      }));
+    } catch (e) { box.replaceChildren(el('p', {}, e.message)); }
+  }
   async function cpCarica() {
     $('cp-corpo').replaceChildren(el('p', {class:'cp-vuoto'}, 'Caricamento pulsanti…'));
     $('cp-config').hidden = true; cpVersione = null;
     try {
+      if (cpDipendente) {
+        cpConfig = await cpListinoDipendente();
+        cpDisegna();
+        return;
+      }
       let locale = {};
       try { locale = JSON.parse(localStorage.getItem('cassa_pasticceria_v1') || '{}') || {}; } catch { /* La tastiera resta nel gestionale. */ }
       const {data, error} = await db.rpc('cassa_pasticceria_leggi');
       if (error) throw new Error(error.message);
       if (!data || !Array.isArray(data.tasti) || typeof data.versione !== 'string') throw new Error('Configurazione non disponibile.');
-      cpConfig = {ip:locale.ip || '192.168.1.66', dispositivo:locale.dispositivo || 'local_printer', tasti:data.tasti};
+      cpConfig = {ip:locale.ip || '192.168.1.66', dispositivo:locale.dispositivo || 'Stampante-Sala-Eaterna', tasti:data.tasti};
       cpVersione = data.versione; cpDisegna();
     } catch (e) {
       $('cp-corpo').replaceChildren(el('p', {class:'cp-vuoto'}, 'Pulsanti non disponibili. ' + e.message), cpBottone('Riprova', cpCarica));
@@ -21,10 +64,52 @@
     const b = el('button',{type:'button',class:classe},t); b.disabled=cpOccupata; b.addEventListener('click',f); return b;
   }
   function cpTotale() { return cpRighe.reduce((s,r)=>s+r.centesimi*r.quantita,0); }
+  const cpOrdine = new Intl.Collator('it', {sensitivity:'base', numeric:true});
+  function cpChiediImporto(nome, aggiungi) {
+    const finestra = el('dialog', {class:'cp-importo', 'aria-label':nome});
+    const display = el('output', {'aria-label':'Importo', 'aria-live':'polite'});
+    const numeri = el('div', {class:'cp-numeri'});
+    let valore = '';
+    function centesimi() {
+      const [euroInteri, decimali = ''] = valore.split(',');
+      return Number(euroInteri) * 100 + Number(decimali.padEnd(2, '0'));
+    }
+    function digita(tasto) {
+      if (tasto === '⌫') valore = valore.slice(0, -1);
+      else {
+        const prossimo = (valore || (tasto === ',' ? '0' : '')) + tasto;
+        if (!/^\d{1,4}(,\d{0,2})?$/.test(prossimo)) return;
+        valore = prossimo.replace(/^0(?=\d)/, '');
+      }
+      display.textContent = (valore || '0') + ' €';
+      conferma.disabled = centesimi() <= 0;
+    }
+    const conferma = cpBottone('Aggiungi al conto', () => {
+      const prezzo = centesimi();
+      if (prezzo <= 0 || !finestra.open) return;
+      finestra.close();
+      aggiungi(prezzo);
+    });
+    for (const tasto of ['7','8','9','4','5','6','1','2','3',',','0','⌫']) {
+      numeri.append(cpBottone(tasto, () => digita(tasto), 'cp-numero'));
+    }
+    finestra.addEventListener('keydown', e => {
+      if (/^[0-9.,]$/.test(e.key) || e.key === 'Backspace') {
+        e.preventDefault();
+        digita(e.key === 'Backspace' ? '⌫' : e.key.replace('.', ','));
+      }
+    });
+    finestra.append(el('h3', {}, nome), display, numeri, conferma, cpBottone('Annulla', () => finestra.close()));
+    finestra.addEventListener('close', () => finestra.remove(), {once:true});
+    $('cp-corpo').append(finestra);
+    digita('⌫');
+    finestra.showModal();
+  }
   function cpDisegna() {
     const box = $('cp-corpo'); box.replaceChildren();
     const comandi = el('div', {class:'cp-barra'}, el('strong', {}, 'CERALDI · Cassa pasticceria'),
-      cpBottone('Configura pulsanti', cpModifica), cpBottone('Nuovo conto', () => {
+      cpDipendente ? null : cpBottone('Configura pulsanti', cpModifica),
+      cpDipendente ? null : cpBottone('Condividi cassa', cpCondividi), cpBottone('Nuovo conto', () => {
         if (cpRighe.length && !confirm('Svuotare il conto corrente?')) return;
         cpRighe = []; cpQuantita = ''; cpDisegna();
       }));
@@ -37,20 +122,28 @@
       const b = cpBottone(c, () => { cpCategoria = c; cpDisegna(); }, 'cp-reparto');
       b.setAttribute('aria-pressed', String(cpCategoria === c)); reparti.append(b);
     });
-    cpConfig.tasti.forEach((t, i) => {
+    const ordinati = cpConfig.tasti.map((t, i) => ({t, i})).sort((a, b) =>
+      cpOrdine.compare(a.t.nome, b.t.nome) || a.t.centesimi - b.t.centesimi);
+    ordinati.forEach(({t, i}) => {
       if (cpCategoria !== 'Tutti' && (t.categoria || 'Pasticceria') !== cpCategoria) return;
-      const b = cpBottone('', () => {
+      const variabile = cpOrdine.compare(t.nome.trim(), 'Pasticceria a peso') === 0;
+      const aggiungi = centesimi => {
         const q = Number(cpQuantita || 1);
         if (!Number.isInteger(q) || q < 1 || q > 999) return avviso('Indica una quantità da 1 a 999.');
-        const r = cpRighe.find(r => r.indice === i && r.nome === t.nome && r.centesimi === t.centesimi);
+        const r = cpRighe.find(r => r.indice === i && r.nome === t.nome && r.centesimi === centesimi);
         if (r && r.quantita + q > 999) return avviso('Quantità massima per prodotto: 999.');
-        if (r) r.quantita += q; else cpRighe.push({...t, indice:i, quantita:q});
+        if (r) r.quantita += q; else cpRighe.push({...t, centesimi, indice:i, quantita:q});
         cpQuantita = ''; cpDisegna();
+      };
+      const b = cpBottone('', () => {
+        if (variabile) cpChiediImporto(t.nome, aggiungi);
+        else aggiungi(t.centesimi);
       }, 'cp-tasto');
       b.style.setProperty('--cp-colore', CP_COLORI.includes(t.colore) ? t.colore : CP_COLORI[i % CP_COLORI.length]);
-      b.append(el('span', {class:'cp-prezzo'}, euro(t.centesimi / 100)), el('strong', {}, t.nome)); tastiera.append(b);
+      b.append(el('span', {class:'cp-prezzo'}, variabile ? 'Importo libero' : euro(t.centesimi / 100)), el('strong', {}, t.nome)); tastiera.append(b);
     });
-    if (!cpConfig.tasti.length) tastiera.append(el('div', {class:'cp-vuoto'}, el('strong', {}, 'La tua tastiera prodotti'), el('p', {}, 'Imposta dicitura, prezzo, reparto e colore per ogni pulsante.'), cpBottone('Aggiungi pulsante', cpModifica)));
+    if (cpDipendente && !cpConfig.tasti.length) tastiera.append(el('p', {}, 'Nessun prodotto disponibile.'));
+    if (!cpDipendente && !cpConfig.tasti.length) tastiera.append(el('div', {class:'cp-vuoto'}, el('strong', {}, 'La tua tastiera prodotti'), el('p', {}, 'Imposta dicitura, prezzo, reparto e colore per ogni pulsante.'), cpBottone('Aggiungi pulsante', cpModifica)));
     prodotti.append(reparti, tastiera);
     conto.append(el('div', {class:'cp-conto-titolo'}, 'Conto corrente', el('span', {}, 'NON FISCALE')));
     const righe = el('div', {class:'cp-righe'});
@@ -177,6 +270,7 @@
     $('cp-config').hidden = true;
     cpDisegna();
     try {
+      if (cpDipendente) await cpListinoDipendente();
       await inviaEpos(cpConfig.ip, cpConfig.dispositivo, cpXmlConto());
       avviso('La stampante ha confermato il comando di stampa.', true);
     } catch (e) {
