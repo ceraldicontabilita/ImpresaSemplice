@@ -14,37 +14,41 @@
       db.from("assegni_non_transitati").select("*").order("data_consegna").limit(500),
       db.from("assegni_numeri_mancanti").select("numero").order("numero", { ascending: false }).limit(500),
       tutteLePagine(() => db.from("banca_proposte_collegamento").select("*").not("numero_assegno", "is", null).order("fattura_id").order("movimento_id")),
-      tutteLePagine(() => db.from("assegni_da_confermare").select("*").order("collegamento_id")),
+      asLeggiConferme(),
       tutteLePagine(() => db.from("report_fatture_2026").select("numero,totale,movimenti").like("movimenti", "B,%").order("id")),
     ]);
-    const errore = ab.error || nt.error || nm.error || pr.error;
+    const errore = ab.error || nt.error || nm.error || pr.error || cf.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     assegniBanca = ab.data || []; assegniNonTransitati = nt.data || []; assegniMancanti = nm.data || []; assegniProposte = pr.data || [];
-    assegniConferme = new Map((cf.data || []).map((x) => [x.movimento_id, x]));
+    assegniConferme = asMappaConferme(cf.data || []);
     assegniRapporto = new Map();
     (rp.data || []).forEach((x) => { const m = String(x.movimenti || "").match(/(\d{8,})\s*$/); if (m) assegniRapporto.set(m[1], x); });
     disegnaAssegni();
   }
   function disegnaAssegni() {
     const somma = assegniBanca.reduce((s, x) => s + Number(x.importo || 0), 0);
-    const riconciliati = assegniBanca.filter((x) => x.stato === "riconciliato").length;
+    const aperti = [], chiusi = [];
+    for (const x of assegniBanca) (asDaRiconciliare(x, assegniConferme) ? aperti : chiusi).push(x);
     $("as-n").textContent = assegniBanca.length;
     $("as-tot").textContent = euro(somma);
-    $("as-ric").textContent = riconciliati + " di " + assegniBanca.length;
-    $("as-aperti").textContent = assegniBanca.length - riconciliati;
+    $("as-ric").textContent = chiusi.length + " di " + assegniBanca.length;
+    $("as-aperti").textContent = aperti.length;
     $("as-nota").textContent = "Numeri letti dalle causali della banca («VOSTRO ASSEGNO N. …»). Con il foglio degli assegni emessi l'abbinamento a fattura è automatico: stesso numero, stesso importo; senza, importo uguale e un solo candidato è una proposta che conferma il titolare.";
     const perMovimento = new Map();
     assegniProposte.forEach((p) => perMovimento.set(p.movimento_id, [...(perMovimento.get(p.movimento_id) || []), p]));
-    const l = $("lista-assegni"); l.replaceChildren();
-    const confDi = (x) => { const c = assegniConferme.get(x.movimento_id); return c && !c.confermato_il ? c : null; };
-    if (assegniBanca.length) l.append(tabellaGC([
+    const confDi = (x) => asConfermaPendente(x, assegniConferme);
+    const colonne = [
       { t: "Data", forte: true, v: (x) => data(x.data) },
-      { t: "N.", n: true, v: (x) => x.numero },
+      { t: "Numero", forte: true, v: (x) => x.numero },
       { t: "Stato", v: (x) => { const [testo, colore] = STATO_ASSEGNO[x.stato] || [x.stato, ""]; const conf = assegniConferme.get(x.movimento_id); const t = el("span", {});
         t.append(confDi(x) ? etichettaGC("Associazione da confermare", "giallo") : etichettaGC(testo, colore || "fatto"));
         if (conf && conf.confermato_il) t.append(etichettaGC("Confermata", "fatto")); return t; } },
       { t: "Dettaglio", v: (x) => { const conf = confDi(x); const w = el("div", {});
-        w.append(el("div", {}, x.fatture_fornitori ? x.fatture_fornitori : (x.beneficiario ? "Beneficiario: " + x.beneficiario : "Nessuna fattura collegata")));
+        if (!conf && asDaRiconciliare(x, assegniConferme) && asBeneficiarioManca(x)) {
+          w.append(el("b", {}, "Beneficiario da identificare"), el("div", {}, AS_PROVA_BENEFICIARIO));
+        } else {
+          w.append(el("div", {}, x.fatture_fornitori || (x.beneficiario ? "Beneficiario " + x.beneficiario : "Nessuna fattura collegata")));
+        }
         if (conf) {
           w.append(el("div", { class: "m" }, "Associata a: fatt. " + conf.fattura + " del " + data(conf.data_fattura) + " · " + conf.denominazione + " (importo uguale al centesimo, unica possibilità)"));
           if (conf.data_fattura && conf.data_fattura.slice(0, 4) < String(x.data).slice(0, 4)) w.append(el("div", { class: "m" }, "Fattura " + conf.data_fattura.slice(0, 4) + ": resta nella contabilità " + conf.data_fattura.slice(0, 4) + " (competenza); il pagamento è del " + String(x.data).slice(0, 4) + ", alla data del movimento in banca."));
@@ -78,10 +82,15 @@
             }, "btn small");
             w.append(b, " ");
           });
+          if (x.assegno_id) w.append(el("a", { class: "btn small sec", href: "#/s3/registro-assegni/" + x.assegno_id, "aria-label": "Apri scheda assegno " + x.numero }, "Apri scheda"));
         }
         return w; } },
-    ], assegniBanca, { classe: (x) => { const [, colore] = STATO_ASSEGNO[x.stato] || ["", ""]; return confDi(x) ? "giallo" : colore === "rosso" ? "rosso" : ""; } }));
-    if (!assegniBanca.length) l.append(el("p", { class: "muted" }, "Nessun assegno transitato nel 2026."));
+    ];
+    const listaAperti = $("lista-assegni-aperti"), listaChiusi = $("lista-assegni");
+    listaAperti.replaceChildren(aperti.length ? tabellaGC(colonne, aperti, {
+      classe: (x) => STATO_ASSEGNO[x.stato]?.[1] === "rosso" ? "rosso" : "giallo",
+    }) : el("p", { class: "muted" }, "Nessun assegno da riconciliare."));
+    listaChiusi.replaceChildren(chiusi.length ? tabellaGC(colonne, chiusi) : el("p", { class: "muted" }, "Nessun assegno riconciliato."));
     // Assegni del carnet ancora da compilare (senza beneficiario e senza importo): si compilano qui, il gestionale lega la fattura in anticipo.
     const bianchi = assegniNonTransitati.filter((a) => !a.beneficiario && (a.importo === null || a.importo === undefined));
     const compilati = assegniNonTransitati.filter((a) => !bianchi.includes(a));

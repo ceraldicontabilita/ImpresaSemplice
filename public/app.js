@@ -5609,7 +5609,32 @@
   const AS_STATI = { disponibile: ["Disponibile", "neutro"], compilato: ["Compilato", "info"], documento_mancante: ["Documento mancante", "giallo"], emesso: ["Emesso", "info"], associato_a_fattura: ["Associato a fattura", "info"], parzialmente_assegnato: ["Parzialmente assegnato", "info"], provvisorio: ["Provvisorio", "info"], in_attesa_banca: ["Emesso — attesa banca", "giallo"], candidato_bancario: ["Candidato bancario", "giallo"], da_verificare: ["Da verificare", "rosso"], pagato_riconciliato: ["Pagato e riconciliato", "fatto"], annullato: ["Annullato", "neutro"], scaduto: ["Scaduto", "rosso"], respinto: ["Respinto", "rosso"], stornato: ["Stornato", "rosso"], sostituito: ["Sostituito", "neutro"], archiviato: ["Archiviato", "neutro"] };
   const asStato = (s) => { const x = AS_STATI[s] || [s, "neutro"]; return etichettaGC(x[0], x[1]); };
   const asNumero = (v) => (v === null || v === undefined ? "" : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €");
-  let asConti = [], asCarnet = [], asSerie = [], asSalti = [], asReg = [], asProv = [], asTab = "registro", asFiltro = { carnet: "", stato: "", testo: "", numero: "", esatto: "", min: "", max: "", fattura: "", anno: "", senzaFoto: false, senzaFattura: false, attesa: false, verificare: false, annullati: false }, asVisibili = 150, asApertoId = "";
+  let asConti = [], asCarnet = [], asSerie = [], asSalti = [], asReg = [], asProv = [], asTab = "registro", asFiltro = { carnet: "", stato: "", testo: "", numero: "", esatto: "", min: "", max: "", fattura: "", anno: oggiRoma().slice(0, 4), senzaFoto: false, senzaFattura: false, attesa: false, verificare: false, annullati: false }, asVisibili = 150, asApertoId = "";
+  let asMovimentiRegistro = new Map(), asConfermeRegistro = new Map();
+  const AS_PROVA_BENEFICIARIO = "Recupera la copia dell’assegno o la matrice del carnet per identificare il beneficiario.";
+  const asConfermaPendente = (x, conferme) => {
+    const conferma = conferme.get(x.movimento_id);
+    return conferma && !conferma.confermato_il ? conferma : null;
+  };
+  const asDaRiconciliare = (x, conferme) => Boolean(x && (x.stato !== "riconciliato" || asConfermaPendente(x, conferme)));
+  const asBeneficiarioManca = (x) => ![x.beneficiario, x.fornitore, x.fornitore_fattura, x.fatture_fornitori].some((nome) => String(nome || "").trim());
+  const asIstruzioneBeneficiario = (x) => x.foto_presente ? "Verifica il beneficiario sulla foto dell’assegno." : AS_PROVA_BENEFICIARIO;
+  const asLeggiConferme = () => tutteLePagine(() => db.from("assegni_da_confermare").select("*").order("collegamento_id"));
+  const asMappaConferme = (righe) => new Map(righe.map((x) => [x.movimento_id, x]));
+  function asMovimentoRegistro(x) {
+    const movimenti = asMovimentiRegistro.get(x.id) || [];
+    return movimenti.find((m) => m.movimento_id === x.movimento_id)
+      || movimenti.find((m) => asDaRiconciliare(m, asConfermeRegistro)) || movimenti[0];
+  }
+  const asRegistroDaRiconciliare = (x) => asDaRiconciliare(asMovimentoRegistro(x), asConfermeRegistro);
+  const asDataRegistro = (x) => asMovimentoRegistro(x)?.data || x.data_addebito || x.data_emissione || x.data_compilazione || "";
+  function asStatoRegistro(x) {
+    const m = asMovimentoRegistro(x);
+    if (!m) return asStato(x.stato_ciclo);
+    if (asConfermaPendente(m, asConfermeRegistro)) return etichettaGC("Associazione da confermare", "giallo");
+    if (asDaRiconciliare(m, asConfermeRegistro)) return etichettaGC("Da riconciliare", "giallo");
+    return etichettaGC("Riconciliato in banca", "fatto");
+  }
   async function asCaricaFoto(file, cartella) {
     const ext = ((file.name.split(".").pop() || "jpg") + "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg", percorso = cartella + "/" + Date.now() + "." + ext;
     const r = await db.storage.from("assegni").upload(percorso, file, { upsert: false, contentType: file.type || undefined }); if (r.error) throw r.error; return percorso;
@@ -5678,19 +5703,31 @@
 
   /* ---- Registro assegni ---- */
   async function caricaRegAssegni() {
-    avviso(""); const [a, b, c, d] = await Promise.all([tutteLePagine(() => db.from("assegni_registro").select("*").order("numero", { ascending: false })), tutteLePagine(() => db.from("assegni_prima_nota_provvisoria").select("*").order("data_emissione", { ascending: false })),
-      db.from("assegni_carnet_riepilogo").select("carnet_id,nome").limit(200), db.from("conti").select("id,banca,iban").limit(20)]);
-    const err = a.error || b.error || c.error || d.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    asReg = a.data || []; asProv = b.data || []; asCarnet = c.data || []; asConti = d.data || []; asVisibili = 150; disegnaRegAssegni();
+    avviso(""); const [a, b, c, d, mov, conf] = await Promise.all([tutteLePagine(() => db.from("assegni_registro").select("*").order("numero", { ascending: false })), tutteLePagine(() => db.from("assegni_prima_nota_provvisoria").select("*").order("data_emissione", { ascending: false })),
+      db.from("assegni_carnet_riepilogo").select("carnet_id,nome").limit(200), db.from("conti").select("id,banca,iban").limit(20),
+      tutteLePagine(() => db.from("assegni_banca").select("assegno_id,movimento_id,stato,data").not("assegno_id", "is", null).order("data", { ascending: false }).order("movimento_id")),
+      asLeggiConferme()]);
+    const err = a.error || b.error || c.error || d.error || mov.error || conf.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
+    asMovimentiRegistro = new Map();
+    for (const x of mov.data || []) {
+      if (!asMovimentiRegistro.has(x.assegno_id)) asMovimentiRegistro.set(x.assegno_id, []);
+      asMovimentiRegistro.get(x.assegno_id).push(x);
+    }
+    asConfermeRegistro = asMappaConferme(conf.data || []);
+    asReg = a.data || []; asProv = b.data || []; asCarnet = c.data || []; asConti = d.data || []; asVisibili = 150;
+    const apri = ricorda("apri_registro-assegni");
+    if (apri) { ricorda("apri_registro-assegni", ""); asTab = "registro"; }
+    disegnaRegAssegni();
+    if (apri) await asApriScheda(apri);
   }
   function asFiltra(r) {
     const f = asFiltro, q = f.testo.trim().toLowerCase(), num = f.numero.replace(/\D/g, ""), fa = f.fattura.trim().toLowerCase(), imp = Number(r.importo);
-    const anno = r.data_emissione || r.data_addebito || r.data_compilazione;
+    const anno = asDataRegistro(r);
     return (!f.carnet || (f.carnet === "senza" ? !r.carnet_id : r.carnet_id === f.carnet)) && (!f.stato || r.stato_ciclo === f.stato) && (!q || ((r.beneficiario || "") + " " + (r.fornitore || "")).toLowerCase().includes(q))
       && (num.length < 3 || r.numero.includes(num)) && (!f.esatto || (r.importo != null && Math.abs(imp - Number(String(f.esatto).replace(",", "."))) < 0.005)) && (!f.min || (r.importo != null && imp >= Number(String(f.min).replace(",", "."))))
       && (!f.max || (r.importo != null && imp <= Number(String(f.max).replace(",", ".")))) && (!fa || ((r.fatture || "") + " " + (r.fatture_banca || "")).toLowerCase().includes(fa))
       && (!f.anno || !anno || String(anno).startsWith(f.anno)) && (!f.senzaFoto || !r.foto_presente) && (!f.senzaFattura || !(r.fatture || r.fatture_banca))
-      && (!f.attesa || r.stato_bancario === "in attesa banca") && (!f.verificare || r.stato_ciclo === "da_verificare") && (!f.annullati || ["annullato", "respinto", "stornato"].includes(r.stato_ciclo));
+      && (!f.attesa || r.stato_bancario === "in attesa banca") && (!f.verificare || (asMovimentoRegistro(r) ? asRegistroDaRiconciliare(r) : r.stato_ciclo === "da_verificare")) && (!f.annullati || ["annullato", "respinto", "stornato"].includes(r.stato_ciclo));
   }
   function disegnaRegAssegni() {
     skTabs("rg-tabs", [["registro", "Registro"], ["provvisoria", "Prima nota provvisoria"]], asTab, (k) => { asTab = k; }, disegnaRegAssegni); const box = $("rg-corpo"); box.replaceChildren();
@@ -5726,7 +5763,7 @@
     const f = asFiltro, inp = (id, ph, k) => { const i = el("input", { type: "search", id, placeholder: ph, "aria-label": ph, autocomplete: "off" }); i.value = f[k]; i.addEventListener("input", () => { f[k] = i.value; asVisibili = 150; aggiornaListaRegistro(); }); return i; };
     const sc = el("select", { "aria-label": "Carnet" }, el("option", { value: "" }, "Tutti i carnet"), el("option", { value: "senza" }, "Senza carnet (visti in banca)"), ...asCarnet.map((c) => el("option", { value: c.carnet_id }, c.nome))); sc.value = f.carnet; sc.addEventListener("change", () => { f.carnet = sc.value; asVisibili = 150; aggiornaListaRegistro(); });
     const ss = el("select", { "aria-label": "Stato" }, el("option", { value: "" }, "Tutti gli stati"), ...Object.keys(AS_STATI).map((k) => el("option", { value: k }, AS_STATI[k][0]))); ss.value = f.stato; ss.addEventListener("change", () => { f.stato = ss.value; asVisibili = 150; aggiornaListaRegistro(); });
-    const anni = [...new Set(asReg.map((r) => (r.data_emissione || r.data_addebito || r.data_compilazione || "").slice(0, 4)).filter(Boolean))].sort().reverse(); const sa = el("select", { "aria-label": "Anno" }, el("option", { value: "" }, "Tutti gli anni"), ...anni.map((a) => el("option", { value: a }, a))); sa.value = f.anno; sa.addEventListener("change", () => { f.anno = sa.value; asVisibili = 150; aggiornaListaRegistro(); });
+    const anni = [...new Set([oggiRoma().slice(0, 4), ...asReg.map((r) => asDataRegistro(r).slice(0, 4)).filter(Boolean)])].sort().reverse(); const sa = el("select", { "aria-label": "Anno" }, el("option", { value: "" }, "Tutti gli anni"), ...anni.map((a) => el("option", { value: a }, a))); sa.value = f.anno; sa.addEventListener("change", () => { f.anno = sa.value; asVisibili = 150; aggiornaListaRegistro(); });
     const cb = (t, k) => { const i = el("input", { type: "checkbox" }); i.checked = f[k]; i.addEventListener("change", () => { f[k] = i.checked; asVisibili = 150; aggiornaListaRegistro(); }); return el("label", { style: "display:inline-flex;gap:4px;align-items:center;margin-right:10px" }, i, t); };
     // una sola riga: ricerca, cinque spunte rapide, «Azzera» e «Altri filtri» (chiuso); regola dello spazio, 22/11/2026
     const grid = el("div", { class: "fp-filtri" }, ...[["Carnet", sc], ["Stato", ss], ["Anno", sa], ["Numero (da 3 cifre)", inp("rg-num", "Numero assegno", "numero")], ["Fattura", inp("rg-fatt", "Numero fattura", "fattura")], ["Importo esatto", inp("rg-esatto", "Importo esatto", "esatto")], ["Minimo", inp("rg-min", "Importo minimo", "min")], ["Massimo", inp("rg-max", "Importo massimo", "max")]].map(([e, c]) => el("div", {}, el("label", {}, e), c)));
@@ -5738,21 +5775,30 @@
     box.append(el("div", { id: "rg-lista" })); aggiornaListaRegistro();
   }
   function aggiornaListaRegistro() {
-    const l = $("rg-lista"); if (!l) return; l.replaceChildren(); const r = asReg.filter(asFiltra), vis = r.slice(0, asVisibili);
+    const l = $("rg-lista"); if (!l) return; l.replaceChildren(); const r = asReg.filter(asFiltra);
+    const aperti = [], altri = [];
+    for (const x of r) (asRegistroDaRiconciliare(x) ? aperti : altri).push(x);
+    const apertiVisibili = aperti.slice(0, asVisibili), altriVisibili = altri.slice(0, asVisibili - apertiVisibili.length);
     const tot = r.reduce((t, x) => t + Number(x.importo || 0), 0);
-    l.append(cifreGC([["Assegni", String(r.length)], ["Totale", asNumero(tot)], ["Senza foto", String(r.filter((x) => !x.foto_presente).length)], ["In attesa banca", String(r.filter((x) => x.stato_bancario === "in attesa banca").length)], ["Da verificare", String(r.filter((x) => x.stato_ciclo === "da_verificare").length)]]));
+    l.append(cifreGC([["Assegni", String(r.length)], ["Totale", asNumero(tot)], ["Senza foto", String(r.filter((x) => !x.foto_presente).length)], ["In attesa banca", String(r.filter((x) => x.stato_bancario === "in attesa banca").length)], ["Da riconciliare", String(aperti.length)]]));
     if (!r.length) { l.append(el("p", { class: "muted" }, "Nessun assegno con questi filtri.")); return; }
     const due = (alto, basso) => el("div", {}, el("div", {}, alto), basso ? el("div", { class: "muted", style: "font-size:.85em" }, basso) : "");
-    l.append(tabellaGC([
+    const colonne = [
       { t: "Numero", forte: true, v: (x) => due(x.numero, x.carnet ? "carnet " + x.carnet : "") },
       { t: "Emesso", v: (x) => due(x.data_emissione ? data(x.data_emissione) : x.data_compilazione ? "compilato " + data(x.data_compilazione) : "—", x.data_addebito ? "addebitato " + data(x.data_addebito) : "") },
-      { t: "Beneficiario / fornitore", v: (x) => { const nome = x.beneficiario || x.fornitore; if (nome) return due(nome, x.fornitore && x.beneficiario && x.fornitore !== x.beneficiario ? x.fornitore : ""); if (x.fornitore_fattura) return due(x.fornitore_fattura, "dalla fattura collegata"); return due(x.origine === "banca" ? "non scritto" : "", x.origine === "banca" ? "l'estratto non riporta il beneficiario" : ""); } },
+      { t: "Beneficiario / fornitore", v: (x) => { const nome = x.beneficiario || x.fornitore; if (nome) return due(nome, x.fornitore && x.beneficiario && x.fornitore !== x.beneficiario ? x.fornitore : ""); if (x.fornitore_fattura) return due(x.fornitore_fattura, "dalla fattura collegata"); if (asRegistroDaRiconciliare(x) && asBeneficiarioManca(x) && !asConfermaPendente(asMovimentoRegistro(x), asConfermeRegistro)) return due("Beneficiario da identificare", asIstruzioneBeneficiario(x)); return due(x.origine === "banca" ? "non scritto" : "", x.origine === "banca" ? "l'estratto non riporta il beneficiario" : ""); } },
       { t: "Importo", n: true, v: (x) => asNumero(x.importo) },
       { t: "Fattura / causale", v: (x) => due(((x.fatture || x.fatture_banca || "") + (x.residuo_fattura != null ? " · residuo " + asNumero(x.residuo_fattura) : "")) || "non associata", x.causale || "") },
-      { t: "Stato", v: (x) => el("div", {}, asStato(x.stato_ciclo), " ", etichettaGC(x.foto_presente ? "foto" : "senza foto", x.foto_presente ? "fatto" : "giallo"), (x.sostituisce_numero || x.sostituito_da_numero) ? el("div", { class: "muted", style: "font-size:.85em" }, x.sostituisce_numero ? "sostituisce " + x.sostituisce_numero : "sostituito da " + x.sostituito_da_numero) : "", x.stato_bancario ? el("div", { class: "muted", style: "font-size:.85em" }, x.stato_bancario) : "") },
+      { t: "Stato", v: (x) => el("div", {}, asStatoRegistro(x), " ", etichettaGC(x.foto_presente ? "foto" : "senza foto", x.foto_presente ? "fatto" : "giallo"), (x.sostituisce_numero || x.sostituito_da_numero) ? el("div", { class: "muted", style: "font-size:.85em" }, x.sostituisce_numero ? "sostituisce " + x.sostituisce_numero : "sostituito da " + x.sostituito_da_numero) : "", x.stato_bancario ? el("div", { class: "muted", style: "font-size:.85em" }, x.stato_bancario) : "") },
       { t: "", az: true, v: (x) => asPulsante("Apri", async () => asApriScheda(x.id), "small", "Compila, foto, fattura, annulla, storna, storico") },
-    ], vis, { clic: (x) => asApriScheda(x.id) }));
-    if (vis.length < r.length) { const b = el("button", { type: "button", class: "sec" }, "Mostra altri (" + (r.length - vis.length) + ")"); b.addEventListener("click", () => { asVisibili += 150; aggiornaListaRegistro(); }); l.append(b); }
+    ];
+    const clic = (x) => asApriScheda(x.id);
+    if (apertiVisibili.length) l.append(el("section", { "aria-labelledby": "rg-da-riconciliare" },
+      el("h3", { id: "rg-da-riconciliare" }, "Assegni da riconciliare"), tabellaGC(colonne, apertiVisibili, { clic, classe: () => "giallo" })));
+    if (altriVisibili.length) l.append(el("section", { "aria-labelledby": "rg-altri-assegni" },
+      el("h3", { id: "rg-altri-assegni" }, "Altri assegni"), tabellaGC(colonne, altriVisibili, { clic })));
+    const restanti = r.length - apertiVisibili.length - altriVisibili.length;
+    if (restanti) { const b = el("button", { type: "button", class: "sec" }, "Mostra altri (" + restanti + ")"); b.addEventListener("click", () => { asVisibili += 150; aggiornaListaRegistro(); }); l.append(b); }
   }
   async function asApriScheda(id) {
     const dlg = $("rg-dialog"); asApertoId = id; const rr = await db.from("assegni_registro").select("*").eq("id", id).maybeSingle(); if (rr.error || !rr.data) { avviso("Assegno non trovato."); return; } const x = rr.data;
@@ -5760,10 +5806,13 @@
       db.from("assegni_candidati_banca").select("*").eq("assegno_id", id).limit(20), db.from("assegni_riconciliazioni").select("*").eq("assegno_id", id).limit(20)]);
     dlg.replaceChildren(); const ricarica = async () => { await caricaRegAssegni(); await asApriScheda(id); };
     const chiudi = el("button", { type: "button", class: "sec small" }, "Chiudi"); chiudi.addEventListener("click", () => dlg.close());
-    dlg.append(el("div", { class: "as-testa" }, el("div", {}, el("b", {}, "Assegno " + x.numero), " ", asStato(x.stato_ciclo), el("div", { class: "muted" }, [x.carnet ? "carnet " + x.carnet : "senza carnet", x.conto ? "conto …" + x.conto : "", x.origine === "banca" ? "rilevato da banca" : ""].filter(Boolean).join(" · "))), chiudi));
+    dlg.append(el("div", { class: "as-testa" }, el("div", {}, el("b", {}, "Assegno " + x.numero), " ", asStatoRegistro(x), el("div", { class: "muted" }, [x.carnet ? "carnet " + x.carnet : "senza carnet", x.conto ? "conto …" + x.conto : "", x.origine === "banca" ? "rilevato da banca" : ""].filter(Boolean).join(" · "))), chiudi));
     const corpo = el("div", { class: "as-corpo" }); dlg.append(corpo);
     if (x.stato_ciclo === "documento_mancante") corpo.append(el("div", { class: "as-avviso" }, "Documento mancante: manca la foto del fronte. L'assegno è salvato ma resta da completare."));
-    if (x.origine === "banca") corpo.append(el("div", { class: "as-avviso" }, "Assegno rilevato da banca — documento da recuperare. Numero e importo vengono dall'estratto conto; beneficiario, foto e fattura non sono noti e non sono inventati."));
+    const movimento = asMovimentoRegistro(x);
+    if (asDaRiconciliare(movimento, asConfermeRegistro) && !asConfermaPendente(movimento, asConfermeRegistro) && asBeneficiarioManca(x)) {
+      corpo.append(el("div", { class: "as-avviso" }, el("b", {}, "Beneficiario da identificare"), el("div", {}, asIstruzioneBeneficiario(x))));
+    }
     corpo.append(cifreGC([["Importo", asNumero(x.importo)], ["Quota assegnata a fatture", asNumero(x.quota_assegnata)], ["Residuo fattura", x.residuo_fattura == null ? "—" : asNumero(x.residuo_fattura)], ["Giorni dall'emissione", x.giorni_da_emissione == null ? "—" : String(x.giorni_da_emissione)]]));
     const sb = el("section", {}, el("h3", {}, "Banca"));
     if (x.movimento_id) sb.append(el("p", {}, "Addebito del " + (x.data_addebito ? data(x.data_addebito) : "?") + ": " + (x.movimento_descrizione || "movimento " + x.movimento_id)));
@@ -6655,37 +6704,41 @@
       db.from("assegni_non_transitati").select("*").order("data_consegna").limit(500),
       db.from("assegni_numeri_mancanti").select("numero").order("numero", { ascending: false }).limit(500),
       tutteLePagine(() => db.from("banca_proposte_collegamento").select("*").not("numero_assegno", "is", null).order("fattura_id").order("movimento_id")),
-      tutteLePagine(() => db.from("assegni_da_confermare").select("*").order("collegamento_id")),
+      asLeggiConferme(),
       tutteLePagine(() => db.from("report_fatture_2026").select("numero,totale,movimenti").like("movimenti", "B,%").order("id")),
     ]);
-    const errore = ab.error || nt.error || nm.error || pr.error;
+    const errore = ab.error || nt.error || nm.error || pr.error || cf.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     assegniBanca = ab.data || []; assegniNonTransitati = nt.data || []; assegniMancanti = nm.data || []; assegniProposte = pr.data || [];
-    assegniConferme = new Map((cf.data || []).map((x) => [x.movimento_id, x]));
+    assegniConferme = asMappaConferme(cf.data || []);
     assegniRapporto = new Map();
     (rp.data || []).forEach((x) => { const m = String(x.movimenti || "").match(/(\d{8,})\s*$/); if (m) assegniRapporto.set(m[1], x); });
     disegnaAssegni();
   }
   function disegnaAssegni() {
     const somma = assegniBanca.reduce((s, x) => s + Number(x.importo || 0), 0);
-    const riconciliati = assegniBanca.filter((x) => x.stato === "riconciliato").length;
+    const aperti = [], chiusi = [];
+    for (const x of assegniBanca) (asDaRiconciliare(x, assegniConferme) ? aperti : chiusi).push(x);
     $("as-n").textContent = assegniBanca.length;
     $("as-tot").textContent = euro(somma);
-    $("as-ric").textContent = riconciliati + " di " + assegniBanca.length;
-    $("as-aperti").textContent = assegniBanca.length - riconciliati;
+    $("as-ric").textContent = chiusi.length + " di " + assegniBanca.length;
+    $("as-aperti").textContent = aperti.length;
     $("as-nota").textContent = "Numeri letti dalle causali della banca («VOSTRO ASSEGNO N. …»). Con il foglio degli assegni emessi l'abbinamento a fattura è automatico: stesso numero, stesso importo; senza, importo uguale e un solo candidato è una proposta che conferma il titolare.";
     const perMovimento = new Map();
     assegniProposte.forEach((p) => perMovimento.set(p.movimento_id, [...(perMovimento.get(p.movimento_id) || []), p]));
-    const l = $("lista-assegni"); l.replaceChildren();
-    const confDi = (x) => { const c = assegniConferme.get(x.movimento_id); return c && !c.confermato_il ? c : null; };
-    if (assegniBanca.length) l.append(tabellaGC([
+    const confDi = (x) => asConfermaPendente(x, assegniConferme);
+    const colonne = [
       { t: "Data", forte: true, v: (x) => data(x.data) },
-      { t: "N.", n: true, v: (x) => x.numero },
+      { t: "Numero", forte: true, v: (x) => x.numero },
       { t: "Stato", v: (x) => { const [testo, colore] = STATO_ASSEGNO[x.stato] || [x.stato, ""]; const conf = assegniConferme.get(x.movimento_id); const t = el("span", {});
         t.append(confDi(x) ? etichettaGC("Associazione da confermare", "giallo") : etichettaGC(testo, colore || "fatto"));
         if (conf && conf.confermato_il) t.append(etichettaGC("Confermata", "fatto")); return t; } },
       { t: "Dettaglio", v: (x) => { const conf = confDi(x); const w = el("div", {});
-        w.append(el("div", {}, x.fatture_fornitori ? x.fatture_fornitori : (x.beneficiario ? "Beneficiario: " + x.beneficiario : "Nessuna fattura collegata")));
+        if (!conf && asDaRiconciliare(x, assegniConferme) && asBeneficiarioManca(x)) {
+          w.append(el("b", {}, "Beneficiario da identificare"), el("div", {}, AS_PROVA_BENEFICIARIO));
+        } else {
+          w.append(el("div", {}, x.fatture_fornitori || (x.beneficiario ? "Beneficiario " + x.beneficiario : "Nessuna fattura collegata")));
+        }
         if (conf) {
           w.append(el("div", { class: "m" }, "Associata a: fatt. " + conf.fattura + " del " + data(conf.data_fattura) + " · " + conf.denominazione + " (importo uguale al centesimo, unica possibilità)"));
           if (conf.data_fattura && conf.data_fattura.slice(0, 4) < String(x.data).slice(0, 4)) w.append(el("div", { class: "m" }, "Fattura " + conf.data_fattura.slice(0, 4) + ": resta nella contabilità " + conf.data_fattura.slice(0, 4) + " (competenza); il pagamento è del " + String(x.data).slice(0, 4) + ", alla data del movimento in banca."));
@@ -6719,10 +6772,15 @@
             }, "btn small");
             w.append(b, " ");
           });
+          if (x.assegno_id) w.append(el("a", { class: "btn small sec", href: "#/s3/registro-assegni/" + x.assegno_id, "aria-label": "Apri scheda assegno " + x.numero }, "Apri scheda"));
         }
         return w; } },
-    ], assegniBanca, { classe: (x) => { const [, colore] = STATO_ASSEGNO[x.stato] || ["", ""]; return confDi(x) ? "giallo" : colore === "rosso" ? "rosso" : ""; } }));
-    if (!assegniBanca.length) l.append(el("p", { class: "muted" }, "Nessun assegno transitato nel 2026."));
+    ];
+    const listaAperti = $("lista-assegni-aperti"), listaChiusi = $("lista-assegni");
+    listaAperti.replaceChildren(aperti.length ? tabellaGC(colonne, aperti, {
+      classe: (x) => STATO_ASSEGNO[x.stato]?.[1] === "rosso" ? "rosso" : "giallo",
+    }) : el("p", { class: "muted" }, "Nessun assegno da riconciliare."));
+    listaChiusi.replaceChildren(chiusi.length ? tabellaGC(colonne, chiusi) : el("p", { class: "muted" }, "Nessun assegno riconciliato."));
     // Assegni del carnet ancora da compilare (senza beneficiario e senza importo): si compilano qui, il gestionale lega la fattura in anticipo.
     const bianchi = assegniNonTransitati.filter((a) => !a.beneficiario && (a.importo === null || a.importo === undefined));
     const compilati = assegniNonTransitati.filter((a) => !bianchi.includes(a));

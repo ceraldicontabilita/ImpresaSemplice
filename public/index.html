@@ -307,14 +307,20 @@
     </div>
     <div id="p-assegni" hidden>
       <div class="tot">
-        <div><span>Assegni 2026 in banca</span><b id="as-n">–</b></div>
+        <div><span>Assegni in banca dal 2026</span><b id="as-n">–</b></div>
         <div><span>Importo</span><b id="as-tot">–</b></div>
         <div><span>Riconciliati</span><b id="as-ric">–</b></div>
-        <div><span>Da collegare</span><b id="as-aperti">–</b></div>
+        <div><span>Da riconciliare</span><b id="as-aperti">–</b></div>
       </div>
       <p id="as-nota" class="muted"></p>
-      <h3 style="margin:1rem 0 .4rem">Assegni transitati in banca</h3>
-      <div id="lista-assegni"></div>
+      <section aria-labelledby="as-da-riconciliare">
+        <h3 id="as-da-riconciliare" style="margin:1rem 0 .4rem">Assegni da riconciliare</h3>
+        <div id="lista-assegni-aperti"></div>
+      </section>
+      <section aria-labelledby="as-riconciliati">
+        <h3 id="as-riconciliati" style="margin:1rem 0 .4rem">Assegni riconciliati</h3>
+        <div id="lista-assegni"></div>
+      </section>
       <h3 style="margin:1rem 0 .4rem">Compilati, non ancora in banca</h3>
       <div id="lista-as-non-transitati"></div>
       <h3 style="margin:1rem 0 .4rem">Numeri che mancano nella serie</h3>
@@ -1279,6 +1285,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=321921ad"></script>
+<script src="app.js?v=5bad80ef"></script>
 </body>
 </html>
