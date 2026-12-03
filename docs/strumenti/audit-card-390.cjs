@@ -71,7 +71,9 @@ async function verificaDimensioni(page, contenitore, bersagli) {
 }
 
 (async () => {
-  const browser = await chromium.launch({proxy: {server: "http://127.0.0.1:9", bypass: "localhost,127.0.0.1"}});
+  const browser = await chromium.launch({args: [
+    "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=localhost;127.0.0.1",
+  ]});
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 900}});
     const errori = [];
