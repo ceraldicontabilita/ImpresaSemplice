@@ -34,7 +34,7 @@ try {
       from riscossione_rate r;
     grant select on riscossione_rate, riscossione_rate_stato to authenticated;
   `);
-  await sql(readFileSync(new URL("../../supabase/migrations/20261203061700_riscossione_esito_manuale.sql", import.meta.url), "utf8"));
+  await sql(readFileSync(new URL("../../supabase/migrations/20261203062646_riscossione_esito_manuale.sql", import.meta.url), "utf8"));
   await sql("set role anon");
   await assert.rejects(() => dichiara("pagata", 0), /permission denied/);
   await sql("set role authenticated");
