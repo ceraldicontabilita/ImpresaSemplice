@@ -14,6 +14,15 @@ La documentazione precedente è consultabile nella revisione Git [del 2 dicembre
 | Promemoria e quesiti fiscali storici | [Promemoria](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/PROMEMORIA_APERTI.md) · [Quesiti al commercialista](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/ELENCO_PER_COMMERCIALISTA.md) · [Riepilogo tributi](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/RIEPILOGO_TRIBUTI_E_DOCUMENTI.md) |
 | Prove storiche di impaginazione | [Primo collaudo](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/REGOLA_SPAZIO_PAGINE.md) |
 
+### 03/12/2026 — Riordino delle regole operative
+
+| Regola archiviata | Testo storico | Regola vigente |
+| --- | --- | --- |
+| Liste movimenti trattate come provvisorie | [Movimenti bancari e decisioni del 6 novembre](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#movimenti-bancari) | [Prova bancaria e saldo certificato](regole/banca.md) |
+| Taglio dello storico HR e abbinamenti fra cedolini e singoli bonifici | [Regole HR precedenti](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#stipendio-pagamento-e-prova) | [Partitario per persona](regole/hr.md) |
+| Pulsante Salva anche per i metadati semplici | [Vecchi passaggi di consegne](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#12-regole-dai-vecchi-passaggi-di-consegne-portate-qui-il-16112026) | [Salvataggio nell'interfaccia](regole/interfaccia.md#semplicità-duso) |
+| Percorsi Python, vecchi servizi, istruzioni di collaudo e riepiloghi datati | [Testo integrale prima del riordino](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md) | [Regole comuni e domini](AGENT_RULES.md) |
+
 ### 02/12/2026 — Catalogo Menu unificato
 
 Catalogo unico da Qromo e ricette vendibili. Vetrina confluita nel filtro prezzi, raggruppamento delle varianti e writer prezzi condiviso. Due sovrapposizioni di sfogliatelle mignon ricondotte alla scheda Qromo. Migrazione `20261202050742_menu_catalogo_unico_prezzi_varianti.sql` applicata e verificata.

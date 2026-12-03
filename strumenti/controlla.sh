@@ -37,6 +37,7 @@ for m in pieno vuoto errore; do echo "- dati: $m"; MODO=$m node docs/strumenti/s
 passo "3. impaginazione a sei larghezze e comandi responsive"
 node docs/strumenti/prova_fluida.js index.html 390,768,840,1024,1280,1600 || KO=1
 node docs/strumenti/prova_rifinitura_grafica.js || KO=1
+node docs/strumenti/audit-card-390.cjs || KO=1
 passo "4. pagine fuori dal gestionale (portale, banco, albergatore)"
 for p in portale banco albergatore ingressi; do echo "- $p"; node docs/strumenti/pagine_esterne/$p.js || KO=1; done
 pkill -f "http.server 8790" 2>/dev/null
