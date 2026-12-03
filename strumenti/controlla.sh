@@ -19,6 +19,7 @@ node docs/strumenti/prova_missioni_presenze.js || KO=1
 node docs/strumenti/prova_hr_collegamenti_js.cjs || KO=1
 node docs/strumenti/prova_formati_visivi.js || KO=1
 node docs/strumenti/prova_assegni_riconciliazione.cjs || KO=1
+node docs/strumenti/prova_riscossione_esito_manuale.mjs || KO=1
 node docs/strumenti/prova_ordini_unita.cjs || KO=1
 (cd public && python3 -m http.server 8790 >/dev/null 2>&1 &) ; sleep 1
 node docs/strumenti/prova_produzione_ricetta.js || KO=1
