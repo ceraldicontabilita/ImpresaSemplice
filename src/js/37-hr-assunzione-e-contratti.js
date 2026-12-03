@@ -655,7 +655,7 @@
     atti: () => tutteLePagine(() => db.from("atti_riscossione").select("*").order("primo_versamento").order("codice_atto")),
     loc: () => tutteLePagine(() => db.from("tributi_locali_elenco").select("*").order("data_atto", { ascending: false, nullsFirst: false }).order("documento_id")),
     rz: () => tutteLePagine(() => db.from("riscossione_rateizzi_elenco").select("*").order("prima_scadenza", { ascending: false }).order("protocollo")),
-    rate: () => tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("n")),
+    rate: () => tutteLePagine(() => db.from("riscossione_rate_stato").select("*").order("protocollo").order("scadenza").order("n")),
     legami: () => tutteLePagine(() => db.from("riscossione_legami_cartella_operativo").select("*").order("protocollo").order("numero_cartella")),
     lettere: () => tutteLePagine(() => db.from("riscossione_lettere_operativo").select("*").order("protocollo").order("documento_id")),
     versamenti: () => tutteLePagine(() => db.from("riscossione_versamenti_operativo").select("*").order("codice_atto").order("data_versamento").order("documento_id")),
@@ -735,7 +735,7 @@
   function avRateizzi(box) {
     const scadute = avRz.reduce((t, x) => t + Number(x.rate_scadute_da_associare || 0), 0), pagate = avRz.reduce((t, x) => t + Number(x.rate_pagate || 0), 0);
     box.append(cifreGC([["Piani letti", String(avRz.length)], ["Rate pagate collegate", String(pagate)], ["Rate scadute senza pagamento collegato", String(scadute)]]));
-    box.append(el("p", { class: "muted" }, "Le rate si leggono dalla lettera di accoglimento (Equitalia / Agenzia delle entrate-Riscossione). Una rata diventa «pagata» solo dopo aver visto il pagamento: movimento di banca, F24 o ricevuta del bollettino. Il piano non si carica se le cifre non quadrano."));
+    box.append(el("p", { class: "muted" }, "Le rate seguono la scadenza del piano. La scelta manuale è una dichiarazione. I pagamenti collegati si verificano nei movimenti, negli F24 e nelle ricevute."));
     const daVerificare = [...new Set(avLettere.map((x) => x.protocollo))].filter((p) => p && !avRz.some((x) => x.protocollo === p));
     if (daVerificare.length) {
       box.append(el("h3", {}, "Prospetti da verificare"), tabellaGC([
@@ -754,26 +754,51 @@
       { t: "Rate", n: true, v: (x) => x.n_rate + " (" + data(x.prima_scadenza) + " – " + data(x.ultima_scadenza) + ")" },
       { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
       { t: "Lettera", az: true, v: (x) => avDocumentiPiano(x.protocollo) },
-    ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const rr = avRate.filter((y) => y.protocollo === x.protocollo), out = el("div", {});
+    ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const out = el("div", {});
       const pannello = el("div", {}), pagBox = el("div", {}), f24Prot = {};
+      const ratePiano = () => avRate.filter((y) => y.protocollo === x.protocollo);
       // rate pagate: data, importo e F24 collegato (solo lettura); se non c'è nulla lo dice
-      const disegnaPagate = () => { pagBox.replaceChildren(); const pg = avRate.filter((y) => y.protocollo === x.protocollo && y.stato === "pagata");
+      const disegnaPagate = () => { pagBox.replaceChildren(); const pg = ratePiano().filter((y) => y.stato === "pagata");
         if (!pg.length) { pagBox.append(el("p", { class: "muted" }, "Rate pagate: nessun pagamento di rata collegato.")); return; }
         pagBox.append(el("p", {}, "Rate pagate: " + pg.length + " di " + x.n_rate));
         pagBox.append(tabellaGC([{ t: "Rata", v: (y) => y.n }, { t: "Pagata il", v: (y) => (y.pagata_il ? data(y.pagata_il) : "") }, { t: "Importo pagato", n: true, v: (y) => (y.importo_pagato === null || y.importo_pagato === undefined ? "" : euro(y.importo_pagato)) },
           { t: "Come", v: (y) => ({ banca: "banca", f24: "F24", bollettino: "bollettino", cassa: "cassa" }[y.via] || y.via || "") }, { t: "F24 collegato", v: (y) => (y.f24_id ? (f24Prot[y.f24_id] || "collegato") : "") }], pg)); };
-      const leggiF24 = async () => { const ids = [...new Set(avRate.filter((y) => y.protocollo === x.protocollo && y.f24_id).map((y) => y.f24_id))]; if (ids.length) { const r = await db.from("f24_elenco").select("id,protocollo,data_versamento").in("id", ids); (r.data || []).forEach((f) => { f24Prot[f.id] = (f.protocollo || "F24") + (f.data_versamento ? " del " + data(f.data_versamento) : ""); }); } disegnaPagate(); };
+      const leggiF24 = async () => { const ids = [...new Set(ratePiano().filter((y) => y.f24_id).map((y) => y.f24_id))]; if (ids.length) { const r = await db.from("f24_elenco").select("id,protocollo,data_versamento").in("id", ids); (r.data || []).forEach((f) => { f24Prot[f.id] = (f.protocollo || "F24") + (f.data_versamento ? " del " + data(f.data_versamento) : ""); }); } disegnaPagate(); };
       td.append(el("div", { class: "fp-dett" }, el("p", { class: "muted" }, "Totale delle rate " + euro(x.totale_piano) + ": comprende gli interessi di dilazione, che si sommano all'importo rateizzato di " + euro(x.importo_rateizzato) + "."), pagBox, out, pannello));
       const via = { banca: "banca", f24: "F24", bollettino: "bollettino", cassa: "cassa", altro: "altro" };
+      const sceltaManuale = (rata) => {
+        if (rata.stato === "pagata" || rata.revisione_manuale == null) return "";
+        const scelta = el("select", { "aria-label": "Scelta manuale rata " + rata.n },
+          el("option", { value: "da_verificare" }, "Da verificare"),
+          el("option", { value: "pagata" }, "Pagata · conferma manuale"),
+          el("option", { value: "da_pagare" }, "Da pagare"));
+        scelta.value = rata.esito_manuale || "da_verificare";
+        scelta.addEventListener("change", async () => {
+          scelta.disabled = true;
+          avviso("");
+          const esito = await db.rpc("riscossione_dichiara_rata", {
+            p_protocollo: rata.protocollo, p_n: rata.n, p_esito: scelta.value, p_revisione: rata.revisione_manuale,
+          });
+          if (esito.error) {
+            scelta.value = rata.esito_manuale || "da_verificare";
+            avviso(esito.error.message);
+          } else {
+            await ricarica();
+          }
+          scelta.disabled = false;
+        });
+        return scelta;
+      };
       const disegna = () => { out.replaceChildren(); out.append(tabellaGC([
         { t: "Rata", v: (y) => y.n }, { t: "Scadenza", v: (y) => data(y.scadenza) },
         { t: "Capitale e compensi", n: true, v: (y) => euro(Number(y.quota_capitale) + Number(y.quota_compensi) + Number(y.quota_mora)) },
         { t: "Interessi", n: true, v: (y) => euro(y.quota_interessi) }, { t: "Importo", n: true, v: (y) => euro(y.importo) },
         { t: "Pagamento", v: (y) => (y.stato === "pagata" ? etichettaGC("pagata " + (y.pagata_il ? data(y.pagata_il) : "") + " (" + (via[y.via] || "") + ")", "fatto") : etichettaGC(y.scaduta_senza_pagamento ? "da collegare" : "non ancora scaduta", y.scaduta_senza_pagamento ? "giallo" : "neutro")) },
+        { t: "Scelta manuale", v: sceltaManuale },
         { t: "", az: true, v: (y) => { const b = el("button", { type: "button", class: "ghost" }, y.stato === "pagata" ? "Scollega" : "Collega"); b.addEventListener("click", () => (y.stato === "pagata" ? scollega(y) : apri(y))); return b; } },
-      ], rr)); };
-      const ricarica = async () => { const r = await db.from("riscossione_rate_stato").select("*").eq("protocollo", x.protocollo).order("n"); if (r.error) { avviso(r.error.message); return; }
-        avRate = avRate.filter((y) => y.protocollo !== x.protocollo).concat(r.data || []).sort((a, b) => (a.protocollo === b.protocollo ? a.n - b.n : a.protocollo < b.protocollo ? -1 : 1)); pannello.replaceChildren(); disegna(); leggiF24(); };
+      ], ratePiano())); };
+      const ricarica = async () => { const r = await db.from("riscossione_rate_stato").select("*").eq("protocollo", x.protocollo).order("scadenza").order("n"); if (r.error) { avviso(r.error.message); return; }
+        avRate = avRate.filter((y) => y.protocollo !== x.protocollo).concat(r.data || []); pannello.replaceChildren(); disegna(); leggiF24(); };
       const scollega = async (y) => { const r = await db.rpc("riscossione_scollega_rata", { p_protocollo: y.protocollo, p_n: y.n }); if (r.error) { avviso(r.error.message); return; } await ricarica(); };
       const collega = async (y, vi, quando, importo, mov, f24, ric, nota) => { const r = await db.rpc("riscossione_collega_rata", { p_protocollo: y.protocollo, p_n: y.n, p_via: vi, p_pagata_il: quando, p_importo: importo, p_movimento: mov, p_f24: f24, p_ricevuta: ric, p_nota: nota || null }); if (r.error) { avviso(r.error.message); return; } await ricarica(); };
       const apri = async (y) => {
