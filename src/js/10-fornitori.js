@@ -125,9 +125,8 @@
       b.disabled = true;
       esitoCollegati.textContent = "Caricamento…";
       const { data: pratiche, error } = await tutteLePagine(() => db.from("preventivi_pagamenti")
-        .select("id,numero,tipo,importo,documenti,fatture!preventivi_pagamenti_fattura_id_albero_fk!inner(numero,documento_id)")
-        .eq("fatture.soggetto_id", x.soggetto_id)
-        .eq("fatture.verso", "ricevuta")
+        .select("id,numero,tipo,importo,documenti,fatture!preventivi_pagamenti_fattura_id_albero_fk(numero,documento_id)")
+        .eq("soggetto_id", x.soggetto_id)
         .order("id", { ascending: false }));
       if (error) {
         esitoCollegati.textContent = "Lettura dei collegamenti non riuscita. Riprova.";
@@ -136,8 +135,8 @@
       }
       b.remove();
       esitoCollegati.textContent = pratiche.length
-        ? pratiche.length + (pratiche.length === 1 ? " pratica collegata alla fattura ricevuta" : " pratiche collegate alle fatture ricevute")
-        : "Nessun preventivo o acconto collegato alle fatture di questo fornitore.";
+        ? pratiche.length + (pratiche.length === 1 ? " pratica collegata al fornitore" : " pratiche collegate al fornitore")
+        : "Nessun preventivo o acconto collegato a questo fornitore.";
       if (!pratiche.length) return;
       collegati.append(tabellaGC([
         { t: "Pratica", forte: true, v: (p) => [p.tipo, p.numero].filter(Boolean).join(" ") || "Rif. " + p.id },
@@ -147,9 +146,9 @@
           return ids.length ? el("div", {}, ...ids.map((id, i) =>
             pulsanteGC("Apri documento" + (ids.length > 1 ? " " + (i + 1) : ""), () => apriDocumento(id)))) : "—";
         } },
-        { t: "Fattura collegata", az: true, v: (p) => p.fatture.documento_id
+        { t: "Fattura collegata", az: true, v: (p) => p.fatture?.documento_id
           ? pulsanteGC("Apri fattura" + (p.fatture.numero ? " " + p.fatture.numero : ""), () => apriDocumento(p.fatture.documento_id))
-          : p.fatture.numero || "—" },
+          : p.fatture?.numero || "-" },
       ], pratiche));
     }, "small sec");
     collegati.append(mostra, esitoCollegati);

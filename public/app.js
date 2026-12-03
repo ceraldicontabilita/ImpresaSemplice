@@ -2036,9 +2036,8 @@
       b.disabled = true;
       esitoCollegati.textContent = "Caricamento…";
       const { data: pratiche, error } = await tutteLePagine(() => db.from("preventivi_pagamenti")
-        .select("id,numero,tipo,importo,documenti,fatture!preventivi_pagamenti_fattura_id_albero_fk!inner(numero,documento_id)")
-        .eq("fatture.soggetto_id", x.soggetto_id)
-        .eq("fatture.verso", "ricevuta")
+        .select("id,numero,tipo,importo,documenti,fatture!preventivi_pagamenti_fattura_id_albero_fk(numero,documento_id)")
+        .eq("soggetto_id", x.soggetto_id)
         .order("id", { ascending: false }));
       if (error) {
         esitoCollegati.textContent = "Lettura dei collegamenti non riuscita. Riprova.";
@@ -2047,8 +2046,8 @@
       }
       b.remove();
       esitoCollegati.textContent = pratiche.length
-        ? pratiche.length + (pratiche.length === 1 ? " pratica collegata alla fattura ricevuta" : " pratiche collegate alle fatture ricevute")
-        : "Nessun preventivo o acconto collegato alle fatture di questo fornitore.";
+        ? pratiche.length + (pratiche.length === 1 ? " pratica collegata al fornitore" : " pratiche collegate al fornitore")
+        : "Nessun preventivo o acconto collegato a questo fornitore.";
       if (!pratiche.length) return;
       collegati.append(tabellaGC([
         { t: "Pratica", forte: true, v: (p) => [p.tipo, p.numero].filter(Boolean).join(" ") || "Rif. " + p.id },
@@ -2058,9 +2057,9 @@
           return ids.length ? el("div", {}, ...ids.map((id, i) =>
             pulsanteGC("Apri documento" + (ids.length > 1 ? " " + (i + 1) : ""), () => apriDocumento(id)))) : "—";
         } },
-        { t: "Fattura collegata", az: true, v: (p) => p.fatture.documento_id
+        { t: "Fattura collegata", az: true, v: (p) => p.fatture?.documento_id
           ? pulsanteGC("Apri fattura" + (p.fatture.numero ? " " + p.fatture.numero : ""), () => apriDocumento(p.fatture.documento_id))
-          : p.fatture.numero || "—" },
+          : p.fatture?.numero || "-" },
       ], pratiche));
     }, "small sec");
     collegati.append(mostra, esitoCollegati);
@@ -8923,10 +8922,44 @@
     ["Laboratorio", "Magazzino, ricette, produzione e HACCP.", [["Magazzino", "s14/magazzino"], ["Ricette", "s14/ricette"], ["Produzione", "s14/produzione"], ["Ordini", "s14/ordini"], ["HACCP", "s15/haccp"]]],
     ["Menu", "Catalogo, carta e ordini del locale.", [["Catalogo", "s18/prodotti"], ["Carta e QR", "s18/carta"], ["Ordini", "s18/ordini-locale"]]],
     ["B&B", "Colazioni per le strutture.", [["Ordini del giorno", "s19/ordini-del-giorno"], ["Strutture", "s19/strutture"], ["Camere", "s19/camere"], ["Incassi", "s19/incassi"]]]];
+  const cgQuota = (fatti, totale) => totale > 0
+    ? new Intl.NumberFormat("it-IT", {style: "percent", maximumFractionDigits: 1}).format(fatti / totale)
+    : "—";
+  function cgAvanzamento({data, error}) {
+    const box = el("section", {class: "cg-card cg-avanzamento", "aria-label": "Avanzamento delle verifiche"},
+      el("h3", {}, "Avanzamento delle verifiche"));
+    if (error || !data?.storage || !data.menu || !data.rate) {
+      box.append(el("p", {class: "muted", role: "status"}, "Avanzamento non disponibile."));
+      return box;
+    }
+    const indicatori = [
+      ["Originali in Storage", data.storage, "originali verificati"],
+      ["Allergeni del Menu", data.menu, "schede visibili confermate"],
+      ["Riscossione", data.rate, "rate scadute riscontrate"],
+    ];
+    const totali = el("div", {class: "cg-kpi"});
+    for (const [titolo, k, nota] of indicatori) {
+      totali.append(el("div", {}, el("small", {}, titolo), el("b", {}, cgQuota(k.fatti, k.totale)),
+        el("span", {}, num(k.fatti) + " su " + num(k.totale) + " " + nota)));
+    }
+    box.append(totali);
+    if (data.storage.flussi?.length) {
+      const lista = el("ul", {});
+      for (const f of data.storage.flussi) {
+        lista.append(el("li", {}, f.tipo.replaceAll("_", " ") + " · " + cgQuota(f.verificati, f.totale)
+          + " · " + num(f.verificati) + " su " + num(f.totale)));
+      }
+      box.append(el("details", {}, el("summary", {}, "Originali per tipo di documento"), lista));
+    }
+    return box;
+  }
   async function caricaGuardare() {
     avviso(""); const box = $("p-guardare"); box.replaceChildren(el("p", { class: "muted" }, "Carico…"));
+    const avanzamento = Promise.resolve(db.rpc("controllo_giornaliero_avanzamento")).catch(error => ({error}));
     const r = await db.rpc("cose_da_guardare"); if (r.error) { box.replaceChildren(); avviso("Lettura non riuscita: " + r.error.message); return; }
     const d = r.data || {}, voci = d.voci || [], ordine = { rosso: 0, giallo: 1, info: 2 };
+    const stato = el("div", {}, el("p", {class:"muted", role:"status"}, "Carico avanzamento."));
+    avanzamento.then(esito => stato.replaceChildren(cgAvanzamento(esito)));
     const NOME = { tutte: "Tutte", rosso: "Da fare", giallo: "Da controllare", info: "Da sapere" };
     const disegna = () => {
       box.replaceChildren();
@@ -8943,6 +8976,7 @@
       trib.forEach((x) => tb.append(el("div", { class: "cg-bar" }, el("span", {}, ET[x.etichetta] || x.etichetta.charAt(0).toUpperCase() + x.etichetta.slice(1)), el("div", { class: "t" }, el("i", { class: x.etichetta === "torna" ? "" : "m", style: "width:" + Math.max(3, Math.round(x.quanti / mx * 100)) + "%" })), el("b", {}, String(x.quanti)))));
       tb.append(el("p", { class: "muted", style: "margin:10px 0 0" }, "Il «dovuto provvisorio» viene dal modello F24 del commercialista: si chiude con il 770 o la dichiarazione dell'anno."));
       box.append(el("div", { class: "cg-grid" }, serve, tb));
+      box.append(stato);
       // Porte per andare nelle pagine (prima erano nella pagina «Le stanze»)
       const porte = el("div", { class: "porte" });
       CG_PORTE.forEach(([nome, cosa, vai]) => { const p = el("section", { class: "porta" }, el("h2", {}, nome), el("p", { class: "cosa" }, cosa)), riga = el("div", { class: "vai" });
@@ -10000,6 +10034,75 @@
     }
     if (singoli.length) l.append(tabella(singoli));
   }
+  const ppBozzeMetadati = new Map();
+  const ppScritturaEsplicita = new Set();
+  function ppBloccaCampi(x, blocca) {
+    if (blocca) ppScritturaEsplicita.add(x.id);
+    else ppScritturaEsplicita.delete(x.id);
+    if (prodottoAperto?.id === x.id) {
+      for (const id of ["pp-nome", "pp-cat", "pp-cat-nuova", "pp-salva", "pp-riprova-metadati"]) $(id).disabled = blocca;
+    }
+  }
+  function ppStatoMetadati(x, bozza, messaggio = "") {
+    if (prodottoAperto?.id !== x.id) return;
+    $("pp-stato-metadati").textContent = messaggio;
+    $("pp-riprova-metadati").hidden = !bozza?.errore;
+  }
+  async function ppSalvaMetadati(x) {
+    const bozza = ppBozzeMetadati.get(x.id);
+    if (!bozza) return true;
+    clearTimeout(bozza.timer);
+    if (bozza.inCorso) return bozza.inCorso;
+    const campi = {...bozza.campi};
+    if (campi.nome === "") {
+      ppStatoMetadati(x, bozza, "Inserisci il nome del prodotto.");
+      return false;
+    }
+    bozza.errore = false;
+    ppStatoMetadati(x, bozza, "Salvataggio in corso…");
+    bozza.inCorso = (async () => {
+      try {
+        const {data, error} = await db.rpc("menu_salva_prodotto", {p_id: x.id, p_letto: x.aggiornato_il, p_campi: campi});
+        if (error || typeof data !== "string") throw new Error(error?.message || "Risposta di salvataggio non disponibile.");
+        const aggiornati = {...campi, aggiornato_il: data};
+        if ("nome" in campi && importatiQromo.has(String(x.id))) aggiornati.titolo = campi.nome;
+        if ("categoria_id" in campi) aggiornati.categoria = categorie.find(c => String(c.id) === campi.categoria_id)?.nome || "";
+        Object.assign(x, aggiornati);
+        const elenco = prodotti.find(p => p.id === x.id);
+        if (elenco) Object.assign(elenco, aggiornati);
+        if (prodottoAperto?.id === x.id) {
+          Object.assign(prodottoAperto, aggiornati);
+          $("pp-testa").querySelector("h1").textContent = prodottoAperto.nome;
+        }
+        for (const [campo, valore] of Object.entries(campi)) {
+          if (bozza.campi[campo] === valore) delete bozza.campi[campo];
+        }
+        bozza.inCorso = null;
+        if (Object.keys(bozza.campi).length) return ppSalvaMetadati(x);
+        ppBozzeMetadati.delete(x.id);
+        ppStatoMetadati(x, null, "Metadati salvati.");
+        return true;
+      } catch (e) {
+        bozza.inCorso = null;
+        bozza.errore = true;
+        ppStatoMetadati(x, bozza, "Modifica conservata. " + e.message);
+        return false;
+      }
+    })();
+    return bozza.inCorso;
+  }
+  function ppModificaMetadato(campo, valore) {
+    const x = prodottoAperto;
+    if (!x || $("v-prodotto").hidden || ppScritturaEsplicita.has(x.id)) return;
+    const bozza = ppBozzeMetadati.get(x.id) || {campi: {}};
+    if (bozza.campi[campo] === valore || (!bozza.inCorso && !(campo in bozza.campi) && (x[campo] ?? null) === valore)) return;
+    ppBozzeMetadati.set(x.id, bozza);
+    bozza.campi[campo] = valore;
+    bozza.errore = false;
+    clearTimeout(bozza.timer);
+    ppStatoMetadati(x, bozza, "Modifica in attesa di salvataggio.");
+    bozza.timer = setTimeout(() => ppSalvaMetadati(x), 450);
+  }
   function apriProdotto(x) {
     prodottoAperto = x; mostra("v-prodotto"); avviso("");
     const sezioneLibro = $("pp-libro"), salvaLibro = $("pp-libro-salva");
@@ -10014,15 +10117,18 @@
       $("pp-libro-ingredienti").value=data.ingredienti_libro||"";salvaLibro.disabled=false;
     });
     salvaLibro.onclick=async()=>{
+      if (ppScritturaEsplicita.has(x.id)) return;
       if(!$("pp-libro-tracce-ok").checked){avviso("Verifica le tracce sulla fonte prima di salvare.");return;}
+      ppBloccaCampi(x, true);
       salvaLibro.disabled=true;
       try{
+        if (!await ppSalvaMetadati(x)) return;
         const {error}=await db.rpc("libro_salva_composizione",{p_id:x.id,p_letto:x.aggiornato_il,p_ingredienti:$("pp-libro-ingredienti").value,
           p_fonte:$("pp-libro-fonte").value,p_tracce:Array.from(selezione.selectedOptions,o=>o.value)});
         if(error)throw error;
         await caricaProdotti(); const nuova=prodotti.find(p=>p.id===x.id);if(nuova)apriProdotto(nuova);
         avviso("Composizione salvata. Verifica lo stato degli allergeni.",true);
-      }catch(e){avviso(e.message);}finally{if(prodottoAperto===x)salvaLibro.disabled=false;}
+      }catch(e){avviso(e.message);}finally{ppBloccaCampi(x, false);if(prodottoAperto===x)salvaLibro.disabled=false;}
     };
     const t = $("pp-testa"); t.replaceChildren(el("h1", {}, x.nome));
     const daQromo = importatiQromo.has(String(x.id));
@@ -10036,9 +10142,13 @@
       t.append(el("p", { class: "muted" }, "Nessuna ricetta collegata."));
     }
     if (lista(x.da_completare).length) t.append(el("p", { class: "msg" }, "Da completare: " + lista(x.da_completare).join(", ") + "."));
-    $("pp-nome").value = x.nome;
+    const bozza = ppBozzeMetadati.get(x.id);
+    $("pp-nome").value = bozza?.campi.nome ?? x.nome;
     const c = $("pp-cat"); c.replaceChildren(el("option", { value: "" }, "Senza categoria"));
-    categorie.forEach((k) => c.append(el("option", { value: k.id }, k.nome))); c.value = x.categoria_id ?? "";
+    categorie.forEach((k) => c.append(el("option", { value: k.id }, k.nome)));
+    c.value = (bozza && "categoria_id" in bozza.campi ? bozza.campi.categoria_id : x.categoria_id) ?? "";
+    ppStatoMetadati(x, bozza, bozza ? "Modifica in attesa di salvataggio." : "");
+    ppBloccaCampi(x, ppScritturaEsplicita.has(x.id));
     impostaCampo($("pp-banco"), x.prezzo_banco); impostaCampo($("pp-tavolo"), x.prezzo_tavolo);
     $("pp-vis").value = x.visibilita; $("pp-orario").hidden = x.visibilita !== "orario";
     $("pp-vis").disabled = Boolean(x.ricetta_id && !daQromo && x.visibilita === "nascosto");
@@ -10068,9 +10178,8 @@
     }
   }
   async function salvaProdotto() {
-    const x = prodottoAperto; if (!x) return;
+    const x = prodottoAperto; if (!x || ppScritturaEsplicita.has(x.id)) return;
     const campi = {
-      nome: $("pp-nome").value.trim(), categoria_id: $("pp-cat").value || null,
       prezzo_banco: valoreCampo($("pp-banco")), prezzo_tavolo: valoreCampo($("pp-tavolo")),
       visibilita: $("pp-vis").value, dalle: $("pp-vis").value === "orario" ? $("pp-dalle").value || null : null, alle: $("pp-vis").value === "orario" ? $("pp-alle").value || null : null,
       sala: $("pp-sala").checked, asporto: $("pp-asporto").checked, bb: $("pp-bb").checked,
@@ -10085,19 +10194,34 @@
     if ($("pp-all-ok").checked) campi.allergeni = [...$("pp-all").querySelectorAll("button.on")].map((b) => b.dataset.codice);
     if (campi.prezzo_banco !== null && Number(campi.prezzo_banco) <= 0) { avviso("Il prezzo banco deve essere maggiore di zero, oppure vuoto."); return; }
     if (campi.prezzo_tavolo !== null && Number(campi.prezzo_tavolo) <= 0) { avviso("Il prezzo tavolo deve essere maggiore di zero, oppure vuoto."); return; }
-    $("pp-salva").disabled = true;
-    const { error } = await db.rpc("menu_salva_prodotto", { p_id: x.id, p_letto: x.aggiornato_il, p_campi: campi });
-    $("pp-salva").disabled = false;
-    if (error) { avviso("Non salvato: " + error.message); return; }
-    await caricaProdotti(); const p = prodotti.find((y) => y.id === x.id); if (p) apriProdotto(p);
-    avviso("Salvato.", true);
+    ppBloccaCampi(x, true);
+    try {
+      if (!await ppSalvaMetadati(x)) return;
+      const { error } = await db.rpc("menu_salva_prodotto", { p_id: x.id, p_letto: x.aggiornato_il, p_campi: campi });
+      if (error) throw error;
+      const schedaAperta = prodottoAperto === x && !$("v-prodotto").hidden;
+      if (schedaAperta) {
+        await caricaProdotti();
+        const p = prodotti.find((y) => y.id === x.id);
+        if (p && prodottoAperto === x) apriProdotto(p);
+        avviso("Salvato.", true);
+      }
+    } catch (e) { avviso("Non salvato: " + e.message); }
+    finally { ppBloccaCampi(x, false); }
   }
   $("pp-cat-nuova").addEventListener("click", async () => {
+    const x = prodottoAperto;
     const nome = prompt("Nome della nuova categoria"); if (!nome || !nome.trim()) return;
     const { data: id, error } = await db.rpc("menu_nuova_categoria", { p_nome: nome.trim() });
     if (error) { avviso("Non salvato: " + error.message); return; }
-    await caricaCategorie(); $("pp-cat").append(el("option", { value: id }, nome.trim())); $("pp-cat").value = id;
+    await caricaCategorie();
+    if (prodottoAperto !== x || $("v-prodotto").hidden) return;
+    $("pp-cat").append(el("option", { value: id }, nome.trim())); $("pp-cat").value = id;
+    ppModificaMetadato("categoria_id", String(id));
   });
+  $("pp-nome").addEventListener("input", () => ppModificaMetadato("nome", $("pp-nome").value.trim()));
+  $("pp-cat").addEventListener("change", () => ppModificaMetadato("categoria_id", $("pp-cat").value || null));
+  $("pp-riprova-metadati").addEventListener("click", () => ppSalvaMetadati(prodottoAperto));
   $("pp-vis").addEventListener("change", () => { $("pp-orario").hidden = $("pp-vis").value !== "orario"; });
   $("pp-salva").addEventListener("click", salvaProdotto);
   $("pr-cerca").addEventListener("input", disegnaProdotti); $("pr-filtro").addEventListener("change", disegnaProdotti);

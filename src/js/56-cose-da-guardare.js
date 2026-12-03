@@ -8,10 +8,44 @@
     ["Laboratorio", "Magazzino, ricette, produzione e HACCP.", [["Magazzino", "s14/magazzino"], ["Ricette", "s14/ricette"], ["Produzione", "s14/produzione"], ["Ordini", "s14/ordini"], ["HACCP", "s15/haccp"]]],
     ["Menu", "Catalogo, carta e ordini del locale.", [["Catalogo", "s18/prodotti"], ["Carta e QR", "s18/carta"], ["Ordini", "s18/ordini-locale"]]],
     ["B&B", "Colazioni per le strutture.", [["Ordini del giorno", "s19/ordini-del-giorno"], ["Strutture", "s19/strutture"], ["Camere", "s19/camere"], ["Incassi", "s19/incassi"]]]];
+  const cgQuota = (fatti, totale) => totale > 0
+    ? new Intl.NumberFormat("it-IT", {style: "percent", maximumFractionDigits: 1}).format(fatti / totale)
+    : "—";
+  function cgAvanzamento({data, error}) {
+    const box = el("section", {class: "cg-card cg-avanzamento", "aria-label": "Avanzamento delle verifiche"},
+      el("h3", {}, "Avanzamento delle verifiche"));
+    if (error || !data?.storage || !data.menu || !data.rate) {
+      box.append(el("p", {class: "muted", role: "status"}, "Avanzamento non disponibile."));
+      return box;
+    }
+    const indicatori = [
+      ["Originali in Storage", data.storage, "originali verificati"],
+      ["Allergeni del Menu", data.menu, "schede visibili confermate"],
+      ["Riscossione", data.rate, "rate scadute riscontrate"],
+    ];
+    const totali = el("div", {class: "cg-kpi"});
+    for (const [titolo, k, nota] of indicatori) {
+      totali.append(el("div", {}, el("small", {}, titolo), el("b", {}, cgQuota(k.fatti, k.totale)),
+        el("span", {}, num(k.fatti) + " su " + num(k.totale) + " " + nota)));
+    }
+    box.append(totali);
+    if (data.storage.flussi?.length) {
+      const lista = el("ul", {});
+      for (const f of data.storage.flussi) {
+        lista.append(el("li", {}, f.tipo.replaceAll("_", " ") + " · " + cgQuota(f.verificati, f.totale)
+          + " · " + num(f.verificati) + " su " + num(f.totale)));
+      }
+      box.append(el("details", {}, el("summary", {}, "Originali per tipo di documento"), lista));
+    }
+    return box;
+  }
   async function caricaGuardare() {
     avviso(""); const box = $("p-guardare"); box.replaceChildren(el("p", { class: "muted" }, "Carico…"));
+    const avanzamento = Promise.resolve(db.rpc("controllo_giornaliero_avanzamento")).catch(error => ({error}));
     const r = await db.rpc("cose_da_guardare"); if (r.error) { box.replaceChildren(); avviso("Lettura non riuscita: " + r.error.message); return; }
     const d = r.data || {}, voci = d.voci || [], ordine = { rosso: 0, giallo: 1, info: 2 };
+    const stato = el("div", {}, el("p", {class:"muted", role:"status"}, "Carico avanzamento."));
+    avanzamento.then(esito => stato.replaceChildren(cgAvanzamento(esito)));
     const NOME = { tutte: "Tutte", rosso: "Da fare", giallo: "Da controllare", info: "Da sapere" };
     const disegna = () => {
       box.replaceChildren();
@@ -28,6 +62,7 @@
       trib.forEach((x) => tb.append(el("div", { class: "cg-bar" }, el("span", {}, ET[x.etichetta] || x.etichetta.charAt(0).toUpperCase() + x.etichetta.slice(1)), el("div", { class: "t" }, el("i", { class: x.etichetta === "torna" ? "" : "m", style: "width:" + Math.max(3, Math.round(x.quanti / mx * 100)) + "%" })), el("b", {}, String(x.quanti)))));
       tb.append(el("p", { class: "muted", style: "margin:10px 0 0" }, "Il «dovuto provvisorio» viene dal modello F24 del commercialista: si chiude con il 770 o la dichiarazione dell'anno."));
       box.append(el("div", { class: "cg-grid" }, serve, tb));
+      box.append(stato);
       // Porte per andare nelle pagine (prima erano nella pagina «Le stanze»)
       const porte = el("div", { class: "porte" });
       CG_PORTE.forEach(([nome, cosa, vai]) => { const p = el("section", { class: "porta" }, el("h2", {}, nome), el("p", { class: "cosa" }, cosa)), riga = el("div", { class: "vai" });

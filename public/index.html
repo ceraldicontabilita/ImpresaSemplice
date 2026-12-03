@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=e00b519b">
+<link rel="stylesheet" href="stile.css?v=980ca8c7">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -1213,6 +1213,8 @@
       <label for="pp-nome">Nome nel Menu</label><input id="pp-nome" type="text">
       <label for="pp-cat">Categoria</label>
       <div class="row"><select id="pp-cat"></select><button type="button" id="pp-cat-nuova" class="sec small" style="flex:0 0 auto">+ Nuova</button></div>
+      <p class="muted" id="pp-stato-metadati" role="status" aria-atomic="true"></p>
+      <button type="button" id="pp-riprova-metadati" class="sec" hidden>Riprova il salvataggio dei metadati</button>
       <div class="row">
         <div><label for="pp-banco">Prezzo banco</label><input id="pp-banco" class="importo" readonly inputmode="none" placeholder="non deciso"></div>
         <div><label for="pp-tavolo">Prezzo tavolo</label><input id="pp-tavolo" class="importo" readonly inputmode="none" placeholder="non deciso"></div>
@@ -1234,7 +1236,7 @@
         <button type="button" class="sec" id="pp-libro-salva">Salva composizione e tracce</button>
       </details>
       <label class="ck"><input id="pp-all-ok" type="checkbox"> Confermo questi allergeni (nessuno selezionato = nessun allergene)</label>
-      <div class="row" style="margin-top:12px"><button type="button" id="pp-salva">Salva</button></div>
+      <div class="row" style="margin-top:12px"><button type="button" id="pp-salva">Conferma prezzi, visibilità e allergeni</button></div>
     </div>
   </section>
 
@@ -1291,6 +1293,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=413632d0"></script>
+<script src="app.js?v=9cccbe0d"></script>
 </body>
 </html>
