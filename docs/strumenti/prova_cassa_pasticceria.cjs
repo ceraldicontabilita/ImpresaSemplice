@@ -1,8 +1,15 @@
 const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const stub=fs.readFileSync(__dirname+'/stub_righe.txt','utf8').replace('${JSON.stringify(modo)}','"vuoto"');
 let config={tasti:[],versione:'0'};let offline=false;
-const extra=`const factory=window.supabase.createClient;window.supabase.createClient=()=>{const c=factory(),rpc=c.rpc;c.rpc=(n,a)=>n.startsWith('cassa_pasticceria_')?window.cassaRPC(n,a):rpc(n,a);return c;};`;
-const rpc=async(n,a)=>{if(offline)return {error:{message:'Connessione di prova assente'}};if(n==='cassa_pasticceria_salva'){if(a.p_versione!==config.versione)return {error:{message:'Modificata da altra postazione'}};config={tasti:a.p_tasti,versione:String(Number(config.versione)+1)};}return {data:config};};
+let stampante={ip:'192.168.1.66',dispositivo:'Stampante-Sala-Eaterna'};
+const extra=`const factory=window.supabase.createClient;window.supabase.createClient=()=>{const c=factory(),rpc=c.rpc;c.rpc=(n,a)=>n.startsWith('cassa_')?window.cassaRPC(n,a):rpc(n,a);return c;};`;
+const rpc=async(n,a)=>{
+  if(offline)return {error:{message:'Connessione di prova assente'}};
+  if(n==='cassa_stampante_leggi')return {data:stampante};
+  if(n==='cassa_stampante_salva'){stampante={ip:a.p_ip,dispositivo:a.p_dispositivo};return {data:stampante};}
+  if(n==='cassa_pasticceria_salva'){if(a.p_versione!==config.versione)return {error:{message:'Modificata da altra postazione'}};config={tasti:a.p_tasti,versione:String(Number(config.versione)+1)};}
+  return {data:config};
+};
 (async()=>{const b=await chromium.launch();try{const p=await b.newPage();await p.exposeFunction('cassaRPC',rpc);const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route(/supabase-js|supabase\.min|@supabase/,r=>r.fulfill({contentType:'application/javascript',body:stub+extra}));let requests=[];await p.route('https://192.168.1.66/**',async r=>{requests.push(r.request().postData());await r.fulfill({contentType:'text/xml',body:'<response success="true"/>'});});
 await p.goto('http://localhost:8790/index.html#/s14/cassa-pasticceria');await p.getByRole('button',{name:'Configura pulsanti',exact:true}).click();await p.locator('#cp-config').getByRole('button',{name:'Aggiungi pulsante',exact:true}).click();await p.getByLabel('Dicitura',{exact:true}).fill('Babà & crema');await p.getByLabel('Prezzo',{exact:true}).fill('2,50');await p.getByRole('button',{name:'Salva configurazione'}).click();await p.getByText('Pulsanti salvati nel gestionale.',{exact:true}).waitFor();await p.reload();await p.locator('.cp-tasto').click();await p.locator('.cp-tasto').click();assert.match(await p.locator('.cp-totale').innerText(),/5,00/);
 await p.getByRole('button',{name:'Cifra 3',exact:true}).click();await p.locator('.cp-tasto').click();assert.match(await p.locator('.cp-totale').innerText(),/12,50/);
@@ -50,15 +57,16 @@ await dialogo.getByRole('button',{name:'Annulla'}).click();
 assert.equal(await altra.locator('.cp-riga').count(),2);
 assert.match(await altra.locator('.cp-totale').innerText(),/22,65/);
 const ospite = await b.newPage();
-let revocato = false, stampeOspite = 0;
+let revocato = false;
+const stampeOspite = [];
 const token = 'a'.repeat(64);
 await ospite.route('**/rpc/cassa_dipendente_leggi', route => {
   assert.equal(route.request().postDataJSON().p_token, token);
   return route.fulfill({status:revocato ? 400 : 200, contentType:'application/json',
-    body:JSON.stringify({tasti:config.tasti,ip:'192.168.1.66',dispositivo:'Stampante-Sala-Eaterna'})});
+    body:JSON.stringify({tasti:config.tasti,...stampante})});
 });
-await ospite.route('https://192.168.1.66/**', route => {
-  stampeOspite++;
+await ospite.route(/https:\/\/192\.168\.1\.(66|77)\//, route => {
+  stampeOspite.push({url:route.request().url(),xml:route.request().postData()});
   return route.fulfill({body:'<response success="true"/>'});
 });
 await ospite.goto('http://localhost:8790/cassa-dipendente.html#'+token);
@@ -66,8 +74,25 @@ await ospite.locator('.cp-tasto').first().click();
 assert.equal(await ospite.getByRole('button',{name:'Configura pulsanti'}).count(),0);
 await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
 await ospite.getByText('La stampante ha confermato il comando di stampa.').waitFor();
+const prima = config;
+await altra.getByRole('button',{name:'Stampante',exact:true}).click();
+await altra.getByLabel('Indirizzo stampante').fill('192.168.1.77');
+await altra.getByRole('textbox', { name: 'ID dispositivo ePOS', exact: true }).fill('Pasticceria-Prova');
+await altra.getByRole('button',{name:'Salva stampante'}).click();
+await altra.getByText('Stampante aggiornata anche per i link già condivisi.').waitFor();
+assert.equal(config,prima);
+await ospite.getByRole('button',{name:'Verifica stampante',exact:true}).click();
+await ospite.getByText('La stampante ha confermato la prova.').waitFor();
+assert.match(stampeOspite[0].url,/192\.168\.1\.66/);
+assert.match(stampeOspite[1].url,/192\.168\.1\.77.*devid=Pasticceria-Prova/);
+assert.match(stampeOspite[1].xml,/PROVA STAMPANTE CASSA - NON FISCALE/);
+assert.equal(await ospite.locator('.cp-riga').count(),1);
+await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
+await ospite.getByText('La stampante ha confermato il comando di stampa.').waitFor();
+assert.match(stampeOspite[2].url,/192\.168\.1\.77/);
+assert.match(stampeOspite[2].xml,/<image/);
 revocato = true;
 await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
 await ospite.getByText(/Link non valido o revocato/).waitFor();
-assert.equal(stampeOspite,1);
+assert.equal(stampeOspite.length,3);
 offline=true;await altra.reload();await altra.getByRole('button',{name:'Riprova',exact:true}).waitFor();assert.equal(await altra.locator('.cp-tasto').count(),0);console.log('PASS cassa: configurazione, persistenza, centesimi, quattro larghezze, XML e errore stampa');}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1);});

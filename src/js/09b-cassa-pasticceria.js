@@ -11,13 +11,26 @@
     if (!risposta.ok) throw new Error(risposta.status >= 500 ? 'Servizio temporaneamente indisponibile.' : 'Link non valido o revocato.');
     return risposta.json();
   }
+  async function cpLeggiStampante() {
+    const {data, error} = await db.rpc('cassa_stampante_leggi');
+    if (error) throw new Error(error.message);
+    return data;
+  }
+  async function cpDestinazioneStampa() {
+    const destinazione = cpDipendente ? await cpListinoDipendente() : (await cpLeggiStampante() || cpConfig);
+    if (!destinazione.ip || !destinazione.dispositivo) throw new Error('Stampante non configurata. Apri «Stampante» dal gestionale.');
+    cpConfig.ip = destinazione.ip;
+    cpConfig.dispositivo = destinazione.dispositivo;
+    return destinazione;
+  }
   async function cpCondividi() {
     const box = $('cp-config');
     box.hidden = false;
     box.replaceChildren(el('p', {}, 'Preparazione del link…'));
     box.scrollIntoView({block:'nearest'});
     try {
-      const {data, error} = await db.rpc('cassa_crea_link', {p_ip:cpConfig.ip, p_dispositivo:cpConfig.dispositivo});
+      const {ip, dispositivo} = await cpDestinazioneStampa();
+      const {data, error} = await db.rpc('cassa_crea_link', {p_ip:ip, p_dispositivo:dispositivo});
       if (error || !/^[0-9a-f]{64}$/.test(data)) throw new Error('Creazione del link non riuscita.');
       const link = new URL('cassa-dipendente.html', location.href);
       link.hash = data;
@@ -51,10 +64,10 @@
       }
       let locale = {};
       try { locale = JSON.parse(localStorage.getItem('cassa_pasticceria_v1') || '{}') || {}; } catch { /* La tastiera resta nel gestionale. */ }
-      const {data, error} = await db.rpc('cassa_pasticceria_leggi');
+      const [{data, error}, stampante] = await Promise.all([db.rpc('cassa_pasticceria_leggi'), cpLeggiStampante().catch(() => null)]);
       if (error) throw new Error(error.message);
       if (!data || !Array.isArray(data.tasti) || typeof data.versione !== 'string') throw new Error('Configurazione non disponibile.');
-      cpConfig = {ip:locale.ip || '192.168.1.66', dispositivo:locale.dispositivo || 'Stampante-Sala-Eaterna', tasti:data.tasti};
+      cpConfig = {ip:stampante?.ip || locale.ip || '', dispositivo:stampante?.dispositivo || locale.dispositivo || '', tasti:data.tasti};
       cpVersione = data.versione; cpDisegna();
     } catch (e) {
       $('cp-corpo').replaceChildren(el('p', {class:'cp-vuoto'}, 'Pulsanti non disponibili. ' + e.message), cpBottone('Riprova', cpCarica));
@@ -109,6 +122,8 @@
     const box = $('cp-corpo'); box.replaceChildren();
     const comandi = el('div', {class:'cp-barra'}, el('strong', {}, 'CERALDI · Cassa pasticceria'),
       cpDipendente ? null : cpBottone('Configura pulsanti', cpModifica),
+      cpDipendente ? null : cpBottone('Stampante', cpModificaStampante),
+      cpBottone('Verifica stampante', () => cpStampa(true)),
       cpDipendente ? null : cpBottone('Condividi cassa', cpCondividi), cpBottone('Nuovo conto', () => {
         if (cpRighe.length && !confirm('Svuotare il conto corrente?')) return;
         cpRighe = []; cpQuantita = ''; cpDisegna();
@@ -169,15 +184,40 @@
       }, 'cp-numero');
       b.setAttribute('aria-label', n === 'C' ? 'Azzera quantità' : n === '⌫' ? 'Cancella ultima cifra' : 'Cifra ' + n); numeri.append(b);
     });
-    const stampa = cpBottone(cpOccupata ? 'Invio in corso…' : 'Stampa', cpStampa, 'cp-stampa'); stampa.disabled = cpOccupata || !cpRighe.length;
+    const stampa = cpBottone(cpOccupata ? 'Invio in corso…' : 'Stampa', () => cpStampa(), 'cp-stampa'); stampa.disabled = cpOccupata || !cpRighe.length;
     conto.append(el('div', {class:'cp-comandi-stampa'}, display, stampa), numeri,
-      el('p', {class:'cp-stampante'}, 'Stampante ' + cpConfig.ip + ' · quantità, poi prodotto'));
+      el('p', {class:'cp-stampante'}, cpConfig.ip ? 'Stampante ' + cpConfig.ip + ' · quantità, poi prodotto' : 'Stampante da configurare'));
     layout.append(prodotti, conto); box.append(layout);
+  }
+  function cpModificaStampante() {
+    const box=$('cp-config');box.replaceChildren();box.hidden=false;
+    const form=el('form'),ip=el('input',{value:cpConfig.ip,required:'','aria-label':'Indirizzo stampante'}),dispositivo=el('input',{value:cpConfig.dispositivo,required:'','aria-label':'ID dispositivo ePOS'});
+    const salva = el('button', {type:'submit'}, 'Salva stampante');
+    form.append(el('h3', {}, 'Stampante della cassa'), el('label', {}, 'Indirizzo stampante', ip),
+      el('label', {}, 'ID dispositivo ePOS', dispositivo), salva, cpBottone('Chiudi', () => { box.hidden = true; }));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const indirizzo = ip.value.trim(), nome = dispositivo.value.trim();
+      if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(indirizzo) || indirizzo.split('.').some(n => Number(n) > 255)) return avviso('Inserisci un indirizzo IPv4 valido.');
+      if (!/^[A-Za-z0-9_.-]{1,30}$/.test(nome)) return avviso('ID dispositivo ePOS non valido.');
+      salva.disabled = ip.disabled = dispositivo.disabled = true;
+      try {
+        const {data, error} = await db.rpc('cassa_stampante_salva', {p_ip:indirizzo, p_dispositivo:nome});
+        if (error || !data?.ip || !data?.dispositivo) throw new Error(error?.message || 'Esito del salvataggio non disponibile.');
+        cpConfig.ip = data.ip;
+        cpConfig.dispositivo = data.dispositivo;
+        box.hidden = true;
+        cpDisegna();
+        avviso('Stampante aggiornata anche per i link già condivisi.', true);
+      } catch (e) { avviso('Stampante non salvata. ' + e.message); }
+      finally { salva.disabled = ip.disabled = dispositivo.disabled = false; }
+    });
+    box.append(form); box.scrollIntoView({block:'nearest'});
   }
   function cpModifica() {
     const box=$('cp-config');box.replaceChildren();box.hidden=false;
-    const form=el('form'),ip=el('input',{value:cpConfig.ip,required:'','aria-label':'Indirizzo stampante'}),dispositivo=el('input',{value:cpConfig.dispositivo,required:'','aria-label':'ID dispositivo ePOS'});
-    form.append(el('h3',{},'Configura pulsanti e stampante'),el('p',{class:'muted'},'Pulsanti salvati nel gestionale per tutte le postazioni. Stampante impostata in questo browser. Il conto si svuota con «Nuovo conto» o ricaricando la pagina.'),el('label',{},'Indirizzo stampante',ip),el('label',{},'ID dispositivo ePOS',dispositivo));
+    const form=el('form');
+    form.append(el('h3',{},'Configura pulsanti'));
     const righe=el('div'),campi=[];
     const aggiungi=(t={nome:'',centesimi:0})=>{
       const row=el('div',{class:'cp-campi'}),nome=el('input',{value:t.nome,placeholder:'Dicitura',maxlength:'60',required:'','aria-label':'Dicitura'}),prezzo=el('input',{value:t.centesimi?(t.centesimi/100).toFixed(2):'',placeholder:'Prezzo €',inputmode:'decimal',required:'','aria-label':'Prezzo'}), categoria=el('input',{value:t.categoria||'Pasticceria',maxlength:'30','aria-label':'Reparto',placeholder:'Reparto'}), colore=el('select',{'aria-label':'Colore'});
@@ -188,23 +228,17 @@
     cpConfig.tasti.forEach(aggiungi);
     form.append(righe,cpBottone('Aggiungi pulsante',()=>aggiungi()),el('button',{type:'submit'},'Salva configurazione'),cpBottone('Chiudi',()=>{box.hidden=true;}));
     form.addEventListener('submit',async e=>{
-      e.preventDefault();const indirizzo=ip.value.trim();
-      if(!/^(\d{1,3}\.){3}\d{1,3}$/.test(indirizzo)||indirizzo.split('.').some(n=>Number(n)>255))return avviso('Inserisci un indirizzo IPv4 valido.');
-      if(!/^[A-Za-z0-9_.-]{1,30}$/.test(dispositivo.value.trim()))return avviso('ID dispositivo ePOS non valido.');
+      e.preventDefault();
       const tasti=[];
       for(const c of campi){const p=c.prezzo.value.trim().replace(',','.');if(!c.nome.value.trim()||!/^\d{1,4}(\.\d{1,2})?$/.test(p)||Number(p)<=0)return avviso('Indica dicitura e prezzo da 0,01 a 9999,99 euro per ogni pulsante.');tasti.push({nome:c.nome.value.trim(),centesimi:Math.round(Number(p)*100),categoria:c.categoria.value.trim()||"Pasticceria",colore:c.colore.value});}
-      const config={ip:indirizzo,dispositivo:dispositivo.value.trim(),tasti};
       const controlli = [...form.querySelectorAll('button,input,select')];
       controlli.forEach(c => c.disabled = true);
       try {
         const {data, error} = await db.rpc('cassa_pasticceria_salva', {p_tasti:tasti,p_versione:cpVersione});
         if (error) throw new Error(error.message);
         if (!data || typeof data.versione !== 'string') throw new Error('Esito del salvataggio non disponibile. Riapri la cassa per verificare.');
-        cpVersione = data.versione; cpConfig = config;
-        let messaggio = 'Pulsanti salvati nel gestionale.';
-        try { localStorage.setItem('cassa_pasticceria_v1',JSON.stringify({ip:indirizzo,dispositivo:config.dispositivo})); }
-        catch { messaggio += ' Indirizzo stampante valido per questa sessione: il browser non consente di conservarlo.'; }
-        box.hidden=true; cpDisegna(); avviso(messaggio,true);
+        cpVersione = data.versione; cpConfig.tasti = tasti;
+        box.hidden=true; cpDisegna(); avviso('Pulsanti salvati nel gestionale.',true);
       } catch(e) { avviso('Configurazione non salvata: '+e.message); }
       finally { controlli.forEach(c => c.disabled = false); }
     });box.append(form);box.scrollIntoView({block:'nearest'});
@@ -264,17 +298,18 @@
     }, false, true);
     return eposDocumentoImmagini(immagini);
   }
-  async function cpStampa() {
-    if (cpOccupata || !cpRighe.length) return;
+  async function cpStampa(prova = false) {
+    if (cpOccupata || (!prova && !cpRighe.length)) return;
     cpOccupata = true;
     $('cp-config').hidden = true;
     cpDisegna();
     try {
-      if (cpDipendente) await cpListinoDipendente();
-      await inviaEpos(cpConfig.ip, cpConfig.dispositivo, cpXmlConto());
-      avviso('La stampante ha confermato il comando di stampa.', true);
+      const {ip, dispositivo} = await cpDestinazioneStampa();
+      const xml = prova ? eposDocumentoImmagini(['<text>PROVA STAMPANTE CASSA - NON FISCALE\n</text>']) : cpXmlConto();
+      await inviaEpos(ip, dispositivo, xml);
+      avviso(prova ? 'La stampante ha confermato la prova.' : 'La stampante ha confermato il comando di stampa.', true);
     } catch (e) {
-      avviso(e.message + ' Il conto è conservato. Prima di riprovare controlla se è già uscito.');
+      avviso(e.message + (prova ? '' : ' Il conto è conservato. Prima di riprovare controlla se è già uscito.'));
     } finally {
       cpOccupata = false;
       cpDisegna();
