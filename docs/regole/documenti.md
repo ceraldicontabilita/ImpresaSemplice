@@ -35,25 +35,22 @@ Per archiviazione, lettura da fonti collegate e recupero dei PDF si segue il [pe
 
 ## Duplicati
 
-- Duplicato certo: solo SHA-256 uguale, cioe' byte identici.
-- DOPPIONI (titolare 10/11/2026): un file va in `DOPPIONI` solo se e' identico byte per byte (stesso SHA-256) a un file gia' in `ELABORATE` (prima ancora, con l'elenco degli ID citati, le copie con stesso MD5 e dimensione vanno in `FILE DA ELIMINARE`). Il nome non decide mai, in nessun caso: ne' il suffisso « (n)», ne' un nome simile, ne' la stessa data o lo stesso periodo.
-- Export ed estratti della banca (titolare 10/11/2026: «la banca esporta sempre con nomi simili»): liste movimenti BPM (CSV «ElencoEntrateUsciteAndamento», PDF «ListMovimenti»), estratti BPM/BNL, Nexi, SumUp e simili. Un file con byte diversi si elabora sempre: il motore dei movimenti scarta riga per riga quelle gia' presenti con la sua chiave canonica e importa solo le nuove. Il file va in `ELABORATE` con l'esito «N righe nuove, M gia' presenti», anche quando N e' zero: con byte diversi non e' mai un doppione.
-- Nome, dimensione, data e importo non bastano.
-- Possibile duplicato: identita' di business coerente. Esempi:
-  - fattura: P.IVA, numero e data;
-  - bonifico: CRO/TRN e importo;
-  - quietanza: protocollo e saldo;
-  - cedolino: codice fiscale, periodo, tipo e valori;
-  - verbale: numero, IUV e targa.
-- Un possibile duplicato non si elimina mai da solo. Va a verifica.
-- Anche per un duplicato certo non si cancellano righe gia' confermate. Si conserva l'originale e la provenienza.
-- Una stessa impronta in piu' posizioni non crea un nuovo documento: le posizioni sono `source_occurrences`.
-- Se lo stesso originale era stato acquisito con un tipo sbagliato (per esempio carta letta come conto corrente), si ferma il reimport. Si chiede una rilettura controllata, senza duplicare ne' eliminare righe confermate.
+**Decisione del titolare del 04/12/2026, prevalente sulle precedenti regole di conservazione delle copie.** Gli allegati servono a controllare ciò che esiste e integrare solo ciò che manca. Deve restare una sola copia operativa per documento.
+
+- Con SHA-256 uguale il file è identico: non caricare un secondo oggetto e non creare un secondo documento.
+- Con byte diversi confrontare il contenuto integrale e l'identità documentale: soggetto, periodo, tipo, identificativi, valori, pagine e versione. Per una copia riformattata o estratta verificare anche il rendering. Nome, dimensione, data, stesso mese o stesso importo non bastano.
+- Una copia confermata si scarta in ingresso. Se già censita, il titolare ne ha autorizzato l'eliminazione dal database e dal deposito operativo senza una nuova richiesta per ogni invio.
+- Prima della rimozione verificare che il documento primario sia integro e accessibile, riallineare i riferimenti e usare i meccanismi protetti esistenti. Non eliminare fatti contabili, pagamenti, conferme o storico amministrativo. Conservare il riscontro della pulizia nei registri previsti, senza trattenere un'altra copia binaria.
+- Una provenienza aggiuntiva si collega al documento primario; non crea una nuova copia. Non archiviare separatamente i pacchetti inviati quando tutti i componenti utili sono già presenti.
+- Versione rettificativa, continuazione, documento aggiuntivo, disposizione e quietanza non sono duplicati per il solo fatto che riguardano lo stesso periodo o la stessa operazione. In caso di discordanza non cancellare e non sovrascrivere: verificare quale documento è valido.
+- Cedolini: confrontare codice fiscale, competenza, tipo, tutte le pagine e contenuto. Integrare solo i mancanti; distinguere netto, TFR, mensilità aggiuntive, rettifiche e stampe di controllo.
+- Liste ed estratti bancari con byte diversi si confrontano attraverso il motore canonico: acquisire soltanto le righe nuove e non duplicare i movimenti già presenti. Un file che contiene dati nuovi utili resta una fonte distinta; un documento integralmente ridondante segue la pulizia autorizzata.
+- Una classificazione sbagliata si corregge sul documento esistente: non è motivo per reimportare o raddoppiare il fatto.
 
 ## Contenitori: ZIP e PDF
 
 - Un contenitore ZIP o PDF puo' contenere piu' fatti legittimi. L'identita' del contenitore non accorpa i documenti interni.
-- Si conservano: originale, impronte, pagine o percorsi interni, risultato per ogni componente.
+- Per ogni componente utile conservare l'originale primario, l'impronta, le pagine o il percorso interno e l'esito. Uno ZIP ridondante non richiede una seconda registrazione o copia dopo il confronto.
 - Una ristampa o una continuazione non raddoppia i valori. Due documenti distinti restano distinti.
 - Due PDF dello stesso periodo non creano due movimenti economici.
 - Una firma presente in una busta non e' una firma validata.
@@ -79,7 +76,7 @@ Per archiviazione, lettura da fonti collegate e recupero dei PDF si segue il [pe
 - Per aprire un originale esiste un solo servizio canonico.
 - Sono vietati nuovi endpoint alternativi. Quelli storici restano solo come alias compatibili.
 - Gli originali non si cancellano per effetto automatico di un cambio di collegamento.
-- Qualsiasi rimozione dall’archivio richiede il riscontro sull’originale, il perimetro preciso e la conferma del titolare.
+- Le rimozioni richiedono riscontro sull'originale e perimetro preciso. Per le copie ridondanti vale l'autorizzazione del titolare del 04/12/2026; per altri originali serve una conferma specifica.
 - Un collegamento rotto si ripristina sullo stesso originale, verificando l’impronta e conservando la provenienza e l’audit. Finché il file non si apre resta «da recuperare».
 - Il recupero storico conserva originali e associazioni verificate. Gli eventuali ricalcoli contabili richiedono il flusso previsto e una verifica dedicata.
 - Per un fatto contabile serve la fonte prevista dal dominio. Un foglio di riepilogo o un file esportato è di consultazione, salvo i lettori dedicati già approvati per quella fonte.
@@ -127,7 +124,7 @@ Per archiviazione, lettura da fonti collegate e recupero dei PDF si segue il [pe
 - Un netto ripetuto su piu' pagine si conta una volta. Netti discordanti nello stesso documento vanno a `DA_VERIFICARE`.
 - Stesso dipendente, periodo e tipo non bastano come chiave: possono esistere documenti aggiuntivi legittimi.
 - Si distinguono: copia, continuazione, documento aggiuntivo, versione sostitutiva.
-- Una copia esce dalla vista contabile solo con prova per entrambi i documenti: stessa identita' e competenza, stesso testo e rendering, impronte verificate, collegamento al primario. Un flag di duplicato da solo non basta e non autorizza cancellazioni.
+- Una copia esce dalla vista contabile solo con prova per entrambi i documenti: stessa identita' e competenza, stesso testo e rendering, impronte verificate, collegamento al primario. Un flag di duplicato da solo non basta; per una copia provata si applica la pulizia autorizzata nella sezione Duplicati.
 - Sostituire un collegamento multipagina con il PDF individuale aggiorna la fonte dello stesso record. Non crea un secondo cedolino.
 - Le CU sono documenti annuali. Si archiviano per percipiente, anno fiscale, anno modello e sostituto. Non generano cedolini ne' pagamenti.
 - Non si sostituiscono fonti definitive con stampe di controllo.
