@@ -1385,7 +1385,7 @@
   function hcProve(box) {
     const g = new Map(); hcPagAttivi().forEach((x) => { const k = x.movimento_id ? "bonifico in banca" : x.prova_tipo ? avNome(x.prova_tipo) : "nessuna prova"; if (!g.has(k)) g.set(k, { k, n: 0, imp: 0, con: 0 }); const o = g.get(k); o.n++; o.imp += Number(x.importo || 0); if (x.prova_drive_id) o.con++; });
     const r = [...g.values()].sort((a, b) => b.n - a.n);
-    box.append(cifreGC([["Pagamenti", String(hcPagAttivi().length)], ["Con la prova su Drive", String(hcPagAttivi().filter((x) => x.prova_drive_id).length)], ["Senza prova", String(hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id).length)]]));
+    box.append(cifreGC([["Pagamenti", String(hcPagAttivi().length)], ["Con riferimento alla prova", String(hcPagAttivi().filter((x) => x.prova_drive_id).length)], ["Senza prova", String(hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id).length)]]));
     box.append(tabellaGC([{ t: "Tipo di prova", forte: true, v: (x) => x.k }, { t: "Pagamenti", n: true, v: (x) => x.n }, { t: "Importo", n: true, v: (x) => euro(x.imp) }, { t: "Con file", n: true, v: (x) => x.con }], r));
     box.append(el("h3", {}, "Pagamenti senza prova")); const sp = hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id); box.append(sp.length ? hcTabPag(sp.slice(0, 100)) : el("p", { class: "muted" }, "Tutti i pagamenti hanno una prova."));
   }

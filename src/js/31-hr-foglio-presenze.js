@@ -147,7 +147,7 @@
     box.append(el("p", { class: "muted" }, "Come scritto nelle stampe di controllo dello studio: il codice del giustificativo (per esempio FE, RL) oppure le ore lavorate. Tocca una cella per aprire il PDF originale."));
     const salvo = hpPers; hpPers = conStudio;
     box.append(hpGriglia(m, (p, d) => { const x = hpStu.get(p.id + "|" + d), b = el("button", { type: "button", class: "hp-c" + (x && x.codice ? " hp-v2" : ""), title: x ? x.riga : "" }, hpSigla(x));
-      if (x && x.drive_id) b.addEventListener("click", () => window.open("https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", "_blank", "noopener")); else b.disabled = true; return b; }));
+      if (x && (x.documento_id || x.drive_id)) b.addEventListener("click", () => window.open(originaleArchivioDocumentoUrl(x.documento_id, x.drive_id), "_blank", "noopener")); else b.disabled = true; return b; }));
     hpPers = salvo;
   }
   function hpConfronto(m, box) {

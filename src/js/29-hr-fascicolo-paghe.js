@@ -6,7 +6,7 @@
   const fpTipo = (x) => (x.tipo_cedolino === "tredicesima" ? "13ª" : x.tipo_cedolino === "quattordicesima" ? "14ª" : "mensile");
   const fpTondo = (v) => Math.round(v * 100) / 100;
   const fpSomma = (arr, k) => fpTondo(arr.reduce((t, x) => t + Number(x[k] || 0), 0));
-  const fpLink = (id, testo) => el("a", { class: "btn small sec", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view" }, testo);
+  const fpLink = (id, testo) => el("a", { class: "btn small sec", target: "_blank", rel: "noopener", href: originaleArchivioUrl(id) }, testo);
   // La persona si sceglie e si confronta per id (dipendente_id, albero delle relazioni); il nome serve solo per scriverlo. Se l'id manca (nome non ancora legato) si usa il nome come ripiego.
   const fpKey = (x) => (x.dipendente_id ? String(x.dipendente_id) : "n:" + x.dipendente);
   let fpNomi = new Map();
@@ -242,7 +242,7 @@
     const soloFonte = fpPagF(f, "stipendi").filter((x) => !x.prova_drive_id && x.fonti).length;
     const senzaPdf = fpCedF(f).filter((x) => !x.drive_id);
     $("fp-cifre").append(cifreGC([["Prove di pagamento mancanti", String(senza.length)], ["Cedolini senza PDF", String(senzaPdf.length)]]));
-    if (soloFonte) box.append(el("p", { class: "muted" }, soloFonte + (soloFonte === 1 ? " pagamento ha" : " pagamenti hanno") + " una fonte scritta (per esempio il resoconto SumUp) ma non un file su Drive: non " + (soloFonte === 1 ? "è contato" : "sono contati") + " qui."));
+    if (soloFonte) box.append(el("p", { class: "muted" }, soloFonte + (soloFonte === 1 ? " pagamento ha" : " pagamenti hanno") + " una fonte scritta (per esempio il resoconto SumUp) ma non un originale collegato: non " + (soloFonte === 1 ? "è contato" : "sono contati") + " qui."));
     if (!senza.length && !senzaPdf.length) { box.append(el("p", { class: "muted" }, "Niente da cercare nel periodo scelto.")); return; }
     const righe = [...senzaPdf.map((x) => ({ p: x.dipendente, cosa: "PDF del cedolino " + fpTipo(x) + " di " + nomeMese(fpYm(x) + "-01"), dett: "Netto " + euro(x.netto), ord: fpYm(x) + "-31" })),
       ...senza.map((x) => ({ p: x.dipendente, cosa: "Prova del bonifico (ricevuta o estratto conto)", dett: data(String(x.data).slice(0, 10)) + " · " + euro(x.importo), ord: String(x.data).slice(0, 10) }))].sort((a, b) => (a.ord < b.ord ? 1 : -1));

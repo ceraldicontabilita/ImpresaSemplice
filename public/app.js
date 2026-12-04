@@ -177,6 +177,18 @@
   // Tabella a colonne nello stile del vecchio sito (intestazioni in maiuscolo piccolo, importi a destra in carattere a larghezza fissa).
   // colonne: [{ t: "Numero", v: (riga) => testo o elemento, n: true se numerica (allineata a destra), forte: true per il grassetto }]
   // Su telefono ogni riga diventa una scheda con l'etichetta davanti a ogni valore. opz.clic(riga): tocco sulla riga.
+  // Gli ID pregressi identificano il documento; il file si legge solo da Storage.
+  function originaleArchivioUrl(id, scarica = false) {
+    return new URL("/archivio-originali.html?origine=" + encodeURIComponent(id) + (scarica ? "&scarica=1" : ""), location.origin).href;
+  }
+  function originaleArchivioUrlDaProvenienza(url) {
+    const u = new URL(url);
+    const id = u.searchParams.get("id") || u.pathname.match(/\/file\/d\/([^/]+)/)?.[1];
+    return id ? originaleArchivioUrl(id) : "/archivio-originali.html";
+  }
+  function originaleArchivioDocumentoUrl(documento, origine, scarica = false) {
+    return documento ? new URL("/archivio-originali.html?documento=" + encodeURIComponent(documento) + (scarica ? "&scarica=1" : ""), location.origin).href : originaleArchivioUrl(origine, scarica);
+  }
   // ── Pratica aperta da un indirizzo esterno (22/11/2026): #/s5/avvisi/396164 ──
   // Solo lettura. La chiave è testo: si accetta solo 5-25 lettere o cifre e non entra mai nell'HTML se non come testo (el() e textContent).
   // praticaAttiva = { chiave, ids?, trova? } vale solo per UN giro di disegno: le tabelle aprono e evidenziano la riga che corrisponde (se è una sola).
@@ -257,8 +269,8 @@
     return box;
   }
 
-  // Vista ASSO Software: la funzione restituisce l'XML originale da Drive, il browser applica il foglio di stile.
-  function mostraAsso(driveId, box) { return mostraXml(driveId, box, true); }
+  // Vista ASSO Software: la funzione restituisce l'XML originale da Storage, il browser applica il foglio di stile.
+  function mostraAsso(driveId, box, documentoId) { return mostraXml(driveId, box, true, documentoId); }
 
   // Visualizzazione generica di un XML: sezioni e valori in ordine, leggibili su telefono.
   function righeXml(nodo, prefisso, out) {
@@ -280,12 +292,12 @@
     return t;
   }
 
-  async function mostraXml(driveId, box, usaAsso) {
+  async function mostraXml(driveId, box, usaAsso, documentoId) {
     box.replaceChildren(el("p", { class: "muted" }, "Carico il documento…"));
     try {
       const { data: s } = await db.auth.getSession();
       if (!s.session) throw new Error("sessione scaduta: riaccedete");
-      const r = await fetch(URL_DB + "/functions/v1/fattura-xml?drive_id=" + encodeURIComponent(driveId), {
+      const r = await fetch(URL_DB + "/functions/v1/fattura-xml?" + (documentoId ? "documento_id=" + encodeURIComponent(documentoId) : "drive_id=" + encodeURIComponent(driveId)), {
         headers: { Authorization: "Bearer " + s.session.access_token },
       });
       if (!r.ok) throw new Error("errore " + r.status);
@@ -324,13 +336,13 @@
       .forEach(([a, b]) => { const d = el("div"); d.append(el("span", {}, a), el("b", {}, b)); g.append(d); });
     t.append(g);
     if (f.causale) t.append(el("p", { class: "muted" }, "Causale: " + f.causale));
-    if (f.drive_id) {
+    if (f.documento_id || f.drive_id) {
       const vista = el("div", { class: "asso-vista" });
       const bottone = el("button", { class: "btn", type: "button" }, "Vedi come ASSO Software");
-      bottone.addEventListener("click", () => mostraAsso(f.drive_id, vista));
-      t.append(bottone, vista, el("a", { class: "muted", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(f.drive_id) + "/view" }, "Apri originale su Drive"));
+      bottone.addEventListener("click", () => mostraAsso(f.drive_id, vista, f.documento_id));
+      t.append(bottone, vista, el("a", { class: "muted", target: "_blank", rel: "noopener", href: originaleArchivioDocumentoUrl(f.documento_id, f.drive_id) }, "Apri originale"));
     }
-    else t.append(el("p", { class: "muted" }, "Originale su Drive: non disponibile."));
+    else t.append(el("p", { class: "muted" }, "Originale da recuperare in archivio."));
     t.append(el("p", { class: "muted" }, "File: " + f.nome_file));
 
     const ddt = el("div", { class: "muted" });
@@ -407,7 +419,7 @@
       .forEach(([a, b]) => { const y = el("div"); y.append(el("span", {}, a), el("b", {}, b)); g.append(y); });
     t.append(g);
     t.append(el("p", { class: "muted" }, "Controllo: " + euro(x.saldo_iniziale) + " + " + euro(Number(x.entrate) + Number(x.uscite)) + " = " + euro(x.saldo_finale) + " ✓"));
-    if (x.drive_id) t.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view" }, "Apri estratto originale su Drive"));
+    if (x.documento_id || x.drive_id) t.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: originaleArchivioDocumentoUrl(x.documento_id, x.drive_id) }, "Apri estratto originale"));
     t.append(el("p", { class: "muted" }, "File: " + x.nome_file));
     $("e-cerca").value = "";
     const { data: d, error } = await tutteLePagine(() => db.from("movimenti_banca").select("riga,data_contabile,data_valuta,importo,descrizione").eq("estratto_id", x.id).order("riga").order("id"));
@@ -486,7 +498,7 @@
     const feMap = new Map(); (fe.data || []).filter((f) => f.corrispettivo_id).forEach((f) => { if (!feMap.has(f.corrispettivo_id)) feMap.set(f.corrispettivo_id, []); feMap.get(f.corrispettivo_id).push(f); });
     const FE_ESITO = { nel_corrispettivo: ["già nel corrispettivo", "fatto"], in_piu: ["in più del corrispettivo", "giallo"], da_decidere: ["da decidere", "giallo"], da_verificare: ["scontrino non trovato", "rosso"] };
     const feBottone = (f) => { const b = el("button", { class: "btn small sec", type: "button", title: "Fattura emessa il " + data(f.data_fattura) + (f.cliente ? " a " + f.cliente : "") }, "Fattura ", el("mark", { style: "background:#ffe08a;font-weight:700;padding:0 4px;border-radius:3px" }, f.numero), " · " + euro(f.totale));
-      if (f.drive_id) b.addEventListener("click", () => mostraAsso(f.drive_id, el("span"))); else b.disabled = true; return b; };
+      if (f.documento_id || f.drive_id) b.addEventListener("click", () => mostraAsso(f.drive_id, el("span"), f.documento_id)); else b.disabled = true; return b; };
     const l = $("lista-chiusure"); l.replaceChildren();
     if (!tutte.length) { l.append(el("p", { class: "muted" }, "Nessuna chiusura in questo mese.")); return; }
     // Quadratura (0585, come il vecchio): rosso se mancano 50 € o più o se i pagamenti superano il venduto, giallo sotto 50 €, azzurro per gli annulli dentro i pagamenti.
@@ -510,7 +522,7 @@
         { t: "Ticket / non riscosso", n: true, v: (c) => [c.pagato_ticket ? "ticket " + euro(c.pagato_ticket) : "", c.non_riscosso ? "non riscosso " + euro(c.non_riscosso) : ""].filter(Boolean).join(" · ") },
         { t: "Scontrini", n: true, v: (c) => c.documenti_commerciali ?? "" },
         { t: "Fattura emessa", az: true, v: (c) => { const l = feMap.get(c.id) || []; if (!l.length) return ""; return el("span", { style: "display:flex;flex-direction:column;gap:4px;align-items:flex-start" }, ...l.map((f) => el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, feBottone(f), etichettaGC(...(FE_ESITO[f.esito] || [f.esito, ""]))))); } },
-        { t: "XML", az: true, v: (c, apri) => c.drive_id ? pulsanteGC("Vedi XML", apri) : "" },
+        { t: "XML", az: true, v: (c, apri) => (c.documento_id || c.drive_id) ? pulsanteGC("Vedi XML", apri) : "" },
       ], d, { classe: coloreCh, dettaglio: async (c, det) => {
         det.replaceChildren();
         const iv = await db.from("corrispettivi_iva").select("aliquota_iva,natura,ammontare,importo_parziale,imposta,annulli,resi").eq("corrispettivo_id", c.id).order("aliquota_iva");
@@ -538,7 +550,7 @@
             det.append(riga);
           });
         }
-        if (c.drive_id) mostraXml(c.drive_id, det, false);
+        if (c.documento_id || c.drive_id) mostraXml(c.drive_id, det, false, c.documento_id);
       } }));
     };
     contr.addEventListener("change", disegna); l.append(el("div", { class: "row", style: "margin:6px 0" }, contr), corpo); disegna();
@@ -748,7 +760,7 @@
         { t: "Residuo", n: true, v: (x) => el("b", {}, euro(x.resta)) },
         { t: "Motivo", v: (x) => etichettaGC(NOME_CL[x.classe] || x.classe, x.classe === "recente" ? "neutro" : x.classe === "parziale" ? "rosso" : "giallo") },
       ], r, { dettaglio: (x, td) => { const d = el("div", { class: "fp-dett" }, el("p", {}, x.perche));
-        if (x.distinta_drive_id) d.append(el("a", { href: "https://drive.google.com/open?id=" + encodeURIComponent(x.distinta_drive_id), target: "_blank", rel: "noopener noreferrer" }, "Apri distinta"));
+        if (x.distinta_drive_id) d.append(el("a", { href: originaleArchivioUrl(x.distinta_drive_id), target: "_blank", rel: "noopener noreferrer" }, "Apri distinta"));
         td.replaceChildren(d); } })); };
     sc.addEventListener("change", mostra); lp.append(skFiltro(["Motivo", sc]), fuori); mostra();
   }
@@ -2696,7 +2708,7 @@
     });
   }
   // ── Pacchetto mensile per il commercialista (21/11/2026): sette elenchi del mese, ognuno scaricabile in Excel (CSV), tutto in un ZIP ──
-  const pkUrlDrive = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
+  const pkUrlDrive = (id, scarica) => scarica ? originaleArchivioUrl(id, true) : originaleArchivioUrl(id);
   const pkPlaceholder = /^\s*causale aggiuntiva descrizione\s*$/i; // etichetta del campo nelle ricevute, non è una causale
   const pkCsv = (colonne, righe) => {
     const cella = (v) => { if (v === null || v === undefined) return ""; const t = typeof v === "number" ? String(v).replace(".", ",") : String(v); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
@@ -2727,8 +2739,8 @@
     const fonteCau = (x) => (x.causale_estratto ? "estratto conto" : x.causale_ricevuta && !pkPlaceholder.test(x.causale_ricevuta) ? "ricevuta del bonifico" : x.nessuna_causale_nell_estratto ? "nessuna causale nell'estratto (NOTPROVIDE)" : "non letta");
     const sezioni = [
       { k: "estratti", file: "01_estratti.csv", titolo: "Estratti del mese (PDF originali)", righe: es.data || [], nota: "Estratti dei conti, delle carte e dei circuiti (PayPal, SumUp, POS) del mese. Il PDF si scarica dal Drive.",
-        col: [["Società", (x) => x.societa], ["Conto", (x) => x.conto], ["Tipo", (x) => x.tipo], ["Dal", (x) => d(x.dal)], ["Al", (x) => d(x.al)], ["File", (x) => x.nome_file], ["Link PDF", (x) => (x.drive_id ? pkUrlDrive(x.drive_id, true) : "non su Drive")]],
-        azione: (x) => (x.drive_id ? el("a", { class: "btn small", href: pkUrlDrive(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica") : etichettaGC("PDF non su Drive", "giallo")) },
+        col: [["Società", (x) => x.societa], ["Conto", (x) => x.conto], ["Tipo", (x) => x.tipo], ["Dal", (x) => d(x.dal)], ["Al", (x) => d(x.al)], ["File", (x) => x.nome_file], ["Link PDF", (x) => (x.drive_id ? pkUrlDrive(x.drive_id, true) : "originale da verificare")]],
+        azione: (x) => (x.drive_id ? el("a", { class: "btn small", href: pkUrlDrive(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica") : etichettaGC("Originale da verificare", "giallo")) },
       { k: "cassa", file: "02_prima_nota_cassa.csv", titolo: "Prima nota cassa", righe: cs.data || [], nota: "Corrispettivi in contanti, pagamenti in cassa e versamenti in banca, con il saldo progressivo.",
         col: [["Data", (x) => d(x.data)], ["Tipo", (x) => x.tipo], ["Fornitore", (x) => x.fornitore], ["Dettaglio", (x) => x.dettaglio], ["Entrata", (x) => Number(x.entrata) || ""], ["Uscita", (x) => Number(x.uscita) || ""], ["Saldo", (x) => Number(x.saldo)], ["Nota", (x) => x.nota]] },
       { k: "assegni", file: "03_assegni_con_fatture.csv", titolo: "Assegni con le fatture collegate", righe: as.data || [], nota: "Assegni emessi o addebitati nel mese, con le fatture che pagano.",
@@ -2754,7 +2766,7 @@
       if (!window.JSZip) { avviso("Lettore ZIP non caricato: ricarica la pagina."); return; }
       b.disabled = true; try {
         const z = new window.JSZip();
-        z.file("00_LEGGIMI.txt", "Pacchetto mensile " + nomeMese(da) + " - Ceraldi Group\r\nGenerato il " + new Date().toLocaleString("it-IT") + "\r\n\r\n" + sezioni.map((x) => x.file + ": " + x.titolo + " (" + x.righe.length + ")").join("\r\n") + "\r\n\r\nGli estratti e gli F24 sono PDF originali su Drive: i link sono nei file 01 e 07.\r\n");
+        z.file("00_LEGGIMI.txt", "Pacchetto mensile " + nomeMese(da) + " - Ceraldi Group\r\nGenerato il " + new Date().toLocaleString("it-IT") + "\r\n\r\n" + sezioni.map((x) => x.file + ": " + x.titolo + " (" + x.righe.length + ")").join("\r\n") + "\r\n\r\nGli estratti e gli F24 sono originali in Supabase Storage: i link sono nei file 01 e 07.\r\n");
         sezioni.forEach((x) => z.file(x.file, pkCsv(x.col, x.righe)));
         pkScarica("pacchetto_" + m + ".zip", await z.generateAsync({ type: "blob" }), "application/zip");
       } catch (e) { avviso("ZIP non creato: " + e.message); } b.disabled = false;
@@ -2863,14 +2875,11 @@
   async function caricaEstrattiTutti() {
     const richiesta = ++richiestaEstratti;
     avviso("");
-    const [{ data: d, error }, originali] = await Promise.all([
-      tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id")),
-      tutteLePagine(() => db.from("documenti").select("id,sha256").eq("sottotipo", "lista_movimenti_bpm").order("id")),
-    ]);
+    const {data: d, error} = await tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id"));
     if (richiesta !== richiestaEstratti) return;
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const righe = d || [], c = $("et-corpo");
-    const archiviati = new Map((originali.data || []).map((x) => [x.id, "altri/" + x.sha256 + ".pdf"]));
+    const archiviati = new Map();
     const ids = [...new Set(righe.map((x) => x.documento_id).filter(Boolean))];
     for (let i = 0; i < ids.length; i += 100) {
       const copie = await db.from("documenti_originali_storage")
@@ -2880,7 +2889,7 @@
       for (const copia of copie.data || []) archiviati.set(copia.documento_id, copia.percorso);
     }
     c.replaceChildren();
-    const conPdf = (x) => archiviati.has(x.documento_id) || x.drive_id;
+    const conPdf = (x) => archiviati.has(x.documento_id);
     const senza = righe.filter((x) => !conPdf(x)).length;
     c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF", String(righe.length - senza)], ["Senza PDF", String(senza)]]));
     // Genera estratto conto PayPal del mese, dai dati contabili (movimenti PayPal + fatture pagate associate): funzione paypal_estratto_mese
@@ -2897,7 +2906,7 @@
     const soloSenza = el("label", {}, el("input", { type: "checkbox" }), " solo senza PDF");
     filtro.append(sel, anno, soloSenza); c.append(filtro);
     const lista = el("div"); c.append(lista, gen);
-    const url = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
+    const url = (id, scarica) => scarica ? originaleArchivioUrl(id, true) : originaleArchivioUrl(id);
     function disegna() {
       lista.replaceChildren();
       const f = righe.filter((x) => (!sel.value || x.gruppo + "|" + x.societa === sel.value) && (!anno.value || String(x.mese).startsWith(anno.value)) && (!soloSenza.firstChild.checked || !conPdf(x)));
@@ -2914,10 +2923,7 @@
           { t: "PDF", az: true, v: (x) => archiviati.has(x.documento_id)
             ? el("span", {}, pulsanteGC("Scarica", () => apriOriginaleStorage(archiviati.get(x.documento_id), x.nome_file, true)), " ",
               pulsanteGC("Apri", () => apriOriginaleStorage(archiviati.get(x.documento_id), x.nome_file, false), "small sec"))
-            : x.drive_id
-              ? el("span", {}, el("a", { class: "btn small", href: url(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica"), " ",
-                el("a", { class: "btn small sec", href: url(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri"))
-              : etichettaGC("PDF non disponibile", "giallo") },
+            : etichettaGC("Originale da recuperare", "giallo") },
         ], rr));
         lista.append(det);
       });
@@ -2982,7 +2988,7 @@
       + rif("Gestore", h((conto.gestore || "") + ", " + (conto.sede_gestore || "") + ". " + (conto.registro_imprese_gestore || "")))
       + rif("Addebito sul conto Banco BPM", doc.mandato_sdd ? "Mandato SEPA (SDD): " + h(doc.mandato_sdd) + " - PayPal Europe S.à r.l. et Cie, S.C.A." : "nessun addebito SDD nel mese")
       + rif("Periodo", "dal 01/" + String(mese).padStart(2, "0") + "/" + anno + " al " + new Date(anno, mese, 0).getDate() + "/" + String(mese).padStart(2, "0") + "/" + anno)
-      + rif("Estratto ufficiale PayPal", uff ? h(uff.nome_file) + (uff.drive_id ? ' - <a href="https://drive.google.com/file/d/' + encodeURIComponent(uff.drive_id) + '/view">apri su Drive</a>' : "") + "<br>" + (quadra ? "<b>Coerente</b>: " + righe.length + " movimenti come nell'estratto ufficiale e saldo finale = saldo iniziale + movimenti." : "<b>ATTENZIONE: non coincide</b> con l'estratto ufficiale (movimenti " + righe.length + " contro " + uff.movimenti + "): da controllare.") : "non ancora caricato: i movimenti vengono dalle API PayPal")
+      + rif("Estratto ufficiale PayPal", uff ? h(uff.nome_file) + (uff.drive_id ? ' - <a href="' + h(originaleArchivioUrl(uff.drive_id)) + '">apri originale</a>' : "") + "<br>" + (quadra ? "<b>Coerente</b>: " + righe.length + " movimenti come nell'estratto ufficiale e saldo finale = saldo iniziale + movimenti." : "<b>ATTENZIONE: non coincide</b> con l'estratto ufficiale (movimenti " + righe.length + " contro " + uff.movimenti + "): da controllare.") : "non ancora caricato: i movimenti vengono dalle API PayPal")
       + "</tbody></table>";
     const html = '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h(titolo) + '</title><style>'
       + '@page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;color:#111;margin:12px}h1{font-size:18px;margin:0 0 4px}h3{font-size:13px;margin:14px 0 4px}p{margin:3px 0}small{color:#444}'
@@ -3510,7 +3516,7 @@
   const fpTipo = (x) => (x.tipo_cedolino === "tredicesima" ? "13ª" : x.tipo_cedolino === "quattordicesima" ? "14ª" : "mensile");
   const fpTondo = (v) => Math.round(v * 100) / 100;
   const fpSomma = (arr, k) => fpTondo(arr.reduce((t, x) => t + Number(x[k] || 0), 0));
-  const fpLink = (id, testo) => el("a", { class: "btn small sec", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view" }, testo);
+  const fpLink = (id, testo) => el("a", { class: "btn small sec", target: "_blank", rel: "noopener", href: originaleArchivioUrl(id) }, testo);
   // La persona si sceglie e si confronta per id (dipendente_id, albero delle relazioni); il nome serve solo per scriverlo. Se l'id manca (nome non ancora legato) si usa il nome come ripiego.
   const fpKey = (x) => (x.dipendente_id ? String(x.dipendente_id) : "n:" + x.dipendente);
   let fpNomi = new Map();
@@ -3746,7 +3752,7 @@
     const soloFonte = fpPagF(f, "stipendi").filter((x) => !x.prova_drive_id && x.fonti).length;
     const senzaPdf = fpCedF(f).filter((x) => !x.drive_id);
     $("fp-cifre").append(cifreGC([["Prove di pagamento mancanti", String(senza.length)], ["Cedolini senza PDF", String(senzaPdf.length)]]));
-    if (soloFonte) box.append(el("p", { class: "muted" }, soloFonte + (soloFonte === 1 ? " pagamento ha" : " pagamenti hanno") + " una fonte scritta (per esempio il resoconto SumUp) ma non un file su Drive: non " + (soloFonte === 1 ? "è contato" : "sono contati") + " qui."));
+    if (soloFonte) box.append(el("p", { class: "muted" }, soloFonte + (soloFonte === 1 ? " pagamento ha" : " pagamenti hanno") + " una fonte scritta (per esempio il resoconto SumUp) ma non un originale collegato: non " + (soloFonte === 1 ? "è contato" : "sono contati") + " qui."));
     if (!senza.length && !senzaPdf.length) { box.append(el("p", { class: "muted" }, "Niente da cercare nel periodo scelto.")); return; }
     const righe = [...senzaPdf.map((x) => ({ p: x.dipendente, cosa: "PDF del cedolino " + fpTipo(x) + " di " + nomeMese(fpYm(x) + "-01"), dett: "Netto " + euro(x.netto), ord: fpYm(x) + "-31" })),
       ...senza.map((x) => ({ p: x.dipendente, cosa: "Prova del bonifico (ricevuta o estratto conto)", dett: data(String(x.data).slice(0, 10)) + " · " + euro(x.importo), ord: String(x.data).slice(0, 10) }))].sort((a, b) => (a.ord < b.ord ? 1 : -1));
@@ -3845,7 +3851,7 @@
         { t: "Periodo", forte: true, v: (x) => x.periodo || "—" },
         { t: "Documento", v: (x) => String(x.nome_file || "").slice(0, 70) },
         { t: "Note", v: (x) => (x.multipla ? etichettaGC("Contiene più persone", "info") : "") },
-        { t: "Originale", az: true, v: (x) => (x.drive_id ? fpLink(x.drive_id, "Apri originale") : etichettaGC("Non su Drive", "giallo")) },
+        { t: "Originale", az: true, v: (x) => ((x.documento_id || x.drive_id) ? el("a", {class: "btn small sec", href: originaleArchivioDocumentoUrl(x.documento_id, x.drive_id), target: "_blank", rel: "noopener"}, "Apri originale") : etichettaGC("Originale da collegare", "giallo")) },
       ], lista.slice(0, dcLimite)));
       if (lista.length > dcLimite) { const b = el("button", { type: "button", class: "sec fp-b" }, "Mostra altri (" + (lista.length - dcLimite) + ")"); b.addEventListener("click", () => { dcLimite += 100; dcAperti.add(g); disegnaDocPers(); }); d.append(b); }
       box.append(d);
@@ -4001,7 +4007,7 @@
     box.append(el("p", { class: "muted" }, "Come scritto nelle stampe di controllo dello studio: il codice del giustificativo (per esempio FE, RL) oppure le ore lavorate. Tocca una cella per aprire il PDF originale."));
     const salvo = hpPers; hpPers = conStudio;
     box.append(hpGriglia(m, (p, d) => { const x = hpStu.get(p.id + "|" + d), b = el("button", { type: "button", class: "hp-c" + (x && x.codice ? " hp-v2" : ""), title: x ? x.riga : "" }, hpSigla(x));
-      if (x && x.drive_id) b.addEventListener("click", () => window.open("https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", "_blank", "noopener")); else b.disabled = true; return b; }));
+      if (x && (x.documento_id || x.drive_id)) b.addEventListener("click", () => window.open(originaleArchivioDocumentoUrl(x.documento_id, x.drive_id), "_blank", "noopener")); else b.disabled = true; return b; }));
     hpPers = salvo;
   }
   function hpConfronto(m, box) {
@@ -6009,7 +6015,7 @@
   function hcProve(box) {
     const g = new Map(); hcPagAttivi().forEach((x) => { const k = x.movimento_id ? "bonifico in banca" : x.prova_tipo ? avNome(x.prova_tipo) : "nessuna prova"; if (!g.has(k)) g.set(k, { k, n: 0, imp: 0, con: 0 }); const o = g.get(k); o.n++; o.imp += Number(x.importo || 0); if (x.prova_drive_id) o.con++; });
     const r = [...g.values()].sort((a, b) => b.n - a.n);
-    box.append(cifreGC([["Pagamenti", String(hcPagAttivi().length)], ["Con la prova su Drive", String(hcPagAttivi().filter((x) => x.prova_drive_id).length)], ["Senza prova", String(hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id).length)]]));
+    box.append(cifreGC([["Pagamenti", String(hcPagAttivi().length)], ["Con riferimento alla prova", String(hcPagAttivi().filter((x) => x.prova_drive_id).length)], ["Senza prova", String(hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id).length)]]));
     box.append(tabellaGC([{ t: "Tipo di prova", forte: true, v: (x) => x.k }, { t: "Pagamenti", n: true, v: (x) => x.n }, { t: "Importo", n: true, v: (x) => euro(x.imp) }, { t: "Con file", n: true, v: (x) => x.con }], r));
     box.append(el("h3", {}, "Pagamenti senza prova")); const sp = hcPagAttivi().filter((x) => !x.movimento_id && !x.prova_drive_id); box.append(sp.length ? hcTabPag(sp.slice(0, 100)) : el("p", { class: "muted" }, "Tutti i pagamenti hanno una prova."));
   }
@@ -9127,7 +9133,7 @@
       const t2 = el("table"); det.replaceChildren(el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "") + (Number(x.n_copie) > 0 ? " · stessa operazione letta anche da " + x.n_copie + (Number(x.n_copie) === 1 ? " altro file" : " altri file") + " (non si contano due volte)" : "")), t2);
       tabella(t2, [["Sezione"], ["Codice"], ["Descrizione"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
         righe.map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", f24DescrizioneVoce(y, descrizioni), (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
-      if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale su Drive ›"));
+      if (x.documento_id || x.drive_id) det.append(el("a", { href: originaleArchivioDocumentoUrl(x.documento_id, x.drive_id), target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale ›"));
       f24BancaDettaglio(x, det);
     } }));
   }
@@ -9196,20 +9202,20 @@
        ["Periodo del resoconto", x.periodo_commissioni_dal && x.periodo_commissioni_al ? data(x.periodo_commissioni_dal) + " – " + data(x.periodo_commissioni_al) : ""]].filter(([, v]) => v !== null && v !== undefined && v !== "").forEach(([k, v]) => { const r = el("tr"); r.append(el("td", {}, k), el("td", { style: "overflow-wrap:anywhere" }, v || "")); tb.append(r); });
       if (x.avviso_commercialista) det.append(el("p", { class: "muted" }, "Avviso per il commercialista: " + x.avviso_commercialista));
       const linkProva = (url, testo) => det.append(el("p", {}, el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, testo)));
-      if (x.drive_prova_pagamento) linkProva("https://drive.google.com/open?id=" + encodeURIComponent(x.drive_prova_pagamento), "Apri estratto o resoconto");
+      if (x.drive_prova_pagamento) linkProva(originaleArchivioUrl(x.drive_prova_pagamento), "Apri estratto o resoconto");
       const gmail = "https://mail.google.com/mail/u/" + (x.gmail_casella ? "?authuser=" + encodeURIComponent(x.gmail_casella) : "0/") + "#";
       if (x.gmail_messaggio) linkProva(gmail + "all/" + encodeURIComponent(x.gmail_messaggio), "Apri comunicazione originale");
       const termini = [x.ordine_fornitore, x.numero].filter(Boolean).map((s) => '"' + String(s).replace(/["{}]/g, " ").trim() + '"');
       if (termini.length) linkProva(gmail + "search/" + encodeURIComponent("{" + termini.join(" ") + "}"), "Cerca numero fattura o ordine in Gmail");
       if (x.fornitore) linkProva(gmail + "search/" + encodeURIComponent('"' + String(x.fornitore).replace(/["{}]/g, " ").trim() + '"'), "Cerca la corrispondenza del fornitore");
-      if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri originale su Drive ›"));
+      if (x.documento_id || x.drive_id) det.append(el("a", { href: originaleArchivioDocumentoUrl(x.documento_id, x.drive_id), target: "_blank", rel: "noopener", class: "m" }, "Apri originale ›"));
       if (x.paypal_id) {
         const prova = el("p", { class: "muted" }, "Ricerca estratto PayPal…");
         det.append(prova);
         const { data: pagamento, error } = await db.from("paypal_elenco").select("drive_id").eq("transaction_id", x.paypal_id).maybeSingle();
         if (error) prova.textContent = "Lettura dell’estratto PayPal non riuscita.";
         else if (!pagamento || !pagamento.drive_id) prova.textContent = "Estratto PDF PayPal da reperire.";
-        else prova.replaceChildren(el("a", { href: "https://drive.google.com/open?id=" + encodeURIComponent(pagamento.drive_id), target: "_blank", rel: "noopener noreferrer" }, "Apri estratto PayPal"));
+        else prova.replaceChildren(el("a", { href: originaleArchivioUrl(pagamento.drive_id), target: "_blank", rel: "noopener noreferrer" }, "Apri estratto PayPal"));
       }
       },
     }));
@@ -9289,16 +9295,13 @@
     cella.append(importo);
     tr.append(voce, cella); t.append(tr);
   }
-  // Tocco sull'importo pagato: elenco delle quietanze (protocollo, data, importo) con il PDF su Drive
+  // Tocco sull'importo pagato: elenco delle quietanze (protocollo, data, importo) con il PDF in Storage
   async function mostraQuietanze(x, dove) {
     if (!dove.hidden) { dove.hidden = true; return; }
     dove.hidden = false; dove.replaceChildren(el("p", { class: "muted" }, "Cerco le quietanze…"));
     const prot = x.protocolli || [];
     const { data: f24, error } = prot.length ? await db.from("f24_unici").select("documento_id,protocollo,data_versamento,totale_debito,totale_credito,saldo").in("protocollo", prot) : { data: [], error: null };
     if (error) { dove.replaceChildren(el("p", { class: "msg" }, "Lettura non riuscita: " + error.message)); return; }
-    const ids = (f24 || []).map((r) => r.documento_id).filter(Boolean);
-    const { data: pos } = ids.length ? await db.from("documenti_posizioni").select("documento_id,drive_id").in("documento_id", ids) : { data: [] };
-    const drive = new Map((pos || []).map((r) => [r.documento_id, r.drive_id]));
     dove.replaceChildren();
     if (!(f24 || []).length) { dove.append(el("p", { class: "muted" }, "Nessuna quietanza trovata per i protocolli di questo tributo.")); return; }
     f24.forEach((r) => {
@@ -9306,9 +9309,8 @@
       box.append(el("div", {}, "Quietanza " + r.protocollo + " · versata il " + data(r.data_versamento)),
         el("div", { class: "muted" }, "Debito " + euro(r.totale_debito) + " · credito " + euro(r.totale_credito) + " · saldo " + euro(r.saldo)),
         el("div", { class: "muted" }, "Con il protocollo dell'Agenzia delle Entrate il pagamento è eseguito."));
-      const id = drive.get(r.documento_id);
-      if (id) box.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza su Drive ›"));
-      else box.append(el("div", { class: "muted" }, "Il file della quietanza non è collegato a Drive."));
+      if (r.documento_id) box.append(el("a", { href: originaleArchivioDocumentoUrl(r.documento_id), target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza ›"));
+      else box.append(el("div", { class: "muted" }, "Originale della quietanza da recuperare in archivio."));
       dove.append(box);
     });
   }
@@ -9348,7 +9350,7 @@
       const r = el("div", { class: "row" });
       vie.forEach(([v, t]) => { const b = el("button", { type: "button", class: "small " + (f.via === v ? "" : "sec") }, (f.via === v ? "✓ " : "") + t); b.addEventListener("click", () => salva({ via: v, stato: "richiesta" })); r.append(b); });
       c.append(r);
-      if (f.via) c.append(el("p", { class: "muted" }, ({ scaricare_dal_sito: "Da scaricare dal cassetto fiscale (Agenzia delle Entrate).", chiedere_commercialista: "Da chiedere alla commercialista.", in_possesso: "Mettila nella cartella Drive «00 DA LEGGERE», poi scrivi qui il nome del file." })[f.via] + " Resta «richiesta» finché non segni il documento come caricato."));
+      if (f.via) c.append(el("p", { class: "muted" }, ({ scaricare_dal_sito: "Da scaricare dal cassetto fiscale (Agenzia delle Entrate).", chiedere_commercialista: "Da chiedere alla commercialista.", in_possesso: "Caricala in Archivio originali, poi scrivi qui il nome del file." })[f.via] + " Resta «richiesta» finché non segni il documento come caricato."));
       const doc = el("input", { type: "text", placeholder: "Nome del documento ricevuto o caricato (es. IRAP 2024.pdf)", value: f.documento || "", autocomplete: "off", "aria-label": "Documento ricevuto" });
       const bc = el("button", { type: "button", class: "small" }, "Segna la fonte come ricevuta"); bc.addEventListener("click", () => salva({ stato: "caricata", documento: doc.value }));
       c.append(doc, bc);
@@ -9497,17 +9499,15 @@
       { t: "Importo", n: true, v: (x, apri) => { const b = el("button", { type: "button", class: "small sec", title: "Tocca per vedere la quietanza" }, (x.versato === null ? "ritenute " + euro(x.ritenute) : euro(x.versato)) + " ›"); b.addEventListener("click", apri); return b; } },
     ], d, { classe: (x) => { const c = COLORE_770[x.esito] || ""; return c === "rosso" || c === "giallo" ? c : ""; }, dettaglio: dettaglio770 }));
   }
-  // Tocco sul codice tributo: apre su Drive il PDF del quadro del 770 inviato che contiene il rigo
+  // Tocco sul codice tributo: apre da Storage il PDF del quadro del 770 inviato che contiene il rigo
   async function apri770Dichiarazione(x) {
     const { data: qd, error } = await db.from("d770_quadri").select("documento_id, dichiarazioni_770!inner(identificativo)").eq("quadro", x.quadro).eq("modulo", x.modulo).eq("dichiarazioni_770.identificativo", x.identificativo).limit(1);
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const doc = (qd || [])[0] && qd[0].documento_id;
-    const { data: pos } = doc ? await db.from("documenti_posizioni").select("drive_id").eq("documento_id", doc).limit(1) : { data: [] };
-    const id = (pos || [])[0] && pos[0].drive_id;
-    if (!id) { avviso("Il file della dichiarazione non è collegato a Drive."); return; }
-    window.open("https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", "_blank", "noopener");
+    if (!doc) { avviso("Documento della dichiarazione da collegare."); return; }
+    window.open(originaleArchivioDocumentoUrl(doc), "_blank", "noopener");
   }
-  // Tocco sull'importo: tutte le quietanze dello stesso tributo e periodo, con il PDF su Drive
+  // Tocco sull'importo: tutte le quietanze dello stesso tributo e periodo, con il PDF in Storage
   async function dettaglio770(x, box) {
     box.replaceChildren(el("p", { class: "muted" }, "Cerco le quietanze…"));
     let righeF = [];
@@ -9520,9 +9520,6 @@
       const per = new Map((u || []).map((f) => [f.id, f]));
       righeF = (rr || []).filter((r) => per.has(r.f24_id)).map((r) => ({ f: per.get(r.f24_id), debito: r.debito })).sort((a, b) => String(a.f.data_versamento).localeCompare(String(b.f.data_versamento)));
     }
-    const docs = righeF.map((r) => r.f.documento_id).filter(Boolean);
-    const { data: pos } = docs.length ? await db.from("documenti_posizioni").select("documento_id,drive_id").in("documento_id", docs) : { data: [] };
-    const drive = new Map((pos || []).map((r) => [r.documento_id, r.drive_id]));
     box.replaceChildren();
     if (!righeF.length) { box.append(el("p", { class: "muted" }, "Nessuna quietanza trovata per questo tributo e periodo.")); return; }
     const tot = righeF.reduce((s, r) => s + Number(r.debito), 0);
@@ -9530,9 +9527,8 @@
     righeF.forEach((r) => {
       const c = el("div", { class: "card", style: "margin:.3rem 0" });
       c.append(el("div", {}, "Quietanza " + r.f.protocollo + " · versata il " + data(r.f.data_versamento) + " · " + euro(r.debito)));
-      const id = drive.get(r.f.documento_id);
-      if (id) c.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza su Drive ›"));
-      else c.append(el("div", { class: "muted" }, "Il file della quietanza non è collegato a Drive."));
+      if (r.f.documento_id) c.append(el("a", { href: originaleArchivioDocumentoUrl(r.f.documento_id), target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza ›"));
+      else c.append(el("div", { class: "muted" }, "Originale della quietanza da recuperare in archivio."));
       box.append(c);
     });
   }
@@ -9571,7 +9567,7 @@
     });
     return [...per.values()].sort((x, y) => x.inizio.localeCompare(y.inizio));
   }
-  const linkDoc = (e) => e && e.drive_id ? "https://drive.google.com/file/d/" + encodeURIComponent(e.drive_id) + "/view" : null;
+  const linkDoc = (e) => e && (e.documento_id || e.drive_id) ? originaleArchivioDocumentoUrl(e.documento_id, e.drive_id) : null;
   // Il cedolino di un mese è atteso dal decimo giorno del mese dopo: prima non si dice «manca» (richiesta del titolare, 19/11/2026).
   const cedolinoDovuto = (a, m) => Date.now() >= new Date(a, m, 10).getTime();
   function cellaCedolino(cf, a, m, c, periodi, primo, ultimo) {
@@ -9579,7 +9575,7 @@
     if (c) {
       const testo = c.netto === null ? "letto" : num(c.netto, 2);
       const cl = "ced-chip" + (Number(c.netto) === 0 ? " zero" : "");
-      td.append(c.drive_id ? el("a", { class: cl, href: "https://drive.google.com/file/d/" + encodeURIComponent(c.drive_id) + "/view", target: "_blank", rel: "noopener" }, testo) : el("span", { class: cl }, testo));
+      td.append((c.documento_id || c.drive_id) ? el("a", { class: cl, href: originaleArchivioDocumentoUrl(c.documento_id, c.drive_id), target: "_blank", rel: "noopener" }, testo) : el("span", { class: cl }, testo));
       return td;
     }
     if (m > 12) return td;
@@ -11811,19 +11807,14 @@
     const x = d.data; box.textContent = "";
     if (!x) { box.append(el("p", { class: "muted" }, "Documento non trovato.")); return; }
     const riga = protocolloRiga;
-    const originali = new Map();
-    for (const p of lista(pos.data)) if (/^[A-Za-z0-9_-]+$/.test(p.drive_id || "")) originali.set(p.drive_id, p.percorso);
     const percorsoStorage = copia.data?.percorso;
     let apriOriginali;
     if (copia.error) {
       apriOriginali = [el("span", { class: "muted" }, "Verifica dell’originale temporaneamente non disponibile.")];
     } else if (percorsoStorage) {
-      apriOriginali = [pulsanteGC("Apri originale", () => apriOriginaleStorage(percorsoStorage, x.nome_file, false), "btn small")];
+      apriOriginali = [pulsanteGC("Apri originale", () => apriOriginaleStorage(percorsoStorage, x.nome_file, false), "btn small"), pulsanteGC("Scarica", () => apriOriginaleStorage(percorsoStorage, x.nome_file, true), "btn small sec")];
     } else {
-      apriOriginali = [...originali].map(([driveId, percorso]) => el("a", {
-        class: "btn small", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(driveId) + "/view",
-      }, originali.size > 1 && percorso ? "Recupera da Drive · " + percorso : "Recupera originale da Drive"));
-      if (!apriOriginali.length) apriOriginali = [el("span", { class: "muted" }, "Originale da recuperare.")];
+      apriOriginali = [el("span", { class: "muted" }, "Originale da recuperare in archivio.")];
     }
     box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, x.nome_file || "(senza nome)"),
       el("div", { class: "row" }, ...apriOriginali), el("h3", {}, "Provenienza e lettura"),
@@ -12029,9 +12020,9 @@
           el("p", {}, "Movimento " + v.movimento_id + " · " + v.descrizione),
           el("p", {}, (v.provvisorio ? "Lista movimenti provvisoria" : "Estratto conto") + " · " + (v.estratto || "Documento") + " · riga " + v.riga));
         const prova = (url, titolo) => d.append(el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, titolo), " ");
-        if (v.fattura_drive_id) prova("https://drive.google.com/open?id=" + encodeURIComponent(v.fattura_drive_id), "Fattura originale");
-        if (v.estratto_drive_id) prova("https://drive.google.com/open?id=" + encodeURIComponent(v.estratto_drive_id), "Estratto originale");
-        if (v.lista_banca_url && v.lista_banca_url.startsWith("https://drive.google.com/")) prova(v.lista_banca_url, "Apri lista movimenti BPM");
+        if (v.fattura_drive_id) prova(originaleArchivioUrl(v.fattura_drive_id), "Fattura originale");
+        if (v.estratto_drive_id) prova(originaleArchivioUrl(v.estratto_drive_id), "Estratto originale");
+        if (v.lista_banca_url && v.lista_banca_url.startsWith("https://drive.google.com/")) prova(originaleArchivioUrlDaProvenienza(v.lista_banca_url), "Apri lista movimenti BPM");
         if (v.messaggio_url && v.messaggio_url.startsWith("https://mail.google.com/")) prova(v.messaggio_url, "Comunicazione e allegati");
         td.replaceChildren(d);
       } }));
@@ -12221,7 +12212,7 @@
           { t: "Motivo", v: (y) => y.motivo || "" },
           { t: "", az: true, v: (y) => y.percorso_storage
             ? pulsanteGC("Apri", () => apriOriginaleStorage(y.percorso_storage, y.nome, false))
-            : (y.drive_id ? el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(y.drive_id) + "/view", target: "_blank", rel: "noopener" }, "Apri") : "") },
+            : ((y.documento_id || y.drive_id) ? el("a", { href: originaleArchivioDocumentoUrl(y.documento_id, y.drive_id), target: "_blank", rel: "noopener" }, "Apri") : "") },
         ], ll));
         const cambia = async (stato, b) => { b.disabled = true; const u = await db.from("posta_messaggi").update({ stato }).eq("message_id", x.message_id); if (u.error) { avviso("Non riuscito: " + u.error.message); b.disabled = false; return; } x.stato = stato; disegna(); };
         box.append(el("div", { class: "row" }, pulsanteGC("Segna come letto", (b) => cambia("letto", b)), pulsanteGC("Ignora", (b) => cambia("ignorato", b)), pulsanteGC("Rimetti da leggere", (b) => cambia("da_leggere", b))));

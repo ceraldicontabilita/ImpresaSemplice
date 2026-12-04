@@ -20,6 +20,8 @@ node docs/strumenti/prova_hr_collegamenti_js.cjs || KO=1
 node docs/strumenti/prova_formati_visivi.js || KO=1
 node docs/strumenti/prova_assegni_riconciliazione.cjs || KO=1
 node docs/strumenti/prova_riscossione_esito_manuale.mjs || KO=1
+node docs/strumenti/prova_recupero_originali.cjs || KO=1
+node docs/strumenti/prova_lettura_xml_storage.cjs || KO=1
 node docs/strumenti/prova_ordini_unita.cjs || KO=1
 (cd public && python3 -m http.server 8790 >/dev/null 2>&1 &) ; sleep 1
 node docs/strumenti/prova_produzione_ricetta.js || KO=1
@@ -33,6 +35,7 @@ node docs/strumenti/prova_allergeni_canonici.js || KO=1
 node docs/strumenti/prova_missioni_browser.js || KO=1
 node docs/strumenti/prova_collegamenti_browser.js || KO=1
 node docs/strumenti/prova_protocollo.js || KO=1
+node docs/strumenti/prova_originali_collegati.cjs || KO=1
 passo "2. errori JavaScript in tutte le pagine (dati pieni, vuoti, in errore)"
 for m in pieno vuoto errore; do echo "- dati: $m"; MODO=$m node docs/strumenti/scansione_errori_pagine.js || KO=1; done
 passo "3. impaginazione a sei larghezze e comandi responsive"

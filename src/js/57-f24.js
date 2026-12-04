@@ -107,7 +107,7 @@
       const t2 = el("table"); det.replaceChildren(el("p", { class: "muted" }, "Protocollo " + x.protocollo + (x.modello > 1 ? " mod. " + x.modello : "") + (Number(x.n_copie) > 0 ? " · stessa operazione letta anche da " + x.n_copie + (Number(x.n_copie) === 1 ? " altro file" : " altri file") + " (non si contano due volte)" : "")), t2);
       tabella(t2, [["Sezione"], ["Codice"], ["Descrizione"], ["Riferimento"], ["Debito", 1], ["Credito", 1]],
         righe.map((y) => [y.sezione + (y.ente ? " " + y.ente : ""), y.codice || "", f24DescrizioneVoce(y, descrizioni), (y.mese ? String(y.mese).padStart(2, "0") + "/" : "") + (y.anno || ""), euro(y.debito), Number(y.credito) ? euro(y.credito) : ""]));
-      if (x.drive_id) det.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view", target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale su Drive ›"));
+      if (x.documento_id || x.drive_id) det.append(el("a", { href: originaleArchivioDocumentoUrl(x.documento_id, x.drive_id), target: "_blank", rel: "noopener", class: "btn small" }, "Apri originale ›"));
       f24BancaDettaglio(x, det);
     } }));
   }
