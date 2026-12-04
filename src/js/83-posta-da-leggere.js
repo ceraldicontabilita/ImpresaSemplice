@@ -59,7 +59,7 @@
           { t: "Motivo", v: (y) => y.motivo || "" },
           { t: "", az: true, v: (y) => y.percorso_storage
             ? pulsanteGC("Apri", () => apriOriginaleStorage(y.percorso_storage, y.nome, false))
-            : (y.drive_id ? el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(y.drive_id) + "/view", target: "_blank", rel: "noopener" }, "Apri") : "") },
+            : ((y.documento_id || y.drive_id) ? el("a", { href: originaleArchivioDocumentoUrl(y.documento_id, y.drive_id), target: "_blank", rel: "noopener" }, "Apri") : "") },
         ], ll));
         const cambia = async (stato, b) => { b.disabled = true; const u = await db.from("posta_messaggi").update({ stato }).eq("message_id", x.message_id); if (u.error) { avviso("Non riuscito: " + u.error.message); b.disabled = false; return; } x.stato = stato; disegna(); };
         box.append(el("div", { class: "row" }, pulsanteGC("Segna come letto", (b) => cambia("letto", b)), pulsanteGC("Ignora", (b) => cambia("ignorato", b)), pulsanteGC("Rimetti da leggere", (b) => cambia("da_leggere", b))));

@@ -69,16 +69,13 @@
     cella.append(importo);
     tr.append(voce, cella); t.append(tr);
   }
-  // Tocco sull'importo pagato: elenco delle quietanze (protocollo, data, importo) con il PDF su Drive
+  // Tocco sull'importo pagato: elenco delle quietanze (protocollo, data, importo) con il PDF in Storage
   async function mostraQuietanze(x, dove) {
     if (!dove.hidden) { dove.hidden = true; return; }
     dove.hidden = false; dove.replaceChildren(el("p", { class: "muted" }, "Cerco le quietanze…"));
     const prot = x.protocolli || [];
     const { data: f24, error } = prot.length ? await db.from("f24_unici").select("documento_id,protocollo,data_versamento,totale_debito,totale_credito,saldo").in("protocollo", prot) : { data: [], error: null };
     if (error) { dove.replaceChildren(el("p", { class: "msg" }, "Lettura non riuscita: " + error.message)); return; }
-    const ids = (f24 || []).map((r) => r.documento_id).filter(Boolean);
-    const { data: pos } = ids.length ? await db.from("documenti_posizioni").select("documento_id,drive_id").in("documento_id", ids) : { data: [] };
-    const drive = new Map((pos || []).map((r) => [r.documento_id, r.drive_id]));
     dove.replaceChildren();
     if (!(f24 || []).length) { dove.append(el("p", { class: "muted" }, "Nessuna quietanza trovata per i protocolli di questo tributo.")); return; }
     f24.forEach((r) => {
@@ -86,9 +83,8 @@
       box.append(el("div", {}, "Quietanza " + r.protocollo + " · versata il " + data(r.data_versamento)),
         el("div", { class: "muted" }, "Debito " + euro(r.totale_debito) + " · credito " + euro(r.totale_credito) + " · saldo " + euro(r.saldo)),
         el("div", { class: "muted" }, "Con il protocollo dell'Agenzia delle Entrate il pagamento è eseguito."));
-      const id = drive.get(r.documento_id);
-      if (id) box.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza su Drive ›"));
-      else box.append(el("div", { class: "muted" }, "Il file della quietanza non è collegato a Drive."));
+      if (r.documento_id) box.append(el("a", { href: originaleArchivioDocumentoUrl(r.documento_id), target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza ›"));
+      else box.append(el("div", { class: "muted" }, "Originale della quietanza da recuperare in archivio."));
       dove.append(box);
     });
   }
@@ -128,7 +124,7 @@
       const r = el("div", { class: "row" });
       vie.forEach(([v, t]) => { const b = el("button", { type: "button", class: "small " + (f.via === v ? "" : "sec") }, (f.via === v ? "✓ " : "") + t); b.addEventListener("click", () => salva({ via: v, stato: "richiesta" })); r.append(b); });
       c.append(r);
-      if (f.via) c.append(el("p", { class: "muted" }, ({ scaricare_dal_sito: "Da scaricare dal cassetto fiscale (Agenzia delle Entrate).", chiedere_commercialista: "Da chiedere alla commercialista.", in_possesso: "Mettila nella cartella Drive «00 DA LEGGERE», poi scrivi qui il nome del file." })[f.via] + " Resta «richiesta» finché non segni il documento come caricato."));
+      if (f.via) c.append(el("p", { class: "muted" }, ({ scaricare_dal_sito: "Da scaricare dal cassetto fiscale (Agenzia delle Entrate).", chiedere_commercialista: "Da chiedere alla commercialista.", in_possesso: "Caricala in Archivio originali, poi scrivi qui il nome del file." })[f.via] + " Resta «richiesta» finché non segni il documento come caricato."));
       const doc = el("input", { type: "text", placeholder: "Nome del documento ricevuto o caricato (es. IRAP 2024.pdf)", value: f.documento || "", autocomplete: "off", "aria-label": "Documento ricevuto" });
       const bc = el("button", { type: "button", class: "small" }, "Segna la fonte come ricevuta"); bc.addEventListener("click", () => salva({ stato: "caricata", documento: doc.value }));
       c.append(doc, bc);

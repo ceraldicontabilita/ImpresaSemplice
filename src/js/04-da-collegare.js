@@ -116,7 +116,7 @@
         { t: "Residuo", n: true, v: (x) => el("b", {}, euro(x.resta)) },
         { t: "Motivo", v: (x) => etichettaGC(NOME_CL[x.classe] || x.classe, x.classe === "recente" ? "neutro" : x.classe === "parziale" ? "rosso" : "giallo") },
       ], r, { dettaglio: (x, td) => { const d = el("div", { class: "fp-dett" }, el("p", {}, x.perche));
-        if (x.distinta_drive_id) d.append(el("a", { href: "https://drive.google.com/open?id=" + encodeURIComponent(x.distinta_drive_id), target: "_blank", rel: "noopener noreferrer" }, "Apri distinta"));
+        if (x.distinta_drive_id) d.append(el("a", { href: originaleArchivioUrl(x.distinta_drive_id), target: "_blank", rel: "noopener noreferrer" }, "Apri distinta"));
         td.replaceChildren(d); } })); };
     sc.addEventListener("change", mostra); lp.append(skFiltro(["Motivo", sc]), fuori); mostra();
   }

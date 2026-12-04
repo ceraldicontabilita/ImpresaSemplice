@@ -32,7 +32,7 @@
     });
     return [...per.values()].sort((x, y) => x.inizio.localeCompare(y.inizio));
   }
-  const linkDoc = (e) => e && e.drive_id ? "https://drive.google.com/file/d/" + encodeURIComponent(e.drive_id) + "/view" : null;
+  const linkDoc = (e) => e && (e.documento_id || e.drive_id) ? originaleArchivioDocumentoUrl(e.documento_id, e.drive_id) : null;
   // Il cedolino di un mese è atteso dal decimo giorno del mese dopo: prima non si dice «manca» (richiesta del titolare, 19/11/2026).
   const cedolinoDovuto = (a, m) => Date.now() >= new Date(a, m, 10).getTime();
   function cellaCedolino(cf, a, m, c, periodi, primo, ultimo) {
@@ -40,7 +40,7 @@
     if (c) {
       const testo = c.netto === null ? "letto" : num(c.netto, 2);
       const cl = "ced-chip" + (Number(c.netto) === 0 ? " zero" : "");
-      td.append(c.drive_id ? el("a", { class: cl, href: "https://drive.google.com/file/d/" + encodeURIComponent(c.drive_id) + "/view", target: "_blank", rel: "noopener" }, testo) : el("span", { class: cl }, testo));
+      td.append((c.documento_id || c.drive_id) ? el("a", { class: cl, href: originaleArchivioDocumentoUrl(c.documento_id, c.drive_id), target: "_blank", rel: "noopener" }, testo) : el("span", { class: cl }, testo));
       return td;
     }
     if (m > 12) return td;

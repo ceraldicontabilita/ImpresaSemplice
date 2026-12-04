@@ -44,10 +44,39 @@
     $("stato-accesso").hidden = true;
     $("archivio").hidden = false;
     $("recupero-originali").hidden = parametri.get("recupero") !== "1";
+    if (parametri.has("origine") || parametri.has("documento")) {
+      try { await apriCollegato(); }
+      catch (errore) { messaggio(errore.message || "Originale non disponibile."); }
+    }
     await aggiornaElenco();
     try { await caricaFornitori(); }
     catch { $("fornitore").options[0].textContent = "Elenco non disponibile. Ricarica la pagina."; }
     db.auth.onAuthStateChange((evento) => { if (evento === "SIGNED_OUT") mostraAccesso(); });
+  }
+
+  async function apriCollegato() {
+    let id = parametri.get("documento");
+    if (!id) {
+      const {data: posizioni, error} = await db.from("documenti_posizioni")
+        .select("documento_id").eq("drive_id", parametri.get("origine"));
+      if (error) throw new Error("Verifica del collegamento non disponibile. Riprova.");
+      const ids = [...new Set((posizioni || []).map(p => p.documento_id))];
+      if (ids.length !== 1) throw new Error("Originale da verificare: collegamento assente o non univoco.");
+      id = ids[0];
+    }
+    const [copia, documento] = await Promise.all([
+      db.from("documenti_originali_storage").select("percorso").eq("documento_id", id).eq("stato", "verificato").maybeSingle(),
+      db.from("documenti").select("nome_file").eq("id", id).maybeSingle(),
+    ]);
+    if (copia.error || documento.error) throw new Error("Verifica dell'originale non disponibile. Riprova.");
+    if (!copia.data?.percorso || !documento.data) throw new Error("Originale da recuperare in archivio.");
+    const doc = {percorso: copia.data.percorso, nome: documento.data.nome_file};
+    const collegato = document.createElement("section");
+    collegato.setAttribute("aria-label", "Originale collegato");
+    collegato.append(riga(doc));
+    $("documenti").before(collegato);
+    const anteprima = ["pdf", "xml", "txt", "csv"].includes(estensione(doc.percorso));
+    await apriFile(doc, parametri.get("scarica") !== "1" && anteprima);
   }
 
   function mostraAccesso() {
@@ -124,7 +153,7 @@
     const nome = document.createElement("strong");
     const note = document.createElement("small");
     nome.textContent = doc.nome;
-    note.textContent = [categorie[doc.categoria], doc.denominazione_fornitore, data.format(new Date(doc.caricato_il))].filter(Boolean).join(" · ");
+    note.textContent = [categorie[doc.categoria], doc.denominazione_fornitore, doc.caricato_il ? data.format(new Date(doc.caricato_il)) : "Originale verificato"].filter(Boolean).join(" · ");
     info.append(nome, note);
     const azioni = document.createElement("div");
     const apribile = ["pdf", "xml", "txt", "csv"].includes(estensione(doc.percorso));

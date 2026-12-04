@@ -86,14 +86,11 @@
   async function caricaEstrattiTutti() {
     const richiesta = ++richiestaEstratti;
     avviso("");
-    const [{ data: d, error }, originali] = await Promise.all([
-      tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id")),
-      tutteLePagine(() => db.from("documenti").select("id,sha256").eq("sottotipo", "lista_movimenti_bpm").order("id")),
-    ]);
+    const {data: d, error} = await tutteLePagine(() => db.from("estratti_documenti").select("*").order("societa").order("mese").order("al").order("gruppo").order("conto").order("tipo").order("documento_id"));
     if (richiesta !== richiestaEstratti) return;
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const righe = d || [], c = $("et-corpo");
-    const archiviati = new Map((originali.data || []).map((x) => [x.id, "altri/" + x.sha256 + ".pdf"]));
+    const archiviati = new Map();
     const ids = [...new Set(righe.map((x) => x.documento_id).filter(Boolean))];
     for (let i = 0; i < ids.length; i += 100) {
       const copie = await db.from("documenti_originali_storage")
@@ -103,7 +100,7 @@
       for (const copia of copie.data || []) archiviati.set(copia.documento_id, copia.percorso);
     }
     c.replaceChildren();
-    const conPdf = (x) => archiviati.has(x.documento_id) || x.drive_id;
+    const conPdf = (x) => archiviati.has(x.documento_id);
     const senza = righe.filter((x) => !conPdf(x)).length;
     c.append(cifreGC([["Estratti", String(righe.length)], ["Con PDF", String(righe.length - senza)], ["Senza PDF", String(senza)]]));
     // Genera estratto conto PayPal del mese, dai dati contabili (movimenti PayPal + fatture pagate associate): funzione paypal_estratto_mese
@@ -120,7 +117,7 @@
     const soloSenza = el("label", {}, el("input", { type: "checkbox" }), " solo senza PDF");
     filtro.append(sel, anno, soloSenza); c.append(filtro);
     const lista = el("div"); c.append(lista, gen);
-    const url = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
+    const url = (id, scarica) => scarica ? originaleArchivioUrl(id, true) : originaleArchivioUrl(id);
     function disegna() {
       lista.replaceChildren();
       const f = righe.filter((x) => (!sel.value || x.gruppo + "|" + x.societa === sel.value) && (!anno.value || String(x.mese).startsWith(anno.value)) && (!soloSenza.firstChild.checked || !conPdf(x)));
@@ -137,10 +134,7 @@
           { t: "PDF", az: true, v: (x) => archiviati.has(x.documento_id)
             ? el("span", {}, pulsanteGC("Scarica", () => apriOriginaleStorage(archiviati.get(x.documento_id), x.nome_file, true)), " ",
               pulsanteGC("Apri", () => apriOriginaleStorage(archiviati.get(x.documento_id), x.nome_file, false), "small sec"))
-            : x.drive_id
-              ? el("span", {}, el("a", { class: "btn small", href: url(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica"), " ",
-                el("a", { class: "btn small sec", href: url(x.drive_id, false), target: "_blank", rel: "noopener" }, "Apri"))
-              : etichettaGC("PDF non disponibile", "giallo") },
+            : etichettaGC("Originale da recuperare", "giallo") },
         ], rr));
         lista.append(det);
       });
@@ -205,7 +199,7 @@
       + rif("Gestore", h((conto.gestore || "") + ", " + (conto.sede_gestore || "") + ". " + (conto.registro_imprese_gestore || "")))
       + rif("Addebito sul conto Banco BPM", doc.mandato_sdd ? "Mandato SEPA (SDD): " + h(doc.mandato_sdd) + " - PayPal Europe S.à r.l. et Cie, S.C.A." : "nessun addebito SDD nel mese")
       + rif("Periodo", "dal 01/" + String(mese).padStart(2, "0") + "/" + anno + " al " + new Date(anno, mese, 0).getDate() + "/" + String(mese).padStart(2, "0") + "/" + anno)
-      + rif("Estratto ufficiale PayPal", uff ? h(uff.nome_file) + (uff.drive_id ? ' - <a href="https://drive.google.com/file/d/' + encodeURIComponent(uff.drive_id) + '/view">apri su Drive</a>' : "") + "<br>" + (quadra ? "<b>Coerente</b>: " + righe.length + " movimenti come nell'estratto ufficiale e saldo finale = saldo iniziale + movimenti." : "<b>ATTENZIONE: non coincide</b> con l'estratto ufficiale (movimenti " + righe.length + " contro " + uff.movimenti + "): da controllare.") : "non ancora caricato: i movimenti vengono dalle API PayPal")
+      + rif("Estratto ufficiale PayPal", uff ? h(uff.nome_file) + (uff.drive_id ? ' - <a href="' + h(originaleArchivioUrl(uff.drive_id)) + '">apri originale</a>' : "") + "<br>" + (quadra ? "<b>Coerente</b>: " + righe.length + " movimenti come nell'estratto ufficiale e saldo finale = saldo iniziale + movimenti." : "<b>ATTENZIONE: non coincide</b> con l'estratto ufficiale (movimenti " + righe.length + " contro " + uff.movimenti + "): da controllare.") : "non ancora caricato: i movimenti vengono dalle API PayPal")
       + "</tbody></table>";
     const html = '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h(titolo) + '</title><style>'
       + '@page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;color:#111;margin:12px}h1{font-size:18px;margin:0 0 4px}h3{font-size:13px;margin:14px 0 4px}p{margin:3px 0}small{color:#444}'

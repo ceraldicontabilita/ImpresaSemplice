@@ -1,5 +1,5 @@
   // ── Pacchetto mensile per il commercialista (21/11/2026): sette elenchi del mese, ognuno scaricabile in Excel (CSV), tutto in un ZIP ──
-  const pkUrlDrive = (id, scarica) => scarica ? "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id) : "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
+  const pkUrlDrive = (id, scarica) => scarica ? originaleArchivioUrl(id, true) : originaleArchivioUrl(id);
   const pkPlaceholder = /^\s*causale aggiuntiva descrizione\s*$/i; // etichetta del campo nelle ricevute, non è una causale
   const pkCsv = (colonne, righe) => {
     const cella = (v) => { if (v === null || v === undefined) return ""; const t = typeof v === "number" ? String(v).replace(".", ",") : String(v); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
@@ -30,8 +30,8 @@
     const fonteCau = (x) => (x.causale_estratto ? "estratto conto" : x.causale_ricevuta && !pkPlaceholder.test(x.causale_ricevuta) ? "ricevuta del bonifico" : x.nessuna_causale_nell_estratto ? "nessuna causale nell'estratto (NOTPROVIDE)" : "non letta");
     const sezioni = [
       { k: "estratti", file: "01_estratti.csv", titolo: "Estratti del mese (PDF originali)", righe: es.data || [], nota: "Estratti dei conti, delle carte e dei circuiti (PayPal, SumUp, POS) del mese. Il PDF si scarica dal Drive.",
-        col: [["Società", (x) => x.societa], ["Conto", (x) => x.conto], ["Tipo", (x) => x.tipo], ["Dal", (x) => d(x.dal)], ["Al", (x) => d(x.al)], ["File", (x) => x.nome_file], ["Link PDF", (x) => (x.drive_id ? pkUrlDrive(x.drive_id, true) : "non su Drive")]],
-        azione: (x) => (x.drive_id ? el("a", { class: "btn small", href: pkUrlDrive(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica") : etichettaGC("PDF non su Drive", "giallo")) },
+        col: [["Società", (x) => x.societa], ["Conto", (x) => x.conto], ["Tipo", (x) => x.tipo], ["Dal", (x) => d(x.dal)], ["Al", (x) => d(x.al)], ["File", (x) => x.nome_file], ["Link PDF", (x) => (x.drive_id ? pkUrlDrive(x.drive_id, true) : "originale da verificare")]],
+        azione: (x) => (x.drive_id ? el("a", { class: "btn small", href: pkUrlDrive(x.drive_id, true), target: "_blank", rel: "noopener" }, "Scarica") : etichettaGC("Originale da verificare", "giallo")) },
       { k: "cassa", file: "02_prima_nota_cassa.csv", titolo: "Prima nota cassa", righe: cs.data || [], nota: "Corrispettivi in contanti, pagamenti in cassa e versamenti in banca, con il saldo progressivo.",
         col: [["Data", (x) => d(x.data)], ["Tipo", (x) => x.tipo], ["Fornitore", (x) => x.fornitore], ["Dettaglio", (x) => x.dettaglio], ["Entrata", (x) => Number(x.entrata) || ""], ["Uscita", (x) => Number(x.uscita) || ""], ["Saldo", (x) => Number(x.saldo)], ["Nota", (x) => x.nota]] },
       { k: "assegni", file: "03_assegni_con_fatture.csv", titolo: "Assegni con le fatture collegate", righe: as.data || [], nota: "Assegni emessi o addebitati nel mese, con le fatture che pagano.",
@@ -57,7 +57,7 @@
       if (!window.JSZip) { avviso("Lettore ZIP non caricato: ricarica la pagina."); return; }
       b.disabled = true; try {
         const z = new window.JSZip();
-        z.file("00_LEGGIMI.txt", "Pacchetto mensile " + nomeMese(da) + " - Ceraldi Group\r\nGenerato il " + new Date().toLocaleString("it-IT") + "\r\n\r\n" + sezioni.map((x) => x.file + ": " + x.titolo + " (" + x.righe.length + ")").join("\r\n") + "\r\n\r\nGli estratti e gli F24 sono PDF originali su Drive: i link sono nei file 01 e 07.\r\n");
+        z.file("00_LEGGIMI.txt", "Pacchetto mensile " + nomeMese(da) + " - Ceraldi Group\r\nGenerato il " + new Date().toLocaleString("it-IT") + "\r\n\r\n" + sezioni.map((x) => x.file + ": " + x.titolo + " (" + x.righe.length + ")").join("\r\n") + "\r\n\r\nGli estratti e gli F24 sono originali in Supabase Storage: i link sono nei file 01 e 07.\r\n");
         sezioni.forEach((x) => z.file(x.file, pkCsv(x.col, x.righe)));
         pkScarica("pacchetto_" + m + ".zip", await z.generateAsync({ type: "blob" }), "application/zip");
       } catch (e) { avviso("ZIP non creato: " + e.message); } b.disabled = false;

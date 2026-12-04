@@ -123,19 +123,14 @@
     const x = d.data; box.textContent = "";
     if (!x) { box.append(el("p", { class: "muted" }, "Documento non trovato.")); return; }
     const riga = protocolloRiga;
-    const originali = new Map();
-    for (const p of lista(pos.data)) if (/^[A-Za-z0-9_-]+$/.test(p.drive_id || "")) originali.set(p.drive_id, p.percorso);
     const percorsoStorage = copia.data?.percorso;
     let apriOriginali;
     if (copia.error) {
       apriOriginali = [el("span", { class: "muted" }, "Verifica dell’originale temporaneamente non disponibile.")];
     } else if (percorsoStorage) {
-      apriOriginali = [pulsanteGC("Apri originale", () => apriOriginaleStorage(percorsoStorage, x.nome_file, false), "btn small")];
+      apriOriginali = [pulsanteGC("Apri originale", () => apriOriginaleStorage(percorsoStorage, x.nome_file, false), "btn small"), pulsanteGC("Scarica", () => apriOriginaleStorage(percorsoStorage, x.nome_file, true), "btn small sec")];
     } else {
-      apriOriginali = [...originali].map(([driveId, percorso]) => el("a", {
-        class: "btn small", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(driveId) + "/view",
-      }, originali.size > 1 && percorso ? "Recupera da Drive · " + percorso : "Recupera originale da Drive"));
-      if (!apriOriginali.length) apriOriginali = [el("span", { class: "muted" }, "Originale da recuperare.")];
+      apriOriginali = [el("span", { class: "muted" }, "Originale da recuperare in archivio.")];
     }
     box.append(el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, x.nome_file || "(senza nome)"),
       el("div", { class: "row" }, ...apriOriginali), el("h3", {}, "Provenienza e lettura"),

@@ -90,7 +90,8 @@ function installaFixture(dati) {
     };
     const originale = () => scheda.getByRole("link", { name: "Recupera originale da Drive", exact: true });
     await apri("Documento di partenza");
-    assert.equal(await originale().getAttribute("href"), "https://drive.google.com/file/d/file-qa-1/view");
+        assert.equal(await originale().count(), 0);
+        await scheda.getByText("Originale da recuperare in archivio.", {exact: true}).waitFor();
     assert.equal(await scheda.getByText("Stesso documento", { exact: false }).count(), 0);
 
     const diretti = [["Documento diretto", 2], ["Modello F24", 3], ["Fattura XML", 4]];
@@ -110,7 +111,8 @@ function installaFixture(dati) {
         });
         await finestra.close();
       } else {
-        assert.equal(await originale().getAttribute("href"), `https://drive.google.com/file/d/file-qa-${n}/view`);
+        assert.equal(await originale().count(), 0);
+        await scheda.getByText("Originale da recuperare in archivio.", {exact: true}).waitFor();
       }
       await apri("Documento di partenza");
     }
@@ -149,7 +151,7 @@ function installaFixture(dati) {
       assert.ok(await pagina.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2), `pagina senza scorrimento orizzontale a ${width} px`);
     }
     assert.deepEqual(errori, []);
-    console.log("PASS Protocollo: apertura degli otto tipi, originali Supabase e recupero Drive, prove valide, collegamenti senza file e layout mobile/desktop.");
+    console.log("PASS Protocollo: apertura degli otto tipi, originali Supabase e mancanti senza link Drive, prove valide, collegamenti senza file e layout mobile/desktop.");
   } finally {
     await browser.close();
   }

@@ -21,7 +21,7 @@ Le fatture XML e ZIP si possono caricare nella pagina Fatture. Il lettore `fattu
 
 ## Passaggio dai lettori Drive a Storage
 
-Il 2 dicembre 2026 sono stati disattivati `drive-fatture-nuovi`, `giro-fatture` e `giro-estratti`. Le definizioni restano in `cron.job` per un eventuale ripristino. Le code Drive erano senza file da leggere ed entrambi i lettori della posta avevano acquisito allegati reali in Storage. La sezione Estratti usa la copia verificata in Storage quando è disponibile e conserva il collegamento storico su Drive per i documenti ancora da recuperare.
+Il 2 dicembre 2026 sono stati disattivati `drive-fatture-nuovi`, `giro-fatture` e `giro-estratti`. Le definizioni restano in `cron.job` per un eventuale ripristino. Le code Drive erano senza file da leggere ed entrambi i lettori della posta avevano acquisito allegati reali in Storage. Le pagine operative aprono solo le copie verificate in Storage. Gli identificativi Drive restano come provenienza e consentono di risalire al documento nel registro; non sono indirizzi di apertura o scaricamento.
 
 Per completare il passaggio di un flusso a Storage, confronta gli originali per impronta, mantieni i collegamenti e verifica l’apertura dal gestionale con un account ammesso. Controlla poi che il lettore sostitutivo acquisisca e colleghi una nuova prova. La copertura si misura per singolo documento e per flusso.
 
@@ -30,6 +30,8 @@ Per completare il passaggio di un flusso a Storage, confronta gli originali per 
 Il lavoro temporaneo `originali-drive-verso-storage` prende i documenti dalla coda `documenti_originali_storage`. Mantiene gli ID e le posizioni esistenti. La copia si considera verificata quando il file in Storage è leggibile e coincide per SHA-256 e dimensione con il documento censito. Il lavoro si spegne a fine coda. I casi `da_verificare` richiedono un originale accessibile o un riscontro sull’impronta.
 
 Gli originali disponibili sul PC possono essere recuperati tramite la modalità guidata in Archivio originali. Il browser confronta impronta e dimensione con il documento censito. Il lavoro temporaneo rilegge l'oggetto in Storage e aggiorna il collegamento dopo la verifica.
+
+Il recupero privato riusa `archivia-originali-drive`: consulta impronta e dimensione nel registro, accetta i byte originali o una copia temporanea firmata del connettore, carica senza sovrascrivere e rilegge il file da Storage. Un testo XML è utilizzabile solo se riproduce esattamente impronta e dimensione registrate. Nessun recupero genera fatture, pagamenti o scritture nuove.
 
 ## Nuovi documenti ricevuti per posta
 

@@ -37,17 +37,15 @@
       { t: "Importo", n: true, v: (x, apri) => { const b = el("button", { type: "button", class: "small sec", title: "Tocca per vedere la quietanza" }, (x.versato === null ? "ritenute " + euro(x.ritenute) : euro(x.versato)) + " ›"); b.addEventListener("click", apri); return b; } },
     ], d, { classe: (x) => { const c = COLORE_770[x.esito] || ""; return c === "rosso" || c === "giallo" ? c : ""; }, dettaglio: dettaglio770 }));
   }
-  // Tocco sul codice tributo: apre su Drive il PDF del quadro del 770 inviato che contiene il rigo
+  // Tocco sul codice tributo: apre da Storage il PDF del quadro del 770 inviato che contiene il rigo
   async function apri770Dichiarazione(x) {
     const { data: qd, error } = await db.from("d770_quadri").select("documento_id, dichiarazioni_770!inner(identificativo)").eq("quadro", x.quadro).eq("modulo", x.modulo).eq("dichiarazioni_770.identificativo", x.identificativo).limit(1);
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     const doc = (qd || [])[0] && qd[0].documento_id;
-    const { data: pos } = doc ? await db.from("documenti_posizioni").select("drive_id").eq("documento_id", doc).limit(1) : { data: [] };
-    const id = (pos || [])[0] && pos[0].drive_id;
-    if (!id) { avviso("Il file della dichiarazione non è collegato a Drive."); return; }
-    window.open("https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", "_blank", "noopener");
+    if (!doc) { avviso("Documento della dichiarazione da collegare."); return; }
+    window.open(originaleArchivioDocumentoUrl(doc), "_blank", "noopener");
   }
-  // Tocco sull'importo: tutte le quietanze dello stesso tributo e periodo, con il PDF su Drive
+  // Tocco sull'importo: tutte le quietanze dello stesso tributo e periodo, con il PDF in Storage
   async function dettaglio770(x, box) {
     box.replaceChildren(el("p", { class: "muted" }, "Cerco le quietanze…"));
     let righeF = [];
@@ -60,9 +58,6 @@
       const per = new Map((u || []).map((f) => [f.id, f]));
       righeF = (rr || []).filter((r) => per.has(r.f24_id)).map((r) => ({ f: per.get(r.f24_id), debito: r.debito })).sort((a, b) => String(a.f.data_versamento).localeCompare(String(b.f.data_versamento)));
     }
-    const docs = righeF.map((r) => r.f.documento_id).filter(Boolean);
-    const { data: pos } = docs.length ? await db.from("documenti_posizioni").select("documento_id,drive_id").in("documento_id", docs) : { data: [] };
-    const drive = new Map((pos || []).map((r) => [r.documento_id, r.drive_id]));
     box.replaceChildren();
     if (!righeF.length) { box.append(el("p", { class: "muted" }, "Nessuna quietanza trovata per questo tributo e periodo.")); return; }
     const tot = righeF.reduce((s, r) => s + Number(r.debito), 0);
@@ -70,9 +65,8 @@
     righeF.forEach((r) => {
       const c = el("div", { class: "card", style: "margin:.3rem 0" });
       c.append(el("div", {}, "Quietanza " + r.f.protocollo + " · versata il " + data(r.f.data_versamento) + " · " + euro(r.debito)));
-      const id = drive.get(r.f.documento_id);
-      if (id) c.append(el("a", { href: "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view", target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza su Drive ›"));
-      else c.append(el("div", { class: "muted" }, "Il file della quietanza non è collegato a Drive."));
+      if (r.f.documento_id) c.append(el("a", { href: originaleArchivioDocumentoUrl(r.f.documento_id), target: "_blank", rel: "noopener", class: "m" }, "Apri la quietanza ›"));
+      else c.append(el("div", { class: "muted" }, "Originale della quietanza da recuperare in archivio."));
       box.append(c);
     });
   }

@@ -149,9 +149,9 @@
       const vista = el("div", { class: "asso-vista" });
       const bottone = el("button", { class: "btn", type: "button" }, "Vedi come ASSO Software");
       bottone.addEventListener("click", () => mostraAsso(f.drive_id, vista));
-      t.append(bottone, vista, el("a", { class: "muted", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(f.drive_id) + "/view" }, "Apri originale su Drive"));
+      t.append(bottone, vista, el("a", { class: "muted", target: "_blank", rel: "noopener", href: originaleArchivioDocumentoUrl(f.documento_id, f.drive_id) }, "Apri originale"));
     }
-    else t.append(el("p", { class: "muted" }, "Originale su Drive: non disponibile."));
+    else t.append(el("p", { class: "muted" }, "Originale da recuperare in archivio."));
     t.append(el("p", { class: "muted" }, "File: " + f.nome_file));
 
     const ddt = el("div", { class: "muted" });
@@ -228,7 +228,7 @@
       .forEach(([a, b]) => { const y = el("div"); y.append(el("span", {}, a), el("b", {}, b)); g.append(y); });
     t.append(g);
     t.append(el("p", { class: "muted" }, "Controllo: " + euro(x.saldo_iniziale) + " + " + euro(Number(x.entrate) + Number(x.uscite)) + " = " + euro(x.saldo_finale) + " ✓"));
-    if (x.drive_id) t.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: "https://drive.google.com/file/d/" + encodeURIComponent(x.drive_id) + "/view" }, "Apri estratto originale su Drive"));
+    if (x.documento_id || x.drive_id) t.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: originaleArchivioDocumentoUrl(x.documento_id, x.drive_id) }, "Apri estratto originale"));
     t.append(el("p", { class: "muted" }, "File: " + x.nome_file));
     $("e-cerca").value = "";
     const { data: d, error } = await tutteLePagine(() => db.from("movimenti_banca").select("riga,data_contabile,data_valuta,importo,descrizione").eq("estratto_id", x.id).order("riga").order("id"));

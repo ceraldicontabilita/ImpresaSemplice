@@ -53,7 +53,7 @@
         { t: "Periodo", forte: true, v: (x) => x.periodo || "—" },
         { t: "Documento", v: (x) => String(x.nome_file || "").slice(0, 70) },
         { t: "Note", v: (x) => (x.multipla ? etichettaGC("Contiene più persone", "info") : "") },
-        { t: "Originale", az: true, v: (x) => (x.drive_id ? fpLink(x.drive_id, "Apri originale") : etichettaGC("Non su Drive", "giallo")) },
+        { t: "Originale", az: true, v: (x) => ((x.documento_id || x.drive_id) ? el("a", {class: "btn small sec", href: originaleArchivioDocumentoUrl(x.documento_id, x.drive_id), target: "_blank", rel: "noopener"}, "Apri originale") : etichettaGC("Originale da collegare", "giallo")) },
       ], lista.slice(0, dcLimite)));
       if (lista.length > dcLimite) { const b = el("button", { type: "button", class: "sec fp-b" }, "Mostra altri (" + (lista.length - dcLimite) + ")"); b.addEventListener("click", () => { dcLimite += 100; dcAperti.add(g); disegnaDocPers(); }); d.append(b); }
       box.append(d);
