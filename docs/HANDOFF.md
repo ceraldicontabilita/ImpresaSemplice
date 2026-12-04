@@ -1,6 +1,6 @@
 # Collaudi e lavori aperti
 
-Aggiornato il 3 dicembre 2026. Per chiudere una riga servono l'esito del caso d'uso e il riferimento alla verifica. I dettagli delle modifiche pubblicate stanno nelle relative pull request.
+Aggiornato il 4 dicembre 2026. Per chiudere una riga servono l'esito del caso d'uso e il riferimento alla verifica. I dettagli delle modifiche pubblicate stanno nelle relative pull request.
 
 | Area | Verifica da completare |
 | --- | --- |
@@ -15,7 +15,7 @@ Aggiornato il 3 dicembre 2026. Per chiudere una riga servono l'esito del caso d'
 | Noleggi | Su 36 costi, 30 collegati alla fattura esatta. Per 5 esiste la scheda contabile e per 1 manca l’originale. Pagina autenticata e prove Chromium verificate. [PR #418](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/418) |
 | Contabilità | Le 10 fatture estere attive hanno un riscontro. Restano preventivi e collegamenti storici senza prova conclusiva. Per il passaggio da Bilanci al libro giornale servono scritture Dare/Avere e riferimenti ai conti. |
 | Fornitori › Preventivi e acconti | La scheda fornitore usa la fattura ricevuta e l’ID del soggetto per mostrare 14 pratiche di 7 fornitori. Restano 96 pratiche senza fattura collegata. Il controllo segnala 80 di queste con nome del fornitore non riconosciuto. Le 10 fatture estere hanno riscontro di pagamento e attendono un’anagrafica fiscale documentata. |
-| Archivio documenti | Cose da guardare espone il totale degli originali pregressi verificati in Storage e il dettaglio per tipo di documento. Il 3 dicembre risultano 31.765 su 31.976. Restano la verifica delle 211 copie e la prova di apertura dalle pagine operative. Vedi [Percorso dei documenti](PERCORSO_DOCUMENTI.md). |
+| Archivio documenti | Il 4 dicembre 2026 risultano 31.966 originali verificati su 31.978. Recuperati 199 dei 211 casi aperti: 154 XML, 44 PDF e un Excel, tutti riscontrati per SHA-256 e dimensione dopo rilettura da Storage. Restano 9 fatture XML con impronta diversa e 3 PDF non recuperati (770 ST 2018, scheda contabile del 23/02/2021, RISCONTRO_GIALLO_31-03-2026). I collegamenti operativi usano Storage, anche tramite ID storico. Prove sintetiche di apertura e scaricamento superate; resta la prova autenticata del titolare dopo il rilascio. Vedi [Percorso dei documenti](PERCORSO_DOCUMENTI.md). |
 | Riscossione e calendario | Riscontrate con contabile e banca tutte le 18 rate del piano 812706. Restano 180 rate da riscontrare. Nel fascicolo le rate seguono la scadenza. La scelta manuale conserva autore e data della dichiarazione e resta distinta dalla prova di pagamento. |
 | Fatture, banca, F24 e POS | Nessun residuo aperto fino a 1 euro. Verificato l’abbinamento all’RT sul caso con XML e causale disponibili. Salvaguardia Ritenute applicata sul database, con pagamenti parziali o tra mesi distinti da verificare. |
 | Registro Protocollo | Superata la prova Chromium degli otto tipi di collegamento, delle prove valide e degli originali disponibili con dati simulati. Verifica del rilascio nella [PR #427](https://github.com/ceraldicontabilita/ImpresaSemplice/pull/427). |

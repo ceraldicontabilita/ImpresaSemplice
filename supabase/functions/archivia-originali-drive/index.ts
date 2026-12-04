@@ -136,8 +136,10 @@ async function copia(d: Originale, ottieniToken: () => Promise<string>, candidat
     } else {
       const { percorso, tipo } = destinazione(d);
       const valido = candidato?.match(/^(altri|fatture|corrispettivi)\/([0-9a-f]{64})\.[a-z0-9]{2,5}$/);
-      if (candidato && valido?.[2] === d.sha256 && await verificaStorage(candidato, d)) {
-        esito = { stato: "verificato", percorso: candidato, motivo: null, verificato_il: new Date().toISOString() };
+      const presente = candidato && valido?.[2] === d.sha256 && await verificaStorage(candidato, d)
+        ? candidato : await verificaStorage(percorso, d) ? percorso : null;
+      if (presente) {
+        esito = { stato: "verificato", percorso: presente, motivo: null, verificato_il: new Date().toISOString() };
       } else {
         const origine = await daDrive(d, await ottieniToken());
         if (!origine.bytes) {
@@ -165,6 +167,130 @@ async function copia(d: Originale, ottieniToken: () => Promise<string>, candidat
   return esito.stato as string;
 }
 
+
+// Il registro documenti è l'unica fonte delle impronte ammesse al recupero.
+async function documentoDaRecuperare(sha: unknown) {
+  if (typeof sha !== "string" || !/^[0-9a-f]{64}$/.test(sha)) throw new Error("Impronta non valida");
+  const documenti = await db<Array<Originale & {id: string}>>(
+    `documenti?select=id,nome_file,sha256,dimensione,tipo,mime&sha256=eq.${sha}`
+  );
+  if (documenti.length !== 1) throw new Error("Documento non identificato");
+  const documento = documenti[0];
+  if (documento.dimensione <= 0 || documento.dimensione > massimo) throw new Error("Dimensione fuori dal limite");
+  const righe = await db<Array<{stato: string}>>(
+    `documenti_originali_storage?select=stato&documento_id=eq.${documento.id}`
+  );
+  const stato = righe[0]?.stato;
+  if (stato !== "da_verificare" && stato !== "verificato") throw new Error("Documento fuori dalla coda di recupero");
+  return {documento, stato};
+}
+
+async function ripristinaOriginaleLocale(input: {sha?: string; contenuto?: string; url?: string}) {
+  const {documento, stato} = await documentoDaRecuperare(input?.sha);
+  const sha = documento.sha256;
+  if (stato === "verificato") return Response.json({sha, stato: "gia_verificato"});
+  let bytes: Uint8Array<ArrayBuffer>;
+  if (input.url !== undefined) {
+    // Solo copie temporanee firmate restituite dal connettore documentale.
+    const origine = new URL(input.url);
+    if (origine.protocol !== "https:" || !/^[a-z0-9-]+\.oaiusercontent\.com$/.test(origine.hostname)
+        || !/^\/files\/[0-9a-f-]{36}\/raw$/.test(origine.pathname) || origine.username || origine.password || origine.port) {
+      return Response.json({errore: "Fonte di recupero non ammessa"}, {status: 400});
+    }
+    const r = await fetch(origine.href, {redirect: "error", signal: AbortSignal.timeout(20000)});
+    if (!r.ok) { await r.body?.cancel(); throw new Error(`Fonte di recupero: HTTP ${r.status}`); }
+    const lettore = r.body!.getReader(), parti: Uint8Array[] = [];
+    let totale = 0;
+    while (true) {
+      const parte = await lettore.read();
+      if (parte.done) break;
+      totale += parte.value.length;
+      if (totale > documento.dimensione) {
+        await lettore.cancel();
+        return Response.json({errore: "Dimensione del contenuto inattesa"}, {status: 400});
+      }
+      parti.push(parte.value);
+    }
+    bytes = new Uint8Array(totale);
+    let offset = 0;
+    for (const parte of parti) { bytes.set(parte, offset); offset += parte.length; }
+  } else {
+    if (typeof input.contenuto !== "string" || input.contenuto.length !== 4 * Math.ceil(documento.dimensione / 3)
+        || !/^[a-zA-Z0-9+/]*={0,2}$/.test(input.contenuto)) {
+      return Response.json({errore: "Dimensione o contenuto inattesi"}, {status: 400});
+    }
+    bytes = Uint8Array.from(atob(input.contenuto), lettera => lettera.charCodeAt(0));
+  }
+  if (bytes.length !== documento.dimensione || await sha256(bytes) !== sha) {
+    return Response.json({errore: "L'impronta dell'originale non coincide"}, {status: 400});
+  }
+  const {percorso, tipo} = destinazione(documento);
+  await carica(percorso, tipo, documento.nome_file, bytes);
+  if (!await verificaStorage(percorso, documento)) {
+    throw new Error("La copia scaricata da Storage non coincide con l'originale");
+  }
+  await db(`documenti_originali_storage?documento_id=eq.${documento.id}&stato=eq.da_verificare`, "PATCH", {
+    percorso,
+    stato: "verificato",
+    verificato_il: new Date().toISOString(),
+    preso_il: null,
+    motivo: null,
+  });
+  return Response.json({ sha, stato: "verificato" });
+}
+
+
+const dimensioneParte = 300000;
+const limiteInvioDiretto = 750000;
+const cartellaParti = "recupero-temporaneo-20261202/";
+
+function nomiParti(sha: string, dimensione: number) {
+  return Array.from({length: Math.ceil(dimensione / dimensioneParte)}, (_, parte) =>
+    `${cartellaParti}${sha}/${parte}.txt`
+  );
+}
+
+async function gestisciPartiOriginale(input: {sha?: string; indice?: number; contenuto?: string}) {
+  const {documento, stato} = await documentoDaRecuperare(input?.sha);
+  const sha = documento.sha256;
+  if (stato === "verificato") return Response.json({sha, stato: "gia_verificato"});
+  if (documento.dimensione <= limiteInvioDiretto) {
+    return Response.json({errore: "Originale ammesso per invio diretto"}, {status: 400});
+  }
+  const nomi = nomiParti(sha, documento.dimensione);
+  if (input.indice !== undefined) {
+    const indice = input.indice;
+    if (!Number.isInteger(indice) || indice < 0 || indice >= nomi.length || typeof input.contenuto !== "string") {
+      return Response.json({ errore: "Parte dell'originale non valida" }, { status: 400 });
+    }
+    const size = Math.min(dimensioneParte, documento.dimensione - indice * dimensioneParte);
+    if (input.contenuto.length !== 4 * Math.ceil(size / 3) || !/^[a-zA-Z0-9+/=]+$/.test(input.contenuto)) {
+      return Response.json({ errore: "Contenuto della parte non valido" }, { status: 400 });
+    }
+    await carica(nomi[indice], "text/plain", nomi[indice], new TextEncoder().encode(input.contenuto));
+    return Response.json({ sha, indice, stato: "parte_ricevuta" });
+  }
+  const parti = await Promise.all(nomi.map(async (nome) => {
+    const r = await fetch(`${bucket}/${nome}`, {headers: admin, signal: AbortSignal.timeout(18000)});
+    if (!r.ok) {
+      await r.body?.cancel();
+      throw new Error(`Lettura della parte: HTTP ${r.status}`);
+    }
+    return await r.text();
+  }));
+  const r = await ripristinaOriginaleLocale({sha, contenuto: parti.join("")});
+  if (!r.ok) return r;
+  const pulizia = await fetch(bucket, {
+    method: "DELETE", headers: {...admin, "Content-Type": "application/json"},
+    body: JSON.stringify({prefixes: nomi}), signal: AbortSignal.timeout(18000),
+  });
+  await pulizia.body?.cancel();
+  if (!pulizia.ok) {
+    return Response.json({sha, stato: "verificato", errore_pulizia: pulizia.status}, {status: 503});
+  }
+  return r;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return Response.json({ errore: "usare POST" }, { status: 405 });
   if (!req.headers.has("x-chiave")) return Response.json({ errore: "accesso non consentito" }, { status: 403 });
@@ -175,6 +301,12 @@ Deno.serve(async (req: Request) => {
       return Response.json({ errore: "accesso non consentito" }, { status: 403 });
     }
     const body = await req.json().catch(() => ({}));
+    if (Object.hasOwn(body ?? {}, "parte_originale_locale")) {
+      return await gestisciPartiOriginale(body.parte_originale_locale);
+    }
+    if (Object.hasOwn(body ?? {}, "ripristino_originale_locale")) {
+      return await ripristinaOriginaleLocale(body.ripristino_originale_locale);
+    }
     const limite = Math.max(1, Math.min(48, Math.trunc(Number(body.limite) || 24)));
     let token: Promise<string> | undefined;
     const ottieniToken = () => token ??= tokenGoogle();
