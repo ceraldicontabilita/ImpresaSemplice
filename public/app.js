@@ -269,8 +269,8 @@
     return box;
   }
 
-  // Vista ASSO Software: la funzione restituisce l'XML originale da Drive, il browser applica il foglio di stile.
-  function mostraAsso(driveId, box) { return mostraXml(driveId, box, true); }
+  // Vista ASSO Software: la funzione restituisce l'XML originale da Storage, il browser applica il foglio di stile.
+  function mostraAsso(driveId, box, documentoId) { return mostraXml(driveId, box, true, documentoId); }
 
   // Visualizzazione generica di un XML: sezioni e valori in ordine, leggibili su telefono.
   function righeXml(nodo, prefisso, out) {
@@ -292,12 +292,12 @@
     return t;
   }
 
-  async function mostraXml(driveId, box, usaAsso) {
+  async function mostraXml(driveId, box, usaAsso, documentoId) {
     box.replaceChildren(el("p", { class: "muted" }, "Carico il documento…"));
     try {
       const { data: s } = await db.auth.getSession();
       if (!s.session) throw new Error("sessione scaduta: riaccedete");
-      const r = await fetch(URL_DB + "/functions/v1/fattura-xml?drive_id=" + encodeURIComponent(driveId), {
+      const r = await fetch(URL_DB + "/functions/v1/fattura-xml?" + (documentoId ? "documento_id=" + encodeURIComponent(documentoId) : "drive_id=" + encodeURIComponent(driveId)), {
         headers: { Authorization: "Bearer " + s.session.access_token },
       });
       if (!r.ok) throw new Error("errore " + r.status);
@@ -336,10 +336,10 @@
       .forEach(([a, b]) => { const d = el("div"); d.append(el("span", {}, a), el("b", {}, b)); g.append(d); });
     t.append(g);
     if (f.causale) t.append(el("p", { class: "muted" }, "Causale: " + f.causale));
-    if (f.drive_id) {
+    if (f.documento_id || f.drive_id) {
       const vista = el("div", { class: "asso-vista" });
       const bottone = el("button", { class: "btn", type: "button" }, "Vedi come ASSO Software");
-      bottone.addEventListener("click", () => mostraAsso(f.drive_id, vista));
+      bottone.addEventListener("click", () => mostraAsso(f.drive_id, vista, f.documento_id));
       t.append(bottone, vista, el("a", { class: "muted", target: "_blank", rel: "noopener", href: originaleArchivioDocumentoUrl(f.documento_id, f.drive_id) }, "Apri originale"));
     }
     else t.append(el("p", { class: "muted" }, "Originale da recuperare in archivio."));
@@ -498,7 +498,7 @@
     const feMap = new Map(); (fe.data || []).filter((f) => f.corrispettivo_id).forEach((f) => { if (!feMap.has(f.corrispettivo_id)) feMap.set(f.corrispettivo_id, []); feMap.get(f.corrispettivo_id).push(f); });
     const FE_ESITO = { nel_corrispettivo: ["già nel corrispettivo", "fatto"], in_piu: ["in più del corrispettivo", "giallo"], da_decidere: ["da decidere", "giallo"], da_verificare: ["scontrino non trovato", "rosso"] };
     const feBottone = (f) => { const b = el("button", { class: "btn small sec", type: "button", title: "Fattura emessa il " + data(f.data_fattura) + (f.cliente ? " a " + f.cliente : "") }, "Fattura ", el("mark", { style: "background:#ffe08a;font-weight:700;padding:0 4px;border-radius:3px" }, f.numero), " · " + euro(f.totale));
-      if (f.drive_id) b.addEventListener("click", () => mostraAsso(f.drive_id, el("span"))); else b.disabled = true; return b; };
+      if (f.documento_id || f.drive_id) b.addEventListener("click", () => mostraAsso(f.drive_id, el("span"), f.documento_id)); else b.disabled = true; return b; };
     const l = $("lista-chiusure"); l.replaceChildren();
     if (!tutte.length) { l.append(el("p", { class: "muted" }, "Nessuna chiusura in questo mese.")); return; }
     // Quadratura (0585, come il vecchio): rosso se mancano 50 € o più o se i pagamenti superano il venduto, giallo sotto 50 €, azzurro per gli annulli dentro i pagamenti.
@@ -522,7 +522,7 @@
         { t: "Ticket / non riscosso", n: true, v: (c) => [c.pagato_ticket ? "ticket " + euro(c.pagato_ticket) : "", c.non_riscosso ? "non riscosso " + euro(c.non_riscosso) : ""].filter(Boolean).join(" · ") },
         { t: "Scontrini", n: true, v: (c) => c.documenti_commerciali ?? "" },
         { t: "Fattura emessa", az: true, v: (c) => { const l = feMap.get(c.id) || []; if (!l.length) return ""; return el("span", { style: "display:flex;flex-direction:column;gap:4px;align-items:flex-start" }, ...l.map((f) => el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, feBottone(f), etichettaGC(...(FE_ESITO[f.esito] || [f.esito, ""]))))); } },
-        { t: "XML", az: true, v: (c, apri) => c.drive_id ? pulsanteGC("Vedi XML", apri) : "" },
+        { t: "XML", az: true, v: (c, apri) => (c.documento_id || c.drive_id) ? pulsanteGC("Vedi XML", apri) : "" },
       ], d, { classe: coloreCh, dettaglio: async (c, det) => {
         det.replaceChildren();
         const iv = await db.from("corrispettivi_iva").select("aliquota_iva,natura,ammontare,importo_parziale,imposta,annulli,resi").eq("corrispettivo_id", c.id).order("aliquota_iva");
@@ -550,7 +550,7 @@
             det.append(riga);
           });
         }
-        if (c.drive_id) mostraXml(c.drive_id, det, false);
+        if (c.documento_id || c.drive_id) mostraXml(c.drive_id, det, false, c.documento_id);
       } }));
     };
     contr.addEventListener("change", disegna); l.append(el("div", { class: "row", style: "margin:6px 0" }, contr), corpo); disegna();

@@ -1,6 +1,6 @@
 # Collaudi e lavori aperti
 
-Aggiornato il 3 dicembre 2026. Per chiudere una riga servono l'esito del caso d'uso e il riferimento alla verifica. I dettagli delle modifiche pubblicate stanno nelle relative pull request.
+Aggiornato il 4 dicembre 2026. Per chiudere una riga servono l'esito del caso d'uso e il riferimento alla verifica. I dettagli delle modifiche pubblicate stanno nelle relative pull request.
 
 | Area | Verifica da completare |
 | --- | --- |
