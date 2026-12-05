@@ -1,4 +1,4 @@
-Cassa Ceraldi 4.2 - conto NON FISCALE sulla Epson TM-T20III di rete.
+Cassa Ceraldi 4.3 - conto NON FISCALE sulla Epson TM-T20III di rete.
 
 Installazione sul tablet Android:
 1. Se c'e' gia' "Cassa pasticceria Ceraldi" (versioni 2.0 o 3.0), disinstallala: la 4.0 ha una firma nuova.

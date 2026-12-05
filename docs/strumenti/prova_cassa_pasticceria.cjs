@@ -38,10 +38,10 @@ await p.unroute('https://192.168.1.66/**');await p.route('https://192.168.1.66/*
 const altra=await b.newPage();await altra.exposeFunction('cassaRPC',rpc);await altra.route(/supabase-js|supabase\.min|@supabase/,r=>r.fulfill({contentType:'application/javascript',body:stub+extra}));await altra.goto('http://localhost:8790/index.html#/s14/cassa-pasticceria');await altra.locator('.cp-tasto').waitFor();assert.equal(await altra.evaluate(()=>localStorage.getItem('cassa_pasticceria_v1')),null);assert.match(await altra.locator('.cp-tasto').innerText(),/2,50/);
 await altra.getByRole('button',{name:'Configura pulsanti',exact:true}).click();config.versione='99';await altra.getByRole('button',{name:'Salva configurazione',exact:true}).click();await altra.getByText(/Configurazione non salvata: Modificata/).waitFor();assert.equal(config.tasti.length,1);
 await altra.reload();await altra.getByRole('button',{name:'Configura pulsanti',exact:true}).click();await altra.getByRole('button',{name:'Elimina',exact:true}).click();await altra.getByRole('button',{name:'Salva configurazione',exact:true}).click();await altra.getByText('Pulsanti salvati nel gestionale.',{exact:true}).waitFor();await altra.reload();await altra.getByText('La tua tastiera prodotti',{exact:true}).waitFor();assert.equal(config.tasti.length,0);
-config = {versione:'peso', tasti:['Zeppola','Pasticceria a peso','Babà'].map(nome => ({nome, centesimi:100, categoria:'Pasticceria', colore:'#267548'}))};
+config = {versione:'peso', tasti:[['Zeppola',100],['Pasticceria a peso',100],['Babà',100],['Cannolo',90]].map(([nome,centesimi]) => ({nome, centesimi, categoria:'Pasticceria', colore:'#267548'}))};
 await altra.reload();
 await altra.locator('.cp-tasto').first().waitFor();
-assert.deepEqual(await altra.locator('.cp-tasto strong').allTextContents(), ['Babà','Pasticceria a peso','Zeppola']);
+assert.deepEqual(await altra.locator('.cp-tasto strong').allTextContents(), ['Cannolo','Babà','Zeppola','Pasticceria a peso'],'ordine per prezzo, poi nome, importo libero in fondo');
 const peso = altra.getByRole('button',{name:/Importo libero.*Pasticceria a peso/});
 const dialogo = altra.getByRole('dialog');
 async function digitaPrezzo(valore) {
