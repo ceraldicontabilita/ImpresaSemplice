@@ -1,11 +1,11 @@
-Cassa Ceraldi 4.0 - conto NON FISCALE sulla Epson TM-T20III di rete.
+Cassa Ceraldi 4.3 - conto NON FISCALE sulla Epson TM-T20III di rete.
 
 Installazione sul tablet Android:
 1. Se c'e' gia' "Cassa pasticceria Ceraldi" (versioni 2.0 o 3.0), disinstallala: la 4.0 ha una firma nuova.
 2. Apri CassaCeraldi.apk con Chrome e conferma l'installazione.
 3. Apri il link della cassa condivisa e premi Stampa: si apre l'app e stampa.
 
-Come stampa: prova in ordine ePOS HTTPS, ePOS HTTP e porta 9100 (ESC/POS) e ricorda la via che funziona.
+Come stampa: prova in ordine ePOS sulle porte 8008 (HTTP) e 8043 (HTTPS), poi 80, 443 e porta 9100 (ESC/POS) e ricorda la via che funziona.
 Se l'ID dispositivo ePOS condiviso non esiste, riprova con "local_printer".
 
 Se non stampa: nell'app premi "Cerca stampante". L'app cerca nella rete wifi del tablet i dispositivi Epson

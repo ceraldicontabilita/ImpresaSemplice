@@ -142,8 +142,10 @@
       const b = cpBottone(c, () => { cpCategoria = c; cpDisegna(); }, 'cp-reparto');
       b.setAttribute('aria-pressed', String(cpCategoria === c)); reparti.append(b);
     });
+    // Sempre in ordine di prezzo (richiesta del titolare); a parità per nome, l'importo libero in fondo.
+    const libero = t => cpOrdine.compare(t.nome.trim(), 'Pasticceria a peso') === 0;
     const ordinati = cpConfig.tasti.map((t, i) => ({t, i})).sort((a, b) =>
-      cpOrdine.compare(a.t.nome, b.t.nome) || a.t.centesimi - b.t.centesimi);
+      (libero(a.t) - libero(b.t)) || a.t.centesimi - b.t.centesimi || cpOrdine.compare(a.t.nome, b.t.nome));
     ordinati.forEach(({t, i}) => {
       if (cpCategoria !== 'Tutti' && (t.categoria || 'Pasticceria') !== cpCategoria) return;
       const variabile = cpOrdine.compare(t.nome.trim(), 'Pasticceria a peso') === 0;
@@ -191,7 +193,7 @@
     });
     conto.append(el('div', {class:'cp-comandi-stampa'}, display), numeri,
       el('p', {class:'cp-stampante'}, cpConfig.ip ? 'Stampante ' + cpConfig.ip + ' · quantità, poi prodotto' : 'Stampante da configurare',
-        cpDipendente && cpAndroid() ? [' · ', el('a', {href:CP_APK, download:'CassaCeraldi.apk'}, 'Scarica app di stampa 4.0')] : null));
+        cpDipendente && cpAndroid() ? [' · ', el('a', {href:CP_APK, download:'CassaCeraldi.apk'}, 'Scarica app di stampa 4.3')] : null));
     layout.append(prodotti, conto); box.append(layout);
     tastiera.scrollTop = posizioneProdotti;
     righe.scrollTop = posizioneConto;
@@ -305,14 +307,14 @@
     }, false, true);
     return eposDocumentoImmagini(immagini);
   }
-  const CP_APK = 'CassaCeraldi.apk?v=4.0';
+  const CP_APK = 'CassaCeraldi.apk?v=4.3';
   const cpAndroid = () => /Android/i.test(navigator.userAgent);
   // Se Chrome resta sulla pagina, l'app Cassa Ceraldi non è installata (o è la versione vecchia con un'altra firma).
   function cpAppMancante() {
     const box = $('cp-config');
     box.hidden = false;
     box.replaceChildren(el('h3', {}, 'Installa l\'app di stampa'),
-      el('p', {}, 'La stampa dal tablet passa dall\'app Cassa Ceraldi 4.0, che parla direttamente con la stampante.'),
+      el('p', {}, 'La stampa dal tablet passa dall\'app Cassa Ceraldi 4.3, che parla direttamente con la stampante.'),
       el('ol', {}, el('li', {}, 'Se hai già una versione precedente di «Cassa pasticceria Ceraldi», disinstallala (tieni premuta l\'icona › Disinstalla).'),
         el('li', {}, 'Tocca «Scarica app», apri il file e conferma l\'installazione (consenti a Chrome di installare app se lo chiede).'),
         el('li', {}, 'Torna qui e premi di nuovo Stampa. Se non stampa, nell\'app premi «Cerca stampante».')),
