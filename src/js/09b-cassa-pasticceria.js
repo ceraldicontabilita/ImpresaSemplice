@@ -304,10 +304,21 @@
     $('cp-config').hidden = true;
     cpDisegna();
     try {
-      const {ip, dispositivo} = await cpDestinazioneStampa();
+      const android = /Android/i.test(navigator.userAgent);
+      if (android && cpDipendente) await cpListinoDipendente();
+      const destinazione = android ? null : await cpDestinazioneStampa();
       const xml = prova ? eposDocumentoImmagini(['<text>PROVA STAMPANTE CASSA - NON FISCALE\n</text>']) : cpXmlConto();
-      await inviaEpos(ip, dispositivo, xml);
-      avviso(prova ? 'La stampante ha confermato la prova.' : 'La stampante ha confermato il comando di stampa.', true);
+      if (android) {
+        const comando = xml.match(/<epos-print\b[^>]*>[\s\S]*<\/epos-print>/)?.[0];
+        if (!comando) throw new Error('Dati di stampa non disponibili.');
+        const indirizzo = 'tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&error-dialog=yes&data=' + encodeURIComponent(comando);
+        if (indirizzo.length > 200000) throw new Error('Conto troppo lungo per Epson TM Print Assistant. Dividi il conto.');
+        window.location.href = indirizzo;
+        avviso('Apri Epson TM Print Assistant e verifica l’uscita del conto.', true);
+      } else {
+        await inviaEpos(destinazione.ip, destinazione.dispositivo, xml);
+        avviso(prova ? 'La stampante ha confermato la prova.' : 'La stampante ha confermato il comando di stampa.', true);
+      }
     } catch (e) {
       avviso(e.message + (prova ? '' : ' Il conto è conservato. Prima di riprovare controlla se è già uscito.'));
     } finally {
