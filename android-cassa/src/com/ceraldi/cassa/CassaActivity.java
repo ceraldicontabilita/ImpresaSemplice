@@ -60,7 +60,7 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 /**
- * Cassa Ceraldi 4.0: conto NON FISCALE sulla Epson TM-T20III di rete.
+ * Cassa Ceraldi 4.1: conto NON FISCALE sulla Epson TM-T20III di rete.
  * Prova in ordine ePOS HTTPS, ePOS HTTP e porta 9100 (ESC/POS), ricorda la via che funziona
  * e sa cercare la stampante nella rete del tablet se l'IP condiviso non risponde.
  */
@@ -68,6 +68,8 @@ public class CassaActivity extends Activity {
   static final String DB = "https://qswbzkfyphpzivjogthe.supabase.co/rest/v1/rpc/cassa_dipendente_leggi";
   static final String CHIAVE = "sb_publishable_8HozqKCYGdsUh2ai1Euk8g_QvlqG2ir";
   static final String SITO = "https://impresasemplice.onrender.com/cassa-dipendente.html#";
+  // La TM-T20III serve ePOS-Print sulle porte 8008 (HTTP) e 8043 (HTTPS); la porta 80 ospita solo EpsonNet Config.
+  static final String[] VIE = {"ePOS HTTP 8008", "ePOS HTTPS 8043", "ePOS HTTP", "ePOS HTTPS", "porta 9100"};
   static final String[] COLORI = {"#267548", "#009b83", "#c96d13", "#13a7bd", "#987638", "#745699"};
 
   static class Voce { String nome; int prezzo, quantita; Voce(String n, int p, int q) { nome = n; prezzo = p; quantita = q; } }
@@ -149,7 +151,7 @@ public class CassaActivity extends Activity {
     String locale = pref.getString("ip_locale", "");
     String via = pref.getString("via", "");
     String s = "Stampante: " + (locale.isEmpty() ? (ipCondiviso.isEmpty() ? "da configurare" : ipCondiviso + " (condivisa)") : locale + " (trovata su questo tablet)")
-        + (via.isEmpty() ? "" : " · via " + via) + " · app 4.0";
+        + (via.isEmpty() ? "" : " · via " + via) + " · app 4.1";
     ui.post(() -> stampanteInfo.setText(s));
   }
 
@@ -283,17 +285,18 @@ public class CassaActivity extends Activity {
   String invia(String ip, ArrayList<Voce> voci, boolean prova, StringBuilder diario) throws Exception {
     ArrayList<String> vie = new ArrayList<>(); String ultima = pref.getString("via", "");
     if (!ultima.isEmpty()) vie.add(ultima);
-    for (String v : new String[]{"ePOS HTTPS", "ePOS HTTP", "porta 9100"}) if (!vie.contains(v)) vie.add(v);
+    for (String v : VIE) if (!vie.contains(v)) vie.add(v);
+    vie.retainAll(java.util.Arrays.asList(VIE));
     for (String via : vie) {
       try {
         if (via.equals("porta 9100")) { inviaRaw(ip, escPos(voci, prova, ip)); }
         else {
-          boolean https = via.equals("ePOS HTTPS"); String xml = epos(voci, prova, ip);
-          try { inviaEpos(ip, https, dispositivo, xml); }
+          boolean https = via.startsWith("ePOS HTTPS"); int porta = via.endsWith(" 8008") ? 8008 : via.endsWith(" 8043") ? 8043 : https ? 443 : 80; String xml = epos(voci, prova, ip);
+          try { inviaEpos(ip, https, porta, dispositivo, xml); }
           catch (Esito e) {
             if (!"DeviceNotFound".equals(e.getMessage()) || dispositivo.equals("local_printer")) throw e;
             diario.append("• ").append(via).append(": ID «").append(dispositivo).append("» non trovato, provo «local_printer»\n");
-            inviaEpos(ip, https, "local_printer", xml);
+            inviaEpos(ip, https, porta, "local_printer", xml);
           }
         }
         diario.append("• ").append(via).append(": OK\n");
@@ -345,10 +348,10 @@ public class CassaActivity extends Activity {
     return ip.matches("10\\.\\d+\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|172\\.(1[6-9]|2\\d|3[01])\\.\\d+\\.\\d+");
   }
 
-  static void inviaEpos(String ip, boolean https, String dev, String xml) throws Exception {
+  static void inviaEpos(String ip, boolean https, int porta, String dev, String xml) throws Exception {
     if (!ipPrivato(ip)) throw new Esito("IP non di rete locale");
     if (!dev.matches("[A-Za-z0-9_.-]{1,60}")) throw new Esito("ID dispositivo non valido");
-    URL url = new URL((https ? "https://" : "http://") + ip + "/cgi-bin/epos/service.cgi?devid=" + URLEncoder.encode(dev, "UTF-8") + "&timeout=10000");
+    URL url = new URL((https ? "https://" : "http://") + ip + ":" + porta + "/cgi-bin/epos/service.cgi?devid=" + URLEncoder.encode(dev, "UTF-8") + "&timeout=10000");
     HttpURLConnection c = (HttpURLConnection) url.openConnection();
     if (c instanceof HttpsURLConnection) { ((HttpsURLConnection) c).setSSLSocketFactory(fiduciaLocale()); ((HttpsURLConnection) c).setHostnameVerifier((h, s) -> h.equals(ip)); }
     c.setRequestMethod("POST"); c.setDoOutput(true); c.setConnectTimeout(4000); c.setReadTimeout(13000);
@@ -357,7 +360,7 @@ public class CassaActivity extends Activity {
       byte[] dati = xml.getBytes("UTF-8"); c.setFixedLengthStreamingMode(dati.length);
       try (OutputStream o = c.getOutputStream()) { o.write(dati); }
       int s = c.getResponseCode();
-      if (s == 404) throw new Esito("servizio ePOS non attivo (HTTP 404)");
+      if (s == 404) throw new Esito("su questa porta non c'è il servizio ePOS (HTTP 404)");
       if (s != 200) throw new Esito("risposta HTTP " + s);
       String r = leggiTutto(c.getInputStream(), 65536);
       if (r.matches("(?s).*<[^>]*response\\b[^>]*success=\"true\".*")) return;
@@ -463,11 +466,11 @@ public class CassaActivity extends Activity {
       for (int i = 1; i < 255; i++) {
         final String ip = base + i; if (ip.equals(mio)) continue;
         pool.execute(() -> {
-          boolean p9100 = aperta(ip, 9100, 500), p443 = aperta(ip, 443, 500), p80 = aperta(ip, 80, 500), p8008 = aperta(ip, 8008, 300);
+          boolean p9100 = aperta(ip, 9100, 500), p443 = aperta(ip, 443, 500), p80 = aperta(ip, 80, 500), p8008 = aperta(ip, 8008, 400) || aperta(ip, 8043, 400);
           if (!p9100 && !p443 && !p80 && !p8008) return;
           boolean epson = (p80 && pareEpson(ip, false)) || (p443 && pareEpson(ip, true));
           if (!epson && !p9100 && !p8008) return; // un router o un PC qualsiasi non interessa
-          String porte = (p443 ? " 443" : "") + (p80 ? " 80" : "") + (p9100 ? " 9100" : "") + (p8008 ? " 8008" : "");
+          String porte = (p443 ? " 443" : "") + (p80 ? " 80" : "") + (p9100 ? " 9100" : "") + (p8008 ? " 8008/8043" : "");
           trovati.add((epson ? "0" : "1") + ip + "|" + (epson ? "EPSON · " : "") + "porte" + porte);
         });
       }
