@@ -110,6 +110,14 @@ assert(indirizzoCassa.length>0 && indirizzoCassa.length<5000,'comando diretto le
 const ordine=JSON.parse(new URL(indirizzoCassa).searchParams.get('data'));
 assert.equal(ordine.token,token);
 assert.deepEqual(ordine.righe,[{nome:'Babà & crema',centesimi:120,quantita:1}]);
+assert.equal(ordine.prova,undefined,'il conto normale non è una prova');
+// Senza app installata Chrome resta sulla pagina: compare il riquadro con il download dell'APK.
+await android.waitForFunction(()=>!document.querySelector('#cp-config').hidden && document.querySelector('#cp-config').textContent.includes('Scarica app'),null,{timeout:6000});
+assert.equal(await android.locator('#cp-config a[href^="CassaCeraldi.apk"]').count(),1,'link di installazione app');
+assert.equal(await android.locator('.cp-stampante a[href^="CassaCeraldi.apk"]').count(),1,'link app sempre visibile su Android');
+indirizzoCassa='';await android.getByRole('button',{name:'Verifica stampante'}).click();
+await android.waitForFunction(()=>true);await android.waitForTimeout(300);
+assert.equal(JSON.parse(new URL(indirizzoCassa).searchParams.get('data')).prova,true,'la verifica arriva all\'app come prova');
 await tablet.close();
 revocato = true;
 await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
