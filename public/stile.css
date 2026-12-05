@@ -1260,6 +1260,43 @@
 #p-cassapasticceria .cp-importo h3{margin:0 0 8px}
 #p-cassapasticceria .cp-importo output{display:block;text-align:right;font-size:2rem;padding:10px;font-variant-numeric:tabular-nums}
 #p-cassapasticceria .cp-importo>button{width:100%;margin-top:8px;min-height:44px}
+
+/* Cassa sul tablet: comandi sempre visibili, listino e conto scorrono separatamente. */
+#p-cassapasticceria .cp-tasto{min-height:72px;gap:2px;padding:6px 6px 7px 19px;font-size:.92rem}
+#p-cassapasticceria .cp-tasto::before{width:9px}
+#p-cassapasticceria .cp-prezzo{font-size:1.45rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+#p-cassapasticceria .cp-tasto strong{line-height:1.13}
+#p-cassapasticceria .cp-barra .cp-stampa{background:#089eb6;color:#fff;border:0;font-size:1.15rem;font-weight:800;min-width:106px}
+#p-cassapasticceria .cp-totale strong{font-size:1.8rem;font-variant-numeric:tabular-nums}
+#p-cassapasticceria .cp-comandi-stampa{grid-template-columns:1fr;min-height:0}
+
+body[data-cassa-dipendente] main{max-width:none;height:100dvh;box-sizing:border-box;padding:4px;overflow:hidden}
+body[data-cassa-dipendente] #p-cassapasticceria,body[data-cassa-dipendente] #cp-corpo{height:100%;min-height:0}
+body[data-cassa-dipendente] #cp-corpo{display:flex;flex-direction:column}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-barra{flex:0 0 auto;padding:5px 8px;gap:5px}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-barra strong{font-size:.9rem}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-barra button{min-height:38px;padding:5px 9px;font-size:.85rem}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-barra .cp-stampa{font-size:1.15rem;min-height:44px}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-layout{flex:1;min-height:0}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-prodotti{display:flex;flex-direction:column;min-height:0}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-reparti{flex:0 0 auto}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-reparto{min-height:36px;padding:5px 12px}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-tastiera{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-conto{min-height:0}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-conto-titolo{padding:5px 8px}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-righe{min-height:0;max-height:none;overflow-y:auto;padding:0 8px}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-riga{padding:3px 0;gap:2px;font-size:.88rem}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-riga-comandi button{min-height:32px;min-width:32px;padding:2px 6px}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-totale{padding:5px 8px;font-size:1.1rem}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-display{padding:5px 8px;font-size:.9rem}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-numero{min-height:38px;font-size:1.2rem}
+body[data-cassa-dipendente] #p-cassapasticceria .cp-stampante{padding:3px 8px;font-size:.7rem}
+body[data-cassa-dipendente] #avviso:not([hidden]){position:fixed;z-index:20;top:4px;left:8px;right:8px;max-height:80px;overflow:auto;pointer-events:none}
+@media(max-width:700px){
+  body[data-cassa-dipendente] #p-cassapasticceria .cp-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(390px,49%)}
+  body[data-cassa-dipendente] #p-cassapasticceria .cp-tastiera{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-cassa-dipendente] #p-cassapasticceria .cp-barra strong{width:auto;flex:1 1 190px}
+}
 /* Revisione Figma 01/12/2026: componenti comuni a tutte le aree.
    Solo presentazione: nessun dato, stato o comando operativo viene sostituito.
    Le misure compatte e la conversione tabella/schede restano in stile.css. */

@@ -14,7 +14,7 @@ const rpc=async(n,a)=>{
 await p.goto('http://localhost:8790/index.html#/s14/cassa-pasticceria');await p.getByRole('button',{name:'Configura pulsanti',exact:true}).click();await p.locator('#cp-config').getByRole('button',{name:'Aggiungi pulsante',exact:true}).click();await p.getByLabel('Dicitura',{exact:true}).fill('Babà & crema');await p.getByLabel('Prezzo',{exact:true}).fill('2,50');await p.getByRole('button',{name:'Salva configurazione'}).click();await p.getByText('Pulsanti salvati nel gestionale.',{exact:true}).waitFor();await p.reload();await p.locator('.cp-tasto').click();await p.locator('.cp-tasto').click();assert.match(await p.locator('.cp-totale').innerText(),/5,00/);
 await p.getByRole('button',{name:'Cifra 3',exact:true}).click();await p.locator('.cp-tasto').click();assert.match(await p.locator('.cp-totale').innerText(),/12,50/);
 await p.getByRole('button',{name:'Diminuisci Babà & crema',exact:true}).click();assert.match(await p.locator('.cp-totale').innerText(),/10,00/);
-for(const width of [390,840,1280,1600]){await p.setViewportSize({width,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);assert((await p.locator('.cp-tasto').boundingBox()).height>=100,'tasto touch '+width);assert((await p.getByRole('button',{name:'Cifra 1',exact:true}).boundingBox()).height>=44,'tastierino touch '+width);}
+for(const width of [390,840,1280,1600]){await p.setViewportSize({width,height:900});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);assert((await p.locator('.cp-tasto').boundingBox()).height>=68,'tasto touch '+width);assert((await p.getByRole('button',{name:'Cifra 1',exact:true}).boundingBox()).height>=44,'tastierino touch '+width);}
 await p.evaluate(() => {
   window.testoStampato = [];
   const originale = CanvasRenderingContext2D.prototype.fillText;
@@ -70,6 +70,13 @@ await ospite.route(/https:\/\/192\.168\.1\.(66|77)\//, route => {
   return route.fulfill({body:'<response success="true"/>'});
 });
 await ospite.goto('http://localhost:8790/cassa-dipendente.html#'+token);
+await ospite.setViewportSize({width:600,height:850});
+assert(await ospite.evaluate(() => {
+  const stampa=document.querySelector('.cp-stampa').getBoundingClientRect();
+  const conto=document.querySelector('.cp-righe').getBoundingClientRect();
+  const numeri=document.querySelector('.cp-numeri').getBoundingClientRect();
+  return document.documentElement.scrollHeight<=innerHeight && stampa.top<80 && conto.height>=50 && numeri.bottom<=innerHeight;
+}), 'cassa tablet in una schermata con stampa, conto e tastierino');
 await ospite.locator('.cp-tasto').first().click();
 assert.equal(await ospite.getByRole('button',{name:'Configura pulsanti'}).count(),0);
 await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
@@ -91,6 +98,18 @@ await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
 await ospite.getByText('La stampante ha confermato il comando di stampa.').waitFor();
 assert.match(stampeOspite[2].url,/192\.168\.1\.77/);
 assert.match(stampeOspite[2].xml,/<image/);
+const tablet=await b.newContext({viewport:{width:600,height:850},userAgent:'Mozilla/5.0 (Linux; Android 15; Tablet) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'});
+const android=await tablet.newPage();
+await android.route('**/rpc/cassa_dipendente_leggi', route => route.fulfill({contentType:'application/json',body:JSON.stringify({tasti:[{nome:'Babà & crema',centesimi:120,categoria:'Pasticceria',colore:'#267548'}],...stampante})}));
+const cdp=await tablet.newCDPSession(android);await cdp.send('Page.enable');let indirizzoEpson='';
+cdp.on('Page.frameRequestedNavigation',e=>{if(e.url.startsWith('tmprintassistant:')) indirizzoEpson=e.url;});
+await android.goto('http://localhost:8790/cassa-dipendente.html#'+token);
+await android.locator('.cp-tasto').click();await android.getByRole('button',{name:'Stampa',exact:true}).click();
+await android.waitForFunction(()=>document.querySelector('#avviso').textContent.includes('Epson TM Print Assistant'));
+assert(indirizzoEpson.length>0 && indirizzoEpson.length<5000,'documento Epson leggero');
+assert.match(decodeURIComponent(indirizzoEpson),/Baba &amp; crema/);
+assert(!decodeURIComponent(indirizzoEpson).includes('<image'),'nessuna immagine nel conto Android');
+await tablet.close();
 revocato = true;
 await ospite.getByRole('button',{name:'Stampa',exact:true}).click();
 await ospite.getByText(/Link non valido o revocato/).waitFor();

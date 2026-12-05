@@ -1725,8 +1725,13 @@
     finestra.showModal();
   }
   function cpDisegna() {
-    const box = $('cp-corpo'); box.replaceChildren();
-    const comandi = el('div', {class:'cp-barra'}, el('strong', {}, 'CERALDI · Cassa pasticceria'),
+    const box = $('cp-corpo');
+    const posizioneProdotti = box.querySelector('.cp-tastiera')?.scrollTop || 0;
+    const posizioneConto = box.querySelector('.cp-righe')?.scrollTop || 0;
+    box.replaceChildren();
+    const stampa = cpBottone(cpOccupata ? 'Invio in corso…' : 'Stampa', () => cpStampa(), 'cp-stampa');
+    stampa.disabled = cpOccupata || !cpRighe.length;
+    const comandi = el('div', {class:'cp-barra'}, el('strong', {}, 'CERALDI · Cassa pasticceria'), stampa,
       cpDipendente ? null : cpBottone('Configura pulsanti', cpModifica),
       cpDipendente ? null : cpBottone('Stampante', cpModificaStampante),
       cpBottone('Verifica stampante', () => cpStampa(true)),
@@ -1790,10 +1795,11 @@
       }, 'cp-numero');
       b.setAttribute('aria-label', n === 'C' ? 'Azzera quantità' : n === '⌫' ? 'Cancella ultima cifra' : 'Cifra ' + n); numeri.append(b);
     });
-    const stampa = cpBottone(cpOccupata ? 'Invio in corso…' : 'Stampa', () => cpStampa(), 'cp-stampa'); stampa.disabled = cpOccupata || !cpRighe.length;
-    conto.append(el('div', {class:'cp-comandi-stampa'}, display, stampa), numeri,
+    conto.append(el('div', {class:'cp-comandi-stampa'}, display), numeri,
       el('p', {class:'cp-stampante'}, cpConfig.ip ? 'Stampante ' + cpConfig.ip + ' · quantità, poi prodotto' : 'Stampante da configurare'));
     layout.append(prodotti, conto); box.append(layout);
+    tastiera.scrollTop = posizioneProdotti;
+    righe.scrollTop = posizioneConto;
   }
   function cpModificaStampante() {
     const box=$('cp-config');box.replaceChildren();box.hidden=false;
@@ -1904,6 +1910,32 @@
     }, false, true);
     return eposDocumentoImmagini(immagini);
   }
+  // Sul tablet il conto passa come testo ePOS: pochi KB invece di immagini raster nel link dell'app Epson.
+  function cpXmlContoTesto() {
+    const normale = valore => String(valore).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").replace(/€/g, 'EUR');
+    const xmlTesto = valore => normale(valore).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
+    const euroTesto = centesimi => (centesimi / 100).toFixed(2).replace('.', ',') + ' EUR';
+    const righe = [
+      '<text align="center" width="2" height="2" em="true">CERALDI&#10;</text>',
+      '<text align="center" width="1" height="1" em="false">Cassa pasticceria&#10;CONTO NON FISCALE&#10;' + xmlTesto(new Date().toLocaleString('it-IT', {timeZone:'Europe/Rome'})) + '&#10;</text>',
+      '<text align="left">+--------------------------------------+&#10;</text>'
+    ];
+    for (const r of cpRighe) {
+      const parole = normale(r.nome).split(/\s+/), nomi = [];
+      let riga = '';
+      for (const parola of parole) {
+        if (riga && (riga + ' ' + parola).length > 38) { nomi.push(riga); riga = parola; }
+        else riga = riga ? riga + ' ' + parola : parola;
+      }
+      if (riga) nomi.push(riga);
+      for (const nome of nomi) righe.push('<text em="true">' + xmlTesto(nome) + '&#10;</text>');
+      righe.push('<text em="false">' + xmlTesto(r.quantita + ' x ' + euroTesto(r.centesimi) + ' = ' + euroTesto(r.quantita * r.centesimi)) + '&#10;</text>');
+    }
+    righe.push('<text>+--------------------------------------+&#10;</text>',
+      '<text align="center" em="true">TOTALE&#10;</text>',
+      '<text align="center" width="2" height="2">' + xmlTesto(euroTesto(cpTotale())) + '&#10;</text>');
+    return eposDocumentoImmagini(righe);
+  }
   async function cpStampa(prova = false) {
     if (cpOccupata || (!prova && !cpRighe.length)) return;
     cpOccupata = true;
@@ -1913,7 +1945,7 @@
       const android = /Android/i.test(navigator.userAgent);
       if (android && cpDipendente) await cpListinoDipendente();
       const destinazione = android ? null : await cpDestinazioneStampa();
-      const xml = prova ? eposDocumentoImmagini(['<text>PROVA STAMPANTE CASSA - NON FISCALE\n</text>']) : cpXmlConto();
+      const xml = prova ? eposDocumentoImmagini(['<text>PROVA STAMPANTE CASSA - NON FISCALE&#10;</text>']) : android ? cpXmlContoTesto() : cpXmlConto();
       if (android) {
         const comando = xml.match(/<epos-print\b[^>]*>[\s\S]*<\/epos-print>/)?.[0];
         if (!comando) throw new Error('Dati di stampa non disponibili.');
