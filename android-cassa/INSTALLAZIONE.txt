@@ -1,1 +1,14 @@
-Cassa Ceraldi 3.0 stampa direttamente sulla Epson TM-T20III all'IP configurato 192.168.1.66 con il servizio ePOS HTTPS, senza Epson TM Print Assistant e senza usare la porta TCP 9100. Apri l'APK con Chrome sul tablet, aggiorna Cassa Ceraldi e usa il link della cassa condivisa. Tablet e stampante devono essere nella stessa rete locale. Lo scontrino e' NON FISCALE.
+Cassa Ceraldi 4.0 - conto NON FISCALE sulla Epson TM-T20III di rete.
+
+Installazione sul tablet Android:
+1. Se c'e' gia' "Cassa pasticceria Ceraldi" (versioni 2.0 o 3.0), disinstallala: la 4.0 ha una firma nuova.
+2. Apri CassaCeraldi.apk con Chrome e conferma l'installazione.
+3. Apri il link della cassa condivisa e premi Stampa: si apre l'app e stampa.
+
+Come stampa: prova in ordine ePOS HTTPS, ePOS HTTP e porta 9100 (ESC/POS) e ricorda la via che funziona.
+Se l'ID dispositivo ePOS condiviso non esiste, riprova con "local_printer".
+
+Se non stampa: nell'app premi "Cerca stampante". L'app cerca nella rete wifi del tablet i dispositivi Epson
+e le porte di stampa, poi fa una prova sulla stampante scelta. L'IP scelto vale solo per questo tablet.
+In alternativa "Scrivi l'IP a mano": l'IP e' sul foglio che la stampante stampa tenendo premuto FEED all'accensione.
+Tablet e stampante devono essere nella stessa rete locale.

@@ -1796,7 +1796,8 @@
       b.setAttribute('aria-label', n === 'C' ? 'Azzera quantità' : n === '⌫' ? 'Cancella ultima cifra' : 'Cifra ' + n); numeri.append(b);
     });
     conto.append(el('div', {class:'cp-comandi-stampa'}, display), numeri,
-      el('p', {class:'cp-stampante'}, cpConfig.ip ? 'Stampante ' + cpConfig.ip + ' · quantità, poi prodotto' : 'Stampante da configurare'));
+      el('p', {class:'cp-stampante'}, cpConfig.ip ? 'Stampante ' + cpConfig.ip + ' · quantità, poi prodotto' : 'Stampante da configurare',
+        cpDipendente && cpAndroid() ? [' · ', el('a', {href:CP_APK, download:'CassaCeraldi.apk'}, 'Scarica app di stampa 4.0')] : null));
     layout.append(prodotti, conto); box.append(layout);
     tastiera.scrollTop = posizioneProdotti;
     righe.scrollTop = posizioneConto;
@@ -1910,22 +1911,43 @@
     }, false, true);
     return eposDocumentoImmagini(immagini);
   }
+  const CP_APK = 'CassaCeraldi.apk?v=4.0';
+  const cpAndroid = () => /Android/i.test(navigator.userAgent);
+  // Se Chrome resta sulla pagina, l'app Cassa Ceraldi non è installata (o è la versione vecchia con un'altra firma).
+  function cpAppMancante() {
+    const box = $('cp-config');
+    box.hidden = false;
+    box.replaceChildren(el('h3', {}, 'Installa l\'app di stampa'),
+      el('p', {}, 'La stampa dal tablet passa dall\'app Cassa Ceraldi 4.0, che parla direttamente con la stampante.'),
+      el('ol', {}, el('li', {}, 'Se hai già una versione precedente di «Cassa pasticceria Ceraldi», disinstallala (tieni premuta l\'icona › Disinstalla).'),
+        el('li', {}, 'Tocca «Scarica app», apri il file e conferma l\'installazione (consenti a Chrome di installare app se lo chiede).'),
+        el('li', {}, 'Torna qui e premi di nuovo Stampa. Se non stampa, nell\'app premi «Cerca stampante».')),
+      el('a', {href:CP_APK, class:'cp-stampa', download:'CassaCeraldi.apk', style:'display:inline-block;padding:.7em 1.2em;text-decoration:none;color:#fff'}, 'Scarica app'),
+      cpBottone('Chiudi', () => { box.hidden = true; }));
+    box.scrollIntoView({block:'nearest'});
+  }
   async function cpStampa(prova = false) {
     if (cpOccupata || (!prova && !cpRighe.length)) return;
     cpOccupata = true;
     $('cp-config').hidden = true;
     cpDisegna();
     try {
-      const android = /Android/i.test(navigator.userAgent);
+      const android = cpAndroid();
       if (android && cpDipendente) await cpListinoDipendente();
       const destinazione = android ? null : await cpDestinazioneStampa();
       if (android) {
         const righe = prova ? [{nome:'PROVA STAMPANTE CASSA',centesimi:1,quantita:1}] : cpRighe.map(r => ({nome:r.nome,centesimi:r.centesimi,quantita:r.quantita}));
         const ordine = {token:cpDipendente ? location.hash.slice(1) : '',righe};
         if (!cpDipendente) throw new Error('Per la stampa diretta Android usa il link della cassa condivisa.');
+        if (prova) ordine.prova = true;
         const indirizzo = 'ceraldiscassa://print?data=' + encodeURIComponent(JSON.stringify(ordine));
+        let uscito = false;
+        const segna = () => { if (document.hidden) uscito = true; };
+        document.addEventListener('visibilitychange', segna);
+        window.addEventListener('blur', () => { uscito = true; }, {once:true});
         window.location.href = indirizzo;
-        avviso('Si apre Cassa Ceraldi: invia il conto direttamente alla stampante. Se non si apre, installa Cassa Ceraldi dal link del sito.', true);
+        avviso('Si apre Cassa Ceraldi: invia il conto direttamente alla stampante. Se non si apre, installa Cassa Ceraldi dal pulsante qui sotto.', true);
+        setTimeout(() => { document.removeEventListener('visibilitychange', segna); if (!uscito && !document.hidden) cpAppMancante(); }, 2500);
       } else {
         const xml = prova ? eposDocumentoImmagini(['<text>PROVA STAMPANTE CASSA - NON FISCALE&#10;</text>']) : cpXmlConto();
         await inviaEpos(destinazione.ip, destinazione.dispositivo, xml);
