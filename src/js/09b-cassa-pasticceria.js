@@ -119,8 +119,13 @@
     finestra.showModal();
   }
   function cpDisegna() {
-    const box = $('cp-corpo'); box.replaceChildren();
-    const comandi = el('div', {class:'cp-barra'}, el('strong', {}, 'CERALDI · Cassa pasticceria'),
+    const box = $('cp-corpo');
+    const posizioneProdotti = box.querySelector('.cp-tastiera')?.scrollTop || 0;
+    const posizioneConto = box.querySelector('.cp-righe')?.scrollTop || 0;
+    box.replaceChildren();
+    const stampa = cpBottone(cpOccupata ? 'Invio in corso…' : 'Stampa', () => cpStampa(), 'cp-stampa');
+    stampa.disabled = cpOccupata || !cpRighe.length;
+    const comandi = el('div', {class:'cp-barra'}, el('strong', {}, 'CERALDI · Cassa pasticceria'), stampa,
       cpDipendente ? null : cpBottone('Configura pulsanti', cpModifica),
       cpDipendente ? null : cpBottone('Stampante', cpModificaStampante),
       cpBottone('Verifica stampante', () => cpStampa(true)),
@@ -184,10 +189,11 @@
       }, 'cp-numero');
       b.setAttribute('aria-label', n === 'C' ? 'Azzera quantità' : n === '⌫' ? 'Cancella ultima cifra' : 'Cifra ' + n); numeri.append(b);
     });
-    const stampa = cpBottone(cpOccupata ? 'Invio in corso…' : 'Stampa', () => cpStampa(), 'cp-stampa'); stampa.disabled = cpOccupata || !cpRighe.length;
-    conto.append(el('div', {class:'cp-comandi-stampa'}, display, stampa), numeri,
+    conto.append(el('div', {class:'cp-comandi-stampa'}, display), numeri,
       el('p', {class:'cp-stampante'}, cpConfig.ip ? 'Stampante ' + cpConfig.ip + ' · quantità, poi prodotto' : 'Stampante da configurare'));
     layout.append(prodotti, conto); box.append(layout);
+    tastiera.scrollTop = posizioneProdotti;
+    righe.scrollTop = posizioneConto;
   }
   function cpModificaStampante() {
     const box=$('cp-config');box.replaceChildren();box.hidden=false;
