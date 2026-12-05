@@ -1,0 +1,3 @@
+android-cassa/build/
+node_modules/
+public/*.apk.idsig

@@ -1,0 +1,1 @@
+Cassa Ceraldi 2.0 stampa direttamente sulla Epson TM-T20III all'IP 192.168.1.66, porta TCP 9100, senza Epson TM Print Assistant. Apri l'APK con Chrome sul tablet, installa Cassa Ceraldi e usa il link della cassa condivisa. Tablet e stampante devono essere nella stessa rete locale. Lo scontrino e' NON FISCALE.
