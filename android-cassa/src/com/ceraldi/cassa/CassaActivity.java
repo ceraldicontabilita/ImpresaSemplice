@@ -60,7 +60,7 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 /**
- * Cassa Ceraldi 4.1: conto NON FISCALE sulla Epson TM-T20III di rete.
+ * Cassa Ceraldi 4.2: conto NON FISCALE sulla Epson TM-T20III di rete.
  * Prova in ordine ePOS HTTPS, ePOS HTTP e porta 9100 (ESC/POS), ricorda la via che funziona
  * e sa cercare la stampante nella rete del tablet se l'IP condiviso non risponde.
  */
@@ -100,50 +100,61 @@ public class CassaActivity extends Activity {
   }
   LinearLayout fila() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); return l; }
   LinearLayout.LayoutParams peso(float w) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, w); p.setMargins(dp(3), dp(3), dp(3), dp(3)); return p; }
-  void messaggio(String s) { ui.post(() -> stato.setText(s)); }
+  void messaggio(String s) { ui.post(() -> { stato.setText(s); stato.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE); }); }
   String euro(int c) { return String.format(Locale.ITALY, "%.2f €", c / 100.0); }
+
+  LinearLayout rigaLink;
+  static final int COLONNE = 4;
 
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
     pref = getSharedPreferences("cassa", 0);
     LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-    root.setBackgroundColor(Color.parseColor("#fffbe0")); root.setPadding(dp(8), dp(8), dp(8), dp(8));
+    root.setBackgroundColor(Color.parseColor("#fffbe0")); root.setPadding(dp(6), dp(6), dp(6), dp(6));
     setContentView(root);
 
+    // Testata: titolo, Nuovo conto e STAMPA sempre a portata di dito.
     LinearLayout testa = fila(); testa.setGravity(Gravity.CENTER_VERTICAL);
-    TextView titolo = testo("CERALDI · Cassa pasticceria", 20, true); testa.addView(titolo, peso(2));
-    bStampa = bottone("STAMPA", "#1d6b73", () -> stampa(false)); bStampa.setTextSize(22); testa.addView(bStampa, peso(1));
+    testa.addView(testo("CERALDI · Cassa", 17, true), peso(1.4f));
+    testa.addView(bottone("Nuovo conto", null, () -> { conto.clear(); aggiorna(); }), peso(1));
+    bStampa = bottone("STAMPA", "#1d6b73", () -> stampa(false)); bStampa.setTextSize(21); testa.addView(bStampa, peso(1.3f));
     root.addView(testa);
 
-    LinearLayout comandi = fila();
-    comandi.addView(bottone("Nuovo conto", null, () -> { conto.clear(); aggiorna(); }), peso(1));
-    comandi.addView(bottone("Prova stampante", null, () -> stampa(true)), peso(1));
-    comandi.addView(bottone("Cerca stampante", null, this::cerca), peso(1));
-    root.addView(comandi);
-
-    stato = testo("", 16, false); stato.setTextIsSelectable(true); stato.setBackgroundColor(Color.parseColor("#f1eecb"));
+    stato = testo("", 14, false); stato.setTextIsSelectable(true); stato.setBackgroundColor(Color.parseColor("#f1eecb")); stato.setVisibility(View.GONE);
     root.addView(stato);
 
-    LinearLayout corpo = fila(); root.addView(corpo, new LinearLayout.LayoutParams(-1, 0, 1));
-    ScrollView scProdotti = new ScrollView(this); grid = new LinearLayout(this); grid.setOrientation(LinearLayout.VERTICAL); scProdotti.addView(grid);
-    corpo.addView(scProdotti, new LinearLayout.LayoutParams(0, -1, 3));
-    LinearLayout lato = new LinearLayout(this); lato.setOrientation(LinearLayout.VERTICAL); lato.setPadding(dp(6), 0, 0, 0);
-    corpo.addView(lato, new LinearLayout.LayoutParams(0, -1, 2));
-    lato.addView(testo("Conto · NON FISCALE (tocca una riga per togliere 1)", 14, true));
-    ScrollView scConto = new ScrollView(this); righe = new LinearLayout(this); righe.setOrientation(LinearLayout.VERTICAL); scConto.addView(righe);
-    lato.addView(scConto, new LinearLayout.LayoutParams(-1, 0, 1));
-    totale = testo("TOTALE 0,00 €", 28, true); totale.setGravity(Gravity.END); lato.addView(totale);
+    // Prodotti in griglia compatta ordinata per prezzo: entrano tutti senza scorrere.
+    grid = new LinearLayout(this); grid.setOrientation(LinearLayout.VERTICAL);
+    root.addView(grid);
 
-    stampanteInfo = testo("", 13, false); root.addView(stampanteInfo);
-    LinearLayout fondo = fila();
+    // Conto sotto i prodotti, con il totale accanto.
+    LinearLayout titoloConto = fila(); titoloConto.setGravity(Gravity.CENTER_VERTICAL);
+    titoloConto.addView(testo("Conto · NON FISCALE · tocca una riga per togliere 1", 13, true), peso(1));
+    root.addView(titoloConto);
+    ScrollView scConto = new ScrollView(this); righe = new LinearLayout(this); righe.setOrientation(LinearLayout.VERTICAL); scConto.addView(righe);
+    scConto.setBackgroundColor(Color.WHITE);
+    root.addView(scConto, new LinearLayout.LayoutParams(-1, 0, 1));
+    totale = testo("TOTALE 0,00 €", 30, true); totale.setGravity(Gravity.END); root.addView(totale);
+
+    // Piede: stampante, prova, ricerca e link (il link si nasconde quando la cassa è aperta).
+    LinearLayout piede = fila(); piede.setGravity(Gravity.CENTER_VERTICAL);
+    stampanteInfo = testo("", 12, false); piede.addView(stampanteInfo, peso(2));
+    piede.addView(piccolo("Prova", () -> stampa(true)), peso(0.8f));
+    piede.addView(piccolo("Cerca stampante", this::cerca), peso(1.2f));
+    piede.addView(piccolo("Link", () -> rigaLink.setVisibility(rigaLink.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE)), peso(0.7f));
+    root.addView(piede);
+    rigaLink = fila();
     link = new EditText(this); link.setHint("Incolla il link della cassa condivisa"); link.setSingleLine(); link.setTextSize(14);
-    link.setText(pref.getString("link", "")); fondo.addView(link, peso(3));
-    fondo.addView(bottone("Apri cassa", null, () -> apri(link.getText().toString(), false)), peso(1));
-    root.addView(fondo);
+    link.setText(pref.getString("link", "")); rigaLink.addView(link, peso(3));
+    rigaLink.addView(bottone("Apri cassa", null, () -> apri(link.getText().toString(), false)), peso(1));
+    root.addView(rigaLink);
+    rigaLink.setVisibility(link.length() > 0 ? View.GONE : View.VISIBLE);
 
     aggiornaInfo();
     if (!(b == null && gestisci(getIntent())) && link.length() > 0) apri(link.getText().toString(), false);
   }
+
+  Button piccolo(String s, Runnable f) { Button x = bottone(s, null, f); x.setTextSize(13); x.setMinHeight(dp(40)); x.setMinimumHeight(dp(40)); x.setPadding(dp(4), 0, dp(4), 0); return x; }
 
   @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); gestisci(intent); }
 
@@ -151,7 +162,7 @@ public class CassaActivity extends Activity {
     String locale = pref.getString("ip_locale", "");
     String via = pref.getString("via", "");
     String s = "Stampante: " + (locale.isEmpty() ? (ipCondiviso.isEmpty() ? "da configurare" : ipCondiviso + " (condivisa)") : locale + " (trovata su questo tablet)")
-        + (via.isEmpty() ? "" : " · via " + via) + " · app 4.1";
+        + (via.isEmpty() ? "" : " · via " + via) + " · app 4.2";
     ui.post(() -> stampanteInfo.setText(s));
   }
 
@@ -159,7 +170,7 @@ public class CassaActivity extends Activity {
     righe.removeAllViews(); int somma = 0;
     for (int i = 0; i < conto.size(); i++) {
       Voce v = conto.get(i); somma += v.prezzo * v.quantita;
-      TextView r = testo(v.quantita + " × " + v.nome + "\n" + euro(v.prezzo * v.quantita), 18, false);
+      TextView r = testo(v.quantita + " × " + v.nome + "   " + euro(v.prezzo * v.quantita), 17, false);
       final int k = i; r.setOnClickListener(x -> { Voce w = conto.get(k); if (--w.quantita <= 0) conto.remove(k); aggiorna(); });
       righe.addView(r);
     }
@@ -173,23 +184,32 @@ public class CassaActivity extends Activity {
     conto.add(new Voce(nome, prezzo, 1)); aggiorna();
   }
 
+  static boolean libero(String nome) { return nome.trim().equalsIgnoreCase("Pasticceria a peso"); }
+
   void mostra() {
+    if (catalogo.length() > 0 && rigaLink != null) rigaLink.setVisibility(View.GONE);
     grid.removeAllViews();
     ArrayList<JSONObject> prodotti = new ArrayList<>();
     for (int i = 0; i < catalogo.length(); i++) if (catalogo.optJSONObject(i) != null) prodotti.add(catalogo.optJSONObject(i));
     final Collator ordine = Collator.getInstance(Locale.ITALY);
-    Collections.sort(prodotti, (a, b) -> { int n = ordine.compare(a.optString("nome"), b.optString("nome")); return n != 0 ? n : Integer.compare(a.optInt("centesimi"), b.optInt("centesimi")); });
+    // Ordine per prezzo, a parità per nome; l'importo libero va in fondo.
+    Collections.sort(prodotti, (a, b) -> {
+      boolean la = libero(a.optString("nome")), lb = libero(b.optString("nome"));
+      if (la != lb) return la ? 1 : -1;
+      int n = Integer.compare(a.optInt("centesimi"), b.optInt("centesimi"));
+      return n != 0 ? n : ordine.compare(a.optString("nome"), b.optString("nome"));
+    });
     LinearLayout f = null;
     for (int i = 0; i < prodotti.size(); i++) {
       JSONObject p = prodotti.get(i); final String nome = p.optString("nome"); final int prezzo = p.optInt("centesimi");
-      final boolean libero = nome.trim().equalsIgnoreCase("Pasticceria a peso");
-      if (i % 3 == 0) { f = fila(); grid.addView(f); }
+      final boolean libero = libero(nome);
+      if (i % COLONNE == 0) { f = fila(); grid.addView(f); }
       Button t = bottone((libero ? "Importo libero" : euro(prezzo)) + "\n" + nome, null, () -> { if (libero) chiedi(nome); else aggiungi(nome, prezzo); });
       String colore = p.optString("colore"); boolean ok = false; for (String c : COLORI) ok |= c.equals(colore);
-      t.setBackgroundColor(Color.parseColor(ok ? colore : COLORI[i % COLORI.length])); t.setTextColor(Color.WHITE); t.setMinHeight(dp(84));
+      t.setBackgroundColor(Color.parseColor(ok ? colore : COLORI[i % COLORI.length])); t.setTextColor(Color.WHITE); t.setTextSize(15); t.setMinHeight(dp(62)); t.setMinimumHeight(dp(62)); t.setPadding(dp(2), dp(2), dp(2), dp(2));
       f.addView(t, peso(1));
     }
-    if (prodotti.size() % 3 != 0 && f != null) for (int i = prodotti.size() % 3; i < 3; i++) f.addView(new View(this), peso(1));
+    if (prodotti.size() % COLONNE != 0 && f != null) for (int i = prodotti.size() % COLONNE; i < COLONNE; i++) f.addView(new View(this), peso(1));
     aggiorna();
   }
 
@@ -272,7 +292,7 @@ public class CassaActivity extends Activity {
         if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) throw new Esito("stampante non configurata. Premi «Cerca stampante».");
         String via = invia(ip, copia, prova, diario);
         pref.edit().putString("via", via).apply(); aggiornaInfo();
-        messaggio((prova ? "Prova riuscita" : "Conto inviato") + " · " + ip + " via " + via + ".\n" + diario);
+        messaggio((prova ? "Prova riuscita" : "Conto inviato alla stampante") + " · " + ip + " via " + via + ".");
         if (daBrowser && !prova) ui.postDelayed(() -> { daBrowser = false; conto.clear(); aggiorna(); moveTaskToBack(true); }, 1800);
       } catch (Exception e) {
         messaggio("STAMPA NON RIUSCITA: " + spiega(e) + "\n" + diario
