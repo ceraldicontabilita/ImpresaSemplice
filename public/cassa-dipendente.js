@@ -337,32 +337,6 @@
     }, false, true);
     return eposDocumentoImmagini(immagini);
   }
-  // Sul tablet il conto passa come testo ePOS: pochi KB invece di immagini raster nel link dell'app Epson.
-  function cpXmlContoTesto() {
-    const normale = valore => String(valore).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'").replace(/€/g, 'EUR');
-    const xmlTesto = valore => normale(valore).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
-    const euroTesto = centesimi => (centesimi / 100).toFixed(2).replace('.', ',') + ' EUR';
-    const righe = [
-      '<text align="center" width="2" height="2" em="true">CERALDI&#10;</text>',
-      '<text align="center" width="1" height="1" em="false">Cassa pasticceria&#10;CONTO NON FISCALE&#10;' + xmlTesto(new Date().toLocaleString('it-IT', {timeZone:'Europe/Rome'})) + '&#10;</text>',
-      '<text align="left">+--------------------------------------+&#10;</text>'
-    ];
-    for (const r of cpRighe) {
-      const parole = normale(r.nome).split(/\s+/), nomi = [];
-      let riga = '';
-      for (const parola of parole) {
-        if (riga && (riga + ' ' + parola).length > 38) { nomi.push(riga); riga = parola; }
-        else riga = riga ? riga + ' ' + parola : parola;
-      }
-      if (riga) nomi.push(riga);
-      for (const nome of nomi) righe.push('<text em="true">' + xmlTesto(nome) + '&#10;</text>');
-      righe.push('<text em="false">' + xmlTesto(r.quantita + ' x ' + euroTesto(r.centesimi) + ' = ' + euroTesto(r.quantita * r.centesimi)) + '&#10;</text>');
-    }
-    righe.push('<text>+--------------------------------------+&#10;</text>',
-      '<text align="center" em="true">TOTALE&#10;</text>',
-      '<text align="center" width="2" height="2">' + xmlTesto(euroTesto(cpTotale())) + '&#10;</text>');
-    return eposDocumentoImmagini(righe);
-  }
   async function cpStampa(prova = false) {
     if (cpOccupata || (!prova && !cpRighe.length)) return;
     cpOccupata = true;
@@ -372,15 +346,15 @@
       const android = /Android/i.test(navigator.userAgent);
       if (android && cpDipendente) await cpListinoDipendente();
       const destinazione = android ? null : await cpDestinazioneStampa();
-      const xml = prova ? eposDocumentoImmagini(['<text>PROVA STAMPANTE CASSA - NON FISCALE&#10;</text>']) : android ? cpXmlContoTesto() : cpXmlConto();
       if (android) {
-        const comando = xml.match(/<epos-print\b[^>]*>[\s\S]*<\/epos-print>/)?.[0];
-        if (!comando) throw new Error('Dati di stampa non disponibili.');
-        const indirizzo = 'tmprintassistant://tmprintassistant.epson.com/print?ver=1&data-type=eposprintxml&error-dialog=yes&data=' + encodeURIComponent(comando);
-        if (indirizzo.length > 200000) throw new Error('Conto troppo lungo per Epson TM Print Assistant. Dividi il conto.');
+        const righe = prova ? [{nome:'PROVA STAMPANTE CASSA',centesimi:1,quantita:1}] : cpRighe.map(r => ({nome:r.nome,centesimi:r.centesimi,quantita:r.quantita}));
+        const ordine = {token:cpDipendente ? location.hash.slice(1) : '',righe};
+        if (!cpDipendente) throw new Error('Per la stampa diretta Android usa il link della cassa condivisa.');
+        const indirizzo = 'ceraldiscassa://print?data=' + encodeURIComponent(JSON.stringify(ordine));
         window.location.href = indirizzo;
-        avviso('Apri Epson TM Print Assistant e verifica l’uscita del conto.', true);
+        avviso('Si apre Cassa Ceraldi: invia il conto direttamente alla stampante. Se non si apre, installa Cassa Ceraldi dal link del sito.', true);
       } else {
+        const xml = prova ? eposDocumentoImmagini(['<text>PROVA STAMPANTE CASSA - NON FISCALE&#10;</text>']) : cpXmlConto();
         await inviaEpos(destinazione.ip, destinazione.dispositivo, xml);
         avviso(prova ? 'La stampante ha confermato la prova.' : 'La stampante ha confermato il comando di stampa.', true);
       }
