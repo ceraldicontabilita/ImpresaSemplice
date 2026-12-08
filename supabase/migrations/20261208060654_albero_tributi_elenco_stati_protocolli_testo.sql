@@ -1,0 +1,1 @@
+update public.albero_relazioni set protezione='id esterno: non è un legame', nota='vista: elenco testuale di protocolli F24 (Cassetto o archivio), separati da |; il legame vero è in tributi_prove.protocollo_f24' where da_tabella='tributi_elenco_stati' and da_colonna='protocolli_f24';

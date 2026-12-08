@@ -1,0 +1,1 @@
+alter table public.civis_richieste add column if not exists motivazione text, add column if not exists n_modifiche int, add column if not exists n_suddivisioni int, add column if not exists data_richiesta date, add column if not exists data_chiusura date, add column if not exists intermediario text;

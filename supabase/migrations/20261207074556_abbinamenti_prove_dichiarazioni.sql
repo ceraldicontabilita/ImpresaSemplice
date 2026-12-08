@@ -1,0 +1,6 @@
+-- Registrazione nell'albero eseguita subito prima della migrazione (07/12/2026).
+insert into public.albero_relazioni (da_tabella,da_colonna,a_tabella,a_colonna,protezione,nota) values ('tributi_f24_abbinamenti','documento_id','documenti','id','chiave esterna','dichiarazione o documento che prova il pagamento o la rettifica') on conflict do nothing;
+alter table public.tributi_f24_abbinamenti add column if not exists fonte_prova text, add column if not exists documento_id uuid references public.documenti(id);
+alter table public.tributi_f24_abbinamenti drop constraint tributi_f24_abbinamenti_esito_check;
+alter table public.tributi_f24_abbinamenti add constraint tributi_f24_abbinamenti_esito_check check (esito in ('pagato_trovato_in_cassetto','pagato_importo_diverso','pagato_con_altro_anno','pagato_con_altro_codice','pagato_con_altro_periodo','pagato_in_ritardo','pagato_parziale_differenza','pagato_secondo_dichiarazione','differenza_arrotondamento','non_dovuto_da_dichiarazione','rettificato_da_dichiarazione','dovuto_provvisorio_non_confermato','dovuto_non_determinato','abbinamento_debole','non_trovato'));
+update public.albero_tabelle set nota = nota || ' Contiene anche prove da dichiarazioni (Redditi, IRAP, IVA, 770, LIPE) e dati INPS: colonne fonte_prova e documento_id.' where tabella='tributi_f24_abbinamenti';
