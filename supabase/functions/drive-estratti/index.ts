@@ -88,15 +88,17 @@ async function righePdf(bytes: Uint8Array): Promise<Riga[]> {
     const dateContabili = treColonne ? elementi.filter((e) =>
       RE_DATA.test(e.str?.trim()) && Math.abs(e.transform[4] - xContabile!) <= 8) : [];
     for (const it of elementi) {
-      if (!it.str || !it.str.trim()) continue;
+      // Alcuni PDF (ricevute Stripe) contengono il carattere nullo: Postgres non lo accetta nel testo.
+      const str = (it.str ?? "").replace(/\u0000/g, "");
+      if (!str.trim()) continue;
       let altezza = it.transform[5];
-      if (treColonne && RE_DATA.test(it.str.trim()) && Math.abs(it.transform[4] - xValuta!) <= 8) {
+      if (treColonne && RE_DATA.test(str.trim()) && Math.abs(it.transform[4] - xValuta!) <= 8) {
         const stessaRiga = dateContabili.filter((e) => Math.abs(e.transform[5] - altezza) < 1.5);
         if (stessaRiga.length === 1) altezza = stessaRiga[0].transform[5];
       }
       const y = Math.round(altezza / 2) * 2;
       if (!perY.has(y)) perY.set(y, []);
-      perY.get(y)!.push({ x: it.transform[4], w: it.width, s: it.str });
+      perY.get(y)!.push({ x: it.transform[4], w: it.width, s: str });
     }
     for (const y of [...perY.keys()].sort((a, b) => b - a)) {
       const el = perY.get(y)!.sort((a, b) => a.x - b.x);
