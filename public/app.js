@@ -5405,7 +5405,7 @@
   // RATEIZZI DELLA RISCOSSIONE (22/11/2026): piano rata per rata, letto dalla lettera di accoglimento
   function avRateizzi(box) {
     const scadute = avRz.reduce((t, x) => t + Number(x.rate_scadute_da_associare || 0), 0), pagate = avRz.reduce((t, x) => t + Number(x.rate_pagate || 0), 0);
-    box.append(cifreGC([["Piani letti", String(avRz.length)], ["Rate pagate collegate", String(pagate)], ["Rate scadute senza pagamento collegato", String(scadute)]]));
+    box.append(cifreGC([["Piani letti", String(avRz.length)], ["Rate pagate collegate", String(pagate)], ["Rate scadute senza pagamento collegato", String(scadute)], ["Rate superate dalla definizione", String(avRz.reduce((t, x) => t + Number(x.rate_superate || 0), 0))]]));
     box.append(el("p", { class: "muted" }, "Le rate seguono la scadenza del piano. La scelta manuale è una dichiarazione. I pagamenti collegati si verificano nei movimenti, negli F24 e nelle ricevute."));
     const daVerificare = [...new Set(avLettere.map((x) => x.protocollo))].filter((p) => p && !avRz.some((x) => x.protocollo === p));
     if (daVerificare.length) {
@@ -5423,7 +5423,7 @@
       { t: "Cartelle collegate", v: (x) => avDebitiPiano(x.protocollo) },
       { t: "Importo rateizzato", n: true, v: (x) => euro(x.importo_rateizzato) },
       { t: "Rate", n: true, v: (x) => x.n_rate + " (" + data(x.prima_scadenza) + " – " + data(x.ultima_scadenza) + ")" },
-      { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate, x.rate_pagate >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
+      { t: "Pagamenti collegati", v: (x) => etichettaGC(x.rate_pagate + " di " + x.n_rate + (x.rate_superate ? " · " + x.rate_superate + " superate dalla definizione" : ""), x.rate_pagate + Number(x.rate_superate || 0) >= x.n_rate ? "fatto" : x.rate_scadute_da_associare ? "giallo" : "neutro") },
       { t: "Lettera", az: true, v: (x) => avDocumentiPiano(x.protocollo) },
     ], avRz, { dettaglio: (x, td) => { td.replaceChildren(); const out = el("div", {});
       const pannello = el("div", {}), pagBox = el("div", {}), f24Prot = {};
@@ -5464,7 +5464,7 @@
         { t: "Rata", v: (y) => y.n }, { t: "Scadenza", v: (y) => data(y.scadenza) },
         { t: "Capitale e compensi", n: true, v: (y) => euro(Number(y.quota_capitale) + Number(y.quota_compensi) + Number(y.quota_mora)) },
         { t: "Interessi", n: true, v: (y) => euro(y.quota_interessi) }, { t: "Importo", n: true, v: (y) => euro(y.importo) },
-        { t: "Pagamento", v: (y) => (y.stato === "pagata" ? etichettaGC("pagata " + (y.pagata_il ? data(y.pagata_il) : "") + " (" + (via[y.via] || "") + ")", "fatto") : etichettaGC(y.scaduta_senza_pagamento ? "da collegare" : "non ancora scaduta", y.scaduta_senza_pagamento ? "giallo" : "neutro")) },
+        { t: "Pagamento", v: (y) => (y.stato === "pagata" ? etichettaGC("pagata " + (y.pagata_il ? data(y.pagata_il) : "") + " (" + (via[y.via] || "") + ")", "fatto") : y.stato === "superata" ? etichettaGC("superata dalla definizione", "neutro") : etichettaGC(y.scaduta_senza_pagamento ? "da collegare" : "non ancora scaduta", y.scaduta_senza_pagamento ? "giallo" : "neutro")) },
         { t: "Scelta manuale", v: sceltaManuale },
         { t: "", az: true, v: (y) => { const b = el("button", { type: "button", class: "ghost" }, y.stato === "pagata" ? "Scollega" : "Collega"); b.addEventListener("click", () => (y.stato === "pagata" ? scollega(y) : apri(y))); return b; } },
       ], ratePiano())); };
