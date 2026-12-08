@@ -1,6 +1,15 @@
 # Collaudi e lavori aperti
 
-Aggiornato il 5 dicembre 2026. Per chiudere una riga servono l'esito del caso d'uso e il riferimento alla verifica. I dettagli delle modifiche pubblicate stanno nelle relative pull request.
+Aggiornato l'8 dicembre 2026. Per chiudere una riga servono l'esito del caso d'uso e il riferimento alla verifica. I dettagli delle modifiche pubblicate stanno nelle relative pull request.
+
+## Tributi: riconciliazione con Cassetto, cartelle e CIVIS (7–8 dicembre 2026)
+
+- Fonti ufficiali caricate: 44 cartelle/avvisi e 567 quietanze dal portale AdE-Riscossione (`riscossione_portale_documenti`, `riscossione_portale_quietanze`); 898 F24 2007–2026 e 3.366 righe dal Cassetto fiscale (`cassetto_f24_versamenti`, `cassetto_f24_righe`; 897/898 quadrano, il modello senza protocollo del 17/09/2018 differisce di 11,76); 16 pratiche CIVIS (`civis_richieste`).
+- Abbinamenti candidati, tutti `da_confermare`: `tributi_cartelle_abbinamenti` (21) e `tributi_f24_abbinamenti` (prove da Cassetto, dichiarazioni Redditi/IRAP/IVA, 770, LIPE, INPS). Mai per solo importo.
+- `tributi_prove` collega ogni tributo ai PDF già in archivio (quietanze F24, deleghe corrette CIVIS, comunicazioni di sgravio, cartelle, dichiarazioni). Nessun nuovo file caricato: i PDF erano già in `documenti`.
+- `tributi_pagina` ha due colonne in coda: `riconciliazione` (esito e fonte) e `prove` (PDF collegati). `tributi_elenco_stati` dà la categoria per codice/anno/mese.
+- Restano senza prova di pagamento: IMU 3918/2020 (3.574), 1040 08/2026 (310), diritto camerale 2026 (191,50), cartella Comune San Giorgio a Cremano (119,51), residuo cartella 770/2022 07120260047221830 (6.480,09 dopo sgravio 2026S0346384). Da chiedere al commercialista: quietanza IVA 06/2024 (1.463,15) dichiarata versata ma assente dal Cassetto.
+- Da fare: conferma del titolare degli abbinamenti (`da_confermare=false`, `confermato_il`).
 
 ## Ripresa del lavoro — decisioni del titolare del 4 dicembre 2026
 
