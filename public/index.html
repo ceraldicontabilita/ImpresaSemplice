@@ -102,15 +102,17 @@
     <div id="p-estere" hidden>
       <div class="row">
         <select id="fe-anno" aria-label="Anno"></select>
-        <select id="fe-filtro" aria-label="Quali"><option value="">Tutte</option><option value="commercialista">Da comunicare al commercialista</option><option value="pagamento">Pagamento da agganciare</option><option value="anomalia">Dati da guardare</option></select>
+        <select id="fe-filtro" aria-label="Quali"><option value="">Tutte</option><option value="commercialista">Da comunicare al commercialista</option><option value="pagamento">Pagamento da agganciare</option><option value="autofattura">Autofattura da emettere</option><option value="ritardo">Autofattura in ritardo</option><option value="anomalia">Dati da guardare</option></select>
       </div>
       <div class="tot">
         <div><span>Fatture</span><b id="fe-n">–</b></div>
         <div><span>Totale in euro</span><b id="fe-eur">–</b></div>
         <div><span>Da comunicare</span><b id="fe-com">–</b></div>
         <div><span>Pagamento da agganciare</span><b id="fe-pag">–</b></div>
+        <div><span>Autofatture da emettere</span><b id="fe-af">–</b></div>
       </div>
-      <p class="muted">Fatture di fornitori esteri lette dai PDF (posta e Drive). Ognuna va comunicata al commercialista per l'integrazione o l'autofattura allo SDI (TD17 servizi, TD18 beni UE) entro il 15 del mese dopo la ricezione: la proposta è indicativa, decide il commercialista. Il pagamento si aggancia in banca, con l'estratto della carta o con PayPal. Prima del 2026 sono storiche: archiviate, senza avvisi. Toccate una fattura per i dettagli.</p>
+      <p class="muted">Fatture di fornitori esteri lette dai PDF (posta e Drive). Ognuna va comunicata al commercialista per l'integrazione o l'autofattura allo SDI (TD17 servizi, TD18 beni UE) entro il 15 del mese dopo la ricezione: la proposta è indicativa, decide il commercialista. Il pagamento si aggancia in banca, con l'estratto della carta o con PayPal. Prima del 2026 sono storiche: archiviate, senza avvisi. Toccate una fattura per i dettagli e per registrare l'autofattura emessa su Aruba (numero, data e giorno di invio allo SdI). Un'autofattura inviata dopo la scadenza genera la proposta di ravvedimento qui sotto.</p>
+      <div id="fe-rav"></div>
       <div id="fe-lista"></div>
     </div>
     <div id="p-tributi" hidden>
@@ -1293,6 +1295,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=2f6cc7a5"></script>
+<script src="app.js?v=f80c48a4"></script>
 </body>
 </html>

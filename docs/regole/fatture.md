@@ -27,7 +27,7 @@
 - Gli identificativi italiani possono essere "IT + 11 cifre" o solo 11 cifre. Un identificativo assente o illeggibile richiede verifica e non prova che il fornitore sia estero.
 - Il ricalcolo storico senza riepilogo non stima il 22% per identificativi esteri o ignoti.
 - Una fattura estera non espone IVA italiana. Se l'IVA c'è, la fattura segue le regole italiane.
-- L'autofattura e le bolle doganali non sono gestite qui: si trattano con il commercialista.
+- Le bolle doganali non sono gestite qui: si trattano con il commercialista. L'autofattura si emette su Aruba; il gestionale non la emette, ma ne controlla la presenza e i tempi (titolare, 08/12/2026: vedi le regole sulle fatture estere in [fisco](fisco.md#fatture-estere-impresasemplice-decisione-del-titolare-12112026)).
 
 ## Fattura e pagamento sono fatti distinti
 - Fattura: dare costo (e IVA se applicabile), avere debito fornitore.
