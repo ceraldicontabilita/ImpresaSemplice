@@ -60,7 +60,7 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 /**
- * Cassa Ceraldi 4.3: conto NON FISCALE sulla Epson TM-T20III di rete.
+ * Cassa Ceraldi 4.4: conto NON FISCALE sulla Epson TM-T20III di rete.
  * Prova in ordine ePOS HTTPS, ePOS HTTP e porta 9100 (ESC/POS), ricorda la via che funziona
  * e sa cercare la stampante nella rete del tablet se l'IP condiviso non risponde.
  */
@@ -104,7 +104,7 @@ public class CassaActivity extends Activity {
   String euro(int c) { return String.format(Locale.ITALY, "%.2f €", c / 100.0); }
 
   LinearLayout rigaLink;
-  static final int COLONNE = 3;
+  int colonne() { android.util.DisplayMetrics m = getResources().getDisplayMetrics(); return m.widthPixels > m.heightPixels ? 4 : 3; }
 
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
@@ -125,8 +125,9 @@ public class CassaActivity extends Activity {
 
     // Corpo come la cassa web: prodotti a sinistra, a destra il TOTALE sempre in vista e il conto.
     LinearLayout corpo = fila(); root.addView(corpo, new LinearLayout.LayoutParams(-1, 0, 1));
-    ScrollView scProdotti = new ScrollView(this); grid = new LinearLayout(this); grid.setOrientation(LinearLayout.VERTICAL); scProdotti.addView(grid);
-    corpo.addView(scProdotti, new LinearLayout.LayoutParams(0, -1, 3));
+    // Nessuno scorrimento: le righe di tasti si dividono l'altezza disponibile, così entrano tutti.
+    grid = new LinearLayout(this); grid.setOrientation(LinearLayout.VERTICAL);
+    corpo.addView(grid, new LinearLayout.LayoutParams(0, -1, 3));
     LinearLayout lato = new LinearLayout(this); lato.setOrientation(LinearLayout.VERTICAL); lato.setPadding(dp(6), 0, 0, 0);
     corpo.addView(lato, new LinearLayout.LayoutParams(0, -1, 2));
     totale = testo("TOTALE\n0,00 €", 30, true); totale.setGravity(Gravity.END); totale.setBackgroundColor(Color.parseColor("#1d6b73")); totale.setTextColor(Color.WHITE);
@@ -156,13 +157,15 @@ public class CassaActivity extends Activity {
 
   Button piccolo(String s, Runnable f) { Button x = bottone(s, null, f); x.setTextSize(13); x.setMinHeight(dp(40)); x.setMinimumHeight(dp(40)); x.setPadding(dp(4), 0, dp(4), 0); return x; }
 
+  @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); if (catalogo.length() > 0) mostra(); }
+
   @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); gestisci(intent); }
 
   void aggiornaInfo() {
     String locale = pref.getString("ip_locale", "");
     String via = pref.getString("via", "");
     String s = "Stampante: " + (locale.isEmpty() ? (ipCondiviso.isEmpty() ? "da configurare" : ipCondiviso + " (condivisa)") : locale + " (trovata su questo tablet)")
-        + (via.isEmpty() ? "" : " · via " + via) + " · app 4.3";
+        + (via.isEmpty() ? "" : " · via " + via) + " · app 4.4";
     ui.post(() -> stampanteInfo.setText(s));
   }
 
@@ -201,17 +204,17 @@ public class CassaActivity extends Activity {
       int n = Integer.compare(a.optInt("centesimi"), b.optInt("centesimi"));
       return n != 0 ? n : ordine.compare(a.optString("nome"), b.optString("nome"));
     });
-    LinearLayout f = null;
+    LinearLayout f = null; final int COLONNE = colonne();
     for (int i = 0; i < prodotti.size(); i++) {
       JSONObject p = prodotti.get(i); final String nome = p.optString("nome"); final int prezzo = p.optInt("centesimi");
       final boolean libero = libero(nome);
-      if (i % COLONNE == 0) { f = fila(); grid.addView(f); }
+      if (i % COLONNE == 0) { f = fila(); grid.addView(f, new LinearLayout.LayoutParams(-1, 0, 1)); }
       Button t = bottone((libero ? "Importo libero" : euro(prezzo)) + "\n" + nome, null, () -> { if (libero) chiedi(nome); else aggiungi(nome, prezzo); });
       String colore = p.optString("colore"); boolean ok = false; for (String c : COLORI) ok |= c.equals(colore);
-      t.setBackgroundColor(Color.parseColor(ok ? colore : COLORI[i % COLORI.length])); t.setTextColor(Color.WHITE); t.setTextSize(16); t.setMinHeight(dp(74)); t.setMinimumHeight(dp(74)); t.setPadding(dp(2), dp(2), dp(2), dp(2));
-      f.addView(t, peso(1));
+      t.setBackgroundColor(Color.parseColor(ok ? colore : COLORI[i % COLORI.length])); t.setTextColor(Color.WHITE); t.setTextSize(prodotti.size() > 24 ? 13 : 15); t.setMinHeight(0); t.setMinimumHeight(0); t.setPadding(dp(2), 0, dp(2), 0);
+      LinearLayout.LayoutParams pt = new LinearLayout.LayoutParams(0, -1, 1); pt.setMargins(dp(2), dp(2), dp(2), dp(2)); f.addView(t, pt);
     }
-    if (prodotti.size() % COLONNE != 0 && f != null) for (int i = prodotti.size() % COLONNE; i < COLONNE; i++) f.addView(new View(this), peso(1));
+    if (prodotti.size() % COLONNE != 0 && f != null) for (int i = prodotti.size() % COLONNE; i < COLONNE; i++) f.addView(new View(this), new LinearLayout.LayoutParams(0, -1, 1));
     aggiorna();
   }
 
