@@ -9,6 +9,8 @@ Aggiornato l'8 dicembre 2026. Per chiudere una riga servono l'esito del caso d'u
 - `tributi_prove` collega ogni tributo ai PDF già in archivio (quietanze F24, deleghe corrette CIVIS, comunicazioni di sgravio, cartelle, dichiarazioni). Nessun nuovo file caricato: i PDF erano già in `documenti`.
 - `tributi_pagina` ha due colonne in coda: `riconciliazione` (esito e fonte) e `prove` (PDF collegati). `tributi_elenco_stati` dà la categoria per codice/anno/mese.
 - Restano senza prova di pagamento: IMU 3918/2020 (3.574), 1040 08/2026 (310), diritto camerale 2026 (191,50), cartella Comune San Giorgio a Cremano (119,51), residuo cartella 770/2022 07120260047221830 (6.480,09 dopo sgravio 2026S0346384). Da chiedere al commercialista: quietanza IVA 06/2024 (1.463,15) dichiarata versata ma assente dal Cassetto.
+- Riscontro bancario (08/12/2026): `tributi_prove.movimento_id` e `esito_banca`. Su 65 prove con F24: 25 pagate con addebito I24 in banca, 4 compensate (F24 a saldo zero, es. DSOS 2020 con credito IVA 6869), 35 anteriori agli estratti (inizio 02/10/2017), 1 senza addebito (F24 cartaceo 16/10/2018, 2.409,76). Gli F24 bancari 2026 fino al 30/11 corrispondono tutti al Cassetto: diritto camerale 2026 e 1040 08/2026 non risultano versati; nessun addebito per la cartella del Comune di San Giorgio a Cremano.
+- IMU acconto 2026: due F24 del 16/06/2026 (1.969,10 e 2.179,10) contengono entrambi 3918 2026 3.574 con compensazione 6099 1.604,90, entrambi addebitati. Da verificare con il commercialista: possibile doppio versamento.
 - Da fare: conferma del titolare degli abbinamenti (`da_confermare=false`, `confermato_il`).
 
 ## Ripresa del lavoro — decisioni del titolare del 4 dicembre 2026
