@@ -62,7 +62,7 @@
       },
     }));
   }
-  function moduloAutofattura(x, det) {
+  function moduloAutofattura(x, det, dopo) {
     const af = x.af;
     if (!af) return;
     const riga = (k, v) => { const r = el("tr"); r.append(el("td", {}, k), el("td", { style: "overflow-wrap:anywhere" }, v)); return r; };
@@ -75,7 +75,7 @@
     if (af.scadenza_integrazione) tb.append(riga("Scadenza", data(af.scadenza_integrazione) + (af.giorni_ritardo ? " · ritardo di " + af.giorni_ritardo + " giorni" : "")));
     if (af.autofattura_non_dovuta) tb.append(riga("Non dovuta", af.autofattura_non_dovuta));
     det.append(el("h4", {}, "Autofattura"), tb);
-    const ricarica = async () => { await caricaEstere(); };
+    const ricarica = async () => { if (dopo) await dopo(); else await caricaEstere(); };
     if (af.autofattura_numero) {
       det.append(pulsanteGC("Togli l'autofattura", async (b) => {
         const m = window.prompt("Perché togli l'autofattura " + af.autofattura_numero + "?"); if (!m || !m.trim()) return;

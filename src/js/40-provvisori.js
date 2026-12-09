@@ -234,9 +234,11 @@
     $("pn-ver-l").textContent = "Saldo a fine periodo"; $("pn-ver").textContent = righe.length ? cassaEuro(righe[0].saldo) : "–";
     const descr = reg === "cassa" ? (x) => x.fornitore || (x.tipo === "corrispettivi" ? "Corrispettivi" : "Banca")
       : reg === "banca" ? (x) => x.fornitore || x.assegno_beneficiario || x.descrizione : (x) => x.descrizione;
-    const dettBanca = (x) => { const t = x.fatture ? "Fattura " + x.fatture : (x.fornitore ? x.descrizione : "");
+    const dettBancaBase = (x) => { const t = x.fatture ? "Fattura " + x.fatture : (x.fornitore ? x.descrizione : "");
       if (!x.assegno_numero) return t; const b = el("button", { type: "button", class: "btn small sec", title: "Di chi è questo assegno?" }, "Assegno ", pnMarca(x.assegno_numero)); b.addEventListener("click", (e) => { e.stopPropagation(); schedaAssegnoRapida(x); });
       return el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, b, t ? el("span", {}, t) : ""); };
+    const dettBanca = (x) => { const base = dettBancaBase(x); if (!addebitoCarta(x)) return base;
+      return el("span", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, bottoneAddebitoCarta(x), base || ""); };
     const dett = reg === "cassa" ? (x) => x.dettaglio : reg === "banca" ? dettBanca : (x) => x.dettaglio || "";
     const l = $("lista-pn"); l.replaceChildren();
     if (!righe.length) { l.append(el("p", { class: "muted" }, "Nessuna operazione in questo periodo.")); return; }
@@ -251,7 +253,7 @@
       gruppo: (x) => x.data,
       titoloGruppo: (g, items) => { const net = items.reduce((s, y) => s + Number(y.entrata) - Number(y.uscita), 0); return data(g) + " · " + items.length + (items.length === 1 ? " operazione" : " operazioni") + " · " + segnoEuro(net); },
       classe: (x) => (x.esito === "da_verificare" ? "giallo" : ""),
-      dettaglio: (x, d) => d.replaceChildren(el("p", {}, x.nota || x.descrizione || "Nessun altro dettaglio.")),
+      dettaglio: (x, d) => d.replaceChildren(el("p", {}, x.nota || x.descrizione || "Nessun altro dettaglio."), ...(reg === "banca" && addebitoCarta(x) ? [bottoneAddebitoCarta(x)] : [])),
     }));
   }
   $("pn-registro").addEventListener("change", () => { $("pn-mese").value = ""; pnRegPrec = null; disegnaPrimaNota(); });
