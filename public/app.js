@@ -9109,15 +9109,26 @@
   async function caricaGuardare() {
     avviso(""); const box = $("p-guardare"); box.replaceChildren(el("p", { class: "muted" }, "Carico…"));
     const avanzamento = Promise.resolve(db.rpc("controllo_giornaliero_avanzamento")).catch(error => ({error}));
+    const daCaricare = Promise.resolve(db.rpc("da_caricare")).catch(error => ({error}));
     const r = await db.rpc("cose_da_guardare"); if (r.error) { box.replaceChildren(); avviso("Lettura non riuscita: " + r.error.message); return; }
     const d = r.data || {}, voci = d.voci || [], ordine = { rosso: 0, giallo: 1, info: 2 };
     const stato = el("div", {}, el("p", {class:"muted", role:"status"}, "Carico avanzamento."));
     avanzamento.then(esito => stato.replaceChildren(cgAvanzamento(esito)));
+    const caricare = el("div", {});
+    daCaricare.then(({data, error}) => {
+      if (error || !Array.isArray(data)) return;
+      if (!data.length) { caricare.replaceChildren(el("section", {class: "cg-card"}, el("h3", {}, "Da caricare"), el("p", {class: "muted"}, "Niente da caricare: la contabilità è aggiornata."))); return; }
+      const lista = el("ul", {class: "cg-coda"});
+      data.forEach((x) => { const b = el("button", {type: "button", class: x.gravita === "rosso" ? "" : "sec"}, "Carica"); b.addEventListener("click", () => vaiA(x.pagina));
+        lista.append(el("li", {class: x.gravita}, el("span", {class: "p", "aria-hidden": "true"}), el("div", {}, el("b", {}, x.titolo), el("span", {class: "d"}, x.dettaglio || "")), b)); });
+      caricare.replaceChildren(el("section", {class: "cg-card"}, el("h3", {}, "Da caricare per avere la contabilità aggiornata"), lista));
+    });
     const NOME = { tutte: "Tutte", rosso: "Da fare", giallo: "Da controllare", info: "Da sapere" };
     const disegna = () => {
       box.replaceChildren();
       const pill = el("div", { class: "cg-pill", role: "group", "aria-label": "Quali mostrare" });
       Object.entries(NOME).forEach(([k, t]) => { const n = k === "tutte" ? voci.length : voci.filter((x) => x.gravita === k).length; const b = el("button", { type: "button", class: k === cgFiltro ? "on" : "", "aria-pressed": String(k === cgFiltro) }, t + " " + n); b.addEventListener("click", () => { cgFiltro = k; disegna(); }); pill.append(b); });
+      box.append(caricare);
       const k = el("div", { class: "cg-kpi" }); (d.cifre || []).forEach((c) => k.append(el("div", {}, el("small", {}, c.etichetta), el("b", {}, c.valore), c.nota ? el("span", {}, c.nota) : ""))); box.append(k);
       const lista = voci.filter((x) => cgFiltro === "tutte" || x.gravita === cgFiltro).sort((a, b) => ordine[a.gravita] - ordine[b.gravita]);
       const coda = el("ul", { class: "cg-coda" });
