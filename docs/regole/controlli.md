@@ -2,6 +2,15 @@
 
 [Regole comuni](../AGENT_RULES.md)
 
+## Da caricare (titolare, 9/12/2026)
+La pagina «Cose da guardare» mostra il riquadro «Da caricare» (funzione `da_caricare()`, solo lettura): dice cosa manca per avere la contabilità aggiornata e porta alla pagina dove caricarlo.
+- Estratto conto bancario: ultimo movimento del conto principale prima della fine del mese scorso (con 2 giorni di margine) → «Carica l'estratto conto bancario».
+- Corrispettivi XML: giorni senza chiusura negli ultimi 60 giorni (dal 1/1/2026), raggruppati in periodi → «Scarica i corrispettivi XML dal … al …». Un giorno di chiusura del locale si ignora, mai stimato.
+- Buste paga: chi ha avuto buste negli ultimi 3 mesi e non ha quella del mese scorso (13ª e 14ª escluse).
+- Fatture estere 2026 senza pagamento collegato → serve l'estratto della carta, di PayPal o di SumUp.
+- Lettura della posta ferma da più di un giorno.
+La posta (fatture estere, cedolini, F24, PayPal) è già letta ogni pochi minuti dai cron `posta-leggi`, `leggi-fatture-estere`, `leggi-cedolini`; registrazione e collegamento ai movimenti partono da soli quando l'estratto è caricato. Il titolare carica solo ciò che il riquadro chiede.
+
 ## Regole degli agenti (decise dal titolare)
 Raccolta delle regole che il titolare conferma per gli agenti. Ogni regola ha un livello: guidato (segnala), assistito (propone l'azione con un clic), autonomo (esegue da sola, solo se il titolare l'ha accesa). A scrivere è sempre la regola fissa approvata, con i writer ufficiali, mai l'intelligenza artificiale che decide. Ogni azione resta nello storico e si può annullare.
 

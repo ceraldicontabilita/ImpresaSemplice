@@ -13,6 +13,10 @@ Aggiornato l'8 dicembre 2026. Per chiudere una riga servono l'esito del caso d'u
 - IMU acconto 2026: due F24 del 16/06/2026 (1.969,10 e 2.179,10) contengono entrambi 3918 2026 3.574 con compensazione 6099 1.604,90, entrambi addebitati. Da verificare con il commercialista: possibile doppio versamento.
 - Da fare: conferma del titolare degli abbinamenti (`da_confermare=false`, `confermato_il`).
 
+## Da caricare e fornitori (9 dicembre 2026)
+- Migrazione `20261209120000_da_caricare.sql`: `da_caricare()` e il riquadro «Da caricare» in Cose da guardare (estratto banca, corrispettivi mancanti, buste paga, fatture estere senza pagamento, posta ferma).
+- Solo database, senza migrazione: import delle 65 fatture ricevute mancanti (fatture 1265→1330); 8 fornitori classificati come non merce; Anatrella, Euromercato e Coni Galasso come merce; 15 associazioni articolo corrette; nuovi nomi in `nomi_nostri`. Da ricontrollare: l'ultimo lotto di associazioni Anatrella/Euromercato/Coni Galasso è stato interrotto per timeout.
+
 ## Ripresa del lavoro — decisioni del titolare del 4 dicembre 2026
 
 - Gli allegati servono a confrontare il patrimonio esistente e integrare soltanto ciò che manca. Una sola copia operativa per documento. Scartare i duplicati in ingresso; eliminare le copie ridondanti già censite dopo riscontro e riallineamento dei riferimenti al documento primario. Il titolare ha autorizzato questa pulizia: non chiedere di nuovo il permesso per la stessa operazione. La regola completa è in [Documenti e originali](regole/documenti.md#duplicati).
