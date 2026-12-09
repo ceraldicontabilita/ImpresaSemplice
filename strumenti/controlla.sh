@@ -7,6 +7,7 @@ KO=0
 passo() { echo; echo "== $1"; }
 passo "1. public/ allineato con src/"
 node strumenti/costruisci_sito.js --controlla || KO=1
+node strumenti/genera_schede_pagine.js --controlla || KO=1
 node docs/strumenti/prova_fatture_emesse.js || KO=1
 node docs/strumenti/prova_scadenza_copia.js || KO=1
 node docs/strumenti/prova_ritenute.js || KO=1

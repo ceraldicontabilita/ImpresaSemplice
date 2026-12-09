@@ -1,0 +1,225 @@
+{
+  "s1/cose-da-guardare": {
+    "scopo": "Dire ogni mattina cosa serve al titolare: cosa caricare, cosa decidere, cosa controllare.",
+    "chi": "Titolare",
+    "legge": ["cose_da_guardare()", "da_caricare()", "controllo_giornaliero_avanzamento()"],
+    "scrive": [],
+    "scaletta": [
+      "Apri «Da caricare»: ogni voce rossa dice cosa caricare (estratto conto, corrispettivi XML dal … al …, buste paga) e porta alla pagina giusta.",
+      "Carica il dato richiesto: la voce sparisce quando il dato c'è.",
+      "Apri «Serve a te»: prima le voci rosse (da fare), poi le gialle (da controllare).",
+      "Controlla «Tributi: la cifra torna?» e l'avanzamento delle verifiche."
+    ]
+  },
+  "s1/importa": {
+    "scopo": "Caricare fatture e corrispettivi in XML, P7M o ZIP e registrarli.",
+    "chi": "Titolare",
+    "legge": ["fatture", "corrispettivi", "lotti_riepilogo_import()"],
+    "scrive": ["fatture", "corrispettivi", "soggetti"],
+    "scaletta": [
+      "Scegli i file (XML, P7M o ZIP) e premi «Importa file».",
+      "Leggi l'esito: Già presenti, Registrati, Scartati.",
+      "Se compaiono «Decidi i prodotti» o «Classifica fornitori», aprili e decidi.",
+      "I doppioni si scartano da soli; non si importano due volte."
+    ]
+  },
+  "s2/fatture": {
+    "scopo": "Elenco delle fatture ricevute con fornitore, importo, stato di pagamento e originale.",
+    "chi": "Titolare, commercialista",
+    "legge": ["fatture", "soggetti"],
+    "scrive": [],
+    "scaletta": [
+      "Filtra per anno, fornitore o stato.",
+      "Apri la fattura: l'originale XML è in Storage.",
+      "Da qui vai al pagamento collegato o a «Da pagare» se è aperta."
+    ]
+  },
+  "s2/estere": {
+    "scopo": "Fatture di fornitori esteri arrivate per posta, con autofattura TD17/TD18 e pagamento.",
+    "chi": "Titolare",
+    "legge": ["fatture_estere", "fatture_estere_autofatture"],
+    "scrive": ["fatture_estere"],
+    "scaletta": [
+      "Controlla che il pagamento sia stato fatto con carta o PayPal aziendale, non con carta personale.",
+      "Il 2025 è escluso dalle autofatture.",
+      "Prepara la bozza di autofattura solo dopo il controllo del pagamento.",
+      "Collega il pagamento dall'estratto della carta, di PayPal o di SumUp."
+    ]
+  },
+  "s2/corrispettivi": {
+    "scopo": "Chiusure giornaliere del registratore, lette dagli XML dei corrispettivi.",
+    "chi": "Titolare",
+    "legge": ["corrispettivi"],
+    "scrive": ["corrispettivi"],
+    "scaletta": [
+      "Se «Da caricare» segnala giorni mancanti, scarica gli XML dal portale Fatture e Corrispettivi per quel periodo.",
+      "Carica gli XML: ogni giorno entra una sola volta.",
+      "Un giorno di chiusura del locale resta senza corrispettivo: non si stima mai."
+    ]
+  },
+  "s2/fornitori": {
+    "scopo": "Anagrafica dei fornitori con metodo di pagamento e regole di magazzino e lotti.",
+    "chi": "Titolare",
+    "legge": ["soggetti", "lotti_fornitori"],
+    "scrive": ["soggetti", "lotti_fornitori"],
+    "scaletta": [
+      "Fornitore nuovo: scegli «cassa o banca».",
+      "Se vende alimenti: scegli «entra in magazzino» e «entra nei lotti».",
+      "Spese, buste, cancelleria e spese varie non entrano mai nei lotti."
+    ]
+  },
+  "s3/estratti-tutti": {
+    "scopo": "Estratti conto di banca, carte, PayPal e SumUp, dal più recente al più vecchio.",
+    "chi": "Titolare",
+    "legge": ["movimenti_banca", "estratti", "estratti_elenco"],
+    "scrive": ["movimenti_banca"],
+    "scaletta": [
+      "Carica l'estratto conto bancario (Saldo e movimenti C/C, PDF) quando «Da caricare» lo chiede.",
+      "Controlla che il mese sia coperto fino all'ultimo giorno.",
+      "Apri un movimento: il collegamento porta alla riga evidenziata."
+    ]
+  },
+  "s3/registrazioni": {
+    "scopo": "Prima nota di cassa e banca: ogni fatto alla sua data.",
+    "chi": "Titolare, commercialista",
+    "legge": ["prima_nota"],
+    "scrive": ["prima_nota"],
+    "scaletta": [
+      "Scegli cassa o banca e il mese.",
+      "Controlla le registrazioni automatiche: la data è quella del fatto.",
+      "Le differenze di cassa o banca si spiegano, non si cancellano."
+    ]
+  },
+  "s3/collegare": {
+    "scopo": "Collegare i movimenti di banca ai documenti che li spiegano.",
+    "chi": "Titolare",
+    "legge": ["movimenti_banca", "banca_collegamenti", "documenti_candidati()"],
+    "scrive": ["banca_collegamenti"],
+    "scaletta": [
+      "Apri un movimento senza spiegazione.",
+      "Guarda i candidati: importo al centesimo, fornitore e data compatibile.",
+      "Conferma solo se il candidato è uno; con più candidati scegli tu.",
+      "Se non c'è nessun documento, manca un documento: si chiede, non si inventa."
+    ]
+  },
+  "s3/pagare": {
+    "scopo": "Fatture aperte da pagare, con scadenza e metodo.",
+    "chi": "Titolare",
+    "legge": ["fatture", "banca_collegamenti"],
+    "scrive": [],
+    "scaletta": [
+      "Ordina per scadenza.",
+      "Paga in banca o in cassa: il pagamento si collega quando entra nell'estratto.",
+      "La fattura si chiude solo con il pagamento riscontrato."
+    ]
+  },
+  "s5/tributi": {
+    "scopo": "Tributi per periodo: dovuto, pagato e se la cifra torna.",
+    "chi": "Titolare, commercialista",
+    "legge": ["tributi_fascicolo"],
+    "scrive": [],
+    "scaletta": [
+      "Apri i tributi con la cifra che non torna.",
+      "Cerca la quietanza F24 o il ravvedimento che spiega la differenza.",
+      "Un periodo mancante si segnala come non pagato solo dopo aver cercato compensazioni."
+    ]
+  },
+  "s5/avvisi": {
+    "scopo": "Avvisi e cartelle esattoriali con le rate dei piani di rateizzazione.",
+    "chi": "Titolare",
+    "legge": ["riscossione_rateizzi_elenco"],
+    "scrive": ["riscossione_rate"],
+    "scaletta": [
+      "Controlla prima i tributi che la cartella contiene: già pagati o da pagare.",
+      "Le rate nascono solo dal piano di rateizzazione o dalla lettera di accoglimento.",
+      "Collega il pagamento alla rata con numero cartella, codice avviso o IUV."
+    ]
+  },
+  "s6/f24": {
+    "scopo": "Modelli F24 letti dalla posta, con quietanza e addebito in banca.",
+    "chi": "Titolare, commercialista",
+    "legge": ["f24_unici", "f24_movimenti"],
+    "scrive": ["f24_movimenti"],
+    "scaletta": [
+      "Controlla gli F24 senza movimento di banca: usa «Cerca il movimento di banca».",
+      "La quietanza chiude il tributo; l'addebito si collega alla riga dell'estratto.",
+      "Ogni F24 senza quietanza ha un avviso 5 giorni prima della scadenza."
+    ]
+  },
+  "s12/cedolini": {
+    "scopo": "Buste paga dei collaboratori, lette dalla posta dello studio.",
+    "chi": "Titolare",
+    "legge": ["cedolini", "partitario_stipendi"],
+    "scrive": ["cedolini"],
+    "scaletta": [
+      "Se «Da caricare» segnala buste mancanti, aspetta la posta dello studio o caricale qui.",
+      "Controlla le stampe di controllo: la versione definitiva le sostituisce.",
+      "Il bonifico a un collaboratore si associa alla sua posizione dal fascicolo paghe."
+    ]
+  },
+  "s14/associa": {
+    "scopo": "Decidere a quale nome nostro corrisponde ogni prodotto in fattura.",
+    "chi": "Titolare",
+    "legge": ["articoli_fornitore", "nomi_nostri", "lotti_fornitori"],
+    "scrive": ["articoli_fornitore", "nomi_nostri"],
+    "scaletta": [
+      "Scegli «da decidere» per vedere solo i prodotti in attesa.",
+      "Associa a un nome nostro esistente o creane uno nuovo.",
+      "Scarta spese, buste, cancelleria e spese varie: non entrano nei lotti.",
+      "In coda entrano solo righe da fatture dal 2026 di fornitori classificati come merce."
+    ]
+  },
+  "s14/cataloghi": {
+    "scopo": "Cataloghi dei fornitori di merce con gli articoli e le associazioni.",
+    "chi": "Titolare",
+    "legge": ["cataloghi_fornitori_articoli", "cataloghi_fornitori_riepilogo"],
+    "scrive": [],
+    "scaletta": [
+      "Apri un fornitore e controlla gli articoli associati.",
+      "Correggi un'associazione sbagliata dalla pagina «Associa»."
+    ]
+  },
+  "s14/produzione": {
+    "scopo": "Produrre una ricetta e generare i lotti dei prodotti finiti.",
+    "chi": "Laboratorio (tablet), titolare",
+    "legge": ["ricette", "ricette_ingredienti", "lotti"],
+    "scrive": ["produzioni", "produzioni_ingredienti", "lotti"],
+    "scaletta": [
+      "Scegli la ricetta (create e modificate solo dal titolare).",
+      "Conferma la quantità: lo scarico consuma prima il lotto più vecchio (FIFO).",
+      "Stampa l'etichetta del lotto prodotto."
+    ]
+  },
+  "s14/magazzino": {
+    "scopo": "Giacenza per lotto, con scadenze.",
+    "chi": "Laboratorio, titolare",
+    "legge": ["lotti"],
+    "scrive": [],
+    "scaletta": [
+      "Controlla i lotti in scadenza entro 7 giorni.",
+      "Lotto scaduto con giacenza: propone lo smaltimento, non si chiude da solo.",
+      "Merce comprata da oltre 60 giorni mai scaricata: rispondi se è ancora in magazzino."
+    ]
+  },
+  "s14/ricezione": {
+    "scopo": "Ricevere la merce in consegna e crearne i lotti.",
+    "chi": "Laboratorio",
+    "legge": ["fatture", "ordini", "ordini_righe"],
+    "scrive": ["lotti"],
+    "scaletta": [
+      "Apri la consegna o la fattura del fornitore.",
+      "Controlla righe e quantità, scrivi il lotto del fornitore se c'è.",
+      "Conferma: ogni riga alimentare crea il suo lotto."
+    ]
+  },
+  "s15/haccp": {
+    "scopo": "Registri e controlli HACCP del laboratorio.",
+    "chi": "Laboratorio, titolare",
+    "legge": ["haccp_registri", "haccp_registrazioni", "haccp_anomalie"],
+    "scrive": ["haccp_registrazioni"],
+    "scaletta": [
+      "Compila il controllo del giorno.",
+      "Le anomalie restano visibili e non si nascondono."
+    ]
+  }
+}
