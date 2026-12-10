@@ -2,12 +2,12 @@
   async function caricaEmesse() {
     const box = $("em-box"); box.textContent = "Carico…";
     const r = await tutteLePagine(() => db.from("fatture_emesse")
-      .select("id,numero,data,tipo_documento,cessionario_nome,cessionario_piva,importo_totale,soggetto_id")
+      .select("id,numero,data,tipo_documento,cessionario_nome,cessionario_piva,importo_totale,soggetto_id,nei_corrispettivi")
       .order("data", { ascending: false }).order("numero", { ascending: false }).order("id"));
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || []; box.textContent = "";
     const tot = righe.reduce((t, x) => t + Number(x.importo_totale || 0), 0);
-    box.append(cifreGC([["Totale emesso", soldi(tot)], ["Fatture", String(righe.length)]]));
+    box.append(cifreGC([["Totale emesso", soldi(tot)], ["Fatture", String(righe.length)], ["Aggiunte ai corrispettivi", String(righe.filter((x) => !x.nei_corrispettivi).length) + " · le altre sono già negli scontrini"]]));
     if (!righe.length) { box.append(el("p", { class: "muted" }, "Nessuna fattura emessa.")); return; }
     const colonne = [
       { t: "Numero", v: (x) => x.numero, forte: true },
@@ -15,6 +15,18 @@
       { t: "Cliente", v: (x) => x.cessionario_nome || "" },
       { t: "Tipo", v: (x) => { const s = el("span", {}); if (x.tipo_documento) s.append(el("span", { class: "tag neutro" }, x.tipo_documento)); if (x.data < "2026-01-01") s.append(el("span", { class: "tag giallo" }, "storico")); return s; } },
       { t: "Totale", n: true, v: (x) => soldi(x.importo_totale) },
+      { t: "Nei ricavi", az: true, v: (x) => {
+        const scegli = async (nei) => {
+          if (x.nei_corrispettivi === nei) return;
+          const e = await db.rpc("fattura_emessa_corrispettivi", { p_id: x.id, p_nei: nei });
+          if (e.error) { avviso("Non salvato: " + e.error.message); return; }
+          x.nei_corrispettivi = nei; mostraPagina(); avviso("");
+        };
+        const a = pulsanteGC("Già nei corrispettivi", () => scegli(true), x.nei_corrispettivi ? "btn small" : "btn small sec");
+        const b = pulsanteGC("Aggiungi ai corrispettivi", () => scegli(false), x.nei_corrispettivi ? "btn small sec" : "btn small");
+        a.title = "La fattura è già dentro gli scontrini: non si somma ai ricavi"; b.title = "La fattura non è negli scontrini: si somma ai ricavi (IVA 22 % scorporata)";
+        return el("div", { class: "azioni" }, a, b);
+      } },
     ];
     const elenco = el("div", {});
     let pagina = 0;
