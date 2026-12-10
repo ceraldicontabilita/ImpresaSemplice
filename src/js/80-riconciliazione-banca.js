@@ -26,6 +26,24 @@
     const oltre30 = aperti.filter((x) => x.data_contabile < giorniFa(30)), oltre90 = aperti.filter((x) => x.data_contabile < giorniFa(90));
     const piuVecchio = aperti.length ? aperti.reduce((m, x) => (x.data_contabile < m ? x.data_contabile : m), aperti[0].data_contabile) : null;
     box.append(cifreGC([["Movimenti dal 2026", String(righe.length)], ["Spiegati", String(righe.length - aperti.length)], ["Da chiarire", String(aperti.length), vaiAiAperti], ["Senza motivo da oltre 30 giorni", String(oltre30.length), vaiAiAperti], ["Senza motivo da oltre 90 giorni", String(oltre90.length), vaiAiAperti], ["Il più vecchio senza motivo", piuVecchio ? data(piuVecchio) : "nessuno"]]));
+    // Quadratura degli estratti (logica di Dolibarr): saldo iniziale + movimenti = saldo finale; il saldo iniziale è il finale del precedente.
+    const quad = el("div", {}); box.append(quad);
+    Promise.resolve(db.from("estratti_quadratura").select("*").order("data_fine", { ascending: false })).then((q) => {
+      if (q.error) { quad.append(el("p", { class: "muted" }, "Quadratura estratti non disponibile: " + q.error.message)); return; }
+      const tutti = q.data || [], male = tutti.filter((x) => Math.abs(Number(x.differenza) || 0) >= 0.01 || Math.abs(Number(x.salto_rispetto_precedente) || 0) >= 0.01);
+      const vivo = tutti[0] ? tutti.filter((x) => x.conto_id === tutti[0].conto_id) : [];
+      const det = el("details", { class: "card" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Quadratura degli estratti: " + (tutti.length - male.length) + " su " + tutti.length + " quadrano" + (male.length ? " · " + male.length + " da controllare" : "")));
+      det.append(el("p", { class: "muted" }, "Per ogni estratto: saldo iniziale + movimenti caricati deve dare il saldo finale, e il saldo iniziale deve essere il finale del precedente. Qui il conto " + (vivo[0] ? (vivo[0].banca || "") + " …" + vivo[0].fine_iban : "") + ". Un estratto «provvisorio» è un periodo non ancora chiuso dalla banca."));
+      det.append(cifreGC([["Estratti controllati", String(tutti.length)], ["Quadrano", String(tutti.length - male.length)], ["Da controllare", String(male.length)], ["Saldo dell'ultimo estratto", soldi(vivo[0] ? vivo[0].saldo_finale : 0) + (vivo[0] ? " al " + data(vivo[0].data_fine) : "")]]));
+      det.append(tabellaGC([
+        { t: "Periodo", forte: true, v: (x) => data(x.data_inizio) + " – " + data(x.data_fine) + (x.provvisorio ? " · provvisorio" : "") },
+        { t: "Saldo iniziale", n: true, v: (x) => soldi(x.saldo_iniziale) },
+        { t: "Movimenti", n: true, v: (x) => soldi(x.movimenti) },
+        { t: "Saldo finale", n: true, v: (x) => soldi(x.saldo_finale) },
+        { t: "Quadra", v: (x) => (Math.abs(Number(x.differenza)) < 0.01 && Math.abs(Number(x.salto_rispetto_precedente) || 0) < 0.01 ? etichettaGC("sì", "fatto") : etichettaGC("differenza " + soldi(x.differenza) + (x.salto_rispetto_precedente ? " · salto " + soldi(x.salto_rispetto_precedente) : ""), "giallo")) },
+      ], vivo.slice(0, 24), { clic: () => { location.hash = "#/s3/estratti-tutti"; } }));
+      quad.append(det);
+    });
     // «Come si legge»: che cosa vuol dire «spiegato» e quanti ne spiega ogni regola
     const conteggio = {}; righe.forEach((x) => { if (x.spiegazione) conteggio[x.spiegazione] = (conteggio[x.spiegazione] || 0) + 1; });
     const aiuto = el("div", { class: "card", hidden: "" });
