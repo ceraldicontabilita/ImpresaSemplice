@@ -133,7 +133,12 @@
     else if (m[2] && m[3]) ricorda("apri_" + m[2], m[3]);
     sezione(z.id); return true;
   }
-  window.addEventListener("hashchange", () => { if (!$("v-elenco").hidden) apriDaIndirizzo(); });
+  window.addEventListener("hashchange", () => {
+    if (!$("v-elenco").hidden) { apriDaIndirizzo(); return; }
+    // Da una scheda di dettaglio (fattura, conto, estratto, prodotto, ricetta) un collegamento verso un'altra pagina deve portare lì (trovato dal vivo il 10/12/2026: l'indirizzo cambiava ma la pagina restava).
+    const m = location.hash.match(/^#\/(s\d+)\/([^/?]+)/);
+    if (m && ["v-dettaglio", "v-conto", "v-estratto", "v-prodotto", "v-ricetta"].some((v) => !$(v).hidden) && pila[pila.length - 1] !== m[1] + "/" + m[2]) { mostra("v-elenco"); apriDaIndirizzo(); }
+  });
   function sezione(id) {
     const z = SEZIONI.find((x) => x.id === id) || SEZIONI[2];
     sezioneAperta = z.id; ricorda("sezione", z.id); disegnaSezioni();
