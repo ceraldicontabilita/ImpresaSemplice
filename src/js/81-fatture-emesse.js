@@ -46,6 +46,18 @@
     }
     mostraPagina();
     box.append(elenco);
+    // Clienti (22/11/2026): stanno nell'anagrafica unica (soggetti); qui il quadro per cliente, letto dalle stesse fatture
+    const gruppi = new Map();
+    righe.forEach((x) => { const k = x.soggetto_id || "n:" + (x.cessionario_nome || ""); const g = gruppi.get(k) || { nome: x.cessionario_nome || "", piva: x.cessionario_piva || "", n: 0, tot: 0, ultima: "", collegato: !!x.soggetto_id }; g.n++; g.tot += Number(x.importo_totale || 0); if (!g.ultima || x.data > g.ultima) g.ultima = x.data; gruppi.set(k, g); });
+    const clienti = [...gruppi.values()].sort((a, b) => b.tot - a.tot);
+    box.append(el("h3", { style: "margin:16px 0 6px" }, "Clienti (" + clienti.length + ")"), tabellaGC([
+      { t: "Cliente", v: (x) => x.nome, forte: true },
+      { t: "Partita IVA", v: (x) => x.piva || "" },
+      { t: "Fatture", n: true, v: (x) => String(x.n) },
+      { t: "Totale emesso", n: true, v: (x) => soldi(x.tot) },
+      { t: "Ultima", v: (x) => data(x.ultima) },
+      { t: "Anagrafica", v: (x) => (x.collegato ? etichettaGC("in anagrafica", "fatto") : etichettaGC("manca partita IVA o codice fiscale", "giallo")) },
+    ], clienti));
     // Autofatture TD17/TD18/TD19 (10/12/2026): le emette la società ma l'XML la indica come cessionario,
     // quindi dal portale arrivano tra le ricevute. Non sono ricavi: si mostrano a parte, collegate all'XML e alla fattura estera.
     const af = await db.from("fatture_emesse_autofatture")
@@ -70,18 +82,6 @@
         { t: "XML", v: (x) => etichettaGC(x.stato_xml, x.fattura_id ? "fatto" : "rosso") },
       ], autof, { clic: (x) => (x.fattura_id ? apriFatturaDelLotto(x.fattura_id) : avviso("XML dell'autofattura " + x.numero + " non ancora caricato: scaricalo da Aruba o dal portale.")) }));
     }
-    // Clienti (22/11/2026): stanno nell'anagrafica unica (soggetti); qui il quadro per cliente, letto dalle stesse fatture
-    const gruppi = new Map();
-    righe.forEach((x) => { const k = x.soggetto_id || "n:" + (x.cessionario_nome || ""); const g = gruppi.get(k) || { nome: x.cessionario_nome || "", piva: x.cessionario_piva || "", n: 0, tot: 0, ultima: "", collegato: !!x.soggetto_id }; g.n++; g.tot += Number(x.importo_totale || 0); if (!g.ultima || x.data > g.ultima) g.ultima = x.data; gruppi.set(k, g); });
-    const clienti = [...gruppi.values()].sort((a, b) => b.tot - a.tot);
-    box.append(el("h3", { style: "margin:16px 0 6px" }, "Clienti (" + clienti.length + ")"), tabellaGC([
-      { t: "Cliente", v: (x) => x.nome, forte: true },
-      { t: "Partita IVA", v: (x) => x.piva || "" },
-      { t: "Fatture", n: true, v: (x) => String(x.n) },
-      { t: "Totale emesso", n: true, v: (x) => soldi(x.tot) },
-      { t: "Ultima", v: (x) => data(x.ultima) },
-      { t: "Anagrafica", v: (x) => (x.collegato ? etichettaGC("in anagrafica", "fatto") : etichettaGC("manca partita IVA o codice fiscale", "giallo")) },
-    ], clienti));
   }
 
   // Stato della lettura della posta (funzione posta_stato): quanti messaggi mancano, quando finisce, cosa è bloccato.

@@ -244,7 +244,8 @@
   "vuota": false,
   "testo": [],
   "legge": [
-   "fatture_emesse"
+   "fatture_emesse",
+   "fatture_emesse_autofatture"
   ],
   "rpc": [
    "fattura_emessa_corrispettivi"
@@ -254,7 +255,9 @@
   "edge": [],
   "dinamici": 0,
   "altrove": {
-   "tabelle": [],
+   "tabelle": [
+    "fatture_elenco"
+   ],
    "rpc": [
     "fattura_emessa_decidi"
    ]

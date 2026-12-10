@@ -6,7 +6,7 @@ Fonte: il codice in `src/js`. I dati per pagina sono in `docs/mappa/pagine.json`
 
 **Come si legge.** «Legge» = tabelle o viste interrogate dalla pagina o dalle funzioni del suo stesso file. «Scrive» = tabelle con insert/update/upsert/delete. «Funzioni» = RPC chiamate. «Anche via» = oggetti raggiunti passando da funzioni di altri file (per esempio il clic che apre una fattura). `dinamico` = il nome è in una variabile e non si legge dal codice.
 
-Pagine: 129 · con caricatore: 127 · vuote (solo scheda): 2 · oggetti del database usati dalle pagine: 210 · funzioni del database chiamate: 122
+Pagine: 129 · con caricatore: 127 · vuote (solo scheda): 2 · oggetti del database usati dalle pagine: 211 · funzioni del database chiamate: 122
 
 
 ## Pagine iniziali
@@ -56,9 +56,9 @@ Pagine: 129 · con caricatore: 127 · vuote (solo scheda): 2 · oggetti del data
 
 ### s2/emesse · Fatture emesse
 - Si apre con `caricaEmesse()` in `src/js/81-fatture-emesse.js`
-- Legge: `fatture_emesse`, `fatture_emesse_autofatture` (autofatture TD17/TD18/TD19, collegate all'XML in `fatture` e alla fattura estera)
+- Legge: `fatture_emesse`, `fatture_emesse_autofatture`
 - Funzioni: `fattura_emessa_corrispettivi()`
-- Anche via altre pagine: `fattura_emessa_decidi()`
+- Anche via altre pagine: `fatture_elenco`, `fattura_emessa_decidi()`
 
 ### s2/righeacquisti · Righe acquisti
 - Si apre con `caricaRigheAcquisti()` in `src/js/75-corrispettivi-e-righe-acquisti.js`
