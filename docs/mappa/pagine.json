@@ -1,0 +1,3337 @@
+[
+ {
+  "k": "s1/cose-da-guardare",
+  "sezione": "Pagine iniziali",
+  "nome": "Cose da guardare",
+  "pannello": "guardare",
+  "caricatore": "caricaGuardare",
+  "file": "56-cose-da-guardare.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [
+   "controllo_giornaliero_avanzamento",
+   "cose_da_guardare",
+   "da_caricare"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi_iva",
+    "posta_allegati",
+    "posta_messaggi"
+   ],
+   "rpc": [
+    "f24_collega_banca_manuale",
+    "f24_movimenti_candidati",
+    "f24_scollega_banca",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s1/dashboard",
+  "sezione": "Pagine iniziali",
+  "nome": "Dashboard",
+  "pannello": "dashboard",
+  "caricatore": "caricaDashboard",
+  "file": "74-dashboard-e-alert.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [
+   "dashboard_riepilogo"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s1/alert",
+  "sezione": "Pagine iniziali",
+  "nome": "Alert",
+  "pannello": "alert",
+  "caricatore": "caricaAlert",
+  "file": "74-dashboard-e-alert.js",
+  "vuota": false,
+  "legge": [
+   "documenti_alert_lettura"
+  ],
+  "rpc": [
+   "alert_riepilogo"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s1/inserisci",
+  "sezione": "Pagine iniziali",
+  "nome": "Inserisci",
+  "pannello": "inserisci",
+  "caricatore": "caricaInserisci",
+  "file": "72-inserisci.js",
+  "vuota": false,
+  "legge": [
+   "prima_nota"
+  ],
+  "rpc": [
+   "prima_nota_annulla_manuale"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s1/importa",
+  "sezione": "Pagine iniziali",
+  "nome": "Importa",
+  "pannello": "importa",
+  "caricatore": "preparaFileImporta",
+  "file": "73-importa.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s2/fatture",
+  "sezione": "Fatture e documenti",
+  "nome": "Fatture",
+  "pannello": "fatture",
+  "caricatore": "caricaMese",
+  "file": "01-copia-locale-delle-liste-che-crescono.js",
+  "vuota": false,
+  "legge": [
+   "corrispettivi_iva",
+   "fatture",
+   "fatture_archivio",
+   "fatture_iva",
+   "fatture_righe",
+   "fornitori_volume_anni",
+   "posta_allegati",
+   "posta_messaggi",
+   "prezzi_acquisto_storico"
+  ],
+  "rpc": [
+   "f24_collega_banca_manuale",
+   "f24_movimenti_candidati",
+   "f24_scollega_banca",
+   "fattura_emessa_decidi",
+   "riscossione_rata_candidati"
+  ],
+  "scrive": [
+   "posta_messaggi"
+  ],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi_giorni_senza",
+    "f24_banca_collegati",
+    "f24_banca_movimenti_senza_f24",
+    "f24_righe",
+    "fatture_elenco",
+    "fatture_emesse_corrispettivo"
+   ],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "riscossione_collega_rata",
+    "riscossione_scollega_rata"
+   ]
+  }
+ },
+ {
+  "k": "s2/estere",
+  "sezione": "Fatture e documenti",
+  "nome": "Fatture estere",
+  "pannello": "estere",
+  "caricatore": "caricaEstere",
+  "file": "58-fatture-estere.js",
+  "vuota": false,
+  "legge": [
+   "fatture_estere_autofattura_controllo",
+   "fatture_estere_ravvedimento_proposto",
+   "paypal_elenco"
+  ],
+  "rpc": [
+   "fattura_estera_autofattura_non_dovuta",
+   "fattura_estera_registra_autofattura",
+   "fattura_estera_togli_autofattura"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "riscossione_rate_stato"
+   ],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s2/emesse",
+  "sezione": "Fatture e documenti",
+  "nome": "Fatture emesse",
+  "pannello": "emesse",
+  "caricatore": "caricaEmesse",
+  "file": "81-fatture-emesse.js",
+  "vuota": false,
+  "legge": [
+   "fatture_emesse"
+  ],
+  "rpc": [
+   "fattura_emessa_corrispettivi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s2/righeacquisti",
+  "sezione": "Fatture e documenti",
+  "nome": "Righe acquisti",
+  "pannello": "righeacquisti",
+  "caricatore": "caricaRigheAcquisti",
+  "file": "75-corrispettivi-e-righe-acquisti.js",
+  "vuota": false,
+  "legge": [
+   "prezzi_acquisto_righe"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s2/corrispettivi",
+  "sezione": "Fatture e documenti",
+  "nome": "Corrispettivi",
+  "pannello": "corrispettivi",
+  "caricatore": "caricaCorrispettivi",
+  "file": "75-corrispettivi-e-righe-acquisti.js",
+  "vuota": false,
+  "legge": [
+   "corrispettivi"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s2/fornitori",
+  "sezione": "Fatture e documenti",
+  "nome": "Fornitori",
+  "pannello": "fornitori",
+  "caricatore": "caricaFornitori",
+  "file": "10-fornitori.js",
+  "vuota": false,
+  "legge": [
+   "corrispettivi",
+   "fatture_da_pagare",
+   "fatture_elenco",
+   "fatture_estere_autofattura_controllo",
+   "fornitori_scheda",
+   "fornitori_volume_anni",
+   "incassi_date_storico",
+   "incassi_operativi",
+   "incassi_riscontri",
+   "movimenti_banca",
+   "note_record",
+   "preventivi_pagamenti"
+  ],
+  "rpc": [
+   "carta_addebito_dettaglio",
+   "fornitore_esclusioni_salva",
+   "fornitore_salva",
+   "incasso_collega",
+   "incasso_menu_data",
+   "incasso_scollega",
+   "nota_record_aggiungi",
+   "nota_record_elimina"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_estera_autofattura_non_dovuta",
+    "fattura_estera_registra_autofattura",
+    "fattura_estera_togli_autofattura"
+   ]
+  }
+ },
+ {
+  "k": "s2/listini",
+  "sezione": "Fatture e documenti",
+  "nome": "Listini fornitori",
+  "pannello": "listini",
+  "caricatore": "caricaListini",
+  "file": "76-listini-dei-fornitori.js",
+  "vuota": false,
+  "legge": [
+   "listini_elenco",
+   "nomi_nostri"
+  ],
+  "rpc": [
+   "listino_collega"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "mese_nota_salva",
+    "scheda_tecnica_salva",
+    "tributo_fascicolo_salva"
+   ]
+  }
+ },
+ {
+  "k": "s2/archivio",
+  "sezione": "Fatture e documenti",
+  "nome": "Archivio",
+  "pannello": "archiviodoc",
+  "caricatore": "caricaArchivioDoc",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_anni",
+   "archivio_elenco",
+   "archivio_tipi",
+   "cataloghi_fornitori_articoli",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s2/atti",
+  "sezione": "Fatture e documenti",
+  "nome": "Atti amministrativi",
+  "pannello": "atti",
+  "caricatore": "caricaAtti",
+  "file": "77-atti-amministrativi.js",
+  "vuota": false,
+  "legge": [
+   "avvisi"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi_iva",
+    "posta_allegati",
+    "posta_messaggi"
+   ],
+   "rpc": [
+    "f24_collega_banca_manuale",
+    "f24_movimenti_candidati",
+    "f24_scollega_banca",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s2/protocollo",
+  "sezione": "Fatture e documenti",
+  "nome": "Scheda protocollo",
+  "pannello": "protocollo",
+  "caricatore": "caricaProtocollo",
+  "file": "78-scheda-protocollo.js",
+  "vuota": false,
+  "legge": [
+   "avvisi",
+   "collegamenti_bidirezionali",
+   "documenti",
+   "documenti_collegati",
+   "documenti_originali_storage",
+   "documenti_posizioni",
+   "documenti_riferimenti",
+   "documenti_testo",
+   "prima_nota_prove"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 1,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s2/posta",
+  "sezione": "Fatture e documenti",
+  "nome": "Posta in arrivo",
+  "pannello": "posta",
+  "caricatore": "caricaPosta",
+  "file": "82-posta-in-arrivo.js",
+  "vuota": false,
+  "legge": [
+   "mittenti_attendibili"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "posta_stato"
+   ]
+  }
+ },
+ {
+  "k": "s2/posta-parole",
+  "sezione": "Fatture e documenti",
+  "nome": "Posta da leggere",
+  "pannello": "postaleggere",
+  "caricatore": "caricaPostaLeggere",
+  "file": "83-posta-da-leggere.js",
+  "vuota": false,
+  "legge": [
+   "impostazioni_leggibili",
+   "posta_allegati",
+   "posta_allegati_conteggi",
+   "posta_da_leggere",
+   "posta_messaggi",
+   "posta_mittenti_scartati",
+   "posta_regole"
+  ],
+  "rpc": [],
+  "scrive": [
+   "posta_messaggi",
+   "posta_mittenti_scartati",
+   "posta_regole"
+  ],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi",
+    "corrispettivi_iva",
+    "movimenti_banca"
+   ],
+   "rpc": [
+    "f24_collega_banca_manuale",
+    "f24_movimenti_candidati",
+    "f24_scollega_banca",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s3/registrazioni",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Prima nota",
+  "pannello": "primanota",
+  "caricatore": "caricaPrimaNota",
+  "file": "39-prima-nota.js",
+  "vuota": false,
+  "legge": [
+   "prima_nota",
+   "prima_nota_scarti"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "pos_registri_giorni"
+   ],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/verificapn",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Verifica prima nota",
+  "pannello": "verificapn",
+  "caricatore": "caricaVerificaPN",
+  "file": "79-verifica-prima-nota.js",
+  "vuota": false,
+  "legge": [
+   "prima_nota"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/conti",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Conti",
+  "pannello": "banca",
+  "caricatore": "caricaBanca",
+  "file": "02-pratica-aperta-da-un-indirizzo-esterno.js",
+  "vuota": false,
+  "legge": [
+   "conti_riepilogo"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/collegare",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Da collegare",
+  "pannello": "collegare",
+  "caricatore": "caricaCollegare",
+  "file": "04-da-collegare.js",
+  "vuota": false,
+  "legge": [
+   "banca_proposte_collegamento",
+   "fatture_da_collegare_dettaglio",
+   "fatture_pagamento_controllo"
+  ],
+  "rpc": [
+   "banca_collega",
+   "banca_collega_paypal",
+   "fornitore_salva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture_elenco"
+   ],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/riconc",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Riconciliazione banca",
+  "pannello": "riconc",
+  "caricatore": "caricaRiconc",
+  "file": "80-riconciliazione-banca.js",
+  "vuota": false,
+  "legge": [
+   "banca_movimenti_spiegati",
+   "banca_verifiche_elenco",
+   "estratti_quadratura"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/cassa",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Cassa",
+  "pannello": "cassa",
+  "caricatore": "caricaCassa",
+  "file": "02-pratica-aperta-da-un-indirizzo-esterno.js",
+  "vuota": false,
+  "legge": [
+   "cassa_riporti",
+   "cassa_saldo_giornaliero",
+   "corrispettivi_giorni_senza",
+   "corrispettivi_iva",
+   "corrispettivi_mesi",
+   "fatture_emesse_corrispettivo"
+  ],
+  "rpc": [
+   "cassa_riporto_imposta",
+   "fattura_emessa_corrispettivi",
+   "fattura_emessa_decidi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [
+   "fattura-xml"
+  ],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "posta_allegati",
+    "posta_messaggi"
+   ],
+   "rpc": [
+    "f24_collega_banca_manuale",
+    "f24_movimenti_candidati",
+    "f24_scollega_banca"
+   ]
+  }
+ },
+ {
+  "k": "s3/coerenza",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Coerenza POS",
+  "pannello": "coerenza",
+  "caricatore": "caricaCoerenza",
+  "file": "03-coerenza-pos.js",
+  "vuota": false,
+  "legge": [
+   "coerenza_pos_giornaliera",
+   "pos_crediti_sumup",
+   "pos_registri_giorni"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/assegni",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Assegni",
+  "pannello": "assegni",
+  "caricatore": "caricaAssegni",
+  "file": "38-assegni.js",
+  "vuota": false,
+  "legge": [
+   "assegni_banca",
+   "assegni_non_transitati",
+   "assegni_numeri_mancanti",
+   "assegni_prove_storiche",
+   "banca_proposte_collegamento",
+   "fornitori_anagrafica",
+   "report_fatture_2026"
+  ],
+  "rpc": [
+   "assegno_compila",
+   "assegno_conferma",
+   "banca_scollega"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "assegni_da_confermare",
+    "documenti",
+    "documenti_collegati",
+    "documenti_originali_storage",
+    "documenti_posizioni",
+    "documenti_riferimenti",
+    "documenti_testo"
+   ],
+   "rpc": [
+    "banca_collega"
+   ]
+  }
+ },
+ {
+  "k": "s3/carnet",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Carnet",
+  "pannello": "assegnicarnet",
+  "caricatore": "caricaCarnet",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "assegni_carnet_riepilogo",
+   "assegni_registro",
+   "assegni_salti",
+   "assegni_serie_rilevate",
+   "conti"
+  ],
+  "rpc": [
+   "assegni_carnet_crea",
+   "assegni_carnet_foto",
+   "assegni_carnet_stato"
+  ],
+  "scrive": [],
+  "storage": [
+   "assegni"
+  ],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/registro-assegni",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Registro assegni",
+  "pannello": "assegniregistro",
+  "caricatore": "caricaRegAssegni",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "assegni",
+   "assegni_banca",
+   "assegni_candidati_banca",
+   "assegni_carnet_riepilogo",
+   "assegni_da_confermare",
+   "assegni_fatture",
+   "assegni_prima_nota_provvisoria",
+   "assegni_registro",
+   "assegni_riconciliazioni",
+   "assegni_storico",
+   "conti",
+   "f24_elenco",
+   "fatture",
+   "riscossione_rate_stato"
+  ],
+  "rpc": [
+   "assegni_genera_carnet",
+   "assegno_annulla",
+   "assegno_associa_fattura",
+   "assegno_compila",
+   "assegno_conferma_riconciliazione",
+   "assegno_dissocia_fattura",
+   "assegno_emetti",
+   "assegno_foto",
+   "assegno_rettifica",
+   "assegno_sostituisci",
+   "assegno_storna"
+  ],
+  "scrive": [],
+  "storage": [
+   "assegni"
+  ],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi_iva",
+    "fatture_estere_autofattura_controllo",
+    "fatture_estere_ravvedimento_proposto",
+    "posta_allegati",
+    "posta_messaggi"
+   ],
+   "rpc": [
+    "f24_collega_banca_manuale",
+    "f24_movimenti_candidati",
+    "f24_scollega_banca",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s3/pagare",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Da pagare",
+  "pannello": "dapagare",
+  "caricatore": "caricaDaPagare",
+  "file": "16-da-pagare.js",
+  "vuota": false,
+  "legge": [
+   "fatture_da_pagare"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture_elenco"
+   ],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/previsione",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Previsione di cassa",
+  "pannello": "previsione",
+  "caricatore": "caricaPrevisione",
+  "file": "85-previsione-di-cassa.js",
+  "vuota": false,
+  "legge": [
+   "estratti_quadratura",
+   "previsione_cassa"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi_iva",
+    "fatture_elenco",
+    "posta_allegati",
+    "posta_messaggi"
+   ],
+   "rpc": [
+    "f24_collega_banca_manuale",
+    "f24_movimenti_candidati",
+    "f24_scollega_banca",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s3/cartepers",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Carte personali",
+  "pannello": "cartepers",
+  "caricatore": "caricaCartePers",
+  "file": "23-carte-personali.js",
+  "vuota": false,
+  "legge": [
+   "carte_personali_elenco",
+   "carte_personali_riepilogo",
+   "carte_personali_rimborsi_cassa",
+   "fatture"
+  ],
+  "rpc": [
+   "carta_personale_registra",
+   "carte_personali_abbina_rimborsi",
+   "rimborso_carte_personali_registra"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/estratti-tutti",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Estratti",
+  "pannello": "estrattitutti",
+  "caricatore": "caricaEstrattiTutti",
+  "file": "21-estratti.js",
+  "vuota": false,
+  "legge": [
+   "documenti_originali_storage",
+   "estratti_documenti"
+  ],
+  "rpc": [
+   "paypal_estratto_documento"
+  ],
+  "scrive": [],
+  "storage": [
+   "archivio-originali"
+  ],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi_iva",
+    "posta_allegati",
+    "posta_messaggi"
+   ],
+   "rpc": [
+    "f24_collega_banca_manuale",
+    "f24_movimenti_candidati",
+    "f24_scollega_banca",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s3/pacchetto",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Pacchetto commercialista",
+  "pannello": "pacchetto",
+  "caricatore": "caricaPacchetto",
+  "file": "20-pacchetto-mensile-per-il-commercialist.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 4,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/riconc-stipendi",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Riconciliazione: stipendi",
+  "pannello": "riconcstip",
+  "caricatore": "caricaRiconcStip",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/riconc-documenti",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Riconciliazione: documenti",
+  "pannello": "riconcdoc",
+  "caricatore": "caricaRiconcDoc",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/bonifici",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Bonifici",
+  "pannello": "bonifici",
+  "caricatore": "caricaBonifici",
+  "file": "37a-bonifici-e-regole-banca.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/distinta-bonifici",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Distinta bonifici",
+  "pannello": "bonifici",
+  "caricatore": "caricaBonifici",
+  "file": "37a-bonifici-e-regole-banca.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s3/pagopa",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "PagoPA",
+  "pannello": "pagopa",
+  "caricatore": "caricaPagopa",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "pagopa_pagamenti_elenco",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s3/paypal",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "PayPal",
+  "pannello": "paypal",
+  "caricatore": "caricaPaypal",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 1,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s3/regole-banca",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Regole banca",
+  "pannello": "regolebanca",
+  "caricatore": "caricaRegoleBanca",
+  "file": "37a-bonifici-e-regole-banca.js",
+  "vuota": false,
+  "legge": [
+   "banca_movimenti_spiegati",
+   "banca_regole"
+  ],
+  "rpc": [
+   "banca_regola_annulla",
+   "banca_regola_anteprima",
+   "banca_regola_salva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s4/bilancio",
+  "sezione": "Contabilità e prospetti",
+  "nome": "Bilancio",
+  "pannello": "bilancio",
+  "caricatore": "caricaBilancio",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "bilanci_4sezioni_elenco",
+   "bilanci_depositati_elenco",
+   "bilancio_conti",
+   "bilancio_depositato_voci"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s4/piano-dei-conti",
+  "sezione": "Contabilità e prospetti",
+  "nome": "Piano dei conti",
+  "pannello": "pianoconti",
+  "caricatore": "caricaPianoConti",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "piano_dei_conti_elenco",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s4/finanziaria",
+  "sezione": "Contabilità e prospetti",
+  "nome": "Finanziaria",
+  "pannello": "finanziaria",
+  "caricatore": "caricaFinanziaria",
+  "file": "84-finanziaria-e-controllo-mensile.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [
+   "finanziaria_riepilogo"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s4/controllomese",
+  "sezione": "Contabilità e prospetti",
+  "nome": "Controllo mensile",
+  "pannello": "controllomese",
+  "caricatore": "caricaControlloMensile",
+  "file": "84-finanziaria-e-controllo-mensile.js",
+  "vuota": false,
+  "legge": [
+   "controllo_mensile_giorni",
+   "controllo_mensile_mesi",
+   "prima_nota_cassa_libro"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s4/dividendi",
+  "sezione": "Contabilità e prospetti",
+  "nome": "Dividendi ai soci",
+  "pannello": "soci",
+  "caricatore": "caricaSoci",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s4/analitiche",
+  "sezione": "Contabilità e prospetti",
+  "nome": "Analitiche",
+  "pannello": "analitiche",
+  "caricatore": "caricaAnalitiche",
+  "file": "26-analitiche.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [
+   "mese_nota_salva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s4/previsioni",
+  "sezione": "Contabilità e prospetti",
+  "nome": "Previsioni",
+  "pannello": null,
+  "caricatore": null,
+  "file": null,
+  "vuota": true
+ },
+ {
+  "k": "s4/beni",
+  "sezione": "Contabilità e prospetti",
+  "nome": "Mutui e finanziamenti",
+  "pannello": "mutui",
+  "caricatore": "caricaMutui",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s5/tributi",
+  "sezione": "Tributi e cartelle",
+  "nome": "Tributi",
+  "pannello": "tributi",
+  "caricatore": "caricaTributi",
+  "file": "59-tributi.js",
+  "vuota": false,
+  "legge": [
+   "f24_unici",
+   "tributi_pagina"
+  ],
+  "rpc": [
+   "tributo_fascicolo_salva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "listino_collega",
+    "mese_nota_salva",
+    "riscossione_rata_candidati",
+    "scheda_tecnica_salva"
+   ]
+  }
+ },
+ {
+  "k": "s5/avvisi",
+  "sezione": "Tributi e cartelle",
+  "nome": "Avvisi e cartelle",
+  "pannello": "cartelle",
+  "caricatore": "caricaCartelle",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s5/pagopa",
+  "sezione": "Tributi e cartelle",
+  "nome": "PagoPA",
+  "pannello": "pagopa",
+  "caricatore": "caricaPagopa",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "pagopa_pagamenti_elenco",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s6/f24",
+  "sezione": "Altre pagine fiscali",
+  "nome": "F24",
+  "pannello": "f24",
+  "caricatore": "caricaF24",
+  "file": "57-f24.js",
+  "vuota": false,
+  "legge": [
+   "codici_tributo",
+   "f24_banca_collegati",
+   "f24_banca_movimenti_senza_f24",
+   "f24_codice_atto",
+   "f24_righe"
+  ],
+  "rpc": [
+   "f24_collega_banca_manuale",
+   "f24_movimenti_candidati",
+   "f24_scollega_banca"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi_iva",
+    "posta_allegati",
+    "posta_messaggi"
+   ],
+   "rpc": [
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s6/770",
+  "sezione": "Altre pagine fiscali",
+  "nome": "770 e dichiarazioni",
+  "pannello": "770",
+  "caricatore": "carica770",
+  "file": "60-770.js",
+  "vuota": false,
+  "legge": [
+   "controllo_770",
+   "d770_quadri",
+   "dichiarazioni_770_elenco"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s6/iva",
+  "sezione": "Altre pagine fiscali",
+  "nome": "IVA",
+  "pannello": "iva",
+  "caricatore": "caricaIva",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s6/inps",
+  "sezione": "Altre pagine fiscali",
+  "nome": "INPS",
+  "pannello": "inps",
+  "caricatore": "caricaInps",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s6/ritenute",
+  "sezione": "Altre pagine fiscali",
+  "nome": "Ritenute",
+  "pannello": "ritenute",
+  "caricatore": "caricaRitenute",
+  "file": "17-ritenute-d-acconto.js",
+  "vuota": false,
+  "legge": [
+   "ritenute_fatture",
+   "ritenute_mese"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s6/calendario",
+  "sezione": "Altre pagine fiscali",
+  "nome": "Calendario e scadenze",
+  "pannello": "calendario",
+  "caricatore": "caricaCalendario",
+  "file": "22-calendario-e-scadenze.js",
+  "vuota": false,
+  "legge": [
+   "calendario_scadenze"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s7/vecchie-voci-fiscali",
+  "sezione": "Vecchie voci fiscali",
+  "nome": "Vecchie voci fiscali",
+  "pannello": null,
+  "caricatore": null,
+  "file": null,
+  "vuota": true
+ },
+ {
+  "k": "s8/fascicoli-noleggio",
+  "sezione": "Noleggi e veicoli",
+  "nome": "Fascicoli noleggio",
+  "pannello": "veicoli",
+  "caricatore": "caricaVeicoli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "fatture_elenco",
+   "noleggi_contratti",
+   "noleggi_costi_verificati",
+   "noleggi_fatture_targa",
+   "noleggi_offerte",
+   "noleggi_pagamenti",
+   "noleggi_riconciliazione_targa",
+   "noleggi_veicoli_documenti_elenco",
+   "noleggi_veicoli_elenco",
+   "veicoli_personali",
+   "verbali_personali"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "riscossione_rata_candidati"
+   ]
+  }
+ },
+ {
+  "k": "s8/auto-e-conducenti",
+  "sezione": "Noleggi e veicoli",
+  "nome": "Auto e conducenti",
+  "pannello": "conducenti",
+  "caricatore": "caricaConducenti",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s8/verbali-dei-noleggi",
+  "sezione": "Noleggi e veicoli",
+  "nome": "Verbali dei noleggi",
+  "pannello": "verbali",
+  "caricatore": "caricaVerbali",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco",
+   "veicoli_personali",
+   "verbali_adempimenti_operativo",
+   "verbali_altri",
+   "verbali_pec_adempimenti",
+   "verbali_personali",
+   "verbali_ricevute_operativo"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s8/costi-dei-noleggi",
+  "sezione": "Noleggi e veicoli",
+  "nome": "Costi dei noleggi",
+  "pannello": "veicoli",
+  "caricatore": "caricaVeicoli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "fatture_elenco",
+   "noleggi_contratti",
+   "noleggi_costi_verificati",
+   "noleggi_fatture_targa",
+   "noleggi_offerte",
+   "noleggi_pagamenti",
+   "noleggi_riconciliazione_targa",
+   "noleggi_veicoli_documenti_elenco",
+   "noleggi_veicoli_elenco",
+   "veicoli_personali",
+   "verbali_personali"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "riscossione_rata_candidati"
+   ]
+  }
+ },
+ {
+  "k": "s9/controlli-e-consulente",
+  "sezione": "Controlli, consulente e assistenza",
+  "nome": "Controlli e consulente",
+  "pannello": "controlli",
+  "caricatore": "caricaControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s10/utenti",
+  "sezione": "Impostazioni e integrazioni",
+  "nome": "Utenti e accessi",
+  "pannello": "utentiacc",
+  "caricatore": "caricaUtentiAcc",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "archivio_elenco",
+   "cataloghi_fornitori_articoli",
+   "veicoli_conducenti",
+   "veicoli_conducenti_elenco"
+  ],
+  "rpc": [
+   "archivio_cerca_testo",
+   "conducente_annulla",
+   "conducente_assegna",
+   "conducente_chiudi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "fattura_emessa_corrispettivi",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s10/collegamenti",
+  "sezione": "Impostazioni e integrazioni",
+  "nome": "Collegamenti",
+  "pannello": "collegamenti",
+  "caricatore": "caricaCollegamenti",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [
+   "collegamenti_stato"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s10/sistema",
+  "sezione": "Impostazioni e integrazioni",
+  "nome": "Sistema",
+  "pannello": "sistema",
+  "caricatore": "caricaSistema",
+  "file": "37b-sistema.js",
+  "vuota": false,
+  "legge": [
+   "mappa_collegamenti",
+   "mappa_tabella_pagine"
+  ],
+  "rpc": [
+   "mappa_pagine_scrivi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s10/fonti-dati",
+  "sezione": "Impostazioni e integrazioni",
+  "nome": "Da dove arrivano i dati",
+  "pannello": "fonti",
+  "caricatore": "caricaFonti",
+  "file": "19-da-dove-arrivano-i-dati.js",
+  "vuota": false,
+  "legge": [
+   "fonti_dati"
+  ],
+  "rpc": [
+   "fonti_dati_stato"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s10/mittenti",
+  "sezione": "Impostazioni e integrazioni",
+  "nome": "Mittenti email attendibili",
+  "pannello": "mittenti",
+  "caricatore": "caricaMittenti",
+  "file": "18-mittenti-email-attendibili.js",
+  "vuota": false,
+  "legge": [
+   "mittenti_attendibili"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s11/anagrafica",
+  "sezione": "Collaboratori e paghe: persone",
+  "nome": "Anagrafica",
+  "pannello": "dipendenti",
+  "caricatore": "caricaDipendenti",
+  "file": "28-hr-anagrafica-dei-collaboratori.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "cedolini_elenco"
+  ],
+  "rpc": [
+   "dipendente_anagrafica_salva",
+   "dipendente_cessa",
+   "dipendente_nuovo",
+   "dipendente_pin_genera",
+   "dipendente_rapporto",
+   "dipendente_riattiva",
+   "dipendente_unilav_visto"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "riscossione_rata_candidati"
+   ]
+  }
+ },
+ {
+  "k": "s11/documenti-personali",
+  "sezione": "Collaboratori e paghe: persone",
+  "nome": "Documenti personali",
+  "pannello": "docpers",
+  "caricatore": "caricaDocPers",
+  "file": "30-hr-documenti-personali.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "documenti_personali",
+   "documenti_senza_persona"
+  ],
+  "rpc": [
+   "ammesso"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s11/contratti",
+  "sezione": "Collaboratori e paghe: persone",
+  "nome": "Assunzione e contratti",
+  "pannello": "hrcontr",
+  "caricatore": "caricaHrContr",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "contratti_modelli",
+   "rapporti_dettaglio"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s11/presenze",
+  "sezione": "Collaboratori e paghe: persone",
+  "nome": "Foglio presenze",
+  "pannello": "hrpresenze",
+  "caricatore": "caricaHrPresenze",
+  "file": "31-hr-foglio-presenze.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "presenze",
+   "presenze_codici",
+   "presenze_consulente_ultimo",
+   "presenze_invii"
+  ],
+  "rpc": [
+   "presenze_riepilogo_mese"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s11/turni",
+  "sezione": "Collaboratori e paghe: persone",
+  "nome": "Turni",
+  "pannello": "hrturni",
+  "caricatore": "caricaHrTurni",
+  "file": "32-hr-turni.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "presenze",
+   "turni",
+   "turni_tipi"
+  ],
+  "rpc": [
+   "turni_genera_settimana",
+   "turno_imposta",
+   "turno_tipo_salva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s11/ferie",
+  "sezione": "Collaboratori e paghe: persone",
+  "nome": "Ferie e permessi",
+  "pannello": "hrferie",
+  "caricatore": "caricaHrFerie",
+  "file": "33-hr-ferie-e-permessi.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "presenze",
+   "richieste_assenza"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s11/timbrature",
+  "sezione": "Collaboratori e paghe: persone",
+  "nome": "Timbrature",
+  "pannello": "hrtimb",
+  "caricatore": "caricaHrTimb",
+  "file": "34-hr-timbrature.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "sedi",
+   "timbrature"
+  ],
+  "rpc": [
+   "timbrature_presenze_mese"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s11/missioni",
+  "sezione": "Collaboratori e paghe: persone",
+  "nome": "Missioni",
+  "pannello": "hrmiss",
+  "caricatore": "caricaHrMiss",
+  "file": "35-hr-missioni.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "missioni"
+  ],
+  "rpc": [
+   "missione_salva",
+   "missione_stato"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s12/fascicolo-paghe",
+  "sezione": "Collaboratori e paghe: retribuzioni",
+  "nome": "Fascicolo paghe",
+  "pannello": "fascpaghe",
+  "caricatore": "caricaFascPaghe",
+  "file": "29-hr-fascicolo-paghe.js",
+  "vuota": false,
+  "legge": [
+   "paghe_bonifici_estratto",
+   "paghe_cedolini",
+   "paghe_pagamenti"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s12/cedolini",
+  "sezione": "Collaboratori e paghe: retribuzioni",
+  "nome": "Paghe (netti)",
+  "pannello": "cedolini",
+  "caricatore": "caricaCedolini",
+  "file": "62-cedolini.js",
+  "vuota": false,
+  "legge": [
+   "rapporto_eventi"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s12/tredicesima",
+  "sezione": "Collaboratori e paghe: retribuzioni",
+  "nome": "13ª e 14ª",
+  "pannello": "hrmens",
+  "caricatore": "caricaHrMens",
+  "file": "36-hr-13a-e-14a-tfr-calcola-f24.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "cedolini_voci_elenco"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s12/tfr",
+  "sezione": "Collaboratori e paghe: retribuzioni",
+  "nome": "TFR",
+  "pannello": "hrtfr",
+  "caricatore": "caricaHrTfr",
+  "file": "36-hr-13a-e-14a-tfr-calcola-f24.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "cedolini_voci_elenco"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s12/calcola-f24",
+  "sezione": "Collaboratori e paghe: retribuzioni",
+  "nome": "Calcola F24",
+  "pannello": "hrf24",
+  "caricatore": "caricaHrF24",
+  "file": "36-hr-13a-e-14a-tfr-calcola-f24.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "calcola_f24_modelli",
+   "calcola_f24_stime",
+   "cedolini_voci_elenco"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s13/portale-collaboratori",
+  "sezione": "Portale collaboratori",
+  "nome": "Portale collaboratori",
+  "pannello": "hrportale",
+  "caricatore": "caricaHrPortale",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "anagrafica_collaboratori",
+   "richieste_assenza",
+   "sedi",
+   "timbrature"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/pannello-hr",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Pannello di controllo",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/diagnostica-hr",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Diagnostica",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/impostazioni-hr",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Impostazioni",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/riepilogo-salari",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Riepilogo salari",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/da-controllare",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Da controllare",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/documenti-azienda",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Documenti azienda",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/verifica-estratti",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Verifica estratti",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/rapporti-finanziari",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Rapporti finanziari",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/consulente",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Consulente",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/riconciliazione-pagamenti",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Riconciliazione pagamenti",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/prove-bancarie",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Prove bancarie",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/acquisizioni-bancarie",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Acquisizioni bancarie",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s22/riconciliazione-estratti",
+  "sezione": "Collaboratori e paghe: archivio salari e controlli",
+  "nome": "Riconciliazione estratti",
+  "pannello": "hrcontrolli",
+  "caricatore": "caricaHrControlli",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/associa",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Fornitori e dizionario",
+  "pannello": "associa",
+  "caricatore": "caricaAssocia",
+  "file": "65-schede-tecniche.js",
+  "vuota": false,
+  "legge": [
+   "lotti_coda"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/magazzino",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Magazzino",
+  "pannello": "magazzino",
+  "caricatore": "caricaMagazzino",
+  "file": "54-lotti-magazzino.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/ricezione",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Carico merci",
+  "pannello": "ricezionemerce",
+  "caricatore": "caricaRicezioneMerce",
+  "file": "06b-ricezione-merce.js",
+  "vuota": false,
+  "legge": [
+   "magazzino_lotti"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/ricette",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Ricettario",
+  "pannello": "ricette",
+  "caricatore": "caricaRicette",
+  "file": "68-lotti-ricette.js",
+  "vuota": false,
+  "legge": [
+   "nomi_nostri",
+   "ricette_elenco",
+   "ricette_ingredienti",
+   "ricette_ingredienti_costo",
+   "ricette_ingredienti_scheda",
+   "ricette_margini",
+   "ricette_nutrizione"
+  ],
+  "rpc": [
+   "menu_seleziona_ricetta",
+   "ricetta_fatture_ingrediente",
+   "ricetta_riscontro_allergeni",
+   "ricettario_scheda_modifica",
+   "ricettario_variante_archivia"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture_elenco",
+    "menu_prodotti_elenco",
+    "prodotti"
+   ],
+   "rpc": [
+    "libro_salva_composizione",
+    "menu_importati_qromo"
+   ]
+  }
+ },
+ {
+  "k": "s14/costiacq",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Costi acquistati",
+  "pannello": "costiacq",
+  "caricatore": "caricaCostiAcquistati",
+  "file": "76-listini-dei-fornitori.js",
+  "vuota": false,
+  "legge": [
+   "prodotti_acquistati_costi"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/produzione",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Produzione",
+  "pannello": "produzione",
+  "caricatore": "caricaProduzione",
+  "file": "05-produzione.js",
+  "vuota": false,
+  "legge": [
+   "produzioni",
+   "ricette"
+  ],
+  "rpc": [
+   "produzione_annulla"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/banco",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Banco e vendite",
+  "pannello": "bancov",
+  "caricatore": "caricaBancoV",
+  "file": "24-vendite-al-banco.js",
+  "vuota": false,
+  "legge": [
+   "banco_giornata_elenco",
+   "banco_invii",
+   "banco_invio_lotti",
+   "banco_lotti_disponibili",
+   "banco_vendite_registrate",
+   "ricette"
+  ],
+  "rpc": [
+   "banco_chiusura_registra",
+   "banco_invio_annulla"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "produzioni"
+   ],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/cassa-pasticceria",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Cassa pasticceria",
+  "pannello": "cassapasticceria",
+  "caricatore": "cpCarica",
+  "file": "09b-cassa-pasticceria.js",
+  "vuota": false,
+  "legge": [],
+  "rpc": [
+   "cassa_pasticceria_leggi",
+   "cassa_stampante_leggi"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi_iva",
+    "posta_allegati",
+    "posta_messaggi"
+   ],
+   "rpc": [
+    "f24_collega_banca_manuale",
+    "f24_movimenti_candidati",
+    "f24_scollega_banca",
+    "fattura_emessa_decidi"
+   ]
+  }
+ },
+ {
+  "k": "s14/ordini",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Ordini",
+  "pannello": "ordini",
+  "caricatore": "caricaOrdini",
+  "file": "13-ordini-ai-fornitori-sul-database-di-im.js",
+  "vuota": false,
+  "legge": [
+   "confronto_prezzi_fornitori",
+   "fornitori_scheda",
+   "ordini",
+   "ordini_carrello",
+   "ordini_prezzi_ultimi",
+   "ordini_richieste"
+  ],
+  "rpc": [
+   "ordine_annulla",
+   "ordine_invia",
+   "ordini_carrello_aggiungi",
+   "ordini_carrello_quantita",
+   "richiesta_stato"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "riscossione_rata_candidati"
+   ]
+  }
+ },
+ {
+  "k": "s14/lavagna",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Lavagna magazzino",
+  "pannello": "lavmag",
+  "caricatore": "caricaLavMag",
+  "file": "54b-lavagna-magazzino.js",
+  "vuota": false,
+  "legge": [
+   "lavagna_magazzino",
+   "magazzino_saldi_canonici",
+   "nomi_nostri"
+  ],
+  "rpc": [
+   "lavagna_annulla"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/richieste",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Richieste da ordinare",
+  "pannello": "ordini",
+  "caricatore": "caricaOrdini",
+  "file": "13-ordini-ai-fornitori-sul-database-di-im.js",
+  "vuota": false,
+  "legge": [
+   "confronto_prezzi_fornitori",
+   "fornitori_scheda",
+   "ordini",
+   "ordini_carrello",
+   "ordini_prezzi_ultimi",
+   "ordini_richieste"
+  ],
+  "rpc": [
+   "ordine_annulla",
+   "ordine_invia",
+   "ordini_carrello_aggiungi",
+   "ordini_carrello_quantita",
+   "richiesta_stato"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "riscossione_rata_candidati"
+   ]
+  }
+ },
+ {
+  "k": "s14/cataloghi",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Cataloghi fornitori",
+  "pannello": "cataloghi",
+  "caricatore": "caricaCataloghi",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "cataloghi_fornitori_riepilogo"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s14/comparatore",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Confronto prezzi",
+  "pannello": "ordini",
+  "caricatore": "caricaOrdini",
+  "file": "13-ordini-ai-fornitori-sul-database-di-im.js",
+  "vuota": false,
+  "legge": [
+   "confronto_prezzi_fornitori",
+   "fornitori_scheda",
+   "ordini",
+   "ordini_carrello",
+   "ordini_prezzi_ultimi",
+   "ordini_richieste"
+  ],
+  "rpc": [
+   "ordine_annulla",
+   "ordine_invia",
+   "ordini_carrello_aggiungi",
+   "ordini_carrello_quantita",
+   "richiesta_stato"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "riscossione_rata_candidati"
+   ]
+  }
+ },
+ {
+  "k": "s14/scorte",
+  "sezione": "HACCP e Lotti: produzione, scorte, acquisti",
+  "nome": "Scorte minime",
+  "pannello": "scorte",
+  "caricatore": "caricaScorte",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "fornitori_scheda",
+   "nomi_nostri",
+   "scorte_minime"
+  ],
+  "rpc": [
+   "scorta_salva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s15/allergeni",
+  "sezione": "HACCP e Lotti: registri e controlli",
+  "nome": "Libro allergeni",
+  "pannello": "allergeni",
+  "caricatore": "caricaAllergeni",
+  "file": "07-libro-allergeni.js",
+  "vuota": false,
+  "legge": [
+   "allergeni",
+   "menu_prodotti_elenco",
+   "ricette_ingredienti"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s15/haccp",
+  "sezione": "HACCP e Lotti: registri e controlli",
+  "nome": "HACCP",
+  "pannello": "haccp",
+  "caricatore": "caricaHaccp",
+  "file": "12-haccp.js",
+  "vuota": false,
+  "legge": [
+   "haccp_anomalie",
+   "haccp_punti",
+   "haccp_registrazioni",
+   "haccp_registri"
+  ],
+  "rpc": [
+   "haccp_anomalia_azione",
+   "haccp_archivia",
+   "haccp_punto_salva",
+   "haccp_registra",
+   "haccp_rettifica"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s15/archivio",
+  "sezione": "HACCP e Lotti: registri e controlli",
+  "nome": "Lotti e archivio",
+  "pannello": "archivio",
+  "caricatore": "caricaArchivio",
+  "file": "06-lotti-e-archivio.js",
+  "vuota": false,
+  "legge": [
+   "fatture_elenco",
+   "produzioni",
+   "produzioni_origini"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "riscossione_rata_candidati"
+   ]
+  }
+ },
+ {
+  "k": "s15/smaltimenti",
+  "sezione": "HACCP e Lotti: registri e controlli",
+  "nome": "Smaltimenti",
+  "pannello": "smaltimenti",
+  "caricatore": "caricaSmaltimenti",
+  "file": "25-smaltimenti.js",
+  "vuota": false,
+  "legge": [
+   "magazzino_lotti",
+   "smaltimenti"
+  ],
+  "rpc": [
+   "smaltimento_annulla",
+   "smaltimento_registra"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s15/etichette",
+  "sezione": "HACCP e Lotti: registri e controlli",
+  "nome": "Etichette",
+  "pannello": "etichette",
+  "caricatore": "caricaEtichette",
+  "file": "08-etichette-dei-lotti-prodotti.js",
+  "vuota": false,
+  "legge": [
+   "allergeni",
+   "etichette_stampe",
+   "prodotti",
+   "produzioni",
+   "produzioni_origini",
+   "produzioni_schede",
+   "ricette_ingredienti"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "etichetta_registra"
+   ]
+  }
+ },
+ {
+  "k": "s16/impostazioni-haccp",
+  "sezione": "HACCP e Lotti: impostazioni",
+  "nome": "Impostazioni HACCP",
+  "pannello": "imphaccp",
+  "caricatore": "caricaImpHaccp",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "lotti_haccp_stato"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s17/home-reparti",
+  "sezione": "Home operativa dei reparti: tablet",
+  "nome": "Home reparti",
+  "pannello": "homerep",
+  "caricatore": "caricaHomeReparti",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "lotti_haccp_stato"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture",
+    "fatture_iva",
+    "fatture_righe"
+   ],
+   "rpc": [
+    "riscossione_rata_candidati"
+   ]
+  }
+ },
+ {
+  "k": "s18/prodotti",
+  "sezione": "Menu",
+  "nome": "Catalogo",
+  "pannello": "prodotti",
+  "caricatore": "caricaProdotti",
+  "file": "67-menu-prodotti.js",
+  "vuota": false,
+  "legge": [
+   "allergeni",
+   "menu_categorie",
+   "menu_prodotti_elenco",
+   "ricette_elenco"
+  ],
+  "rpc": [
+   "menu_importati_qromo"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s18/carta",
+  "sezione": "Menu",
+  "nome": "Carta e QR",
+  "pannello": "cartaqr",
+  "caricatore": "caricaCartaQr",
+  "file": "51-menu-carta-dei-clienti-e-qr.js",
+  "vuota": false,
+  "legge": [
+   "menu_prodotti_elenco"
+  ],
+  "rpc": [
+   "carta_pubblica"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "menu_importati_qromo"
+   ]
+  }
+ },
+ {
+  "k": "s18/ordini-locale",
+  "sezione": "Menu",
+  "nome": "Ordini del locale",
+  "pannello": "ordinilocale",
+  "caricatore": "caricaOrdiniLocale",
+  "file": "37-hr-assunzione-e-contratti.js",
+  "vuota": false,
+  "legge": [
+   "menu_ordini",
+   "menu_ordini_righe",
+   "menu_sale",
+   "menu_vetrina"
+  ],
+  "rpc": [
+   "ordine_crea",
+   "ordine_pagamento",
+   "ordine_stato"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi",
+    "incassi_date_storico",
+    "incassi_operativi",
+    "incassi_riscontri",
+    "movimenti_banca"
+   ],
+   "rpc": [
+    "incasso_collega",
+    "incasso_menu_data",
+    "incasso_scollega"
+   ]
+  }
+ },
+ {
+  "k": "s19/strutture",
+  "sezione": "Colazioni B&B: area del titolare",
+  "nome": "Strutture",
+  "pannello": "bbstrutture",
+  "caricatore": "caricaBbStrutture",
+  "file": "41-b-b-strutture-borsellino-ricariche-e-r.js",
+  "vuota": false,
+  "legge": [
+   "bb_borsellino",
+   "bb_ricariche",
+   "bb_rimborsi",
+   "bb_strutture",
+   "sumup_ricariche_da_assegnare"
+  ],
+  "rpc": [
+   "bb_struttura_invito",
+   "bb_struttura_rinomina"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "corrispettivi",
+    "incassi_date_storico",
+    "incassi_operativi",
+    "incassi_riscontri",
+    "movimenti_banca",
+    "riscossione_rate_stato"
+   ],
+   "rpc": [
+    "bb_struttura_aggiorna_anagrafica",
+    "bb_struttura_fiscali",
+    "incasso_collega",
+    "incasso_menu_data",
+    "incasso_scollega"
+   ]
+  }
+ },
+ {
+  "k": "s19/camere",
+  "sezione": "Colazioni B&B: area del titolare",
+  "nome": "Camere",
+  "pannello": "bbcamere",
+  "caricatore": "caricaBbCamere",
+  "file": "45-b-b-camere.js",
+  "vuota": false,
+  "legge": [
+   "bb_camere",
+   "bb_strutture"
+  ],
+  "rpc": [
+   "bb_camera_attiva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s19/offerte",
+  "sezione": "Colazioni B&B: area del titolare",
+  "nome": "Offerte",
+  "pannello": "bboff",
+  "caricatore": "caricaBbOfferte",
+  "file": "42-b-b-offerte-colazione-collegate-al-men.js",
+  "vuota": false,
+  "legge": [
+   "bb_offerte_prodotti",
+   "impostazioni_leggibili",
+   "menu_prodotti_elenco"
+  ],
+  "rpc": [
+   "bb_offerta_imposta"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s19/ordini-del-giorno",
+  "sezione": "Colazioni B&B: area del titolare",
+  "nome": "Ordini del giorno",
+  "pannello": "bbordini",
+  "caricatore": "caricaBbOrdini",
+  "file": "46-b-b-ordini-del-giorno.js",
+  "vuota": false,
+  "legge": [
+   "bb_asporto",
+   "bb_voucher"
+  ],
+  "rpc": [
+   "bb_tit_asporto_annulla",
+   "bb_tit_voucher_annulla"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s19/ricariche",
+  "sezione": "Colazioni B&B: area del titolare",
+  "nome": "Ricariche",
+  "pannello": "bbricariche",
+  "caricatore": "caricaBbRicariche",
+  "file": "43-b-b-ricariche-e-rimborsi-da-seguire.js",
+  "vuota": false,
+  "legge": [
+   "bb_ricariche",
+   "bb_rimborsi"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s19/incassi",
+  "sezione": "Colazioni B&B: area del titolare",
+  "nome": "Incassi",
+  "pannello": "bbincassi",
+  "caricatore": "caricaBbIncassi",
+  "file": "47-b-b-incassi-e-consumi-per-mese.js",
+  "vuota": false,
+  "legge": [
+   "bb_borsellino",
+   "bb_riepilogo_mensile"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s19/banco",
+  "sezione": "Colazioni B&B: area del titolare",
+  "nome": "Banco",
+  "pannello": "bbbanco",
+  "caricatore": "caricaBbBanco",
+  "file": "55-banco.js",
+  "vuota": false,
+  "legge": [
+   "bb_voucher"
+  ],
+  "rpc": [],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s19/impostazioni-bb",
+  "sezione": "Colazioni B&B: area del titolare",
+  "nome": "Impostazioni",
+  "pannello": "bbimpost",
+  "caricatore": "caricaBbImpost",
+  "file": "48-b-b-impostazioni-del-servizio.js",
+  "vuota": false,
+  "legge": [
+   "impostazioni_leggibili"
+  ],
+  "rpc": [
+   "bb_impostazione_salva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ },
+ {
+  "k": "s20/area-albergatore",
+  "sezione": "Colazioni B&B: area dell'albergatore",
+  "nome": "Area dell'albergatore",
+  "pannello": "bbalb",
+  "caricatore": "caricaBbAlb",
+  "file": "49-b-b-area-dell-albergatore-vista-dal-ti.js",
+  "vuota": false,
+  "legge": [
+   "bb_asporto",
+   "bb_borsellino",
+   "bb_notifiche",
+   "bb_voucher"
+  ],
+  "rpc": [
+   "bb_tit_telefoni",
+   "bb_tit_telefoni_scollega"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": [
+    "bb_struttura_invito"
+   ]
+  }
+ },
+ {
+  "k": "s21/pagine-ospite",
+  "sezione": "Colazioni B&B: pagine pubbliche e dell'ospite",
+  "nome": "Pagine dell'ospite",
+  "pannello": "bbospite",
+  "caricatore": "caricaBbOspite",
+  "file": "50-b-b-pagine-pubbliche-e-dell-ospite.js",
+  "vuota": false,
+  "legge": [
+   "bb_voucher",
+   "impostazioni_leggibili"
+  ],
+  "rpc": [
+   "bb_impostazione_salva"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [],
+   "rpc": []
+  }
+ }
+]

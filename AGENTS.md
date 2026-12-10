@@ -8,6 +8,7 @@ Per il lavoro corrente usa i documenti del ramo di lavoro confrontato con `main`
 2. [Indice](docs/INDICE.md)
 3. [Collaudi e lavori aperti](docs/HANDOFF.md)
 4. [Albero delle relazioni](docs/ALBERO_RELAZIONI.md) e [percorso dei documenti](docs/PERCORSO_DOCUMENTI.md)
+5. [Mappa del gestionale](docs/MAPPA_GESTIONALE.md): per ogni pagina, quale codice la carica e quali tabelle, viste e funzioni del database usa. **Si legge prima di toccare una pagina, una vista o una tabella.**
 
 Il progetto Supabase operativo è `qswbzkfyphpzivjogthe`. Le migrazioni e le Edge Functions pubblicate si versionano nel repository. Le operazioni distruttive e le rimozioni di permessi sono riservate alle decisioni autorizzate del titolare. Le credenziali restano nei meccanismi previsti dal servizio.
 
