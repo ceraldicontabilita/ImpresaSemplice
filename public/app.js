@@ -12515,9 +12515,9 @@
       if (q.error) { quad.append(el("p", { class: "muted" }, "Quadratura estratti non disponibile: " + q.error.message)); return; }
       const tutti = q.data || [], male = tutti.filter((x) => Math.abs(Number(x.differenza) || 0) >= 0.01 || Math.abs(Number(x.salto_rispetto_precedente) || 0) >= 0.01);
       const vivo = tutti[0] ? tutti.filter((x) => x.conto_id === tutti[0].conto_id) : [];
-      const det = el("details", { class: "card" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Quadratura degli estratti: " + (tutti.length - male.length) + " su " + tutti.length + " quadrano" + (male.length ? " · " + male.length + " da controllare" : "")));
+      const det = el("details", { class: "card" }, el("summary", { style: "font-weight:700;cursor:pointer" }, "Quadratura degli estratti: " + (tutti.length - male.length) + " su " + tutti.length + " quadrano" + (male.length ? " · " + male.length + " con un salto rispetto al precedente (estratto di un periodo precedente non caricato, non un errore di somma)" : "")));
       det.append(el("p", { class: "muted" }, "Per ogni estratto: saldo iniziale + movimenti caricati deve dare il saldo finale, e il saldo iniziale deve essere il finale del precedente. Qui il conto " + (vivo[0] ? (vivo[0].banca || "") + " …" + vivo[0].fine_iban : "") + ". Un estratto «provvisorio» è un periodo non ancora chiuso dalla banca."));
-      det.append(cifreGC([["Estratti controllati", String(tutti.length)], ["Quadrano", String(tutti.length - male.length)], ["Da controllare", String(male.length)], ["Saldo dell'ultimo estratto", soldi(vivo[0] ? vivo[0].saldo_finale : 0) + (vivo[0] ? " al " + data(vivo[0].data_fine) : "")]]));
+      det.append(cifreGC([["Estratti controllati", String(tutti.length)], ["Quadrano", String(tutti.length - male.length)], ["Con periodo mancante prima", String(male.length)], ["Saldo dell'ultimo estratto", soldi(vivo[0] ? vivo[0].saldo_finale : 0) + (vivo[0] ? " al " + data(vivo[0].data_fine) : "")]]));
       det.append(tabellaGC([
         { t: "Periodo", forte: true, v: (x) => data(x.data_inizio) + " – " + data(x.data_fine) + (x.provvisorio ? " · provvisorio" : "") },
         { t: "Saldo iniziale", n: true, v: (x) => soldi(x.saldo_iniziale) },
