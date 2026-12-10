@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpresaSemplice</title>
-<link rel="stylesheet" href="stile.css?v=3af67ecd">
+<link rel="stylesheet" href="stile.css?v=2fa60d30">
 </head>
 <body>
 <a class="visually-hidden" href="#main-content" id="salta">Salta al contenuto</a>
@@ -776,7 +776,6 @@
     </div>
     <div id="p-fornitori" hidden>
       <p class="muted">L'anagrafica dei fornitori è <b>una sola</b> per tutto il gestionale: la usano Fatture, Banca e pagamenti e Lotti. Ogni fattura di un fornitore nuovo crea qui la scheda e il suo posto in Lotti; i dati mancanti li scrivi tu (o segni «non c'è / non serve»).</p>
-      <div id="forn-banner-2"></div>
       <div class="ced-barra">
         <input id="fo-cerca" type="search" placeholder="Cerca fornitore o partita IVA" aria-label="Cerca fornitore">
         <select id="fo-filtro" aria-label="Quali fornitori"><option value="tutti">Tutti</option><option value="nuovi">Nuovi da completare</option><option value="mancanti">Con dati mancanti</option><option value="merce">Merce (Lotti)</option><option value="non_merce">Non è merce (Lotti)</option><option value="da_decidere">Da decidere (Lotti)</option><option value="fuori_magazzino">Fuori dal magazzino</option><option value="cessati">Cessati</option><option value="m_cassa">Metodo: cassa</option><option value="m_banca">Metodo: banca</option><option value="m_misto">Metodo: misto</option><option value="m_nonsipaga">Metodo: non si paga</option><option value="m_nessuno">Metodo non scritto</option></select>
@@ -788,14 +787,6 @@
         <div><span>Merce per Lotti</span><b id="fo-me">–</b></div>
       </div>
       <div id="fo-lista"></div>
-    </div>
-    <div id="p-esterno" hidden>
-      <div class="card" style="text-align:center">
-        <h3 id="es-titolo" style="margin:4px 0 8px"></h3>
-        <p class="muted" id="es-nota"></p>
-        <a class="btn" id="es-apri" href="#" target="_blank" rel="noopener" style="margin:8px auto">Apri l'applicazione</a>
-        <p class="muted" style="margin-top:10px">Si apre in una nuova scheda: l'accesso (Google, password o codice email) è quello dell'applicazione e un'applicazione ospitata altrove non può accedere dentro questa pagina. Sul telefono puoi aggiungerla alla schermata Home.</p>
-      </div>
     </div>
     <div id="p-haccp" hidden>
       <p class="muted">I quattordici registri del manuale. La misura la scrive una persona e la firma è il tuo accesso: il sistema non inventa valori. L'esito è «conforme» solo se il punto ha una soglia con la sua fonte; senza soglia resta «non valutabile». Una non conformità apre un'anomalia che si chiude solo con azione correttiva e verifica positiva. Rettifiche e archiviazioni conservano il valore precedente e il motivo.</p>
@@ -991,9 +982,6 @@
       <p class="muted">Lo stato del sistema: controlli sui dati, letture dei documenti, operazioni automatiche e dimensione del database. Di ogni operazione si vedono nome, orario e ultimo esito, mai il comando.</p>
       <div class="tabs" id="si-tabs" role="group" aria-label="Viste del sistema"></div>
       <div id="si-corpo"></div>
-    </div>
-    <div id="p-archiviodolce" hidden>
-      <div id="ard-corpo"></div>
     </div>
     <div id="p-assegnicarnet" hidden>
       <p class="muted">I carnet di assegni dei conti dell'azienda. Un assegno compilato o fotografato prova l'emissione, non l'addebito: la banca è l'unica prova. I numeri non si cancellano e non si riusano.</p>
@@ -1204,18 +1192,6 @@
       <div id="lista-conti"></div>
       <p class="muted">Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo. «Salto di saldo» = il saldo iniziale di un estratto non è il saldo finale del precedente: manca un estratto o qualcosa non torna.</p>
     </div>
-    <div id="p-stato" hidden>
-      <div class="card">
-        <h2 style="margin-top:0">Estratti conto PDF letti da Drive</h2>
-        <div class="tw"><table id="tab-stato-estratti"></table></div>
-      </div>
-      <div class="card">
-        <h2 style="margin-top:0">File XML letti da Drive</h2>
-        <div class="tw"><table id="tab-stato"></table></div>
-        <p class="muted">«letto» = fattura entrata. «copia» = stesso contenuto di un file già letto. «scartato» = non è entrato, con il motivo. «in coda» = ancora da leggere.</p>
-        <button id="b-aggiorna" class="sec small">Aggiorna</button>
-      </div>
-    </div>
   </section>
 
   <!-- SCHEDA PRODOTTO -->
@@ -1306,6 +1282,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=717b95cf"></script>
+<script src="app.js?v=aee42fcf"></script>
 </body>
 </html>

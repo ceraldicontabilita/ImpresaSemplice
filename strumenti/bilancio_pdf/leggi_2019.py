@@ -1,4 +1,4 @@
-import re, sys, json
+import re, sys
 A=re.compile(r'^-?\d+,\d{2}-?$')
 def num(t):
     neg=t.startswith('-') or t.endswith('-'); v=float(t.strip('-').replace(',','.')); return -v if neg else v

@@ -2,7 +2,6 @@
   let orTab = "ordina", orForn = [], orFornTutti = new Map(), orArt = [], orCarrello = [], orRichieste = [], orInviati = [], orConfrontoAll = [];
   const orEuro = (n) => euro(Number(n));
   const orMetricheOrdine = [["prezzo_per_pezzo","€/pezzo"],["prezzo_per_kg","€/kg"],["prezzo_per_litro","€/litro"]];
-  const orMetrichePrezzo = [...orMetricheOrdine,["prezzo_per_collo","€/collo"],["prezzo_per_cartone","€/cartone"],["prezzo_per_confezione","€/confezione"]];
   function differenzaPrezzo(x, campo, righe) {
     if (x[campo] == null) return null;
     const concorrenti = righe.filter(y => y.soggetto_id !== x.soggetto_id && Number(y[campo]) > 0);

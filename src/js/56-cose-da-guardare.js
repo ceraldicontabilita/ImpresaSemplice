@@ -82,11 +82,4 @@
     };
     disegna();
   }
-  async function caricaStato() {
-    const e = await db.from("caricamento_estratti").select("*").order("file", { ascending: false });
-    if (!e.error) tabella($("tab-stato-estratti"), [["Esito"], ["Motivo"], ["File", 1]], (e.data || []).map((x) => [x.esito, x.motivo, num(x.file)]));
-    const { data: d, error } = await db.from("caricamento_stato").select("*").order("file", { ascending: false });
-    if (error) { avviso("Lettura non riuscita: " + error.message); return; }
-    tabella($("tab-stato"), [["Esito"], ["Motivo"], ["File", 1]], (d || []).map((x) => [x.esito, x.motivo, num(x.file)]));
-  }
 

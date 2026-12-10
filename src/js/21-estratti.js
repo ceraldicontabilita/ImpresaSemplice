@@ -117,7 +117,6 @@
     const soloSenza = el("label", {}, el("input", { type: "checkbox" }), " solo senza PDF");
     filtro.append(sel, anno, soloSenza); c.append(filtro);
     const lista = el("div"); c.append(lista, gen);
-    const url = (id, scarica) => scarica ? originaleArchivioUrl(id, true) : originaleArchivioUrl(id);
     function disegna() {
       lista.replaceChildren();
       const f = righe.filter((x) => (!sel.value || x.gruppo + "|" + x.societa === sel.value) && (!anno.value || String(x.mese).startsWith(anno.value)) && (!soloSenza.firstChild.checked || !conPdf(x)));

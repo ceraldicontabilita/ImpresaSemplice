@@ -17,7 +17,7 @@ def parse_seg(seg, base, hdr, lato, sez, prev):
     pre=[(p,t) for p,t in toks if first_amt is None or p < first_amt]
     if not pre: return ('solo_importi', a)
     rel=pre[0][0]-base
-    code=None; part=None; desc_toks=[]
+    code=None; part=None
     i=0
     if re.fullmatch(r'\d{2}(\.\d{2}){0,4}', pre[0][1]) and rel<=9:
         code=pre[0][1]; i=1

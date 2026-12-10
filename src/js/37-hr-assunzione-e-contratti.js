@@ -118,7 +118,7 @@
   }
   function disegnaInps() { skTabs("ip-tabs", IP_VISTE, ipVista, (k) => { ipVista = k; }, ipMostra); const box = $("ip-corpo"); box.replaceChildren(); ({ versato: ipVersato, dilazioni: ipDilazioni, diffide: ipDiffide, tutte: ipTutte })[ipVista](box); }
   function ipDilazioni(box) {
-    const acc = ipDil.filter((x) => x.esito !== "domanda"), oggi = hrOggi(), mancano = ipRate.filter((x) => !x.pagata_il && x.scadenza < oggi).length;
+    const oggi = hrOggi(), mancano = ipRate.filter((x) => !x.pagata_il && x.scadenza < oggi).length;
     box.append(cifreGC([["Dilazioni lette", String(ipDil.length)], ["Rate nei piani", String(ipRate.length)], ["Rate scadute senza F24 trovato", String(mancano)]]));
     if (!ipDil.length) { box.append(el("p", { class: "muted" }, "Nessuna dilazione letta.")); return; }
     box.append(el("p", { class: "muted" }, "Domande di rateazione dei contributi INPS, lettere di accoglimento col piano delle rate e revoche. Ogni rata è cercata tra gli F24 dell'azienda (sezione INPS, causale RC01, stesso importo, vicino alla scadenza): «F24 non trovato» non vuol dire non pagata, vuol dire che non c'è un F24 con quell'importo. Tocca una riga per vedere le rate."));
@@ -891,14 +891,14 @@
 
   /* RICONCILIAZIONE: STIPENDI E DOCUMENTI (19/11/2026) */
   const RS_VISTE = [["anni", "Quadro per anno"], ["chiarire", "Pagamenti da chiarire"], ["escluse", "Escluse"]];
-  let rsVista = "anni", rsCed = [], rsPag = [], rsAnno = "";
+  let rsVista = "anni", rsCed = [], rsPag = [];
   const RS_L = lettureLazy({ anni: ["ced", "pag"], chiarire: ["pag"], escluse: ["pag"] }, {
     ced: () => tutteLePagine(() => db.from("paghe_cedolini").select("dipendente,anno,mese,dovuto,tipo_cedolino,drive_id").order("anno").order("mese").order("dipendente")),
     pag: () => tutteLePagine(() => db.from("paghe_pagamenti").select("*").order("data", { ascending: false }).order("partitario_id")),
   }, { ced: (d) => { rsCed = d; }, pag: (d) => { rsPag = d; } });
   const rsMostra = async () => { if (await RS_L.assicura(rsVista)) disegnaRiconcStip(); };
   async function caricaRiconcStip() { avviso(""); RS_L.azzera(); rsCed = []; rsPag = []; await rsMostra(); }
-  function disegnaRiconcStip() { skTabs("rs-tabs", RS_VISTE, rsVista, (k) => { rsVista = k; rsAnno = ""; }, rsMostra); const box = $("rs-corpo"); box.replaceChildren(); ({ anni: rsAnni, chiarire: rsChiarire, escluse: rsEscluse })[rsVista](box); }
+  function disegnaRiconcStip() { skTabs("rs-tabs", RS_VISTE, rsVista, (k) => { rsVista = k; }, rsMostra); const box = $("rs-corpo"); box.replaceChildren(); ({ anni: rsAnni, chiarire: rsChiarire, escluse: rsEscluse })[rsVista](box); }
   const rsAttivi = () => rsPag.filter((x) => !x.escluso);
   function rsAnni(box) {
     const anni = [...new Set([...rsCed.map((x) => x.anno), ...rsAttivi().map((x) => Number(x.data.slice(0, 4)))])].sort((a, b) => b - a);
@@ -1282,7 +1282,7 @@
     await hcMostra();
   }
   function disegnaHrControlli() { skTabs("hc-tabs", HC_VISTE, hcVista, (k) => { hcVista = k; hcCerca = ""; hcAnno = ""; }, hcMostra); const box = $("hc-corpo"); box.replaceChildren(); ({ pannello: hcPannello, diagnostica: hcDiagnostica, impostazioni: hcImpostazioni, riepilogo: hcRiepilogo, controllare: hcControllare, documenti: hcDocumenti, estratti: hcEstratti, finanziari: hcFinanziari, consulente: hcConsulente, pagamenti: hcPagamenti, prove: hcProve, acquisizioni: hcAcquisizioni })[hcVista](box); }
-  const hcAttivi = () => hcD.pers.filter((x) => x.attivo), hcAttivi_ = hcAttivi;
+  const hcAttivi = () => hcD.pers.filter((x) => x.attivo);
   const hcPagAttivi = () => hcD.pag.filter((x) => !x.escluso), hcDaChiarire = () => hcPagAttivi().filter((x) => !x.movimento_id || x.certezza !== "certo");
   const hcDoppi = () => { const m = new Map(); hcD.ced.filter((x) => x.tipo_cedolino === "mensile").forEach((x) => { const k = (x.dipendente_id || x.dipendente) + "|" + x.anno + "|" + x.mese; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m.values()].filter((v) => v.length > 1); };
   const hcLink = (testo, h) => pulsanteGC(testo, () => vaiA(h), "sec small");
@@ -1530,7 +1530,7 @@
   const AS_STATI = { disponibile: ["Disponibile", "neutro"], compilato: ["Compilato", "info"], documento_mancante: ["Documento mancante", "giallo"], emesso: ["Emesso", "info"], associato_a_fattura: ["Associato a fattura", "info"], parzialmente_assegnato: ["Parzialmente assegnato", "info"], provvisorio: ["Provvisorio", "info"], in_attesa_banca: ["Emesso — attesa banca", "giallo"], candidato_bancario: ["Candidato bancario", "giallo"], da_verificare: ["Da verificare", "rosso"], pagato_riconciliato: ["Pagato e riconciliato", "fatto"], annullato: ["Annullato", "neutro"], scaduto: ["Scaduto", "rosso"], respinto: ["Respinto", "rosso"], stornato: ["Stornato", "rosso"], sostituito: ["Sostituito", "neutro"], archiviato: ["Archiviato", "neutro"] };
   const asStato = (s) => { const x = AS_STATI[s] || [s, "neutro"]; return etichettaGC(x[0], x[1]); };
   const asNumero = (v) => (v === null || v === undefined ? "" : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €");
-  let asConti = [], asCarnet = [], asSerie = [], asSalti = [], asReg = [], asProv = [], asTab = "registro", asFiltro = { carnet: "", stato: "", testo: "", numero: "", esatto: "", min: "", max: "", fattura: "", anno: oggiRoma().slice(0, 4), senzaFoto: false, senzaFattura: false, attesa: false, verificare: false, annullati: false }, asVisibili = 150, asApertoId = "";
+  let asConti = [], asCarnet = [], asSerie = [], asSalti = [], asReg = [], asProv = [], asTab = "registro", asFiltro = { carnet: "", stato: "", testo: "", numero: "", esatto: "", min: "", max: "", fattura: "", anno: oggiRoma().slice(0, 4), senzaFoto: false, senzaFattura: false, attesa: false, verificare: false, annullati: false }, asVisibili = 150;
   let asMovimentiRegistro = new Map(), asConfermeRegistro = new Map();
   const AS_PROVA_BENEFICIARIO = "Recupera la copia dell’assegno o la matrice del carnet per identificare il beneficiario.";
   const asConfermaPendente = (x, conferme) => {
@@ -1722,7 +1722,7 @@
     if (restanti) { const b = el("button", { type: "button", class: "sec" }, "Mostra altri (" + restanti + ")"); b.addEventListener("click", () => { asVisibili += 150; aggiornaListaRegistro(); }); l.append(b); }
   }
   async function asApriScheda(id) {
-    const dlg = $("rg-dialog"); asApertoId = id; const rr = await db.from("assegni_registro").select("*").eq("id", id).maybeSingle(); if (rr.error || !rr.data) { avviso("Assegno non trovato."); return; } const x = rr.data;
+    const dlg = $("rg-dialog"); const rr = await db.from("assegni_registro").select("*").eq("id", id).maybeSingle(); if (rr.error || !rr.data) { avviso("Assegno non trovato."); return; } const x = rr.data;
     const [st, af, ca, rc] = await Promise.all([db.from("assegni_storico").select("*").eq("assegno_id", id).order("quando", { ascending: false }).limit(200), db.from("assegni_fatture").select("fattura_id,importo,fatture(numero,data,totale)").eq("assegno_id", id).limit(50),
       db.from("assegni_candidati_banca").select("*").eq("assegno_id", id).limit(20), db.from("assegni_riconciliazioni").select("*").eq("assegno_id", id).limit(20)]);
     dlg.replaceChildren(); const ricarica = async () => { await caricaRegAssegni(); await asApriScheda(id); };
@@ -1960,144 +1960,6 @@
     if (r.data?.length) dati.append(cifreGC(r.data.map((x) => [x.voce, String(x.valore)])));
   }
 
-  /* ARCHIVIO DOLCE (19/11/2026): ricettario sorgente immutabile (public/archivio_dolce.json, 217 ricette + 32 preparazioni base) */
-  let adDati = null, adItems = [], adPerId = new Map(), adColl = [], adOper = [], adCostruito = false, adAperto = "";
-  const ad = { q: "", scope: "recipe", fonte: "", tipo: "", ord: "number", visibili: 30, tema: "chiaro" };
-  const adNorm = (v) => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("it");
-  const adTipo = (v) => String(v || "Non indicata").replace(/^[^\p{L}\p{N}]+/u, "").trim();
-  const adConfronta = new Intl.Collator("it", { sensitivity: "base", numeric: true }).compare;
-  // una parola della ricerca combacia se è contenuta nel testo oppure (da 5 lettere) se una parola del testo inizia con la sua radice: «lampone» trova «lamponi»
-  const adToken = (testo, t) => { if (testo.includes(t)) return true; if (t.length < 5) return false; const radice = t.slice(0, -1); return testo.split(/[^\p{L}\p{N}]+/u).some((p) => p.startsWith(radice)); };
-  async function caricaArchivioDolce() {
-    avviso("");
-    if (!adDati) {
-      try { const r = await fetch("archivio_dolce.json", { cache: "no-cache" }); if (!r.ok) throw new Error("file non trovato (" + r.status + ")"); adDati = await r.json(); }
-      catch (e) { avviso("L'archivio delle ricette non si legge: " + e.message); return; }
-      adItems = [...adDati.recipes, ...adDati.components]; adPerId = new Map(adItems.map((x) => [x.id, x]));
-      adItems.forEach((x) => { x._cerca = adNorm([x.name, x.source, x.type, x.components, x.parentRecipe, x.ingredients, x.notes, x.procedure].join(" ")); });
-      ad.tema = ricorda("archivio_dolce_tema") === "scuro" ? "scuro" : "chiaro";
-    }
-    const [c, r] = await Promise.all([db.from("ricette_archivio_collegamenti").select("*").eq("attivo", true).limit(1000), db.from("ricette_elenco").select("id,nome,fonte,nascosta").limit(1000)]);
-    adColl = c.error ? [] : c.data || []; adOper = r.error ? [] : r.data || [];
-    disegnaArchivioDolce();
-    const ap = ricorda("apri_archivio-dolce"); if (ap) { ricorda("apri_archivio-dolce", ""); apriSchedaDolce(ap); }
-  }
-  function adFiltrati() {
-    const tok = adNorm(ad.q).split(/\s+/).filter(Boolean);
-    const r = adItems.filter((x) => (ad.scope === "all" || x.kind === ad.scope) && (!ad.fonte || x.source === ad.fonte) && (!ad.tipo || adTipo(x.type) === ad.tipo) && tok.every((t) => adToken(x._cerca, t)));
-    return r.sort((a, b) => ad.ord === "name" ? adConfronta(a.name, b.name) : ad.ord === "source" ? adConfronta(a.source, b.source) || adConfronta(a.name, b.name) : a.kind !== b.kind ? (a.kind === "recipe" ? -1 : 1) : a.number - b.number);
-  }
-  function disegnaArchivioDolce() {
-    const box = $("ard-corpo"); const m = adDati.meta;
-    if (!adCostruito) {
-      adCostruito = true; box.replaceChildren();
-      const radice = el("div", { class: "ard", id: "ard-radice" }); box.append(radice);
-      const tema = el("button", { type: "button", class: "ard-btn", id: "ard-tema", "aria-label": "Cambia tema chiaro o scuro" }, "Tema"); tema.addEventListener("click", () => { ad.tema = ad.tema === "scuro" ? "chiaro" : "scuro"; ricorda("archivio_dolce_tema", ad.tema); radice.dataset.tema = ad.tema; const d = $("ard-dialog"); if (d) d.dataset.tema = ad.tema; });
-      radice.append(el("div", { class: "ard-testa" }, el("div", {}, el("h2", { class: "ard-titolo" }, "Archivio ", el("em", {}, "Dolce")), el("p", { class: "muted", style: "margin:.3rem 0 0;color:var(--muted);font-family:system-ui,sans-serif;font-size:.88rem" }, "Le ricette del ricettario Ceraldi come sono scritte nel file originale: nulla è corretto né completato.")), el("div", { style: "display:flex;gap:10px;align-items:center" }, el("div", { class: "ard-num" }, String(m.recipeCount), el("small", {}, "ricette")), tema)));
-      const cerca = el("input", { type: "search", id: "ard-cerca", placeholder: "Cerca per nome, ingrediente, fonte, nota…", autocomplete: "off", "aria-label": "Cerca nelle ricette" });
-      const seg = el("div", { class: "ard-seg", role: "group", "aria-label": "Che cosa mostrare" });
-      [["recipe", "Ricette (" + m.recipeCount + ")"], ["component", "Basi (" + m.componentCount + ")"], ["all", "Tutto (" + m.searchableItemCount + ")"]].forEach(([k, n]) => { const b = el("button", { type: "button", "data-scope": k, "aria-pressed": String(ad.scope === k) }, n); b.addEventListener("click", () => { ad.scope = k; ad.visibili = 30; aggiornaDolce(); }); seg.append(b); });
-      const fonti = [...new Set(adItems.map((x) => x.source).filter(Boolean))].sort(adConfronta), tipi = [...new Set(adItems.map((x) => adTipo(x.type)).filter(Boolean))].sort(adConfronta);
-      const sf = el("select", { id: "ard-fonte", "aria-label": "Fonte" }, el("option", { value: "" }, "Tutte le fonti"), ...fonti.map((v) => el("option", { value: v }, v)));
-      const st = el("select", { id: "ard-tipo", "aria-label": "Tipologia" }, el("option", { value: "" }, "Tutte le tipologie"), ...tipi.map((v) => el("option", { value: v }, v)));
-      const so = el("select", { id: "ard-ord", "aria-label": "Ordina per" }, el("option", { value: "number" }, "Ordine del file"), el("option", { value: "name" }, "Titolo"), el("option", { value: "source" }, "Fonte"));
-      const az = el("button", { type: "button", class: "ard-btn", id: "ard-azzera" }, "Azzera");
-      let t = 0; cerca.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { ad.q = cerca.value.trim(); ad.visibili = 30; aggiornaDolce(); }, 120); });
-      sf.addEventListener("change", () => { ad.fonte = sf.value; ad.visibili = 30; aggiornaDolce(); }); st.addEventListener("change", () => { ad.tipo = st.value; ad.visibili = 30; aggiornaDolce(); }); so.addEventListener("change", () => { ad.ord = so.value; aggiornaDolce(); });
-      az.addEventListener("click", () => { Object.assign(ad, { q: "", scope: "recipe", fonte: "", tipo: "", ord: "number", visibili: 30 }); cerca.value = ""; sf.value = ""; st.value = ""; so.value = "number"; aggiornaDolce(); });
-      radice.append(el("div", { class: "ard-barra" }, cerca, el("div", { class: "ard-riga" }, seg, sf, st, so, az)));
-      radice.append(el("div", { class: "ard-conto", id: "ard-conto", "aria-live": "polite" }), el("div", { class: "ard-griglia", id: "ard-griglia" }), el("div", { id: "ard-altre" }));
-      radice.append(el("p", { class: "ard-fonte" }, "File: " + m.sourceFile + " · SHA-256 " + m.sourceSha256));
-      const dlg = el("dialog", { class: "ard-dialog", id: "ard-dialog", "aria-label": "Scheda della ricetta" }); radice.append(dlg);
-      dlg.addEventListener("close", () => { adAperto = ""; });
-    }
-    $("ard-radice").dataset.tema = ad.tema; const d0 = $("ard-dialog"); if (d0) d0.dataset.tema = ad.tema;
-    aggiornaDolce();
-  }
-  function aggiornaDolce() {
-    const f = adFiltrati(), vis = f.slice(0, ad.visibili);
-    document.querySelectorAll("#ard-radice [data-scope]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scope === ad.scope)));
-    $("ard-conto").textContent = (ad.q ? "Risultati per «" + ad.q + "»: " : "") + f.length + (f.length === 1 ? " risultato" : " risultati");
-    const g = $("ard-griglia"); g.replaceChildren();
-    if (!vis.length) g.append(el("div", { class: "ard-vuoto" }, el("b", {}, "Nessuna ricetta trovata"), el("div", {}, "Cambia le parole cercate o premi «Azzera».")));
-    vis.forEach((x) => {
-      const anteprima = (x.ingredients || x.notes || x.procedure || "Informazione non indicata nel file.").replace(/\n/g, " · ");
-      const pallini = el("span", { class: "pallini", title: "Ingredienti, procedimento, note" }, ...[x.ingredients, x.procedure, x.notes].map((v) => el("i", { class: v ? "ok" : "" })));
-      const ap = el("button", { type: "button", class: "ard-btn", "data-apri": x.id, "aria-label": "Apri " + x.name }, "Apri"); ap.addEventListener("click", () => apriSchedaDolce(x.id));
-      g.append(el("article", { class: "ard-card" }, el("div", { class: "k" }, el("span", {}, x.source || "Fonte non indicata"), el("span", {}, adTipo(x.type))), el("h3", {}, x.name), el("p", {}, anteprima), el("div", { class: "pie" }, pallini, ap)));
-    });
-    const altre = $("ard-altre"); altre.replaceChildren();
-    if (vis.length < f.length) { const b = el("button", { type: "button", class: "ard-btn", style: "margin-top:10px" }, "Mostra altre (" + (f.length - vis.length) + ")"); b.addEventListener("click", () => { ad.visibili += 30; aggiornaDolce(); }); altre.append(b); }
-  }
-  const adRiquadroIngr = (testo) => {
-    if (!testo) return el("div", { class: "manca" }, "Ingredienti non indicati nel file.");
-    const ul = el("ul", { class: "ingr" });
-    testo.split(/\r?\n/).filter((l) => l.trim()).forEach((l) => { const t = l.trim(); const tit = /:$/.test(t) || (/^[\p{Lu}\d\s'’À-ÖØ-Þ.\-/]+$/u.test(t) && t.length < 80 && !/\d\s*(g|gr|kg|ml|l|pz|n°)/i.test(t)); ul.append(el("li", { class: tit ? "tit" : "" }, t)); });
-    return ul;
-  };
-  function adSchedaTesto(x) {
-    const m = adDati.meta, p = x.provenance || {};
-    return [x.name, (x.source || "Fonte non indicata") + " · " + adTipo(x.type) + (x.kind === "recipe" ? " · ricetta n. " + x.number : " · preparazione base"), "", "INGREDIENTI", x.ingredients || "Ingredienti non indicati nel file.", "", "PROCEDIMENTO", x.procedure || "Procedimento non indicato nel file.", "", "NOTE", x.notes || "Note o descrizione non indicate nel file.", "",
-      "Provenienza: " + m.sourceFile + " · " + (p.sheet || "") + " riga " + (p.row ?? "?") + (p.sourceSheet ? " · foglio fonte " + p.sourceSheet + " riga " + p.sourceRow : ""), "SHA-256 " + m.sourceSha256].join("\n");
-  }
-  function adStampa(x) {
-    const w = window.open("", "_blank"); if (!w) { avviso("Il browser ha bloccato la finestra di stampa: consenti i popup per questo sito."); return; }
-    const esc = (v) => String(v).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-    w.document.write("<!doctype html><meta charset='utf-8'><title>" + esc(x.name) + "</title><body style=\"font:15px/1.5 Georgia,serif;margin:24px;max-width:760px\"><pre style=\"white-space:pre-wrap;font:inherit\">" + esc(adSchedaTesto(x)) + "</pre>");
-    w.document.close(); w.focus(); w.print();
-  }
-  function apriSchedaDolce(id) {
-    const x = adPerId.get(id); if (!x) return; adAperto = id;
-    const dlg = $("ard-dialog"); dlg.replaceChildren(); dlg.dataset.tema = ad.tema;
-    const m = adDati.meta, p = x.provenance || {};
-    const cp = adItems.filter((c) => c.kind === "component" && x.kind === "recipe" && c.parentRecipe === x.name && c.source === x.source);
-    const madre = x.kind === "component" ? adDati.recipes.find((r) => r.name === x.parentRecipe && r.source === x.source) : null;
-    const meta = [adTipo(x.type), x.kind === "component" ? "Preparazione base" : "Ricetta n. " + x.number]; if (x.ingredientCount) meta.push(x.ingredientCount + " ingredienti (dato dell'indice)"); if (x.photo) meta.push("Foto: indicatore nel file");
-    const chiudi = el("button", { type: "button", "aria-label": "Chiudi la scheda" }, "Chiudi"); chiudi.addEventListener("click", () => dlg.close());
-    const stampa = el("button", { type: "button" }, "Stampa"); stampa.addEventListener("click", () => adStampa(x));
-    const copia = el("button", { type: "button" }, "Copia il link"); copia.addEventListener("click", async () => { const h = schedaDi("archiviodolce"); const url = location.origin + location.pathname + h + "/" + x.id; try { await navigator.clipboard.writeText(url); copia.textContent = "Link copiato"; } catch { prompt("Copia il link:", url); } });
-    dlg.append(el("div", { class: "d-testa" }, el("div", {}, el("div", { class: "d-fonte" }, x.source || "Fonte non indicata"), el("h2", {}, x.name), el("div", { class: "d-meta" }, ...meta.map((v) => el("span", {}, v)))), el("div", { class: "d-az" }, copia, stampa, chiudi)));
-    const sx = el("div", {}), dx = el("div", {});
-    sx.append(el("section", {}, el("h3", { class: "etich" }, "Ingredienti"), adRiquadroIngr(x.ingredients)));
-    if (cp.length) { const c = el("div", { class: "coll" }); cp.forEach((k) => { const b = el("button", { type: "button", "data-apri": k.id }, k.name); b.addEventListener("click", () => apriSchedaDolce(k.id)); c.append(b); }); sx.append(el("section", {}, el("h3", { class: "etich" }, "Preparazioni collegate"), c)); }
-    if (madre) { const b = el("button", { type: "button", "data-apri": madre.id }, madre.name); b.addEventListener("click", () => apriSchedaDolce(madre.id)); sx.append(el("section", {}, el("h3", { class: "etich" }, "Ricetta di appartenenza"), el("div", { class: "coll" }, b))); }
-    sx.append(operativeDolce(x));
-    dx.append(el("section", {}, el("h3", { class: "etich" }, "Procedimento"), x.procedure ? el("div", { class: "proc" }, x.procedure) : el("div", { class: "manca" }, "Procedimento non indicato nel file.")));
-    dx.append(el("section", {}, el("h3", { class: "etich" }, "Note e descrizione"), x.notes ? el("div", { class: "nota" }, x.notes) : el("div", { class: "manca" }, "Note o descrizione non indicate nel file.")));
-    const diff = x.sourceDifferences && x.sourceDifferences.ingredients;
-    if (diff) dx.append(el("section", {}, el("h3", { class: "etich" }, "Differenza interna al file"), el("div", { class: "avviso-diff" }, el("strong", {}, "Il foglio unificato e il foglio fonte riportano ingredienti diversi."), el("div", {}, "Sopra c'è la versione del foglio «" + (p.sheet || "") + "» (riga " + (p.row ?? "?") + "). La versione del foglio «" + (p.sourceSheet || "fonte") + "» (riga " + (p.sourceRow ?? "?") + ") è:"), el("pre", {}, diff.sourceSheet), el("div", { class: "prov", style: "margin-top:6px" }, "Entrambe le versioni restano come nel file: nessuna è stata scelta o corretta."))));
-    dx.append(el("section", {}, el("h3", { class: "etich" }, "Provenienza verificabile"), el("div", { class: "prov" }, "File: " + m.sourceFile, el("br"), "Foglio principale: " + (p.sheet || "") + " · riga " + (p.row ?? "?"), p.indexSheet ? el("br") : "", p.indexSheet ? "Indice: " + p.indexSheet + " · riga " + p.indexRow : "", p.sourceSheet ? el("br") : "", p.sourceSheet ? "Foglio fonte: " + p.sourceSheet + " · riga " + p.sourceRow : "", el("br"), "SHA-256: " + m.sourceSha256)));
-    dlg.append(el("div", { class: "d-corpo" }, sx, dx));
-    if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
-  }
-  // Ricette operative collegate (relazione esplicita per fonte + id) e candidate per nome, mai collegate da sole
-  function operativeDolce(x) {
-    const box = el("section", {}, el("h3", { class: "etich" }, "Ricetta operativa"));
-    const sha = adDati.meta.sourceSha256, nome = (id) => (adOper.find((o) => o.id === id) || {}).nome || "ricetta operativa";
-    const legami = adColl.filter((c) => c.source_sha256 === sha && c.kind === x.kind && c.archivio_id === x.id);
-    legami.forEach((c) => {
-      const op = el("div", { class: "op" }, el("b", {}, nome(c.ricetta_id)), el("div", { class: "prov" }, "Collegata il " + String(c.creato_il).slice(0, 10) + " da " + c.creato_da));
-      const ap = el("button", { type: "button" }, "Apri la ricetta operativa"); ap.addEventListener("click", () => { $("ard-dialog").close(); apriRicettaDaId(c.ricetta_id); });
-      const sc = el("button", { type: "button" }, "Togli il collegamento"); sc.addEventListener("click", async () => { if (!confirm("Togliere il collegamento? La ricetta operativa e la scheda sorgente non cambiano.")) return; const r = await db.rpc("ricetta_archivio_scollega", { p_id: c.id }); if (r.error) { avviso("Non salvato: " + r.error.message); return; } adColl = adColl.filter((k) => k.id !== c.id); apriSchedaDolce(x.id); });
-      op.append(ap, sc); box.append(op);
-    });
-    const gia = new Set(legami.map((c) => c.ricetta_id));
-    const senzaSigla = (v) => adNorm(String(v).replace(/\s*\((base|comune)\)\s*$/i, "")); // «pasta choux (base)» è la ricetta operativa «pasta choux»; le «variante di …» restano fuori
-    const cand = adOper.filter((o) => !gia.has(o.id) && senzaSigla(o.nome) === senzaSigla(x.name));
-    if (!legami.length && !cand.length) box.append(el("div", { class: "manca" }, "Nessuna ricetta operativa collegata. Se ne esiste una con questo nome, comparirà qui come candidata da confermare."));
-    if (cand.length) box.append(el("div", { class: "prov" }, cand.length > 1 ? "Più ricette operative hanno questo nome: scegli quella giusta, nessuna è collegata da sola." : "Una ricetta operativa ha lo stesso nome: è solo una candidata, va confermata."));
-    cand.forEach((o) => {
-      const op = el("div", { class: "op" }, el("b", {}, o.nome), el("div", { class: "prov" }, "Candidata per nome" + (o.fonte ? " · fonte " + o.fonte : "")));
-      const b = el("button", { type: "button" }, "Collega a questa scheda"); b.addEventListener("click", async () => {
-        if (!confirm("Collegare «" + o.nome + "» alla scheda sorgente «" + x.name + "» (" + (x.source || "fonte non indicata") + ")?\nIl collegamento non copia dosi, non calcola costi e non cambia nessuna ricetta.")) return;
-        b.disabled = true; const r = await db.rpc("ricetta_archivio_collega", { p_ricetta: o.id, p_kind: x.kind, p_id: x.id, p_sha: sha, p_nome: x.name, p_fonte: x.source || null });
-        if (r.error) { avviso("Non salvato: " + r.error.message); b.disabled = false; return; }
-        const c = await db.from("ricette_archivio_collegamenti").select("*").eq("attivo", true).limit(1000); adColl = c.data || adColl; apriSchedaDolce(x.id);
-      });
-      op.append(b); box.append(op);
-    });
-    return box;
-  }
 
   /* UTENTI E ACCESSI (19/11/2026): chi può entrare, PIN dei collaboratori (mai il valore), tentativi sbagliati */
   const UA_VISTE = [["ammessi", "Chi può entrare"], ["pin", "PIN dei collaboratori"], ["errori", "PIN sbagliati"]];

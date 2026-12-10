@@ -186,7 +186,6 @@
   }
 
   let contoAperto = null, movimentiEstratto = [];
-  const ok = (cond) => el("span", { class: "tag" + (cond ? " info" : "") }, cond ? "quadra" : "da verificare");
 
   async function caricaBanca() {
     avviso("");

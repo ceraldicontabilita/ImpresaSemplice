@@ -8,7 +8,7 @@ type Rec = Record<string, any>;
 const NOMI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 const TRASF = /^(non riconosciuto|codice T0403|Trasferimento)/i;
 const W = 841.89, H = 595.28, M = 28;
-const BLU = rgb(0.122, 0.306, 0.471), GRIGIO = rgb(0.6, 0.6, 0.6), CHIARO = rgb(0.867, 0.91, 0.953), VERDE = rgb(0.886, 0.937, 0.855), GIALLO = rgb(1, 0.949, 0.8);
+const BLU = rgb(0.122, 0.306, 0.471), GRIGIO = rgb(0.6, 0.6, 0.6), VERDE = rgb(0.886, 0.937, 0.855), GIALLO = rgb(1, 0.949, 0.8);
 
 const n2 = (v: unknown) => {
   const x = Number(v); if (!isFinite(x)) return "";

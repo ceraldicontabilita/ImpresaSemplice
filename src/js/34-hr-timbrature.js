@@ -1,8 +1,7 @@
   // ── HR: Timbrature ──
   const HB_VISTE = [["giorno", "Timbrature del giorno"], ["mese", "Ore del mese"], ["nuova", "Nuova timbratura"], ["sedi", "Sedi"]];
-  let hbVista = "giorno", hbPers = [], hbSedi = [], hbTimb = [], hbSedeMod = null, hbOreGiorni = [], hbCaricamento = 0;
+  let hbVista = "giorno", hbPers = [], hbSedi = [], hbSedeMod = null, hbOreGiorni = [], hbCaricamento = 0;
   const hbGiorno = () => { const v = $("hb-giorno").value; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : hrOggi(); };
-  const hbOraTxt = (iso) => new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
   const hbFmt = (min) => Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0") + " min";
   async function caricaHrTimb() {
     const richiesta = ++hbCaricamento;
@@ -18,7 +17,7 @@
     ]);
     if (richiesta !== hbCaricamento) return;
     const err = pe.error || se.error || ti.error || ore.error; if (err) { avviso("Lettura non riuscita: " + err.message); return; }
-    hbPers = pe.data || []; hbSedi = se.data || []; hbTimb = ti.data || []; hbOreGiorni = ore.data || [];
+    hbPers = pe.data || []; hbSedi = se.data || []; hbOreGiorni = ore.data || [];
     disegnaHrTimb();
   }
   function disegnaHrTimb() {
@@ -27,8 +26,6 @@
     const box = $("hb-corpo"); box.replaceChildren();
     ({ giorno: hbGiornoVista, mese: hbMeseVista, nuova: hbNuova, sedi: hbSediVista })[hbVista](box);
   }
-  const hbNome = (id) => { const x = hbPers.find((p) => p.id === id) || {}; return x.nominativo || "—"; };
-  function hbGruppi() { const per = new Map(); hbTimb.forEach((x) => { if (!per.has(x.dipendente_id)) per.set(x.dipendente_id, []); per.get(x.dipendente_id).push(x); }); return per; }
   function hbGiornoVista(box) { hbOreVista(box, hbOreGiorni.filter(x => x.data === hbGiorno())); }
   function hbMeseVista(box) { hbOreVista(box, hbOreGiorni); }
   function hbOreVista(box, righe) {

@@ -1,7 +1,7 @@
   // ── B&B · ordini del giorno (asporto da preparare, QR ospite) ──
   async function caricaBbOrdini() {
     avviso("");
-    if (!$("bo-giorno").value) $("bo-giorno").value = bbOggi();
+    if (!$("bo-giorno").value) $("bo-giorno").value = oggiRoma();
     const giorno = $("bo-giorno").value;
     const ms = new Date(giorno + "T12:00:00Z").getTime();
     const da = new Date(ms - 36 * 3600000).toISOString(), a = new Date(ms + 36 * 3600000).toISOString();
@@ -72,5 +72,5 @@
     if (validi.length >= 300) lq.append(el("p", { class: "muted" }, "Si vedono i 300 più recenti."));
   }
   $("bo-giorno").addEventListener("change", caricaBbOrdini);
-  $("bo-oggi").addEventListener("click", () => { $("bo-giorno").value = bbOggi(); caricaBbOrdini(); });
+  $("bo-oggi").addEventListener("click", () => { $("bo-giorno").value = oggiRoma(); caricaBbOrdini(); });
 
