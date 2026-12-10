@@ -29,7 +29,10 @@ function scheda(z, s) {
   const k = z.id + "/" + s.id, m = manuali[k];
   const out = ["### " + s.nome, "", "Indirizzo: `#/" + k + "`" + (s.pannello ? "" : " (pagina ancora senza pannello)"), ""];
   if (!m) { out.push("Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).", ""); return out; }
-  out.push("Scopo: " + m.scopo, "", "Chi la usa: " + m.chi, "", "Legge: " + righe(m.legge), "", "Scrive: " + righe(m.scrive), "", "Scaletta operativa:");
+  out.push("Scopo: " + m.scopo, "", "Chi la usa: " + m.chi, "");
+  if (m.legge) out.push("Legge: " + righe(m.legge), "");
+  if (m.scrive) out.push("Scrive: " + righe(m.scrive), "");
+  out.push("Scaletta operativa:");
   m.scaletta.forEach((p, i) => out.push((i + 1) + ". " + p));
   out.push("");
   return out;

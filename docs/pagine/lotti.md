@@ -62,13 +62,28 @@ Scaletta operativa:
 
 Indirizzo: `#/s14/ricette`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Ricettario: tutte le ricette per reparto, con basi, varianti e presenza nel Menu.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Filtra per reparto (Rosticceria, Pasticceria, Gelateria), «Nel Menu», «Basi e preparazioni interne» o «Con varianti».
+2. Apri la ricetta per leggerla o modificarla (le ricette si creano e modificano dal titolare).
+3. Per mostrarla nella carta usa «Mostra nel Menu».
 
 ### Costi acquistati
 
 Indirizzo: `#/s14/costiacq`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere il costo di un pezzo dei prodotti Acquaviva e Vandemoortele e il margine al banco.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Il costo di un pezzo è l'ultimo prezzo di fattura al kg × i grammi del pezzo.
+2. Filtra «Solo quelli collegati al banco (con margine)» o «Prezzo da controllare».
+3. Il margine è sul prezzo al banco e non è l'utile netto (mancano personale, affitto, imposte).
+4. Gli abbinamenti ai prodotti del banco sono da confermare.
 
 ### Produzione
 
@@ -91,31 +106,66 @@ Scaletta operativa:
 
 Indirizzo: `#/s14/banco`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Registrare ciò che si manda al banco e quanto si vende: la differenza è lo scarto.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il giorno.
+2. Le produzioni «al banco» compaiono da sole; il resto (dalle riserve) si registra con «Manda al banco».
+3. Scegli il lotto disponibile in riserve, quantità e unità.
+4. A fine giornata registra i venduti: da qui nascono classifica e scarto medio in Analitiche.
 
 ### Cassa pasticceria
 
 Indirizzo: `#/s14/cassa-pasticceria`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Conto non fiscale: scegliere i prodotti e stampare il riepilogo.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli i prodotti.
+2. Stampa il riepilogo.
+3. Non è uno scontrino fiscale.
 
 ### Ordini
 
 Indirizzo: `#/s14/ordini`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Ordinare merce ai fornitori: catalogo, carrello, lavagna richieste, confronto prezzi e ordini inviati.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il prodotto dal catalogo ricavato dalle fatture: il prezzo è quello dell'ultima fattura.
+2. Aggiungi al carrello.
+3. Dal carrello invia l'ordine (diviso per fornitore).
+4. Le richieste dei reparti stanno nella «Lavagna richieste».
 
 ### Lavagna magazzino
 
 Indirizzo: `#/s14/lavagna`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Lavagna del magazzino: segnare cosa serve ai reparti.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il prodotto (nome nostro), quantità e unità.
+2. Premi «Aggiungi alla lavagna»: è un promemoria senza scarico.
 
 ### Richieste da ordinare
 
 Indirizzo: `#/s14/richieste`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Richieste di merce dei reparti da ordinare.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Leggi le richieste.
+2. Mettile nel carrello (cerca il prodotto) oppure segnale evase.
 
 ### Cataloghi fornitori
 
@@ -137,13 +187,27 @@ Scaletta operativa:
 
 Indirizzo: `#/s14/comparatore`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Confrontare i prezzi dei prodotti tra fornitori.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca un prodotto normalizzato (almeno 3 lettere).
+2. Confronta i prezzi e scegli il fornitore.
 
 ### Scorte minime
 
 Indirizzo: `#/s14/scorte`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Impostare la scorta minima per prodotto e cosa ordinare quando scende sotto.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il prodotto (nome nostro), la misura (peso, volume o pezzi) e la scorta minima.
+2. Scegli l'articolo da ordinare.
+3. Sotto soglia l'articolo entra nel carrello con la quantità preimpostata.
+4. L'amministratore conferma o modifica e invia l'ordine.
 
 ## HACCP e Lotti: registri e controlli
 
@@ -151,7 +215,15 @@ Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/s
 
 Indirizzo: `#/s15/allergeni`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Libro degli allergeni: ingredienti, allergeni e tracce dei prodotti del Menu.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Pieno = confermato; tratteggiato = proposto dagli ingredienti, da confermare.
+2. «Nessun allergene» compare solo se confermato: un dato mancante non vuol dire «nessun allergene».
+3. Si conferma in Menu › Prodotti.
+4. Scegli «Bozza interna» o «Libro da esporre».
 
 ### HACCP
 
@@ -173,19 +245,42 @@ Scaletta operativa:
 
 Indirizzo: `#/s15/archivio`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Cercare un lotto prodotto o un lotto di un fornitore e vederne scadenza e usi.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca per codice lotto (P…), ricetta, ingrediente, fornitore o numero fattura.
+2. Filtra «Scadono entro 3 giorni», «Scaduti», «Scadenza da definire» o «Annullati».
+3. Per un lotto fornitore vedi chi lo ha usato (richiamo).
+4. Controlla i lotti con origine in XML da verificare.
 
 ### Smaltimenti
 
 Indirizzo: `#/s15/smaltimenti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Registrare i prodotti buttati (scaduti, sbagliati, rovinati).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il prodotto e il motivo.
+2. Il prodotto esce dal magazzino e si calcola il valore perso (quantità × prezzo di fattura).
+3. Lo spreco compare in Analitiche.
+4. Un errore si annulla con il motivo e il prodotto torna in magazzino.
 
 ### Etichette
 
 Indirizzo: `#/s15/etichette`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Stampare le etichette dei lotti prodotti.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il lotto: compaiono solo produzioni registrate.
+2. La prima volta è «stampa», le volte dopo «ristampa»: ogni stampa si registra.
+3. Si stampa dalla finestra di stampa del dispositivo, scegliendo la stampante delle etichette.
 
 ## HACCP e Lotti: impostazioni
 
@@ -193,7 +288,13 @@ Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/s
 
 Indirizzo: `#/s16/impostazioni-haccp`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere cosa c'è già e cosa manca per far funzionare HACCP, scorte e ricette (sola lettura).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Leggi l'elenco.
+2. Ogni voce rimanda alla pagina dove si sistema.
 
 ## Home operativa dei reparti: tablet
 
@@ -201,4 +302,10 @@ Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/s
 
 Indirizzo: `#/s17/home-reparti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Home operativa dei reparti sul tablet.
+
+Chi la usa: Laboratorio (tablet)
+
+Scaletta operativa:
+1. Apri la pagina dal tablet del reparto.
+2. I passi di questa pagina vanno ancora descritti: il codice non li dichiara.
