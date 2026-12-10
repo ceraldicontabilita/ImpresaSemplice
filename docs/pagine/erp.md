@@ -28,19 +28,39 @@ Scaletta operativa:
 
 Indirizzo: `#/s1/dashboard`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Riepilogo dell'attività: ogni numero rimanda alla pagina che lo produce.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Guarda i numeri del riepilogo.
+2. Tocca un numero per aprire la pagina che lo produce e controllarne l'origine.
 
 ### Alert
 
 Indirizzo: `#/s1/alert`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Mostrare ciò che richiede un controllo o un intervento, leggendo dal database senza cambiare nulla.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri le voci dell'elenco.
+2. Vai alla pagina indicata e risolvi lì: da qui non si modifica nulla.
 
 ### Inserisci
 
 Indirizzo: `#/s1/inserisci`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Registrare a mano un'entrata o un'uscita, alla data del fatto, dal 01/01/2026 in poi.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il registro: Prima Nota Cassa, Prima Nota Banca, Mastercard, SumUp o Carte.
+2. Scegli Entrata o Uscita, scrivi data (gg/mm/aaaa), importo, metodo, categoria e descrizione.
+3. Premi «Salva».
+4. Se hai sbagliato, premi «Annulla»: la riga non si cancella, resta annullata con la data.
 
 ### Importa
 
@@ -101,13 +121,25 @@ Scaletta operativa:
 
 Indirizzo: `#/s2/emesse`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Elenco delle fatture elettroniche emesse dalla società, lette dai file originali (sola lettura).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca la fattura.
+2. Apri l'originale per controllare il dato.
 
 ### Righe acquisti
 
 Indirizzo: `#/s2/righeacquisti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere cosa è stato comprato: righe delle fatture ricevute con quantità e prezzo (sola lettura).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca nella descrizione della riga.
+2. Apri la fattura da cui viene la riga.
 
 ### Corrispettivi
 
@@ -147,37 +179,78 @@ Scaletta operativa:
 
 Indirizzo: `#/s2/listini`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Confrontare i prezzi indicativi dei listini dei fornitori (IVA esclusa). Non sono prezzi pagati: il prezzo pagato è quello della fattura.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Filtra per fornitore, categoria o nome nostro.
+2. Scegli «Collegamenti da confermare» per i prodotti da collegare al nome nostro.
+3. Attiva «Confronta i fornitori» per vedere solo i prodotti presenti in più listini.
+4. Conferma i prezzi con i listini originali prima di usarli.
 
 ### Archivio
 
 Indirizzo: `#/s2/archivio`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Trovare qualunque documento conservato. Il tipo è quello letto dentro il file, non dal titolo.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca nel nome del file o nel testo letto dai PDF (almeno 4 lettere, al massimo 300 risultati).
+2. Apri l'originale.
+3. Una cella vuota vuol dire che il dato non c'è.
 
 ### Atti amministrativi
 
 Indirizzo: `#/s2/atti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Seguire gli atti amministrativi aperti e chiusi.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Filtra per stato («Da seguire» o «Chiusi») e per tipo.
+2. Apri l'atto e segui la pratica.
 
 ### Scheda protocollo
 
 Indirizzo: `#/s2/protocollo`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere il percorso di un singolo documento: da dove arriva, come è stato letto, dove è archiviato e a cosa è collegato (sola lettura).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca il documento per nome.
+2. Leggi il percorso e i collegamenti (verbali, cartelle, rate, F24, fascicoli dei tributi, prima nota, posta).
+3. Usa «Da verificare» per i documenti con collegamenti incerti.
 
 ### Posta in arrivo
 
 Indirizzo: `#/s2/posta`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Mostrare i mittenti da cui arrivano documenti importanti. La posta si legge solo da questi mittenti, in sola lettura.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Controlla l'elenco dei mittenti.
+2. Premi «Leggi la posta adesso» se non vuoi aspettare la lettura automatica (ogni 5 minuti).
 
 ### Posta da leggere
 
 Indirizzo: `#/s2/posta-parole`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Leggere i messaggi di qualunque mittente che contengono una parola chiave (tirocinio, F24, verbale, cartella, disdetta…).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri i messaggi trovati: nessun messaggio viene spostato o cancellato.
+2. Gli allegati vanno in «00 DA LEGGERE» e il sistema li giudica dal contenuto: «da elaborare» o «da cestinare».
+3. Niente si cancella da solo.
 
 ## Cassa, banca e pagamenti
 
@@ -202,13 +275,26 @@ Scaletta operativa:
 
 Indirizzo: `#/s3/verificapn`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Controllare la prima nota dal 2026: possibili doppioni e registrazioni senza fattura né movimento bancario (sola lettura).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri i possibili doppioni e confronta le righe.
+2. Apri le registrazioni senza fattura né banca e cerca il documento che le spiega.
+3. Correggi nella Prima nota, non da qui.
 
 ### Conti
 
 Indirizzo: `#/s3/conti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Elenco dei conti e degli estratti caricati, con controllo dei saldi.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo.
+2. Se compare «Salto di saldo», manca un estratto o qualcosa non torna: cerca l'estratto mancante e caricalo.
 
 ### Da collegare
 
@@ -232,37 +318,78 @@ Scaletta operativa:
 
 Indirizzo: `#/s3/riconc`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Mostrare i movimenti di banca dal 2026 senza spiegazione, per tipo.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il tipo di movimento.
+2. Apri il movimento e collegalo al documento in «Da collegare».
 
 ### Cassa
 
 Indirizzo: `#/s3/cassa`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere la cassa del mese dagli XML del registratore: venduto, chiusure, contanti e POS.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il mese.
+2. Controlla le chiusure segnate «venduto oltre i pagamenti» o «pagamenti oltre il venduto»: confrontale con lo scontrino di chiusura cartaceo.
+3. «Torna con annulli e resi» vuol dire che la differenza è esattamente l'importo annullato o reso, IVA compresa.
 
 ### Coerenza POS
 
 Indirizzo: `#/s3/coerenza`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Confrontare per mese l'elettronico degli XML con i POS e il credito verso SumUp.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri i giorni «da verificare»: il confronto usa l'elettronico complessivo dell'XML.
+2. Ogni scarto al centesimo richiede la verifica dell'originale.
+3. Per SumUp, il codice della transazione collega la vendita al payout (riferimento PID e importo complessivo).
 
 ### Assegni
 
 Indirizzo: `#/s3/assegni`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Gestire gli assegni passati in banca dal 2026 e quelli da compilare.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Guarda «Assegni da riconciliare» e collegali alla fattura che pagano.
+2. Controlla «Compilati, non ancora in banca» e i numeri che mancano nella serie.
+3. Crea un nuovo carnet o registra un singolo assegno.
+4. Un assegno annullato non compare tra i numeri mancanti.
 
 ### Carnet
 
 Indirizzo: `#/s3/carnet`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Elenco dei carnet di assegni dei conti dell'azienda.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri il carnet.
+2. Ricorda: un assegno compilato o fotografato prova l'emissione, non l'addebito; la banca è l'unica prova.
+3. I numeri non si cancellano e non si riusano.
 
 ### Registro assegni
 
 Indirizzo: `#/s3/registro-assegni`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Registro di tutti gli assegni, dal modulo libero a quello riconciliato in banca.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca l'assegno.
+2. «Rilevato da banca» vuol dire che c'è solo l'addebito: foto, beneficiario e fattura vanno recuperati, non sono inventati.
 
 ### Da pagare
 
@@ -285,7 +412,14 @@ Scaletta operativa:
 
 Indirizzo: `#/s3/cartepers`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Gestire le fatture pagate da una persona con la propria carta, che la società deve rimborsare.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Controlla i pagamenti da rimborsare.
+2. Il rimborso è un'uscita della Prima nota cassa «rimborso carte personali»: il sistema la aggancia da solo ogni 15 minuti.
+3. Spesa pagata dalla società per un socio: se non è chiaro, chiedi al titolare se è prestito personale.
 
 ### Estratti
 
@@ -308,49 +442,105 @@ Scaletta operativa:
 
 Indirizzo: `#/s3/pacchetto`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Preparare il pacchetto mensile per il commercialista.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il mese.
+2. Il pacchetto contiene estratti, Prima nota cassa, assegni con fatture, bonifici emessi, fatture estere, ritenute da pagare e F24 pagati.
+3. Scarica ogni elenco in Excel (CSV) o «Scarica tutto» in un file ZIP.
+4. Il sistema non spedisce nulla: l'invio lo fai tu.
 
 ### Riconciliazione: stipendi
 
 Indirizzo: `#/s3/riconc-stipendi`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere quanto resta da riconciliare tra cedolini e pagamenti degli stipendi.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Leggi il quadro per anno: il «dovuto» viene dai cedolini, il «pagato» dai pagamenti approvati nel partitario.
+2. Chiarisci i pagamenti senza prova (bonifico in banca, ricevuta o foglio).
+3. I saldi per persona stanno nel Fascicolo paghe.
 
 ### Riconciliazione: documenti
 
 Indirizzo: `#/s3/riconc-documenti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere quanti documenti e pagamenti sono collegati, quali documenti mancano e quali ricevute di bonifico non si trovano in banca (sola lettura).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Guarda i totali dei collegamenti.
+2. Apri i documenti attesi e non trovati.
+3. Per collegare vai in «Da collegare»: da qui non si collega.
 
 ### Bonifici
 
 Indirizzo: `#/s3/bonifici`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Elenco dei bonifici e delle operazioni bancarie letti dai PDF della banca.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca il bonifico.
+2. «Trovato in banca» vuol dire che il codice MB della ricevuta compare tra i movimenti dell'estratto.
+3. Per le fatture da pagare usa «Da pagare»: da qui non si dispone nessun pagamento.
 
 ### Distinta bonifici
 
 Indirizzo: `#/s3/distinta-bonifici`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Distinte dei bonifici letti dai PDF della banca (stessa vista dei Bonifici).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri la distinta e controlla le righe.
+2. Da qui non si dispone nessun pagamento.
 
 ### PagoPA
 
 Indirizzo: `#/s3/pagopa`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Elenco dei pagamenti PagoPA (multe, cartelle e altro) letti dalle ricevute.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca il pagamento.
+2. Più documenti dello stesso pagamento si contano una volta.
+3. I pagamenti di persone (es. mensa scolastica) sono segnati e non entrano nei totali dell'azienda.
 
 ### PayPal
 
 Indirizzo: `#/s3/paypal`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Cercare una transazione PayPal e verificarne provvista, estratto e fatture collegate.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca la transazione.
+2. Apri il dettaglio e controlla provvista, estratto e fattura collegata.
+3. Per i pagamenti PagoPA la ricevuta è tra i documenti PagoPA.
 
 ### Regole banca
 
 Indirizzo: `#/s3/regole-banca`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere come il gestionale spiega i movimenti della banca e quali restano da insegnare.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Leggi le prime sette regole fisse.
+2. Aggiungi una regola tua: prima di salvare vedi quanti movimenti spiegherebbe.
+3. Una regola sbagliata si annulla, non si cancella.
 
 ## Contabilità e prospetti
 
@@ -358,49 +548,99 @@ Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/s
 
 Indirizzo: `#/s4/bilancio`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Consultare il bilancio di verifica «a quattro sezioni» stampato dallo studio, letto dai PDF.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli l'anno.
+2. Ricorda: una stampa è accettata solo se la somma dei conti principali coincide con i totali del documento.
+3. Le cifre sono quelle dello studio, non ricalcolate: sono bozze di verifica, non il bilancio depositato.
 
 ### Piano dei conti
 
 Indirizzo: `#/s4/piano-dei-conti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Elenco dei conti usati dallo studio, ricavato dalle stampe del bilancio 2017–2025.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli l'impianto dei conti (lo studio lo ha cambiato nel 2021).
+2. Per ogni conto guarda ultimo saldo e anni in cui compare.
 
 ### Finanziaria
 
 Indirizzo: `#/s4/finanziaria`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Mostrare la disponibilità contabile dal 2026 per registro. Non è il saldo bancario in tempo reale.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Leggi i saldi per registro.
+2. Le entrate di vendita non sono ancora tutte in prima nota: i saldi possono risultare negativi.
 
 ### Controllo mensile
 
 Indirizzo: `#/s4/controllomese`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Confrontare mese per mese corrispettivi, POS e movimenti bancari (sola lettura).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli il mese.
+2. Apri le differenze e cerca il documento che le spiega.
 
 ### Dividendi ai soci
 
 Indirizzo: `#/s4/dividendi`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Mostrare i movimenti tra società e soci: finanziamenti, rimborsi, prestiti personali e distribuzione di utili.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Leggi le cifre prese dai movimenti: nessuna quota è stimata.
+2. Se la natura non è chiara, chiedi al titolare.
 
 ### Analitiche
 
 Indirizzo: `#/s4/analitiche`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Analisi di vendite, acquisti, prezzi, spreco e ricette più vendute.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli la scheda: Vendite e acquisti, Prezzi, Acquisti, Spreco, Ricette più vendute.
+2. Per la classifica delle ricette i dati vengono da «Banco e vendite».
 
 ### Previsioni
 
 Indirizzo: `#/s4/previsioni` (pagina ancora senza pannello)
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Budget, utile obiettivo, acquisti previsti e dati ISA.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Nessun dato: nei documenti letti non ci sono budget, utile obiettivo né dati ISA.
+2. Non si inventano previsioni: servono i documenti del consulente.
 
 ### Mutui e finanziamenti
 
 Indirizzo: `#/s4/beni`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Seguire i mutui letti dai PDF della banca: piani di ammortamento, quietanze e rendiconti.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri il mutuo.
+2. Ogni rata è confrontata con l'addebito trovato nell'estratto conto.
+3. Una cella vuota vuol dire che il documento non lo scrive. Non ci sono i cespiti: nessun documento letto li elenca.
 
 ## Tributi e cartelle
 
@@ -442,7 +682,13 @@ Scaletta operativa:
 
 Indirizzo: `#/s5/pagopa`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Elenco dei pagamenti PagoPA (stessa vista di Cassa, banca e pagamenti › PagoPA).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca il pagamento.
+2. Più documenti dello stesso pagamento si contano una volta.
 
 ## Altre pagine fiscali
 
@@ -467,31 +713,64 @@ Scaletta operativa:
 
 Indirizzo: `#/s6/770`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Controllare per ogni rigo del 770 il versamento F24 vero: conta la data della quietanza, non quella scritta nel 770.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli «Solo da guardare» o «Tutti i righi».
+2. «Non versato»: ritenute dichiarate senza versamento.
+3. «In ritardo senza ravvedimento»: pagato dopo la scadenza senza la X del ravvedimento.
+4. «F24 non ancora scaricato»: l'anno non è ancora tra gli F24 letti.
 
 ### IVA
 
 Indirizzo: `#/s6/iva`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Leggere l'IVA dalle comunicazioni LIPE e dalle dichiarazioni in archivio, mese per mese.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri il mese: righi VP, credito riportato e F24 di versamento.
+2. Nessun importo è ricalcolato dalle fatture: ogni cifra viene dal documento, con il link all'originale nelle note.
 
 ### INPS
 
 Indirizzo: `#/s6/inps`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Consultare i contributi INPS letti dai documenti: versato per anno, diffide, inviti a regolarizzare e altre comunicazioni.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Scegli l'anno.
+2. Apri la riga: l'originale si apre su Drive.
 
 ### Ritenute
 
 Indirizzo: `#/s6/ritenute`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Confrontare le ritenute d'acconto sulle fatture dei professionisti con i versamenti F24 (codice 1040).
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Il mese è quello del pagamento registrato della fattura.
+2. Apri il dettaglio del mese per vedere i protocolli delle quietanze.
+3. La scadenza riporta la sua fonte.
 
 ### Calendario e scadenze
 
 Indirizzo: `#/s6/calendario`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Un solo elenco delle scadenze che chiedono un'azione e il calendario fiscale dei prossimi 12 mesi.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Guarda le scadenze: tributi non pagati, rate dei mutui, rate delle dilazioni INPS, avvisi aperti.
+2. «Scaduta» vuol dire che la data è passata e il pagamento non risulta: può mancare il documento, non è detto che non sia pagata.
 
 ## Vecchie voci fiscali
 
@@ -499,7 +778,13 @@ Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/s
 
 Indirizzo: `#/s7/vecchie-voci-fiscali` (pagina ancora senza pannello)
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Portare nella struttura nuova le voci fiscali del vecchio gestionale.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Nessun dato: il vecchio gestionale non è collegato a questo database.
+2. Serve l'esportazione del vecchio gestionale: finché non c'è non si mostra nulla.
 
 ## Noleggi e veicoli
 
@@ -507,25 +792,52 @@ Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/s
 
 Indirizzo: `#/s8/fascicoli-noleggio`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere i veicoli dei verbali letti con tutti i documenti che citano la targa.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca la targa.
+2. Leggi contratti, lettere del noleggiatore, assicurazioni e cartelle.
+3. Noleggiatore, modello, durata e canone compaiono solo se il documento li riporta.
 
 ### Auto e conducenti
 
 Indirizzo: `#/s8/auto-e-conducenti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Associare il conducente a ogni auto con verbali.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri l'auto.
+2. I documenti dicono a chi è intestato il verbale, non chi guidava: scrivi tu il conducente, con periodo e fonte.
+3. Nessun nome è inventato.
 
 ### Verbali dei noleggi
 
 Indirizzo: `#/s8/verbali-dei-noleggi`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Seguire i verbali (multe) dei veicoli a noleggio: importi a 5 giorni, a 60 giorni e a ruolo, pagamenti e esito.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Apri il verbale.
+2. Controlla il pagamento trovato in banca o nelle quietanze.
+3. «Nessun pagamento trovato» non vuol dire non pagato: vuol dire che manca la quietanza in archivio.
 
 ### Costi dei noleggi
 
 Indirizzo: `#/s8/costi-dei-noleggi`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Vedere i costi legati ai veicoli a noleggio dai documenti che citano la targa.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca la targa.
+2. Leggi i documenti collegati: i costi compaiono solo se il documento li riporta.
 
 ## Controlli, consulente e assistenza
 
@@ -533,7 +845,14 @@ Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/s
 
 Indirizzo: `#/s9/controlli-e-consulente`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Raccogliere le verifiche di coerenza, i documenti da chiedere e le domande aperte per il titolare.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Tocca una riga per la spiegazione e il collegamento alla scheda.
+2. «Da guardare» non vuol dire sbagliato: vuol dire che nei documenti non c'è la prova.
+3. Rispondi alle domande aperte.
 
 ## Impostazioni e integrazioni
 
@@ -541,28 +860,60 @@ Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/s
 
 Indirizzo: `#/s10/utenti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Mostrare chi può entrare nel gestionale e i PIN dei collaboratori.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Controlla gli accessi.
+2. I PIN non si vedono mai: qui c'è solo se sono impostati e da quando.
 
 ### Collegamenti
 
 Indirizzo: `#/s10/collegamenti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Mostrare lo stato di Drive, posta e aggiornamenti dei conti.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Controlla quanti file e messaggi sono stati letti e quando è stato l'ultimo controllo.
+2. Sola lettura: non si vedono chiavi o password.
 
 ### Sistema
 
 Indirizzo: `#/s10/sistema`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Mostrare lo stato del sistema: controlli sui dati, letture, operazioni automatiche e dimensione del database.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Controlla nome, orario e ultimo esito di ogni operazione.
+2. Non si vede mai il comando.
 
 ### Da dove arrivano i dati
 
 Indirizzo: `#/s10/fonti-dati`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Spiegare la regola di ogni dato: da dove arriva, dove finisce, come si legge e come si associa.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Cerca il dato.
+2. Leggi la fonte: si legge sempre dal contenuto, mai dal titolo.
+3. Una pagina che cerca un dato legge solo le fonti scritte qui.
 
 ### Mittenti email attendibili
 
 Indirizzo: `#/s10/mittenti`
 
-Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).
+Scopo: Elenco dei mittenti email attendibili da cui la posta si legge da sola.
+
+Chi la usa: Titolare
+
+Scaletta operativa:
+1. Controlla per ogni indirizzo il tipo di documento e dove finisce.
+2. «Non attivo» = l'indirizzo è nell'elenco ma la lettura è spenta.
+3. Per aggiungere o spegnere un mittente, chiedilo in chat: la pagina è di sola lettura.

@@ -4,10 +4,10 @@ Ogni pagina del gestionale ha una scheda: scopo, chi la usa, dati letti e scritt
 
 | Area | Schede compilate | Pagine |
 | --- | --- | --- |
-| [ERP](erp.md) | 13 | 66 |
-| [HR](hr.md) | 1 | 27 |
-| [Lotti](lotti.md) | 6 | 21 |
-| [Menu](menu.md) | 0 | 3 |
-| [B&B](bb.md) | 0 | 10 |
+| [ERP](erp.md) | 66 | 66 |
+| [HR](hr.md) | 27 | 27 |
+| [Lotti](lotti.md) | 21 | 21 |
+| [Menu](menu.md) | 3 | 3 |
+| [B&B](bb.md) | 10 | 10 |
 
-Totale: 20 schede compilate su 127 pagine.
+Totale: 127 schede compilate su 127 pagine.

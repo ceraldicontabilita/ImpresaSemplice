@@ -2,7 +2,11 @@
   "s1/cose-da-guardare": {
     "scopo": "Dire ogni mattina cosa serve al titolare: cosa caricare, cosa decidere, cosa controllare.",
     "chi": "Titolare",
-    "legge": ["cose_da_guardare()", "da_caricare()", "controllo_giornaliero_avanzamento()"],
+    "legge": [
+      "cose_da_guardare()",
+      "da_caricare()",
+      "controllo_giornaliero_avanzamento()"
+    ],
     "scrive": [],
     "scaletta": [
       "Apri «Da caricare»: ogni voce rossa dice cosa caricare (estratto conto, corrispettivi XML dal … al …, buste paga) e porta alla pagina giusta.",
@@ -14,8 +18,16 @@
   "s1/importa": {
     "scopo": "Caricare fatture e corrispettivi in XML, P7M o ZIP e registrarli.",
     "chi": "Titolare",
-    "legge": ["fatture", "corrispettivi", "lotti_riepilogo_import()"],
-    "scrive": ["fatture", "corrispettivi", "soggetti"],
+    "legge": [
+      "fatture",
+      "corrispettivi",
+      "lotti_riepilogo_import()"
+    ],
+    "scrive": [
+      "fatture",
+      "corrispettivi",
+      "soggetti"
+    ],
     "scaletta": [
       "Scegli i file (XML, P7M o ZIP) e premi «Importa file».",
       "Leggi l'esito: Già presenti, Registrati, Scartati.",
@@ -26,7 +38,10 @@
   "s2/fatture": {
     "scopo": "Elenco delle fatture ricevute con fornitore, importo, stato di pagamento e originale.",
     "chi": "Titolare, commercialista",
-    "legge": ["fatture", "soggetti"],
+    "legge": [
+      "fatture",
+      "soggetti"
+    ],
     "scrive": [],
     "scaletta": [
       "Filtra per anno, fornitore o stato.",
@@ -37,8 +52,13 @@
   "s2/estere": {
     "scopo": "Fatture di fornitori esteri arrivate per posta, con autofattura TD17/TD18 e pagamento.",
     "chi": "Titolare",
-    "legge": ["fatture_estere", "fatture_estere_autofatture"],
-    "scrive": ["fatture_estere"],
+    "legge": [
+      "fatture_estere",
+      "fatture_estere_autofatture"
+    ],
+    "scrive": [
+      "fatture_estere"
+    ],
     "scaletta": [
       "Controlla che il pagamento sia stato fatto con carta o PayPal aziendale, non con carta personale.",
       "Il 2025 è escluso dalle autofatture.",
@@ -49,8 +69,12 @@
   "s2/corrispettivi": {
     "scopo": "Chiusure giornaliere del registratore, lette dagli XML dei corrispettivi.",
     "chi": "Titolare",
-    "legge": ["corrispettivi"],
-    "scrive": ["corrispettivi"],
+    "legge": [
+      "corrispettivi"
+    ],
+    "scrive": [
+      "corrispettivi"
+    ],
     "scaletta": [
       "Se «Da caricare» segnala giorni mancanti, scarica gli XML dal portale Fatture e Corrispettivi per quel periodo.",
       "Carica gli XML: ogni giorno entra una sola volta.",
@@ -60,8 +84,14 @@
   "s2/fornitori": {
     "scopo": "Anagrafica dei fornitori con metodo di pagamento e regole di magazzino e lotti.",
     "chi": "Titolare",
-    "legge": ["soggetti", "lotti_fornitori"],
-    "scrive": ["soggetti", "lotti_fornitori"],
+    "legge": [
+      "soggetti",
+      "lotti_fornitori"
+    ],
+    "scrive": [
+      "soggetti",
+      "lotti_fornitori"
+    ],
     "scaletta": [
       "Fornitore nuovo: scegli «cassa o banca».",
       "Se vende alimenti: scegli «entra in magazzino» e «entra nei lotti».",
@@ -71,8 +101,14 @@
   "s3/estratti-tutti": {
     "scopo": "Estratti conto di banca, carte, PayPal e SumUp, dal più recente al più vecchio.",
     "chi": "Titolare",
-    "legge": ["movimenti_banca", "estratti", "estratti_elenco"],
-    "scrive": ["movimenti_banca"],
+    "legge": [
+      "movimenti_banca",
+      "estratti",
+      "estratti_elenco"
+    ],
+    "scrive": [
+      "movimenti_banca"
+    ],
     "scaletta": [
       "Carica l'estratto conto bancario (Saldo e movimenti C/C, PDF) quando «Da caricare» lo chiede.",
       "Controlla che il mese sia coperto fino all'ultimo giorno.",
@@ -82,8 +118,12 @@
   "s3/registrazioni": {
     "scopo": "Prima nota di cassa e banca: ogni fatto alla sua data.",
     "chi": "Titolare, commercialista",
-    "legge": ["prima_nota"],
-    "scrive": ["prima_nota"],
+    "legge": [
+      "prima_nota"
+    ],
+    "scrive": [
+      "prima_nota"
+    ],
     "scaletta": [
       "Scegli cassa o banca e il mese.",
       "Controlla le registrazioni automatiche: la data è quella del fatto.",
@@ -93,8 +133,14 @@
   "s3/collegare": {
     "scopo": "Collegare i movimenti di banca ai documenti che li spiegano.",
     "chi": "Titolare",
-    "legge": ["movimenti_banca", "banca_collegamenti", "documenti_candidati()"],
-    "scrive": ["banca_collegamenti"],
+    "legge": [
+      "movimenti_banca",
+      "banca_collegamenti",
+      "documenti_candidati()"
+    ],
+    "scrive": [
+      "banca_collegamenti"
+    ],
     "scaletta": [
       "Apri un movimento senza spiegazione.",
       "Guarda i candidati: importo al centesimo, fornitore e data compatibile.",
@@ -105,7 +151,10 @@
   "s3/pagare": {
     "scopo": "Fatture aperte da pagare, con scadenza e metodo.",
     "chi": "Titolare",
-    "legge": ["fatture", "banca_collegamenti"],
+    "legge": [
+      "fatture",
+      "banca_collegamenti"
+    ],
     "scrive": [],
     "scaletta": [
       "Ordina per scadenza.",
@@ -116,7 +165,9 @@
   "s5/tributi": {
     "scopo": "Tributi per periodo: dovuto, pagato e se la cifra torna.",
     "chi": "Titolare, commercialista",
-    "legge": ["tributi_fascicolo"],
+    "legge": [
+      "tributi_fascicolo"
+    ],
     "scrive": [],
     "scaletta": [
       "Apri i tributi con la cifra che non torna.",
@@ -127,8 +178,12 @@
   "s5/avvisi": {
     "scopo": "Avvisi e cartelle esattoriali con le rate dei piani di rateizzazione.",
     "chi": "Titolare",
-    "legge": ["riscossione_rateizzi_elenco"],
-    "scrive": ["riscossione_rate"],
+    "legge": [
+      "riscossione_rateizzi_elenco"
+    ],
+    "scrive": [
+      "riscossione_rate"
+    ],
     "scaletta": [
       "Controlla prima i tributi che la cartella contiene: già pagati o da pagare.",
       "Le rate nascono solo dal piano di rateizzazione o dalla lettera di accoglimento.",
@@ -138,8 +193,13 @@
   "s6/f24": {
     "scopo": "Modelli F24 letti dalla posta, con quietanza e addebito in banca.",
     "chi": "Titolare, commercialista",
-    "legge": ["f24_unici", "f24_movimenti"],
-    "scrive": ["f24_movimenti"],
+    "legge": [
+      "f24_unici",
+      "f24_movimenti"
+    ],
+    "scrive": [
+      "f24_movimenti"
+    ],
     "scaletta": [
       "Controlla gli F24 senza movimento di banca: usa «Cerca il movimento di banca».",
       "La quietanza chiude il tributo; l'addebito si collega alla riga dell'estratto.",
@@ -149,8 +209,13 @@
   "s12/cedolini": {
     "scopo": "Buste paga dei collaboratori, lette dalla posta dello studio.",
     "chi": "Titolare",
-    "legge": ["cedolini", "partitario_stipendi"],
-    "scrive": ["cedolini"],
+    "legge": [
+      "cedolini",
+      "partitario_stipendi"
+    ],
+    "scrive": [
+      "cedolini"
+    ],
     "scaletta": [
       "Se «Da caricare» segnala buste mancanti, aspetta la posta dello studio o caricale qui.",
       "Controlla le stampe di controllo: la versione definitiva le sostituisce.",
@@ -160,8 +225,15 @@
   "s14/associa": {
     "scopo": "Decidere a quale nome nostro corrisponde ogni prodotto in fattura.",
     "chi": "Titolare",
-    "legge": ["articoli_fornitore", "nomi_nostri", "lotti_fornitori"],
-    "scrive": ["articoli_fornitore", "nomi_nostri"],
+    "legge": [
+      "articoli_fornitore",
+      "nomi_nostri",
+      "lotti_fornitori"
+    ],
+    "scrive": [
+      "articoli_fornitore",
+      "nomi_nostri"
+    ],
     "scaletta": [
       "Scegli «da decidere» per vedere solo i prodotti in attesa.",
       "Associa a un nome nostro esistente o creane uno nuovo.",
@@ -172,7 +244,10 @@
   "s14/cataloghi": {
     "scopo": "Cataloghi dei fornitori di merce con gli articoli e le associazioni.",
     "chi": "Titolare",
-    "legge": ["cataloghi_fornitori_articoli", "cataloghi_fornitori_riepilogo"],
+    "legge": [
+      "cataloghi_fornitori_articoli",
+      "cataloghi_fornitori_riepilogo"
+    ],
     "scrive": [],
     "scaletta": [
       "Apri un fornitore e controlla gli articoli associati.",
@@ -182,8 +257,16 @@
   "s14/produzione": {
     "scopo": "Produrre una ricetta e generare i lotti dei prodotti finiti.",
     "chi": "Laboratorio (tablet), titolare",
-    "legge": ["ricette", "ricette_ingredienti", "lotti"],
-    "scrive": ["produzioni", "produzioni_ingredienti", "lotti"],
+    "legge": [
+      "ricette",
+      "ricette_ingredienti",
+      "lotti"
+    ],
+    "scrive": [
+      "produzioni",
+      "produzioni_ingredienti",
+      "lotti"
+    ],
     "scaletta": [
       "Scegli la ricetta (create e modificate solo dal titolare).",
       "Conferma la quantità: lo scarico consuma prima il lotto più vecchio (FIFO).",
@@ -193,7 +276,9 @@
   "s14/magazzino": {
     "scopo": "Giacenza per lotto, con scadenze.",
     "chi": "Laboratorio, titolare",
-    "legge": ["lotti"],
+    "legge": [
+      "lotti"
+    ],
     "scrive": [],
     "scaletta": [
       "Controlla i lotti in scadenza entro 7 giorni.",
@@ -204,8 +289,14 @@
   "s14/ricezione": {
     "scopo": "Ricevere la merce in consegna e crearne i lotti.",
     "chi": "Laboratorio",
-    "legge": ["fatture", "ordini", "ordini_righe"],
-    "scrive": ["lotti"],
+    "legge": [
+      "fatture",
+      "ordini",
+      "ordini_righe"
+    ],
+    "scrive": [
+      "lotti"
+    ],
     "scaletta": [
       "Apri la consegna o la fattura del fornitore.",
       "Controlla righe e quantità, scrivi il lotto del fornitore se c'è.",
@@ -215,11 +306,973 @@
   "s15/haccp": {
     "scopo": "Registri e controlli HACCP del laboratorio.",
     "chi": "Laboratorio, titolare",
-    "legge": ["haccp_registri", "haccp_registrazioni", "haccp_anomalie"],
-    "scrive": ["haccp_registrazioni"],
+    "legge": [
+      "haccp_registri",
+      "haccp_registrazioni",
+      "haccp_anomalie"
+    ],
+    "scrive": [
+      "haccp_registrazioni"
+    ],
     "scaletta": [
       "Compila il controllo del giorno.",
       "Le anomalie restano visibili e non si nascondono."
+    ]
+  },
+  "s1/dashboard": {
+    "scopo": "Riepilogo dell'attività: ogni numero rimanda alla pagina che lo produce.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Guarda i numeri del riepilogo.",
+      "Tocca un numero per aprire la pagina che lo produce e controllarne l'origine."
+    ]
+  },
+  "s1/alert": {
+    "scopo": "Mostrare ciò che richiede un controllo o un intervento, leggendo dal database senza cambiare nulla.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri le voci dell'elenco.",
+      "Vai alla pagina indicata e risolvi lì: da qui non si modifica nulla."
+    ]
+  },
+  "s1/inserisci": {
+    "scopo": "Registrare a mano un'entrata o un'uscita, alla data del fatto, dal 01/01/2026 in poi.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il registro: Prima Nota Cassa, Prima Nota Banca, Mastercard, SumUp o Carte.",
+      "Scegli Entrata o Uscita, scrivi data (gg/mm/aaaa), importo, metodo, categoria e descrizione.",
+      "Premi «Salva».",
+      "Se hai sbagliato, premi «Annulla»: la riga non si cancella, resta annullata con la data."
+    ]
+  },
+  "s2/emesse": {
+    "scopo": "Elenco delle fatture elettroniche emesse dalla società, lette dai file originali (sola lettura).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca la fattura.",
+      "Apri l'originale per controllare il dato."
+    ]
+  },
+  "s2/righeacquisti": {
+    "scopo": "Vedere cosa è stato comprato: righe delle fatture ricevute con quantità e prezzo (sola lettura).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca nella descrizione della riga.",
+      "Apri la fattura da cui viene la riga."
+    ]
+  },
+  "s2/listini": {
+    "scopo": "Confrontare i prezzi indicativi dei listini dei fornitori (IVA esclusa). Non sono prezzi pagati: il prezzo pagato è quello della fattura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Filtra per fornitore, categoria o nome nostro.",
+      "Scegli «Collegamenti da confermare» per i prodotti da collegare al nome nostro.",
+      "Attiva «Confronta i fornitori» per vedere solo i prodotti presenti in più listini.",
+      "Conferma i prezzi con i listini originali prima di usarli."
+    ]
+  },
+  "s2/archivio": {
+    "scopo": "Trovare qualunque documento conservato. Il tipo è quello letto dentro il file, non dal titolo.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca nel nome del file o nel testo letto dai PDF (almeno 4 lettere, al massimo 300 risultati).",
+      "Apri l'originale.",
+      "Una cella vuota vuol dire che il dato non c'è."
+    ]
+  },
+  "s2/atti": {
+    "scopo": "Seguire gli atti amministrativi aperti e chiusi.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Filtra per stato («Da seguire» o «Chiusi») e per tipo.",
+      "Apri l'atto e segui la pratica."
+    ]
+  },
+  "s2/protocollo": {
+    "scopo": "Vedere il percorso di un singolo documento: da dove arriva, come è stato letto, dove è archiviato e a cosa è collegato (sola lettura).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca il documento per nome.",
+      "Leggi il percorso e i collegamenti (verbali, cartelle, rate, F24, fascicoli dei tributi, prima nota, posta).",
+      "Usa «Da verificare» per i documenti con collegamenti incerti."
+    ]
+  },
+  "s2/posta": {
+    "scopo": "Mostrare i mittenti da cui arrivano documenti importanti. La posta si legge solo da questi mittenti, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Controlla l'elenco dei mittenti.",
+      "Premi «Leggi la posta adesso» se non vuoi aspettare la lettura automatica (ogni 5 minuti)."
+    ]
+  },
+  "s2/posta-parole": {
+    "scopo": "Leggere i messaggi di qualunque mittente che contengono una parola chiave (tirocinio, F24, verbale, cartella, disdetta…).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri i messaggi trovati: nessun messaggio viene spostato o cancellato.",
+      "Gli allegati vanno in «00 DA LEGGERE» e il sistema li giudica dal contenuto: «da elaborare» o «da cestinare».",
+      "Niente si cancella da solo."
+    ]
+  },
+  "s3/verificapn": {
+    "scopo": "Controllare la prima nota dal 2026: possibili doppioni e registrazioni senza fattura né movimento bancario (sola lettura).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri i possibili doppioni e confronta le righe.",
+      "Apri le registrazioni senza fattura né banca e cerca il documento che le spiega.",
+      "Correggi nella Prima nota, non da qui."
+    ]
+  },
+  "s3/conti": {
+    "scopo": "Elenco dei conti e degli estratti caricati, con controllo dei saldi.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Un estratto entra solo se saldo iniziale più movimenti fa il saldo finale, al centesimo.",
+      "Se compare «Salto di saldo», manca un estratto o qualcosa non torna: cerca l'estratto mancante e caricalo."
+    ]
+  },
+  "s3/riconc": {
+    "scopo": "Mostrare i movimenti di banca dal 2026 senza spiegazione, per tipo.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il tipo di movimento.",
+      "Apri il movimento e collegalo al documento in «Da collegare»."
+    ]
+  },
+  "s3/cassa": {
+    "scopo": "Vedere la cassa del mese dagli XML del registratore: venduto, chiusure, contanti e POS.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il mese.",
+      "Controlla le chiusure segnate «venduto oltre i pagamenti» o «pagamenti oltre il venduto»: confrontale con lo scontrino di chiusura cartaceo.",
+      "«Torna con annulli e resi» vuol dire che la differenza è esattamente l'importo annullato o reso, IVA compresa."
+    ]
+  },
+  "s3/coerenza": {
+    "scopo": "Confrontare per mese l'elettronico degli XML con i POS e il credito verso SumUp.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri i giorni «da verificare»: il confronto usa l'elettronico complessivo dell'XML.",
+      "Ogni scarto al centesimo richiede la verifica dell'originale.",
+      "Per SumUp, il codice della transazione collega la vendita al payout (riferimento PID e importo complessivo)."
+    ]
+  },
+  "s3/assegni": {
+    "scopo": "Gestire gli assegni passati in banca dal 2026 e quelli da compilare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Guarda «Assegni da riconciliare» e collegali alla fattura che pagano.",
+      "Controlla «Compilati, non ancora in banca» e i numeri che mancano nella serie.",
+      "Crea un nuovo carnet o registra un singolo assegno.",
+      "Un assegno annullato non compare tra i numeri mancanti."
+    ]
+  },
+  "s3/carnet": {
+    "scopo": "Elenco dei carnet di assegni dei conti dell'azienda.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri il carnet.",
+      "Ricorda: un assegno compilato o fotografato prova l'emissione, non l'addebito; la banca è l'unica prova.",
+      "I numeri non si cancellano e non si riusano."
+    ]
+  },
+  "s3/registro-assegni": {
+    "scopo": "Registro di tutti gli assegni, dal modulo libero a quello riconciliato in banca.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca l'assegno.",
+      "«Rilevato da banca» vuol dire che c'è solo l'addebito: foto, beneficiario e fattura vanno recuperati, non sono inventati."
+    ]
+  },
+  "s3/cartepers": {
+    "scopo": "Gestire le fatture pagate da una persona con la propria carta, che la società deve rimborsare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Controlla i pagamenti da rimborsare.",
+      "Il rimborso è un'uscita della Prima nota cassa «rimborso carte personali»: il sistema la aggancia da solo ogni 15 minuti.",
+      "Spesa pagata dalla società per un socio: se non è chiaro, chiedi al titolare se è prestito personale."
+    ]
+  },
+  "s3/pacchetto": {
+    "scopo": "Preparare il pacchetto mensile per il commercialista.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il mese.",
+      "Il pacchetto contiene estratti, Prima nota cassa, assegni con fatture, bonifici emessi, fatture estere, ritenute da pagare e F24 pagati.",
+      "Scarica ogni elenco in Excel (CSV) o «Scarica tutto» in un file ZIP.",
+      "Il sistema non spedisce nulla: l'invio lo fai tu."
+    ]
+  },
+  "s3/riconc-stipendi": {
+    "scopo": "Vedere quanto resta da riconciliare tra cedolini e pagamenti degli stipendi.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi il quadro per anno: il «dovuto» viene dai cedolini, il «pagato» dai pagamenti approvati nel partitario.",
+      "Chiarisci i pagamenti senza prova (bonifico in banca, ricevuta o foglio).",
+      "I saldi per persona stanno nel Fascicolo paghe."
+    ]
+  },
+  "s3/riconc-documenti": {
+    "scopo": "Vedere quanti documenti e pagamenti sono collegati, quali documenti mancano e quali ricevute di bonifico non si trovano in banca (sola lettura).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Guarda i totali dei collegamenti.",
+      "Apri i documenti attesi e non trovati.",
+      "Per collegare vai in «Da collegare»: da qui non si collega."
+    ]
+  },
+  "s3/bonifici": {
+    "scopo": "Elenco dei bonifici e delle operazioni bancarie letti dai PDF della banca.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca il bonifico.",
+      "«Trovato in banca» vuol dire che il codice MB della ricevuta compare tra i movimenti dell'estratto.",
+      "Per le fatture da pagare usa «Da pagare»: da qui non si dispone nessun pagamento."
+    ]
+  },
+  "s3/distinta-bonifici": {
+    "scopo": "Distinte dei bonifici letti dai PDF della banca (stessa vista dei Bonifici).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la distinta e controlla le righe.",
+      "Da qui non si dispone nessun pagamento."
+    ]
+  },
+  "s3/pagopa": {
+    "scopo": "Elenco dei pagamenti PagoPA (multe, cartelle e altro) letti dalle ricevute.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca il pagamento.",
+      "Più documenti dello stesso pagamento si contano una volta.",
+      "I pagamenti di persone (es. mensa scolastica) sono segnati e non entrano nei totali dell'azienda."
+    ]
+  },
+  "s3/paypal": {
+    "scopo": "Cercare una transazione PayPal e verificarne provvista, estratto e fatture collegate.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca la transazione.",
+      "Apri il dettaglio e controlla provvista, estratto e fattura collegata.",
+      "Per i pagamenti PagoPA la ricevuta è tra i documenti PagoPA."
+    ]
+  },
+  "s3/regole-banca": {
+    "scopo": "Vedere come il gestionale spiega i movimenti della banca e quali restano da insegnare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi le prime sette regole fisse.",
+      "Aggiungi una regola tua: prima di salvare vedi quanti movimenti spiegherebbe.",
+      "Una regola sbagliata si annulla, non si cancella."
+    ]
+  },
+  "s4/bilancio": {
+    "scopo": "Consultare il bilancio di verifica «a quattro sezioni» stampato dallo studio, letto dai PDF.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli l'anno.",
+      "Ricorda: una stampa è accettata solo se la somma dei conti principali coincide con i totali del documento.",
+      "Le cifre sono quelle dello studio, non ricalcolate: sono bozze di verifica, non il bilancio depositato."
+    ]
+  },
+  "s4/piano-dei-conti": {
+    "scopo": "Elenco dei conti usati dallo studio, ricavato dalle stampe del bilancio 2017–2025.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli l'impianto dei conti (lo studio lo ha cambiato nel 2021).",
+      "Per ogni conto guarda ultimo saldo e anni in cui compare."
+    ]
+  },
+  "s4/finanziaria": {
+    "scopo": "Mostrare la disponibilità contabile dal 2026 per registro. Non è il saldo bancario in tempo reale.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi i saldi per registro.",
+      "Le entrate di vendita non sono ancora tutte in prima nota: i saldi possono risultare negativi."
+    ]
+  },
+  "s4/controllomese": {
+    "scopo": "Confrontare mese per mese corrispettivi, POS e movimenti bancari (sola lettura).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il mese.",
+      "Apri le differenze e cerca il documento che le spiega."
+    ]
+  },
+  "s4/dividendi": {
+    "scopo": "Mostrare i movimenti tra società e soci: finanziamenti, rimborsi, prestiti personali e distribuzione di utili.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi le cifre prese dai movimenti: nessuna quota è stimata.",
+      "Se la natura non è chiara, chiedi al titolare."
+    ]
+  },
+  "s4/analitiche": {
+    "scopo": "Analisi di vendite, acquisti, prezzi, spreco e ricette più vendute.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli la scheda: Vendite e acquisti, Prezzi, Acquisti, Spreco, Ricette più vendute.",
+      "Per la classifica delle ricette i dati vengono da «Banco e vendite»."
+    ]
+  },
+  "s4/previsioni": {
+    "scopo": "Budget, utile obiettivo, acquisti previsti e dati ISA.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Nessun dato: nei documenti letti non ci sono budget, utile obiettivo né dati ISA.",
+      "Non si inventano previsioni: servono i documenti del consulente."
+    ]
+  },
+  "s4/beni": {
+    "scopo": "Seguire i mutui letti dai PDF della banca: piani di ammortamento, quietanze e rendiconti.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri il mutuo.",
+      "Ogni rata è confrontata con l'addebito trovato nell'estratto conto.",
+      "Una cella vuota vuol dire che il documento non lo scrive. Non ci sono i cespiti: nessun documento letto li elenca."
+    ]
+  },
+  "s5/pagopa": {
+    "scopo": "Elenco dei pagamenti PagoPA (stessa vista di Cassa, banca e pagamenti › PagoPA).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca il pagamento.",
+      "Più documenti dello stesso pagamento si contano una volta."
+    ]
+  },
+  "s6/770": {
+    "scopo": "Controllare per ogni rigo del 770 il versamento F24 vero: conta la data della quietanza, non quella scritta nel 770.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli «Solo da guardare» o «Tutti i righi».",
+      "«Non versato»: ritenute dichiarate senza versamento.",
+      "«In ritardo senza ravvedimento»: pagato dopo la scadenza senza la X del ravvedimento.",
+      "«F24 non ancora scaricato»: l'anno non è ancora tra gli F24 letti."
+    ]
+  },
+  "s6/iva": {
+    "scopo": "Leggere l'IVA dalle comunicazioni LIPE e dalle dichiarazioni in archivio, mese per mese.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri il mese: righi VP, credito riportato e F24 di versamento.",
+      "Nessun importo è ricalcolato dalle fatture: ogni cifra viene dal documento, con il link all'originale nelle note."
+    ]
+  },
+  "s6/inps": {
+    "scopo": "Consultare i contributi INPS letti dai documenti: versato per anno, diffide, inviti a regolarizzare e altre comunicazioni.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli l'anno.",
+      "Apri la riga: l'originale si apre su Drive."
+    ]
+  },
+  "s6/ritenute": {
+    "scopo": "Confrontare le ritenute d'acconto sulle fatture dei professionisti con i versamenti F24 (codice 1040).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Il mese è quello del pagamento registrato della fattura.",
+      "Apri il dettaglio del mese per vedere i protocolli delle quietanze.",
+      "La scadenza riporta la sua fonte."
+    ]
+  },
+  "s6/calendario": {
+    "scopo": "Un solo elenco delle scadenze che chiedono un'azione e il calendario fiscale dei prossimi 12 mesi.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Guarda le scadenze: tributi non pagati, rate dei mutui, rate delle dilazioni INPS, avvisi aperti.",
+      "«Scaduta» vuol dire che la data è passata e il pagamento non risulta: può mancare il documento, non è detto che non sia pagata."
+    ]
+  },
+  "s7/vecchie-voci-fiscali": {
+    "scopo": "Portare nella struttura nuova le voci fiscali del vecchio gestionale.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Nessun dato: il vecchio gestionale non è collegato a questo database.",
+      "Serve l'esportazione del vecchio gestionale: finché non c'è non si mostra nulla."
+    ]
+  },
+  "s8/fascicoli-noleggio": {
+    "scopo": "Vedere i veicoli dei verbali letti con tutti i documenti che citano la targa.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca la targa.",
+      "Leggi contratti, lettere del noleggiatore, assicurazioni e cartelle.",
+      "Noleggiatore, modello, durata e canone compaiono solo se il documento li riporta."
+    ]
+  },
+  "s8/auto-e-conducenti": {
+    "scopo": "Associare il conducente a ogni auto con verbali.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri l'auto.",
+      "I documenti dicono a chi è intestato il verbale, non chi guidava: scrivi tu il conducente, con periodo e fonte.",
+      "Nessun nome è inventato."
+    ]
+  },
+  "s8/verbali-dei-noleggi": {
+    "scopo": "Seguire i verbali (multe) dei veicoli a noleggio: importi a 5 giorni, a 60 giorni e a ruolo, pagamenti e esito.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri il verbale.",
+      "Controlla il pagamento trovato in banca o nelle quietanze.",
+      "«Nessun pagamento trovato» non vuol dire non pagato: vuol dire che manca la quietanza in archivio."
+    ]
+  },
+  "s8/costi-dei-noleggi": {
+    "scopo": "Vedere i costi legati ai veicoli a noleggio dai documenti che citano la targa.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca la targa.",
+      "Leggi i documenti collegati: i costi compaiono solo se il documento li riporta."
+    ]
+  },
+  "s9/controlli-e-consulente": {
+    "scopo": "Raccogliere le verifiche di coerenza, i documenti da chiedere e le domande aperte per il titolare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Tocca una riga per la spiegazione e il collegamento alla scheda.",
+      "«Da guardare» non vuol dire sbagliato: vuol dire che nei documenti non c'è la prova.",
+      "Rispondi alle domande aperte."
+    ]
+  },
+  "s10/utenti": {
+    "scopo": "Mostrare chi può entrare nel gestionale e i PIN dei collaboratori.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Controlla gli accessi.",
+      "I PIN non si vedono mai: qui c'è solo se sono impostati e da quando."
+    ]
+  },
+  "s10/collegamenti": {
+    "scopo": "Mostrare lo stato di Drive, posta e aggiornamenti dei conti.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Controlla quanti file e messaggi sono stati letti e quando è stato l'ultimo controllo.",
+      "Sola lettura: non si vedono chiavi o password."
+    ]
+  },
+  "s10/sistema": {
+    "scopo": "Mostrare lo stato del sistema: controlli sui dati, letture, operazioni automatiche e dimensione del database.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Controlla nome, orario e ultimo esito di ogni operazione.",
+      "Non si vede mai il comando."
+    ]
+  },
+  "s10/fonti-dati": {
+    "scopo": "Spiegare la regola di ogni dato: da dove arriva, dove finisce, come si legge e come si associa.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca il dato.",
+      "Leggi la fonte: si legge sempre dal contenuto, mai dal titolo.",
+      "Una pagina che cerca un dato legge solo le fonti scritte qui."
+    ]
+  },
+  "s10/mittenti": {
+    "scopo": "Elenco dei mittenti email attendibili da cui la posta si legge da sola.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Controlla per ogni indirizzo il tipo di documento e dove finisce.",
+      "«Non attivo» = l'indirizzo è nell'elenco ma la lettura è spenta.",
+      "Per aggiungere o spegnere un mittente, chiedilo in chat: la pagina è di sola lettura."
+    ]
+  },
+  "s11/anagrafica": {
+    "scopo": "Gestire persone, contratti e PIN dei collaboratori.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Nome, contratto e date si leggono dai cedolini e dalle comunicazioni obbligatorie (UNILAV): ciò che manca resta vuoto e si scrive a mano.",
+      "Per un nuovo collaboratore premi «+ Nuovo collaboratore».",
+      "«Nuovo PIN» crea il PIN e lo mostra una sola volta: non si conserva in chiaro.",
+      "Dopo l'inserimento sul tablet si apre una sessione di 3 minuti."
+    ]
+  },
+  "s11/documenti-personali": {
+    "scopo": "Trovare i documenti di ogni collaboratore, raggruppati per tipo, con il link all'originale su Drive.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli la persona o cerca nei documenti.",
+      "Il legame con la persona si legge dentro il documento (codice fiscale), mai dal titolo.",
+      "I documenti di più persone (Libro unico, prospetti) compaiono per ognuna; quelli senza codice fiscale stanno sotto «Documenti senza persona»."
+    ]
+  },
+  "s11/contratti": {
+    "scopo": "Vedere il rapporto di lavoro di ogni collaboratore: livello, mansione, CNEL, paga, CCNL, date.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi i dati dall'ultimo cedolino e dal contratto archiviato; dato mancante = «—».",
+      "«Genera contratto» compila un modello con i dati della persona: è una bozza.",
+      "Fai controllare la bozza al consulente del lavoro prima della firma."
+    ]
+  },
+  "s11/presenze": {
+    "scopo": "Tenere il foglio presenze: una voce per persona e giorno.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il mese.",
+      "Tocca la cella per scrivere la voce: una cella vuota vuol dire «non indicato».",
+      "Usa «Foglio dello studio» e «Confronto» per leggere le stampe di controllo dello studio paghe."
+    ]
+  },
+  "s11/turni": {
+    "scopo": "Decidere i turni della settimana.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli i turni nella scheda «Turni configurati».",
+      "Tocca una cella per assegnarli.",
+      "«Genera settimana» copia i turni di un'altra settimana (prima mostra quanti sono).",
+      "La sostituzione si indica nella cella: chi lavora e chi sostituisce."
+    ]
+  },
+  "s11/ferie": {
+    "scopo": "Gestire ferie e permessi: calendario, richieste e nuova richiesta.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri le richieste da approvare o rifiutare.",
+      "Una richiesta approvata scrive i giorni anche nel Foglio presenze (riposo, chiusura e festività restano come erano).",
+      "Il riepilogo dell'anno conta le voci del Foglio presenze."
+    ]
+  },
+  "s11/timbrature": {
+    "scopo": "Vedere le timbrature del giorno, le ore del mese e le sedi con il raggio ammesso.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il giorno.",
+      "Una timbratura fuori dal raggio della sede è segnata «fuori raggio».",
+      "Per correggere, scrivi o annulla una timbratura."
+    ]
+  },
+  "s11/missioni": {
+    "scopo": "Registrare le missioni dei collaboratori: dove, quando, perché e spese.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scrivi la missione.",
+      "Alla fine segnala «conclusa» o «annullata»."
+    ]
+  },
+  "s12/fascicolo-paghe": {
+    "scopo": "Vedere per ogni persona i bonifici per data bancaria, il dovuto dai cedolini e il saldo paghe.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli persona e periodo (o «Tutto il periodo», o «Solo da dicembre 2022»).",
+      "Il dovuto viene dai cedolini; il saldo usa i pagamenti registrati come stipendio.",
+      "Associa i bonifici a persone ancora da associare."
+    ]
+  },
+  "s12/tredicesima": {
+    "scopo": "Leggere 13ª e 14ª mensilità come sono scritte nei cedolini dello studio.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli anno e persona.",
+      "Le voci sono «13ma Mensilita'» (Z50000) e «14ma Mensilita'» (Z50022), più i cedolini di tredicesima dove ci sono.",
+      "Se in un mese la voce non c'è, il mese non ha importo."
+    ]
+  },
+  "s12/tfr": {
+    "scopo": "Leggere il TFR dal blocco «T.F.R.» in fondo ai cedolini.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Guarda fondo al 31/12, rivalutazione, imposta, quota dell'anno e anticipi.",
+      "Il «maturato» è una stima (fondo + rivalutazione − imposta + quota anno − anticipi): la cifra ufficiale la dà il consulente."
+    ]
+  },
+  "s12/calcola-f24": {
+    "scopo": "Stimare l'F24 delle ritenute dai cedolini di un mese e confrontarlo con quello del consulente (scade il 16 del mese dopo).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il mese dei cedolini.",
+      "Leggi i codici 1001, 1075, 3802, 3848 e 3847.",
+      "I contributi INPS (DM10) non si stimano: nel cedolino c'è solo la quota del lavoratore."
+    ]
+  },
+  "s13/portale-collaboratori": {
+    "scopo": "Gestire il portale dei collaboratori: ognuno con il suo PIN vede turni, timbrature, cedolini e documenti, e chiede ferie o permessi.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi l'indirizzo da dare ai collaboratori.",
+      "Controlla chi può entrare e cosa arriva dal portale.",
+      "I PIN si creano in Anagrafica."
+    ]
+  },
+  "s22/pannello-hr": {
+    "scopo": "Quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri il quadro.",
+      "Passa da una vista all'altra con le schede del menu «archivio salari e controlli»."
+    ]
+  },
+  "s22/diagnostica-hr": {
+    "scopo": "Vista «Diagnostica» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/impostazioni-hr": {
+    "scopo": "Vista «Impostazioni» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/riepilogo-salari": {
+    "scopo": "Vista «Riepilogo salari» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/da-controllare": {
+    "scopo": "Vista «Da controllare» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/documenti-azienda": {
+    "scopo": "Vista «Documenti azienda» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/verifica-estratti": {
+    "scopo": "Vista «Verifica estratti» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/rapporti-finanziari": {
+    "scopo": "Vista «Rapporti finanziari» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/consulente": {
+    "scopo": "Vista «Consulente» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/riconciliazione-pagamenti": {
+    "scopo": "Vista «Riconciliazione pagamenti» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/prove-bancarie": {
+    "scopo": "Vista «Prove bancarie» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/acquisizioni-bancarie": {
+    "scopo": "Vista «Acquisizioni bancarie» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s22/riconciliazione-estratti": {
+    "scopo": "Vista «Riconciliazione estratti» del quadro di controllo di paghe e personale, in sola lettura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri la vista dal quadro di controllo.",
+      "Leggi i dati: sono già nel gestionale e la vista non modifica nulla.",
+      "Per correggere un dato vai alla pagina che lo produce.",
+      "Lo scopo preciso della vista va ancora descritto: la pagina condivide il testo del quadro di controllo."
+    ]
+  },
+  "s14/ricette": {
+    "scopo": "Ricettario: tutte le ricette per reparto, con basi, varianti e presenza nel Menu.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Filtra per reparto (Rosticceria, Pasticceria, Gelateria), «Nel Menu», «Basi e preparazioni interne» o «Con varianti».",
+      "Apri la ricetta per leggerla o modificarla (le ricette si creano e modificano dal titolare).",
+      "Per mostrarla nella carta usa «Mostra nel Menu»."
+    ]
+  },
+  "s14/costiacq": {
+    "scopo": "Vedere il costo di un pezzo dei prodotti Acquaviva e Vandemoortele e il margine al banco.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Il costo di un pezzo è l'ultimo prezzo di fattura al kg × i grammi del pezzo.",
+      "Filtra «Solo quelli collegati al banco (con margine)» o «Prezzo da controllare».",
+      "Il margine è sul prezzo al banco e non è l'utile netto (mancano personale, affitto, imposte).",
+      "Gli abbinamenti ai prodotti del banco sono da confermare."
+    ]
+  },
+  "s14/banco": {
+    "scopo": "Registrare ciò che si manda al banco e quanto si vende: la differenza è lo scarto.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il giorno.",
+      "Le produzioni «al banco» compaiono da sole; il resto (dalle riserve) si registra con «Manda al banco».",
+      "Scegli il lotto disponibile in riserve, quantità e unità.",
+      "A fine giornata registra i venduti: da qui nascono classifica e scarto medio in Analitiche."
+    ]
+  },
+  "s14/cassa-pasticceria": {
+    "scopo": "Conto non fiscale: scegliere i prodotti e stampare il riepilogo.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli i prodotti.",
+      "Stampa il riepilogo.",
+      "Non è uno scontrino fiscale."
+    ]
+  },
+  "s14/ordini": {
+    "scopo": "Ordinare merce ai fornitori: catalogo, carrello, lavagna richieste, confronto prezzi e ordini inviati.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il prodotto dal catalogo ricavato dalle fatture: il prezzo è quello dell'ultima fattura.",
+      "Aggiungi al carrello.",
+      "Dal carrello invia l'ordine (diviso per fornitore).",
+      "Le richieste dei reparti stanno nella «Lavagna richieste»."
+    ]
+  },
+  "s14/lavagna": {
+    "scopo": "Lavagna del magazzino: segnare cosa serve ai reparti.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il prodotto (nome nostro), quantità e unità.",
+      "Premi «Aggiungi alla lavagna»: è un promemoria senza scarico."
+    ]
+  },
+  "s14/richieste": {
+    "scopo": "Richieste di merce dei reparti da ordinare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi le richieste.",
+      "Mettile nel carrello (cerca il prodotto) oppure segnale evase."
+    ]
+  },
+  "s14/comparatore": {
+    "scopo": "Confrontare i prezzi dei prodotti tra fornitori.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca un prodotto normalizzato (almeno 3 lettere).",
+      "Confronta i prezzi e scegli il fornitore."
+    ]
+  },
+  "s14/scorte": {
+    "scopo": "Impostare la scorta minima per prodotto e cosa ordinare quando scende sotto.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il prodotto (nome nostro), la misura (peso, volume o pezzi) e la scorta minima.",
+      "Scegli l'articolo da ordinare.",
+      "Sotto soglia l'articolo entra nel carrello con la quantità preimpostata.",
+      "L'amministratore conferma o modifica e invia l'ordine."
+    ]
+  },
+  "s15/allergeni": {
+    "scopo": "Libro degli allergeni: ingredienti, allergeni e tracce dei prodotti del Menu.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Pieno = confermato; tratteggiato = proposto dagli ingredienti, da confermare.",
+      "«Nessun allergene» compare solo se confermato: un dato mancante non vuol dire «nessun allergene».",
+      "Si conferma in Menu › Prodotti.",
+      "Scegli «Bozza interna» o «Libro da esporre»."
+    ]
+  },
+  "s15/archivio": {
+    "scopo": "Cercare un lotto prodotto o un lotto di un fornitore e vederne scadenza e usi.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Cerca per codice lotto (P…), ricetta, ingrediente, fornitore o numero fattura.",
+      "Filtra «Scadono entro 3 giorni», «Scaduti», «Scadenza da definire» o «Annullati».",
+      "Per un lotto fornitore vedi chi lo ha usato (richiamo).",
+      "Controlla i lotti con origine in XML da verificare."
+    ]
+  },
+  "s15/smaltimenti": {
+    "scopo": "Registrare i prodotti buttati (scaduti, sbagliati, rovinati).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il prodotto e il motivo.",
+      "Il prodotto esce dal magazzino e si calcola il valore perso (quantità × prezzo di fattura).",
+      "Lo spreco compare in Analitiche.",
+      "Un errore si annulla con il motivo e il prodotto torna in magazzino."
+    ]
+  },
+  "s15/etichette": {
+    "scopo": "Stampare le etichette dei lotti prodotti.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il lotto: compaiono solo produzioni registrate.",
+      "La prima volta è «stampa», le volte dopo «ristampa»: ogni stampa si registra.",
+      "Si stampa dalla finestra di stampa del dispositivo, scegliendo la stampante delle etichette."
+    ]
+  },
+  "s16/impostazioni-haccp": {
+    "scopo": "Vedere cosa c'è già e cosa manca per far funzionare HACCP, scorte e ricette (sola lettura).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi l'elenco.",
+      "Ogni voce rimanda alla pagina dove si sistema."
+    ]
+  },
+  "s17/home-reparti": {
+    "scopo": "Home operativa dei reparti sul tablet.",
+    "chi": "Laboratorio (tablet)",
+    "scaletta": [
+      "Apri la pagina dal tablet del reparto.",
+      "I passi di questa pagina vanno ancora descritti: il codice non li dichiara."
+    ]
+  },
+  "s18/prodotti": {
+    "scopo": "Catalogo del Menu: prodotti Qromo e ricette vendibili di Lotti.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Filtra «Prezzi mancanti», «In vendita da completare», «Da revisionare · Qromo» o «Fuori carta».",
+      "Completa prezzi banco e sala.",
+      "Per aggiungere una ricetta alla carta usa «Mostra nel Menu» in Lotti.",
+      "Gli allergeni si confermano qui."
+    ]
+  },
+  "s18/carta": {
+    "scopo": "Gestire la carta dei clienti e il QR.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Controlla i prodotti in carta ora e quelli non pubblicati.",
+      "La carta si aggiorna da sola: compaiono i prodotti visibili nel loro orario (ora italiana) con almeno un prezzo deciso.",
+      "Apri, copia o stampa la carta e il QR.",
+      "Gli allergeni si vedono solo se confermati."
+    ]
+  },
+  "s18/ordini-locale": {
+    "scopo": "Gestire gli ordini del locale (banco e sala).",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli il giorno.",
+      "Crea un ordine alla cassa.",
+      "Fallo avanzare: in corso → pronto → consegnato.",
+      "Segna come ha pagato o annulla con il motivo: ogni passaggio resta nello storico."
+    ]
+  },
+  "s19/strutture": {
+    "scopo": "Gestire le strutture del B&B, i crediti e i pagamenti SumUp da assegnare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Crea un nuovo albergatore: compare il link d'invito da mandare per WhatsApp o posta.",
+      "L'albergatore sceglie il suo PIN: tu non lo vedi mai.",
+      "Assegna i pagamenti da link senza struttura riconoscibile.",
+      "Il nome è quello dei link di pagamento: «Ricarica colazioni – nome»."
+    ]
+  },
+  "s19/camere": {
+    "scopo": "Gestire le camere di ogni struttura.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Aggiungi la camera.",
+      "Una camera non si cancella: si disattiva.",
+      "L'albergatore le trova come suggerimento quando crea i QR."
+    ]
+  },
+  "s19/offerte": {
+    "scopo": "Definire per ogni menu i prodotti e le bevande che l'albergatore può combinare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Scegli i prodotti del menu.",
+      "Si propongono solo le combinazioni che non superano l'importo, ai prezzi banco del Menu.",
+      "Compaiono solo prodotti segnati per i B&B con prezzo banco deciso."
+    ]
+  },
+  "s19/ordini-del-giorno": {
+    "scopo": "Vedere cosa hanno scelto gli ospiti, struttura per struttura, e cosa preparare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Guarda gli ordini asporto del giorno e i pezzi da preparare.",
+      "I QR non hanno un giorno: valgono finché non si usano."
+    ]
+  },
+  "s19/ricariche": {
+    "scopo": "Controllare le ricariche da verificare, in attesa e i rimborsi da fare.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Apri i bonifici non ancora arrivati, i pagamenti non riconosciuti o con importo diverso e i rimborsi falliti.",
+      "Il resto sta nella scheda di ogni struttura."
+    ]
+  },
+  "s19/incassi": {
+    "scopo": "Vedere gli incassi del B&B: ricariche accreditate, rimborsi e consumi dei QR.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi i totali dai movimenti del credito (ora italiana).",
+      "La ricarica è un incasso del bar; il consumo è il credito speso al banco.",
+      "Fattura o scontrino della ricarica: in attesa della risposta della commercialista."
+    ]
+  },
+  "s19/banco": {
+    "scopo": "Leggere i QR al banco e scalare il credito dell'albergo.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Leggi il QR con la fotocamera.",
+      "Ogni QR si legge una sola volta: uno già usato o annullato non scala nulla.",
+      "Per il tablet imposta il PIN del banco (6 cifre) e apri la pagina banco.html."
+    ]
+  },
+  "s19/impostazioni-bb": {
+    "scopo": "Regole del servizio colazioni.",
+    "chi": "Titolare",
+    "scaletta": [
+      "Modifica le regole.",
+      "I QR già creati e gli ordini già fatti non cambiano."
+    ]
+  },
+  "s20/area-albergatore": {
+    "scopo": "Controllare cosa vede e usa ogni albergatore.",
+    "chi": "Titolare",
+    "scaletta": [
+      "L'area si apre dal link personale (albergatore.html) con il PIN scelto da lui.",
+      "Controlla accessi, telefoni collegati, QR e ordini di ogni struttura."
+    ]
+  },
+  "s21/pagine-ospite": {
+    "scopo": "Pagine pubbliche del servizio colazioni per l'ospite.",
+    "chi": "Titolare",
+    "scaletta": [
+      "L'ospite apre il link del suo buono da telefono, senza account.",
+      "Mostra il QR al banco; a colazione fatta vede il ringraziamento e, se impostato, il link per la recensione.",
+      "Controlla indirizzi, recensioni e ultimi buoni."
     ]
   }
 }
