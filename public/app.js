@@ -2248,6 +2248,22 @@
         vol.append(el("p", { class: "muted" }, "Tocca un anno per vedere cosa hai comprato e come è cambiato il prezzo."));
       });
     }
+    // Note del titolare sul fornitore (come la timeline di un CRM): restano registrate e si rileggono.
+    if (x.soggetto_id) {
+      const nb = el("div", { class: "card", style: "margin-top:10px" }, el("b", {}, "Note su questo fornitore"), el("p", { class: "muted" }, "Quello che spieghi qui resta registrato: non va ripetuto."));
+      const lista_ = el("div", {}); const ta = el("textarea", { rows: 2, placeholder: "Scrivi una nota (es. perché si paga in contanti, accordi, cosa è successo)", "aria-label": "Nuova nota su " + x.denominazione });
+      const esitoN = el("span", { class: "muted" });
+      const carica = async () => {
+        const r = await db.from("note_record").select("*").eq("tipo", "fornitore").eq("chiave", String(x.soggetto_id)).order("creato_il", { ascending: false });
+        lista_.replaceChildren();
+        if (r.error) { lista_.append(el("p", { class: "muted" }, "Non disponibile: " + r.error.message)); return; }
+        (r.data || []).forEach((n) => { const t = pulsanteGC("Togli", async () => { const e = await db.rpc("nota_record_elimina", { p_id: n.id }); if (e.error) { esitoN.textContent = "Non tolta: " + e.error.message; return; } carica(); }, "small sec");
+          lista_.append(el("div", { style: "border-top:1px solid var(--line);padding:6px 0" }, el("div", { class: "muted" }, data(n.creato_il.slice(0, 10)) + (n.creato_da ? " · " + n.creato_da : "")), el("div", {}, n.testo), t)); });
+        if (!(r.data || []).length) lista_.append(el("p", { class: "muted" }, "Nessuna nota."));
+      };
+      const aggiungi = pulsanteGC("Salva la nota", async () => { if (!ta.value.trim()) return; const e = await db.rpc("nota_record_aggiungi", { p_tipo: "fornitore", p_chiave: String(x.soggetto_id), p_testo: ta.value }); if (e.error) { esitoN.textContent = "Non salvata: " + e.error.message; return; } ta.value = ""; esitoN.textContent = "Salvata"; carica(); }, "btn small");
+      nb.append(ta, aggiungi, esitoN, lista_); d.append(nb); carica();
+    }
     // Fatture 2026 del fornitore con stato di pagamento: ogni riga apre la fattura (partite aperte del fornitore).
     if (x.partita_iva) {
       const fat = el("div", { class: "card", style: "margin-top:10px" }, el("b", {}, "Fatture del fornitore (2026) e cosa resta da pagare"), el("p", { class: "muted" }, "Carico…"));
