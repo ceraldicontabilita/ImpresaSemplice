@@ -23,7 +23,7 @@ Prima di chiedere qualcosa al titolare si verifica la voce sul database: una rig
 
 ## Documenti da caricare
 
-- **Estratto Nexi di ottobre 2026**: i movimenti della carta Nexi arrivano fino al 07/10.
+- **Estratto Nexi di novembre 2026** (chiusura 30/11): gli estratti fino al 31/10 sono tutti in archivio; quello di ottobre ha spese solo fino al 07/10 (76,77 €).
 - **Estratto ufficiale BPM del quarto trimestre 2026**: sostituirà le due liste movimenti del 12/11 e del 20/11, che oggi sono l'unica fonte dei movimenti dal 01/10 al 18/11. Le liste si tolgono solo dopo.
 - **Estratto di estinzione del conto BPM 5627** (dal 01/01/2024 alla chiusura, saldo girato su 5462 il 19/02/2024): non è in archivio né su Drive. Serve a collegare la distinta stipendi del 07/02/2024 (4 acconti, 5.202,00 €).
 - **Buste paga di novembre 2026** di Ceraldi Vincenzo, Ceraldi Valerio e Russo Carmine.
