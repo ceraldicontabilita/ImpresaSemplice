@@ -88,7 +88,7 @@ Paghe (titolare, 30/10/2026):
 Precisazioni dalle prove del titolare (30/10/2026):
 - Due fatture dello stesso fornitore con lo stesso numero e la stessa data ma importi diversi non sono un doppione: vale la fattura XML arrivata dopo (riemissione o correzione), la precedente si mette da parte e il caso si segnala sempre al titolare.
 - Metodo del fornitore: il fornitore in cassa è in cassa da quando esiste, per tutte le sue fatture. Se un controllo trova una sua fattura pagata in banca con riferimenti chiari nell'estratto, il pagamento si sposta dalla cassa alla banca avvisando il titolare.
-- Le regole del metodo del fornitore valgono dal 1° gennaio 2026. Le fatture precedenti si agganciano al loro pagamento quando la prova si trova; quelle che non si agganciano risultano pagate al 30 novembre 2025, tranne i fornitori dell'elenco degli impagati a dicembre 2025 che il titolare consegnerà (possono essere pagati nel 2026). Il report «Fatture ricevute» dell'Agenzia delle Entrate (`fatture_report_ae`, dal 2024) oggi non ha la colonna «pagata» del titolare, quindi non decide nulla.
+- Le regole del metodo del fornitore valgono dal 1° gennaio 2026. Le fatture precedenti si agganciano al loro pagamento quando la prova si trova; quelle che non si agganciano risultano pagate al 30 novembre 2025, tranne i fornitori dell'elenco degli impagati a dicembre 2025 che il titolare consegnerà (possono essere pagati nel 2026). Il report «Fatture ricevute» dell'Agenzia delle Entrate (dal 2024) oggi non ha la colonna «pagata» del titolare, quindi non decide nulla.
 
 Visione del commercialista (titolare, 30/10/2026):
 1. Lettore unico degli identificativi: ogni documento letto (PDF, XML, email) si scansiona per numero di fattura, DDT, protocollo F24, cartella, avviso, IUV, CRO/TRN, assegno, contratto, targa, codice fiscale, partita IVA, numero d'atto. Stesso identificativo univoco in un altro documento: collegamento automatico (autonomo); identificativo debole (solo nome o importo): proposta (assistito). Un solo estrattore, al posto di quelli duplicati nei singoli lettori.
@@ -104,7 +104,7 @@ Visione del commercialista (titolare, 30/10/2026):
 
 - Le cadenze operative risultano da `cron.job` e gli esiti da `cron.job_run_details`, dai log delle funzioni e dai risultati applicativi. Un giro avviato non certifica l’acquisizione.
 - Prima di chiedere un documento, controllare Archivio originali, posta acquisita, fonti collegate e code del dominio. Distinguere «in coda», «letto con errore», «non reperibile» e «non ancora atteso». Vale anche per estratti, corrispettivi, chiusure POS, fatture, paghe e quietanze.
-- La regola B&B asporto delle 20:00 è eseguita dal job tecnico `bb_asporto_scadenze` (tick di cinque minuti, Europe/Rome), con la stessa lease durevole del ciclo e guardia delle attività documentali. Resta inattivo senza gate e cutoff UTC espliciti e coerenti in applicazione e configurazione B&B. Ammette soltanto ordini/comandi/fonti qualificati successivi al cutoff; nessuna bonifica dello storico o riattivazione dei job ritirati `notifiche_operative_colazioni` e `ricariche_sumup_hotel`. Le letture delle pagine non regolano scadenze; conservano il solo rinnovo autorizzato della sessione. Un rinvio per lease occupata rimane visibile e si recupera senza duplicare addebiti.
+- La regola B&B asporto delle 20:00 è eseguita dal job tecnico `bb-asporto-scadenze` (tick di cinque minuti, Europe/Rome), con la stessa lease durevole del ciclo e guardia delle attività documentali. Resta inattivo senza gate e cutoff UTC espliciti e coerenti in applicazione e configurazione B&B. Ammette soltanto ordini/comandi/fonti qualificati successivi al cutoff; nessuna bonifica dello storico o riattivazione dei job ritirati delle notifiche delle colazioni e delle ricariche SumUp dell'hotel. Le letture delle pagine non regolano scadenze; conservano il solo rinnovo autorizzato della sessione. Un rinvio per lease occupata rimane visibile e si recupera senza duplicare addebiti.
 - Le fasi vanno una dopo l'altra, mai in parallelo (esclusione locale e blocco condiviso).
 - Una fase deve poter finire entro il suo tempo massimo. Un giro che lo supera si divide in fasi più piccole, una per passo: così un riavvio riprende dal passo interrotto e non da capo (es. la riconciliazione con i documenti, 27/10/2026).
 - Ogni giorno e ogni finestra si prenota una sola volta.
@@ -122,7 +122,7 @@ Visione del commercialista (titolare, 30/10/2026):
 - Un controllo non eseguito o fallito non risolve nulla. L'avviso resta aperto, con la causa scritta.
 - Un'entità non trovata o una fattura ancora sospesa lasciano l'avviso aperto.
 - Un avviso ignorato dall'utente non rinasce.
-- Un solo avviso per entità e per problema. Se un avviso più preciso sostituisce uno generico sulla stessa entità (es. `FAT_SOSPESA_OLTRE_SOGLIA` su `FAT_MP_NON_DEFINITO`, voce `superato_da` del catalogo), il generico si chiude come sostituito, col riferimento all'avviso che lo sostituisce, e non si riapre. Il problema resta segnalato dall'avviso più preciso.
+- Un solo avviso per entità e per problema. Se un avviso più preciso sostituisce uno generico sulla stessa entità (es. «fattura sospesa oltre la soglia» al posto di «metodo di pagamento non definito»), il generico si chiude come sostituito, col riferimento all'avviso che lo sostituisce, e non si riapre. Il problema resta segnalato dall'avviso più preciso.
 - La riconvalida non scrive fatti contabili. Chiude gli avvisi per id, con il motivo.
 - Una scansione Gmail si chiude come riuscita solo se è completa. Gli stati "parziale" e "in attesa" non sono successo.
 - Un'email si considera acquisita solo dopo il salvataggio di tutti gli allegati rilevanti. Un errore di rete o di archivio deve poter essere riprovato, senza duplicati.
@@ -152,7 +152,7 @@ Visione del commercialista (titolare, 30/10/2026):
 
 ## Modalità "solo archivio PDF" e automatismi HR
 
-- Gli automatismi HR e la modalità `hr_solo_archivio_pdf` sono descritti nel capitolo dipendenti e paghe.
+- Gli automatismi HR e la modalità «solo archivio PDF» sono descritti nel capitolo dipendenti e paghe.
 
 ## Elenco "In evidenza"
 - È in cima alla pagina Avvisi ed è riservato all'amministratore.

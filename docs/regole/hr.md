@@ -3,25 +3,25 @@
 [Regole comuni](../AGENT_RULES.md)
 
 ## Anagrafica e accessi
-- L'anagrafica canonica delle persone è una sola: `hr.app_dipendenti`. Non si crea una seconda anagrafica.
+- L'anagrafica canonica delle persone è una sola: `dipendenti`. Non si crea una seconda anagrafica.
 - Stati: `attivo`, `cessato`. Lotti legge una proiezione; l'ERP collega il pagamento.
 - Cedolini, bonifici, prove e documenti personali risalgono sempre all'anagrafica canonica.
 - Un importo o un cognome uguale non prova l'identità. Il nome normalizzato trova candidati, non dimostra nulla. Unica eccezione, i bonifici (titolare 06/11/2026): nome e cognome completi o codice fiscale di un collaboratore nella causale provano l'identità (vedi «Stipendio: pagamento e prova»).
-- Casi incerti restano `DA_VERIFICARE` (`TO_VERIFY`). Mai fusioni automatiche. Il merge rifiuta CF assente o diverso e cedolini sovrapposti.
-- Il predicato comune `e_in_forza` decide chi è operativo (turni, onomastici). Chi ha una fine rapporto documentata precedente a oggi non è in forza. Le revoche non valgono come cessazioni.
-- Visibilità (`hr_hidden`) e "non in forza manuale" sono flag amministrativi distinti. Non filtrano cedolini, pagamenti o prove. Ogni modifica è reversibile e conserva prima e dopo.
+- Casi incerti restano `DA_VERIFICARE`. Mai fusioni automatiche. Il merge rifiuta CF assente o diverso e cedolini sovrapposti.
+- Un solo controllo decide chi è operativo (turni, onomastici). Chi ha una fine rapporto documentata precedente a oggi non è in forza. Le revoche non valgono come cessazioni.
+- Visibilità e "non in forza manuale" sono flag amministrativi distinti. Non filtrano cedolini, pagamenti o prove. Ogni modifica è reversibile e conserva prima e dopo.
 - Profili HR inattivi senza identità certa restano inattivi. Il titolare riceve l'elenco completo e indica lui chi sono: si sistemano uno per uno, solo dopo la sua indicazione.
 - Un solo PIN personale per persona. Il PIN personale HR identifica il dipendente e non apre sessioni amministrative.
 - Un solo PIN amministratore centrale per Gestionale, HR, Lotti, Menu e B&B. Entrando da B&B o Lotti si usa il login del Gestionale, con ritorno alla sezione richiesta. Niente login admin paralleli.
 - Del PIN si controlla solo la presenza: non si legge, non si espone, non si sostituisce quello esistente. Non si assegnano credenziali a identità ambigue né si riattivano rapporti cessati.
 
 ## Rapporti di lavoro: comunicazioni obbligatorie e periodi (titolare 06/11/2026)
-- Lettore unico delle ricevute UNILAV «CO Campania» («Comunicazione Obbligatoria Unificato UniLav», tipo `comunicazione_unilav`, `administrative_document_parser.parse_unilav`) e del «Modulo Recesso Rapporto di Lavoro» (`dimissioni_telematiche`, `parse_dimissioni`). Si riconoscono dal contenuto. Dall'UNILAV si leggono codice fiscale del lavoratore (Sezione 2), codice fiscale del datore (Sezione 1), Codice comunicazione, Data invio e l'evento: «Inizio» (Data inizio, Data fine se a termine, Tipologia contrattuale, Ore settimanali medie, Qualifica), «Proroga» (Data fine proroga e Data inizio del rapporto prorogato nella sottosezione), «Trasformazione», «Cessazione». Dal recesso: codice fiscale del lavoratore e del datore, Data Inizio del rapporto, Data Decorrenza, Tipo Comunicazione, Codice Identificativo Modulo.
-- Il datore scritto nel documento deve essere la società (`FISCAL_COMPANY_ID`, 04523831214); altrimenti l'evento non si applica. Un dato necessario mancante, un Tipo comunicazione non letto o diverso da «01» (rettifica, annullamento) o più eventi nella stessa ricevuta restano «da verificare» e non aprono né chiudono periodi.
+- Lettore unico delle ricevute UNILAV «CO Campania» («Comunicazione Obbligatoria Unificato UniLav») e del «Modulo Recesso Rapporto di Lavoro». Si riconoscono dal contenuto. Dall'UNILAV si leggono codice fiscale del lavoratore (Sezione 2), codice fiscale del datore (Sezione 1), Codice comunicazione, Data invio e l'evento: «Inizio» (Data inizio, Data fine se a termine, Tipologia contrattuale, Ore settimanali medie, Qualifica), «Proroga» (Data fine proroga e Data inizio del rapporto prorogato nella sottosezione), «Trasformazione», «Cessazione». Dal recesso: codice fiscale del lavoratore e del datore, Data Inizio del rapporto, Data Decorrenza, Tipo Comunicazione, Codice Identificativo Modulo.
+- Il datore scritto nel documento deve essere la società (partita IVA 04523831214); altrimenti l'evento non si applica. Un dato necessario mancante, un Tipo comunicazione non letto o diverso da «01» (rettifica, annullamento) o più eventi nella stessa ricevuta restano «da verificare» e non aprono né chiudono periodi.
 - Il collaboratore si abbina solo dal codice fiscale scritto nel documento, mai dal nome del file o dall'oggetto della mail (il file «CO Campania proroga.pdf» della mail «UNILAV PROROGA + ASSUNZIONE …» era la proroga di un'altra lavoratrice). Senza una sola scheda HR con quel codice l'evento non si scrive.
 - UNILAV e documenti di cessazione alimentano una sola cronologia del rapporto di lavoro, conservando fonte, date efficaci e rettifiche.
 - L'assunzione apre un periodo. La proroga sposta la fine dello stesso rapporto. Le dimissioni chiudono il periodo il giorno prima della decorrenza. La data di cessazione UNILAV indica l'ultimo giorno. Una riassunzione dopo un intervallo apre un nuovo periodo.
-- Cedolino dovuto: un mese senza alcun giorno di rapporto non è «mancante» ma «Cedolino non dovuto: non in forza», con il link alla comunicazione che lo prova. Un mese coperto anche in parte (per esempio assunzione il 13/12) è dovuto. Vale nel fascicolo (MiniHR) e nella posizione del collaboratore (`posizione_dipendente.mesi_non_dovuti`).
+- Cedolino dovuto: un mese senza alcun giorno di rapporto non è «mancante» ma «Cedolino non dovuto: non in forza», con il link alla comunicazione che lo prova. Un mese coperto anche in parte (per esempio assunzione il 13/12) è dovuto. Vale nel fascicolo (MiniHR) e nella posizione del collaboratore.
 - La storia lavorativa delimita i mesi in cui si attendono cedolini. Le comunicazioni documentate prevalgono sugli altri indizi. Il dato senza prova resta da verificare.
   - mese fuori da ogni periodo: «Rapporto non attivo», nessun dovuto, nessun cedolino mancante, nessun avviso;
   - pagamento in un mese fuori rapporto: resta visibile come «pagamento fuori rapporto: da verificare» e non crea un dovuto;
@@ -33,8 +33,8 @@
 - A modalità spenta funzionano, con le regole di questo capitolo: lettura dei cedolini, Saldi paghe, partitario e avvisi stipendi. Il TFR resta letto dal cedolino e non calcolato. Il gestionale non dispone pagamenti.
 - Finché la modalità è attiva nel database, gli altri writer finanziari HR restano bloccati. Restano ammessi, solo per l'amministratore autenticato:
   - consultazione di documenti, partitario e saldi;
-  - pagamenti manuali (`/api/minihr/employees/{UUID}/payments`);
-  - restituzioni manuali (`/api/minihr/employees/{UUID}/refunds`).
+  - pagamenti manuali;
+  - restituzioni manuali.
 - La modalità non cancella movimenti bancari reali né dati fiscali.
 - Nel pannello ERP l'amministratore apre sempre paghe e fascicolo. Il fascicolo MiniHR legge i dati contabili e non li modifica.
 - Il backup dei valori precedenti non si copia nel repository e non si espone alle API. Lo script di attivazione non si riesegue come migrazione generica.
@@ -48,11 +48,11 @@
 - Dato mancante o illeggibile: `None`, mai zero. Uno zero verificato si mostra `€ 0,00`. Un netto zero verificato non richiede un pagamento fittizio.
 - Un netto ripetuto su più pagine si conta una volta. Netti discordanti nello stesso documento restano `DA_VERIFICARE`.
 - Stati del netto:
-  - `NETTO_VERIFICATO_DA_CEDOLINO`
-  - `NETTO_NON_PRESENTE_O_NON_LEGGIBILE`
-  - `MULTIPLE_NETS_DA_VERIFICARE`
-  - `ERRORE_PARSER`
-- Solo `NETTO_VERIFICATO_DA_CEDOLINO` alimenta i flussi economici. Presenze, stampe di controllo, documenti ritirati e netti non verificati non entrano nei totali.
+  - «netto verificato da cedolino»
+  - «netto non presente o non leggibile»
+  - «più netti, da verificare»
+  - «errore di lettura»
+- Solo «netto verificato da cedolino» alimenta i flussi economici. Presenze, stampe di controllo, documenti ritirati e netti non verificati non entrano nei totali.
 - Ogni valore verificato conserva fonte, pagina, etichetta o codice voce, metodo e versione del parser. OCR e letture ambigue richiedono verifica visiva.
 - Non confondere: imponibile INPS e ritenute; imponibile IRPEF e imposta; retribuzione utile TFR e quota o fondo; valori mensili e progressivi; ore retribuite e presenze; lordo, netto e bonifico.
 - Si distinguono: ordinario, tredicesima, quattordicesima, cedolino misto, fine rapporto/TFR, arretrati o conguaglio. La classificazione è provata dal contenuto.
@@ -65,11 +65,11 @@
 
 ## Cedolini a più fogli e mesi mancanti (titolare 06/11/2026)
 - Caso: Cascella Giorgio, aprile 2025, cedolino a 3 fogli (netto 221,16 su un foglio, gli altri senza importo) più «LUL Controllo» e cedolino ufficiale da 221,16 ciascuno.
-- Predicato unico `cedolini_rapporti.foglio_cedolino_contabile`, usato dalla vista mensile (`raggruppa_cedolini`), dalla posizione e dal partitario (`posizione_dipendente`), dal ponte HR (`contabilita_paghe`, `sincronizza_paghe_mensili`), dal fascicolo documentale (`contabilita_documentale`) e da MiniHR. Nessun altro punto decide da sé.
+- Un solo controllo decide quale foglio è il cedolino contabile ed è usato dalla vista mensile, dalla posizione e dal partitario, dal ponte HR, dal fascicolo documentale e da MiniHR. Nessun altro punto decide da sé.
 - Foglio con netto assente (non letto o non stampato): non è un cedolino da contare. Si esclude sempre dal dovuto, resta come documento con il motivo «foglio senza importo» e non rende «da verificare» il cedolino del mese. Netti discordanti non sono «senza importo»: restano `DA_VERIFICARE`.
 - Foglio con netto 0: cedolino emesso, entra nel partitario con dovuto 0 (può essere una compensazione).
-- Cedolino emesso: conta sempre, una volta sola. Fogli con la stessa impronta, stesso mese e collaboratore, valgono una volta; LUL di controllo (o stampa di controllo) e cedolino ufficiale con lo stesso netto valgono come uno: resta l'ufficiale. Con netti diversi decide `cedolini_versioni`.
-- Mese senza cedolino emesso (anche con soli fogli senza importo): si guardano i periodi documentati (UNILAV, recesso, `periodi_documentati`). Fuori rapporto: «Cedolino non dovuto: non in forza». Dentro il rapporto: «documento mancante», da richiedere al consulente e controllare con UNILAV e documenti.
+- Cedolino emesso: conta sempre, una volta sola. Fogli con la stessa impronta, stesso mese e collaboratore, valgono una volta; LUL di controllo (o stampa di controllo) e cedolino ufficiale con lo stesso netto valgono come uno: resta l'ufficiale. Con netti diversi decide il registro delle versioni del cedolino.
+- Mese senza cedolino emesso (anche con soli fogli senza importo): si guardano i periodi documentati (UNILAV, recesso). Fuori rapporto: «Cedolino non dovuto: non in forza». Dentro il rapporto: «documento mancante», da richiedere al consulente e controllare con UNILAV e documenti.
 
 ## Stipendio: pagamento e prova
 
@@ -98,9 +98,9 @@
 ## Scadenza dello stipendio
 - Lo stipendio si paga entro il 10 del mese successivo alla competenza.
 - È in ritardo dall'11, anche se il 10 cade di sabato, domenica o festivo. La regola è letterale.
-- Dovuto e pagato si leggono dai Saldi paghe (`payroll_audit.readout`), coprendo i cedolini dal più vecchio, senza compensare persone diverse.
+- Dovuto e pagato si leggono dai Saldi paghe, coprendo i cedolini dal più vecchio, senza compensare persone diverse.
 - I bonifici da chiarire non contano come pagati e restano indicati.
-- Un solo avviso `CED_NON_PAGATO` per persona, aggiornato e chiuso dal ciclo giornaliero. Si chiude solo con posizione completa e senza ritardi.
+- Un solo avviso «cedolino non pagato» per persona, aggiornato e chiuso dal ciclo giornaliero. Si chiude solo con posizione completa e senza ritardi.
 - Una fonte non leggibile non chiude nulla. Un avviso ignorato non rinasce.
 - Il testo dell'avviso non contiene nomi né importi. Il riquadro "In evidenza" è riservato all'amministratore, in sola lettura, e una fonte assente resta dichiarata, non diventa zero.
 
@@ -109,7 +109,7 @@
 - L'acconto versato conserva dipendente, importo, data, natura, periodo e prova. Se la competenza è ignota, resta da attribuire.
 - Un bonifico già importato si classifica come acconto, non si ricrea a mano.
 - Il recupero si legge solo da una voce esplicita e verificata del cedolino. Una differenza aritmetica non prova un acconto.
-- Si conservano separati `netto_stampato`, `acconto_recuperato`, `dovuto_periodo`.
+- Si conservano separati netto stampato, acconto recuperato e dovuto del periodo.
 - Se il netto stampato è già ridotto dal recupero:
   - dovuto = netto stampato + acconto recuperato verificato;
   - pagato = pagamenti verificati attribuiti, contati una volta (acconto compreso);
@@ -152,22 +152,22 @@
 - Pagato in eccedenza (titolare 06/11/2026): l'eccedenza sull'intero rapporto si mostra in una card «Pagato in eccedenza» della pagina salari HR, accanto a «Resta da pagare», che mostra il residuo col segno meno quando i pagamenti sono minori del dovuto (stesso segno del saldo del partitario: negativo = debito verso il dipendente). Se il collaboratore è cessato e la restituisce in contanti, la restituzione in contanti registrata dall'amministratore (con conferma esplicita) crea insieme la restituzione nel partitario HR e l'entrata in Prima Nota Cassa (categoria Stipendi), collegate dallo stesso identificativo, una sola volta; se la Cassa non risponde la completa la fase del mattino. Serve il giorno; si può registrare anche una parte dell'eccedenza.
 - Restituzioni manuali in contanti non generano una prova bancaria mancante. Una restituzione di stipendio non è un rimborso di finanziamento o di fornitore.
 - Un socio non anticipa stipendi. Può solo fare un finanziamento infruttifero alla società, da rimborsare, registrato a parte come finanziamento soci. Lo stipendio resta un pagamento dell'azienda. L'uscita non passa dal conto aziendale per quel titolo. Il finanziamento si registra come debito verso soci.
-- Pagamenti dei soci dipendenti: prestito o stipendio (titolare 07/11/2026). Nelle schede salari dei collaboratori che sono anche soci (oggi Ceraldi Vincenzo e Ceraldi Valerio; si riconosce chi è nell'elenco unico `finanziamenti_soci.SOCI`, mai per nomi scritti nel codice) ogni pagamento ha un comando con due scelte, «Includi nei prestiti» e «Escludi dagli stipendi», annullabile.
-  - «Includi nei prestiti»: il pagamento entra nella scheda del prestito del socio con il motore esistente (`finanziamenti_soci`, movimento con `hr_payment_id`, tipo rimborso perché è un'uscita della società verso il socio) ed esce dagli stipendi: non conta più nel pagato salari. «Escludi dagli stipendi»: esce dal pagato salari senza entrare in nessuna scheda.
+- Pagamenti dei soci dipendenti: prestito o stipendio (titolare 07/11/2026). Nelle schede salari dei collaboratori che sono anche soci (oggi Ceraldi Vincenzo e Ceraldi Valerio; si riconosce chi è nell'elenco unico dei soci di `finanziamenti_soci`, mai per nomi scritti nel codice) ogni pagamento ha un comando con due scelte, «Includi nei prestiti» e «Escludi dagli stipendi», annullabile.
+  - «Includi nei prestiti»: il pagamento entra nella scheda del prestito del socio con il motore esistente (`finanziamenti_soci`, movimento collegato al pagamento, tipo rimborso perché è un'uscita della società verso il socio) ed esce dagli stipendi: non conta più nel pagato salari. «Escludi dagli stipendi»: esce dal pagato salari senza entrare in nessuna scheda.
   - Il writer canonico registra motivazione e autore e protegge dai doppi invii.
-  - Se la causale dice «prestito», «prest infrut», «finanziamento» o simili, il pagamento si propone già come prestito (`destinationSuggestion`) ma non cambia nulla finché l'amministratore non conferma: ciò che dice la causale vale, e lo conferma una persona. Esempio: Ceraldi Valerio, 12.950,00 € del 25/07/2023, causale «prest infrut», è un prestito.
+  - Se la causale dice «prestito», «prest infrut», «finanziamento» o simili, il pagamento si propone già come prestito ma non cambia nulla finché l'amministratore non conferma: ciò che dice la causale vale, e lo conferma una persona. Esempio: Ceraldi Valerio, 12.950,00 € del 25/07/2023, causale «prest infrut», è un prestito.
   - Nell'interfaccia il comando sta su ogni pagamento, nella scheda salari e nella scheda del prestito, con bottoni da 44 px e conferma dentro la pagina. Il pagamento spostato porta la dicitura «spostato nei prestiti» e si apre con un tocco dall'una all'altra scheda.
 - La coda "Documenti da cercare" è separata dalla conferma: un pagamento confermato resta conteggiato anche senza prova.
 
 ## Presenze: griglia e fogli del consulente
-- Decisione del titolare (06/11/2026): nella griglia di `/hr/dipendenti/presenze` ogni collaboratore ha due righe. «Ore lavorate»: ore ordinarie e straordinarie. «Altre voci»: i codici della legenda con le loro ore (es. «PN 2:00»). Il pennello e la selezione multipla lavorano sulla riga «Altre voci».
-- Le ore si salvano in minuti interi (`ore_ordinarie_min`, `ore_straordinarie_min`, `voci` [{codice, minuti}]) e si mostrano HH:MM. Nei fogli Zucchetti «4,40» sono 4 ore e 40 minuti, non 4,4. Un valore illeggibile resta `None` e il giorno non si scrive.
+- Decisione del titolare (06/11/2026): nella griglia delle presenze ogni collaboratore ha due righe. «Ore lavorate»: ore ordinarie e straordinarie. «Altre voci»: i codici della legenda con le loro ore (es. «PN 2:00»). Il pennello e la selezione multipla lavorano sulla riga «Altre voci».
+- Le ore si salvano in minuti interi (ordinarie, straordinarie e voci con codice e minuti) e si mostrano HH:MM. Nei fogli Zucchetti «4,40» sono 4 ore e 40 minuti, non 4,4. Un valore illeggibile resta vuoto e il giorno non si scrive.
 - La legenda delle presenze è unica. PN indica il permesso non retribuito.
 - Un aggiornamento di una cella è un merge per campo: le voci non cancellano le ore lavorate e viceversa. Per togliere un valore lo si manda esplicitamente vuoto.
 - La legenda dice per ogni codice la `durata`. I codici di assenza dell'intero giorno (`giornata`: F, FE, M, MA, MO, AS, AI, AH, X, RS, CH, FNL), salvati o dipinti, azzerano ore ordinarie e straordinarie del giorno, salvo che la stessa richiesta mandi delle ore. I codici parziali (`parziale`: PN, PE, R, RL) si aggiungono alle voci e non toccano le ore lavorate.
-- Ogni giorno ha una `fonte`: `manuale` o `foglio_consulente`. Il batch scrive sempre `manuale`. `foglio_consulente` lo scrive solo l'importazione dei fogli (`POST /dipendenti-cloud/presenze/importa-foglio`, solo amministratore).
-- L'importazione legge i fogli presenze di LUL Controllo e Libro unico con il lettore unico (`cedolini_motore.leggi_fogli_presenze`); le pagine cedolino si ignorano. Il collaboratore si abbina solo per codice fiscale: senza scheda o con più schede con lo stesso codice fiscale non si scrive niente. Parte in anteprima (`dry_run`), che conta senza scrivere. Il secondo giro con lo stesso foglio dà `nuovi = 0`.
-- Si scrive solo nei giorni vuoti. Il dato già salvato vince, sia manuale sia da un foglio importato prima: il giorno non si tocca e la differenza col nuovo foglio si registra sulla riga (`differenza_foglio`) e si mostra nella pagina come avviso. Le sole differenze si possono confermare. La differenza si chiude quando il dato salvato coincide col foglio. Per il confronto valgono anche le ore del formato di prima (`ore_lavorate` decimali positive, in minuti).
+- Ogni giorno ha una fonte: «manuale» o «foglio del consulente». Il batch scrive sempre «manuale». «Foglio del consulente» lo scrive solo l'importazione dei fogli, riservata all'amministratore.
+- L'importazione legge i fogli presenze di LUL Controllo e Libro unico con il lettore unico; le pagine cedolino si ignorano. Il collaboratore si abbina solo per codice fiscale: senza scheda o con più schede con lo stesso codice fiscale non si scrive niente. Parte in anteprima, che conta senza scrivere. Il secondo giro con lo stesso foglio dà `nuovi = 0`.
+- Si scrive solo nei giorni vuoti. Il dato già salvato vince, sia manuale sia da un foglio importato prima: il giorno non si tocca e la differenza col nuovo foglio si registra sulla riga e si mostra nella pagina come avviso. Le sole differenze si possono confermare. La differenza si chiude quando il dato salvato coincide col foglio. Per il confronto valgono anche le ore del formato di prima (`ore_lavorate` decimali positive, in minuti).
 - Negli allegati per il consulente (PDF, CSV, stampa, riepilogo) un giorno lavorato con voci parziali resta «P» e porta le voci con le ore (es. «P PN 2:00»); il riepilogo somma le ore delle voci parziali a parte.
 - Il primo aggiornamento manuale di un giorno che esiste solo nel Libro Unico storico (`presenze`) prende dallo storico i campi che la richiesta non manda.
 - Anche un giorno che esiste solo nel Libro Unico storico (`presenze`) è già valorizzato: l'importazione non lo copre con una riga nuova e la discordanza si registra su una riga «solo nota», che non nasconde lo storico.
@@ -181,22 +181,22 @@
 - L'orario contrattuale conserva la validità dei periodi. Le variazioni documentate non cambiano retroattivamente i periodi precedenti.
 - Senza orario valido in una data il foglio dice «orario non impostato» e quel giorno non si compila.
 - Per ogni giorno fino a oggi (ora di Roma) e dentro il rapporto: se ci sono turni assegnati valgono i turni; altrimenti l'orario del contratto. Giorno di riposo = RS; festività = FNL; feriale a zero ore = niente. Un turno di assenza (Ferie, Malattia) non si scrive: si segnala.
-- Non si sovrascrive mai un giorno già scritto da altri: manuale, assenza, certificato, timbratura, foglio del consulente, Libro Unico storico, ferie o permessi approvati o in attesa. Un'assenza registrata non è un conflitto; ore o codici diversi dal piano sì. Il confronto usa una sola normalizzazione dei codici (`presenze_legenda.codice_del_giorno`: «presente» senza codice = P, FE = F).
-- Ogni giro confronta tutto il mese con il piano corrente. Le righe ancora automatiche si riallineano con lo storico (`storico_scritture`). Chi possiede la riga lo dice una sola funzione, `presenze_scrittura.riga_automatica_riallineabile` (`fonte = contratto`); ogni altro writer che scrive i dati del giorno, anche su una riga «solo nota», imposta la propria fonte (manuale, timbratura, certificato, foglio_consulente). Nel perimetro del mese entrano anche i collaboratori non più visibili che hanno righe automatiche, per portarle a «solo nota». I minuti si leggono con una sola funzione, `presenze_legenda.minuti_ordinari` (anche il formato di prima con `ore_lavorate`). Le righe automatiche che non valgono più (ferie approvate, fuori rapporto, orario tolto) diventano «solo nota», non si cancellano. Due orari attivi sovrapposti nello stesso giorno non si scelgono: il giorno resta com'è ed è segnalato (`OrarioAmbiguo`). Un certificato di malattia sostituisce una riga automatica. Una riga compilata cambiata a mano diventa `manuale` e non si tocca più. Il secondo giro senza cambi non scrive niente.
-- «In forza quel giorno» si decide in un solo punto, `rapporto_presenze.periodi_del_rapporto` e `in_forza_il`: periodi documentati (UNILAV, recesso), con i buchi fra due assunzioni; senza eventi, le date della scheda. Lo usano batch, importazione dei fogli e compilazione.
-- Un giorno, una riga, un solo punto di scrittura: ogni writer di `presenze_cloud` (batch e PUT manuali, timbratura, certificati, fogli del consulente, compilazione, consolidamento turni) scrive il giorno solo con `presenze_scrittura.scrivi_giorno`. La funzione rilegge la riga dentro il lock del giorno, il writer decide lì il possesso (`riga_automatica_riallineabile`), poi scrive tutte le componenti (ordinarie, straordinarie, codici), toglie «solo nota» e l'annullamento, imposta la fonte e aggiunge lo storico (`storico_scritture`); se non può, il risultato è un conflitto. Note e differenze che non cambiano il giorno passano da `annota_giorno`. Un test rifiuta ogni altra scrittura di `presenze_cloud` nel codice. La riga nuova ha id `presenza-<collaboratore>-<data>`, che la chiave primaria rende unico fra le istanze. L'indice unico (dipendente_id, data) è solo proposto (`database/presenze_cloud_un_giorno_per_collaboratore.sql`, con l'anteprima dei doppioni): si applica con l'OK del titolare.
+- Non si sovrascrive mai un giorno già scritto da altri: manuale, assenza, certificato, timbratura, foglio del consulente, Libro Unico storico, ferie o permessi approvati o in attesa. Un'assenza registrata non è un conflitto; ore o codici diversi dal piano sì. Il confronto usa una sola normalizzazione dei codici («presente» senza codice = P, FE = F).
+- Ogni giro confronta tutto il mese con il piano corrente. Le righe ancora automatiche si riallineano con lo storico. Chi possiede la riga lo dice una sola funzione (fonte «contratto»); ogni altro writer che scrive i dati del giorno, anche su una riga «solo nota», imposta la propria fonte (manuale, timbratura, certificato, foglio del consulente). Nel perimetro del mese entrano anche i collaboratori non più visibili che hanno righe automatiche, per portarle a «solo nota». I minuti si leggono con una sola funzione, anche nel formato di prima in ore. Le righe automatiche che non valgono più (ferie approvate, fuori rapporto, orario tolto) diventano «solo nota», non si cancellano. Due orari attivi sovrapposti nello stesso giorno non si scelgono: il giorno resta com'è ed è segnalato. Un certificato di malattia sostituisce una riga automatica. Una riga compilata cambiata a mano diventa «manuale» e non si tocca più. Il secondo giro senza cambi non scrive niente.
+- «In forza quel giorno» si decide in un solo punto: periodi documentati (UNILAV, recesso), con i buchi fra due assunzioni; senza eventi, le date della scheda. Lo usano batch, importazione dei fogli e compilazione.
+- Un giorno, una riga, un solo punto di scrittura: ogni writer di `presenze` (batch e PUT manuali, timbratura, certificati, fogli del consulente, compilazione, consolidamento turni) scrive il giorno con una sola funzione di scrittura. La funzione rilegge la riga dentro il lock del giorno, il writer decide lì il possesso, poi scrive tutte le componenti (ordinarie, straordinarie, codici), toglie «solo nota» e l'annullamento, imposta la fonte e aggiunge lo storico; se non può, il risultato è un conflitto. Note e differenze che non cambiano il giorno passano da una funzione di annotazione separata. Un test rifiuta ogni altra scrittura di `presenze` nel codice. Un collaboratore ha una sola riga per giorno; un indice unico (dipendente, data) si applica solo con l'OK del titolare, dopo l'anteprima dei doppioni.
 - La timbratura ripartisce la durata reale fra ordinario (fino alle ore del contratto quel giorno) e straordinario. Senza orario valido, tutto ordinario con `ripartizione_da_verificare`. Un riposo (RS) o una festività (FNL) ancora automatici sono il piano, non un'assenza: la timbratura li sostituisce con il lavoro reale; quelli scritti dal titolare restano e la timbratura va in conflitto.
-- Il tipo delle ore (`tipo_ore` feriale, domenicale, festivo, e `festivita`) lo deriva dalla data `scrivi_giorno` (`tipo_ore_del_giorno`, calendario `festivita_hr`), per ogni writer e solo per i giorni lavorati.
+- Il tipo delle ore (feriale, domenicale, festivo, e la festività) lo deriva dalla data la funzione di scrittura, con il calendario delle festività HR, per ogni writer e solo per i giorni lavorati.
 - Il perimetro della compilazione parte dai periodi del rapporto documentati (UNILAV): una riassunzione documentata riapre il mese anche se la scheda porta ancora la cessazione di prima. Senza comunicazioni decide la scheda.
-- Gli orari contrattuali di un collaboratore si verificano e si salvano sotto un blocco valido fra istanze (`presenze_scrittura.blocco_fra_istanze`), in creazione e in modifica.
-- Ore ordinarie al massimo quelle del contratto per quel giorno, il resto dei turni è straordinario. Un giorno lavorato di domenica o festivo porta `tipo_ore` «domenicale» o «festivo». Le percentuali di maggiorazione si leggono dalle buste paga: non si inventano.
-- Festività HR: una sola funzione, `calendario_lavorativo.festivita_hr`: nazionali, Pasqua, lunedì dell'Angelo e santo patrono. I locali sono a Napoli: patrono San Gennaro, 19 settembre (`PATRONO_HR`). Per HR il sabato è feriale. `e_festivo` resta il calendario fiscale (sabato non lavorativo, niente patrono).
-- La timbratura salva l'istante in UTC (`ts`, per l'ordinamento) e mostra giorno e ora di Roma; non cancella un'assenza già registrata: la timbratura resta e la riga porta il conflitto (`conflitti_timbratura`).
+- Gli orari contrattuali di un collaboratore si verificano e si salvano sotto un blocco valido fra istanze, in creazione e in modifica.
+- Ore ordinarie al massimo quelle del contratto per quel giorno, il resto dei turni è straordinario. Un giorno lavorato di domenica o festivo porta il tipo di ore «domenicale» o «festivo». Le percentuali di maggiorazione si leggono dalle buste paga: non si inventano.
+- Festività HR: un solo calendario: nazionali, Pasqua, lunedì dell'Angelo e santo patrono. I locali sono a Napoli: patrono San Gennaro, 19 settembre. Per HR il sabato è feriale. Il calendario fiscale resta separato (sabato non lavorativo, niente patrono).
+- La timbratura salva l'istante in UTC (`ts`, per l'ordinamento) e mostra giorno e ora di Roma; non cancella un'assenza già registrata: la timbratura resta e la riga porta il conflitto.
 
 ## Costo del personale e stima F24
 - Il costo del personale mostra solo il documentato, dichiarato "parziale" se mancano mesi o componenti (INAIL, TFR, altro). Nessuna stima inventata.
 - Il servizio comune del conto economico espone lordo, contributi INPS documentati e mesi coperti, mancanti, ambigui. Dashboard, Bilancio e Budget usano solo le quote documentate.
-- Il parser `prospetti_contabili` legge `Contr.Azienda` dai riepiloghi originali, separato dalla quota del dipendente e dal saldo F24. Una sezione illeggibile non vale zero.
+- Il lettore dei prospetti contabili legge `Contr.Azienda` dai riepiloghi originali, separato dalla quota del dipendente e dal saldo F24. Una sezione illeggibile non vale zero.
 - La stima F24 da presenze è una simulazione separata da cedolini, F24 canonici, debiti e pagamenti. Non scrive nei saldi.
 - Le presenze operative vengono dalla sezione HR Presenze. Si verificano i collegamenti con turni, assenze, timbrature, missioni e riepilogo del consulente.
 - HR legge solo PDF (cedolini, libro unico, bonifici, estratti): niente import di presenze, anagrafiche, pagamenti, prima nota o importi tabellari da Excel o CSV.

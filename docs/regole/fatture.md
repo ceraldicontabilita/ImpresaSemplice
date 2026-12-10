@@ -4,25 +4,25 @@
 
 ## Fatture ricevute
 - Le fatture ricevute appartengono all'ERP.
-- Campi canonici: `invoice_date`, `invoice_number`, `total_amount`.
+- Campi canonici della fattura: data, numero e totale del documento.
 - Non usare come fonte principale i campi storici derivati (`data_documento`, `totale`): possono mancare.
 - Per cercare ID fattura storici usare gli helper canonici.
 - Una fattura emessa dall'azienda (`cedente = FISCAL_COMPANY_ID`) non va mai nella collezione delle fatture fornitori.
 - Il caricamento manuale non ripete scritture alla cieca. Una richiesta interrotta senza conferma resta "da verificare". Dopo una ricarica un job noto si segue con il suo ID, senza secondo invio.
 - Il secondo import della stessa fattura non produce un secondo movimento né un secondo evento.
-- `fattura.created` deve produrre i suoi effetti (partita, alert, audit, flussi a valle) in modo idempotente.
+- La creazione di una fattura deve produrre i suoi effetti (partita, alert, audit, flussi a valle) in modo idempotente.
 
 ## Importi strutturati
-- Si distinguono sempre tre casi: importo assente (`None`), zero esplicito, dato invalido (errore). Il motore è `parse_importo_documento` (modulo `numeri_italiani`).
+- Si distinguono sempre tre casi: importo assente (vuoto), zero esplicito, dato invalido (errore). La lettura degli importi è una sola, uguale per tutti i documenti.
 - Conversione con Decimal, arrotondamento al centesimo (ROUND_HALF_UP).
 - Formati ambigui (es. `1.234`) richiedono verifica.
 - Un importo obbligatorio assente o invalido blocca il salvataggio. Le commissioni omesse restano sconosciute.
 - L'IVA non esposta sull'originale resta vuota (`None`) anche dopo importazione e conferma. Mai inventare zero o aliquote (niente 22% presunto).
-- `iva_detraibile` assente significa "non deciso", non zero. Una fattura senza classificazione IVA non passa come classificata. Il periodo è `periodo_iva_attribuito`.
+- `iva_detraibile` assente significa "non deciso", non zero. Una fattura senza classificazione IVA non passa come classificata. Il periodo IVA è quello attribuito alla fattura.
 
 ## Fatture estere
-- Le fatture estere (UE ed extra UE) ricevute da Gmail seguono il lettore PDF e la coda `/fatture-estere-verifica`, con fonte, originale e dati da confermare.
-- Società di recupero crediti (titolare, 29/10/2026): i mittenti con tipo «recupero_crediti» in Mittenti Email (anche dentro una busta PEC) si leggono senza parole chiave e ogni allegato, o il messaggio stesso se la lettera è nel testo, si archivia come `sollecito_recupero_crediti` tramite `_archive_non_payment_document`: documento di supporto, `obligation_status` NON_APPLICABILE, mai prova di pagamento, fattura, bonifico o debito. Le spese di mora che chiedono non sono dovute. Servono solo alla riconciliazione, per spiegare un bonifico unico che paga più fatture. Li archivia solo il lettore con i cursori; la classificazione manuale per nome file non li cambia. Un sollecito può essere indirizzato a un amministratore o al conducente (Valerio, Vincenzo, Antonietta Ceraldi): se è inoltrato nel testo, vale come della società solo se nel testo compaiono l'indirizzo della società di recupero e «Ceraldi Group»; altrimenti, se viene dalla famiglia, resta «da decidere». Le email della famiglia si leggono per intero (anche senza allegati) solo per questo e per il registro.
+- Le fatture estere (UE ed extra UE) ricevute da Gmail seguono il lettore PDF e la coda di verifica delle fatture estere, con fonte, originale e dati da confermare.
+- Società di recupero crediti (titolare, 29/10/2026): i mittenti con tipo «recupero_crediti» in Mittenti Email (anche dentro una busta PEC) si leggono senza parole chiave e ogni allegato, o il messaggio stesso se la lettera è nel testo, si archivia come sollecito di recupero crediti: documento di supporto, obbligo «non applicabile», mai prova di pagamento, fattura, bonifico o debito. Le spese di mora che chiedono non sono dovute. Servono solo alla riconciliazione, per spiegare un bonifico unico che paga più fatture. Li archivia solo il lettore con i cursori; la classificazione manuale per nome file non li cambia. Un sollecito può essere indirizzato a un amministratore o al conducente (Valerio, Vincenzo, Antonietta Ceraldi): se è inoltrato nel testo, vale come della società solo se nel testo compaiono l'indirizzo della società di recupero e «Ceraldi Group»; altrimenti, se viene dalla famiglia, resta «da decidere». Le email della famiglia si leggono per intero (anche senza allegati) solo per questo e per il registro.
 - Dalla posta Gmail entrano solo le fatture estere (titolare, 29/10/2026). Una fattura PDF italiana arrivata per email è una copia di cortesia e non si salva: la fattura vera è l'XML dello SDI, che arriva per PEC. Restano ammessi i mittenti configurati come «fattura estera» e i file FatturaPA. Il registro della posta segna questi allegati come «fattura». Il messaggio conta come già letto: se in seguito il mittente viene configurato come «fattura estera», quella email non si rilegge da sola.
 - Gli identificativi italiani possono essere "IT + 11 cifre" o solo 11 cifre. Un identificativo assente o illeggibile richiede verifica e non prova che il fornitore sia estero.
 - Il ricalcolo storico senza riepilogo non stima il 22% per identificativi esteri o ignoti.
@@ -37,7 +37,7 @@
 - Disposto, dichiarato, documentato e riscontrato in banca sono fasi dello stesso pagamento: non si sommano. La banca arricchisce il pagamento esistente, non ne crea un secondo.
 
 ## Stato pagamento (un solo motore)
-- La domanda "è pagata?" ha un solo motore logico. Non leggere i campi storici concorrenti (`stato`, `stato_pagamento`, `payment_status`, `pagato`, `paid`): passare dagli helper canonici.
+- La domanda "è pagata?" ha un solo motore logico. Non leggere i campi storici concorrenti (stato, stato di pagamento, segni «pagato»): passare dal motore canonico.
 - Non aggiungere nuovi campi di stato. Obiettivo: persistenza coerente e viste derivate.
 - Saldo documentato = dovuto rettificato meno pagamenti validi attribuiti (al netto degli storni). Residuo = massimo tra saldo e zero. Eccedenze e crediti restano separati e spiegati.
 - Con dovuto ignoto, saldo e residuo restano ignoti.
@@ -80,7 +80,7 @@
 - La P.IVA registrata prevale sugli alias.
 
 ## Memoria fiscale fornitori e IVA
-- `profilo_fiscale` dell'anagrafica è la fonte operativa. Il file versionato dei profili è solo una sorgente per l'import esplicito. Anteprima e applicazione non creano fornitori, non cambiano pagamenti, non riclassificano lo storico.
+- Il profilo fiscale dell'anagrafica è la fonte operativa. Il file versionato dei profili è solo una sorgente per l'import esplicito. Anteprima e applicazione non creano fornitori, non cambiano pagamenti, non riclassificano lo storico.
 - Nessun ATECO è "verificato" senza fonte ufficiale riferita a quella società.
 - Il classificatore consulta prima identità fiscale e anagrafica, poi le righe. Attività del venditore non prova uso, inerenza o pro rata dell'acquirente. Fonti secondarie, identità ambigue o contraddizioni non autorizzano una percentuale.
 - Aliquota esposta, percentuale di detrazione IVA, deducibilità del costo e ammortamento sono dati distinti. Il 70% dell'art. 164 (auto promiscue) riguarda i costi, non è IVA70. Nessun IVA50 fisso sulla telefonia. Uso del veicolo e quota telefonia vanno documentati.
@@ -117,7 +117,7 @@
 - Ordini → Compra → «Già acquistati» e la sua ricerca coprono TUTTE le righe delle fatture XML ricevute dal 1° gennaio dell'anno corrente a oggi (non solo l'ultima fattura) e NIENTE degli anni precedenti: il prezzo può essere cambiato e il fornitore può non esistere più. Una riga di fattura dell'anno non riconosciuta da un prodotto del catalogo compare comunque (voce `fattura:<chiave>`). Non aggiungere sezioni «acquistati in passato». Regola dell'utente, 27/10/2026.
 - Il costo storico è il netto effettivo `prezzo_totale / quantita`. Si conserva il codice articolo del fornitore. Nessuna conversione implicita di valuta.
 - Storico prezzi d'acquisto (titolare, 09/12/2026): lotti e magazzino restano solo 2026, ma l'andamento dei prezzi legge tutte le fatture ricevute. Le fatture XML anteriori al 2026 già archiviate in Storage si leggono solo per le righe di prezzo nel registro `prezzi_acquisto_storico` (funzione `storico-prezzi`, coda `storico_prezzi_coda`, esiti in `prezzi_storico_letture`). Il registro non crea fatture, soggetti, lotti, giacenze, pagamenti o scritture. La vista `prezzi_acquisto_righe` unisce le righe delle fatture registrate (2026) e lo storico, con costo netto e nome nostro dal dizionario. «Già acquistati» e il riordino continuano a usare solo l'anno corrente.
-- Elenco AdE delle fatture ricevute (titolare, 09/12/2026): l'export CSV della Consultazione "Fatture ricevute" entra in `cassetto_fatture_ricevute` (una riga per identificativo SdI) solo tramite `cassetto_ricevute_importa`, chiamata dalla funzione `cassetto-ricevute` (righe dirette o CSV caricato con link firmato in `archivio-originali/import-ade/`). `cassetto_ricevute_collega()` abbina per partita IVA + numero + data, solo se il risultato è unico: stato `registrata` (in `fatture`), `solo_storico` (XML letto per i prezzi) o `mancante`. Si rilancia dopo ogni giro dello storico. Non crea fatture né soggetti.
+- Elenco AdE delle fatture ricevute (titolare, 09/12/2026): l'export CSV della Consultazione "Fatture ricevute" entra in `cassetto_fatture_ricevute` (una riga per identificativo SdI) solo tramite `cassetto_ricevute_importa`, chiamata dalla funzione `cassetto-ricevute` (righe dirette o CSV caricato con link firmato nel deposito `archivio-originali`). `cassetto_ricevute_collega()` abbina per partita IVA + numero + data, solo se il risultato è unico: stato `registrata` (in `fatture`), `solo_storico` (XML letto per i prezzi) o `mancante`. Si rilancia dopo ogni giro dello storico. Non crea fatture né soggetti.
 - Il confronto è per pezzo/confezione coerente (non kg o litro se l'unità commerciale è il cartone). Il prezzo vale come cartone se l'unità è cartone o se la confezione dichiara N pezzi compatibili. Mai dividere senza confezione determinabile. Confezione ignota: nessun falso "migliore".
 - **Decisione:** il programma sceglie il prezzo più basso **solo se formato e unità coincidono**. Se differiscono (es. 1 kg contro 10 kg, oltre **3 volte** tra minimo e massimo per pezzo), l'anomalia è dichiarata, **decide il titolare** e l'ordine resta fermo.
 - Sconto occasionale: non è permanente. Il netto pagato resta nello storico. Per prevedere un riacquisto si usa il prezzo prima dello sconto (se documentato) e si segnala lo sconto da riconfermare. Senza prezzo pre-sconto non si inventa un prezzo futuro. Il titolare può confermare lo sconto solo per quell'ordine (`prezzo_fonte=sconto_confermato_per_ordine`), senza cambiare listino o previsioni. Aggiornare i prezzi non cancella omaggio o sconto confermato.
@@ -128,7 +128,7 @@
 ## Omaggi e sconti
 - Esiste una pagina unica **"Omaggi ricevuti"**.
 - **Acquaviva:** ogni 10 cartoni pagati matura 1 cartone omaggio a scelta. Il saldo è cumulativo su tutti gli anni, non scade se la scelta è rinviata. Il calcolo di quando riceverlo e quanti colli ordinare per recuperare il pregresso esiste ed è collegato al modulo ordini: propone un prodotto in omaggio oltre i 10 colli ordinati.
-- La **visualizzazione** segue `annoGlobale`: fatture, maturati e ricevuti dell'anno, riporto separato, saldo del periodo. Il registro cumulativo non cambia e il filtro non cancella crediti. Date mancanti sono "da verificare".
+- La **visualizzazione** segue l'anno scelto in alto: fatture, maturati e ricevuti dell'anno, riporto separato, saldo del periodo. Il registro cumulativo non cambia e il filtro non cancella crediti. Date mancanti sono "da verificare".
 - Il "10+1" vale solo per Acquaviva. Per gli altri fornitori gli omaggi si registrano a mano.
 - Acquisti, richieste in ordini aperti e omaggi ricevuti sono stati diversi. Una prenotazione non è una consegna. Le bozze annullate liberano la prenotazione.
 - Riga omaggio: prodotto identificabile, quantità e cartoni documentati, netto zero (anche sconto 100%). Una riduzione parziale di prezzo non è un omaggio. La nota "+1 CARTONE IN OMAGGIO" non prova la consegna. Unità vuote o senza conversione certa non diventano cartoni. Note di credito e dati dubbi si segnalano, non si compensano a intuito.
@@ -155,7 +155,7 @@
 - **Fattura emessa senza scontrino:** vale la regola della sezione «Corrispettivi e ricavi» del capitolo fisco (lettura della dicitura nell'XML e flag «già nei corrispettivi sì/no» del titolare, 06/11/2026). Non si decide mai dal solo importo.
 - Import (titolare, 06/11/2026): una FatturaPA con cedente la nostra P.IVA è emessa, da ogni ingresso, anche dagli ZIP «ExportFattureInviate» del portale; tutti gli anni, non solo quello attivo. Doppione = stesso XML (sha256) oppure stessi numero e data con cliente e totale coerenti: `nuovi = 0`. Stessi numero e data con cliente o totale diversi: conflitto da verificare, nulla si sovrascrive.
 - Un incasso bancario può essere collegato a una fattura citata con riferimenti sufficienti. L'importo al centesimo distingue saldo, acconto e differenza. Le differenze prive di causale o riferimenti sufficienti restano da verificare. Ricavo, IVA e incasso sono fatti distinti.
-- Fattura citata ma mancante (titolare, 06/11/2026): se la causale cita una fattura emessa (con serie, anno o data) che non è nel gestionale, non si inventa nulla: il movimento resta non riconciliato e compare il promemoria `INC_FATTURA_EMESSA_MANCANTE` «Scarica le fatture emesse dal portale (Fatture e Corrispettivi / SDI) e caricale: manca la fattura n … del …». Si chiude quando la fattura è caricata e l'incasso collegato. Le causali di rimborso o storno non aprono promemoria.
+- Fattura citata ma mancante (titolare, 06/11/2026): se la causale cita una fattura emessa (con serie, anno o data) che non è nel gestionale, non si inventa nulla: il movimento resta non riconciliato e compare il promemoria «Scarica le fatture emesse dal portale (Fatture e Corrispettivi / SDI) e caricale: manca la fattura n … del …». Si chiude quando la fattura è caricata e l'incasso collegato. Le causali di rimborso o storno non aprono promemoria.
 - Le fatture emesse si archiviano con storico. Con incassi registrati serve prima lo storno delle quote e delle scritture dipendenti.
 - Il writer canonico verifica residuo e riferimenti dopo aver riletto la fattura. Ogni movimento, quota e riga di Prima Nota si conta una volta. Le modifiche concorrenti non sovrascrivono un esito confermato. Storni e ricalcolo usano lo stesso percorso.
 - Il foglio corrispettivi distingue le fatture comprese nella chiusura RT da quelle autonome. L'incasso segue il metodo confermato dal titolare e la prova prevista per Cassa, POS o Banca. Se manca la chiusura RT, si mostra la fattura con il dato RT mancante. Per correggere una registrazione di incasso si usa lo storno dalla fattura.
