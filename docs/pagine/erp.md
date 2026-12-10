@@ -100,6 +100,7 @@ Scaletta operativa:
 2. Apri la fattura: l'originale XML è in Storage.
 3. Da qui vai al pagamento collegato o a «Da pagare» se è aperta.
 4. Arrivando dalla Dashboard con uno stato di pagamento, l'elenco mostra solo quelle fatture 2026 con la spiegazione; «Mostra tutte le fatture» toglie il filtro.
+5. «Archivio storico»: fatture ricevute 2019-2025 in sola lettura (anno e mese a scelta). Non sono da pagare, non si riconciliano e non vanno in prima nota; si aprono con righe, originale XML e volume d'affari del fornitore.
 
 ### Fatture estere
 
@@ -135,13 +136,14 @@ Scaletta operativa:
 
 Indirizzo: `#/s2/righeacquisti`
 
-Scopo: Vedere cosa è stato comprato: righe delle fatture ricevute con quantità e prezzo (sola lettura).
+Scopo: Andamento prezzi: cosa è stato comprato, da chi, quando e a che prezzo (2019-2026).
 
 Chi la usa: Titolare
 
 Scaletta operativa:
-1. Cerca nella descrizione della riga.
-2. Apri la fattura da cui viene la riga.
+1. Cerca per prodotto, fornitore o anno.
+2. Tocca una riga: grafico e tabella del prezzo nel tempo, con variazione, minimo e massimo.
+3. Se il prodotto ha un nome nostro, il confronto è tra tutti i fornitori.
 
 ### Corrispettivi
 
@@ -176,6 +178,7 @@ Scaletta operativa:
 1. Fornitore nuovo: scegli «cassa o banca».
 2. Se vende alimenti: scegli «entra in magazzino» e «entra nei lotti».
 3. Spese, buste, cancelleria e spese varie non entrano mai nei lotti.
+4. Nella scheda del fornitore: volume d'affari per anno; tocca un anno per l'andamento dei prezzi.
 
 ### Listini fornitori
 

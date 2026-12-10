@@ -141,6 +141,7 @@
 
   async function apri(f) {
     mostra("v-dettaglio"); avviso("");
+    $("d-iva").closest(".card").querySelector("h2").textContent = "IVA";
     const t = $("d-testa"); t.replaceChildren();
     t.append(el("h1", {}, f.denominazione));
     t.append(el("p", { class: "muted" }, "P.IVA " + (f.partita_iva || "non indicata") + (f.codice_fiscale && f.codice_fiscale !== f.partita_iva ? " · C.F. " + f.codice_fiscale : "")));
