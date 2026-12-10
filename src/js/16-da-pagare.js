@@ -34,7 +34,7 @@
       { t: "Stato", v: (x) => { const [t, c] = STATI_DP[x.stato] || [x.stato || "", "neutro"]; return etichettaGC(t, c); } },
       { t: "Origine del metodo storico", v: (x) => x.stato === "storico_pagata_da_verificare" ? x.origine_pagamento_storico || "non indicata" : "–" },
       { t: "Importo da verificare", n: true, v: (x) => el("b", {}, euro(x.importo)) },
-    ], ordine, { classe: (x) => x.giorni > 60 ? "giallo" : "" }));
+    ], ordine, { classe: (x) => x.giorni > 60 ? "giallo" : "", clic: (x) => apriFatturaDelLotto(x.id) }));
   }
   $("dp-stato").addEventListener("change", disegnaDaPagare); $("dp-cerca").addEventListener("input", disegnaDaPagare);
 
