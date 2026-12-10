@@ -47,7 +47,8 @@
       "Filtra per anno, fornitore o stato.",
       "Apri la fattura: l'originale XML è in Storage.",
       "Da qui vai al pagamento collegato o a «Da pagare» se è aperta.",
-      "Arrivando dalla Dashboard con uno stato di pagamento, l'elenco mostra solo quelle fatture 2026 con la spiegazione; «Mostra tutte le fatture» toglie il filtro."
+      "Arrivando dalla Dashboard con uno stato di pagamento, l'elenco mostra solo quelle fatture 2026 con la spiegazione; «Mostra tutte le fatture» toglie il filtro.",
+      "«Archivio storico»: fatture ricevute 2019-2025 in sola lettura (anno e mese a scelta). Non sono da pagare, non si riconciliano e non vanno in prima nota; si aprono con righe, originale XML e volume d'affari del fornitore."
     ]
   },
   "s2/estere": {
@@ -96,7 +97,8 @@
     "scaletta": [
       "Fornitore nuovo: scegli «cassa o banca».",
       "Se vende alimenti: scegli «entra in magazzino» e «entra nei lotti».",
-      "Spese, buste, cancelleria e spese varie non entrano mai nei lotti."
+      "Spese, buste, cancelleria e spese varie non entrano mai nei lotti.",
+      "Nella scheda del fornitore: volume d'affari per anno; tocca un anno per l'andamento dei prezzi."
     ]
   },
   "s3/estratti-tutti": {
@@ -356,11 +358,12 @@
     ]
   },
   "s2/righeacquisti": {
-    "scopo": "Vedere cosa è stato comprato: righe delle fatture ricevute con quantità e prezzo (sola lettura).",
+    "scopo": "Andamento prezzi: cosa è stato comprato, da chi, quando e a che prezzo (2019-2026).",
     "chi": "Titolare",
     "scaletta": [
-      "Cerca nella descrizione della riga.",
-      "Apri la fattura da cui viene la riga."
+      "Cerca per prodotto, fornitore o anno.",
+      "Tocca una riga: grafico e tabella del prezzo nel tempo, con variazione, minimo e massimo.",
+      "Se il prodotto ha un nome nostro, il confronto è tra tutti i fornitori."
     ]
   },
   "s2/listini": {

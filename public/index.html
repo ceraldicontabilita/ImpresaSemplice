@@ -230,7 +230,7 @@
       <div id="ri-lista"></div>
     </div>
     <div id="p-fatture">
-      <div class="tabs" id="fat-verso"><button type="button" data-verso="ricevuta" class="on">Ricevute</button><button type="button" data-verso="emessa">Emesse</button></div>
+      <div class="tabs" id="fat-verso"><button type="button" data-verso="ricevuta" class="on">Ricevute</button><button type="button" data-verso="emessa">Emesse</button><button type="button" data-verso="storico">Archivio storico</button></div>
       <div class="row">
         <select id="mese" aria-label="Mese"></select>
         <input id="cerca" type="search" placeholder="Cerca fornitore o numero" aria-label="Cerca">
@@ -422,8 +422,13 @@
       <div id="cor-box"></div>
     </div>
     <div id="p-righeacquisti" hidden>
-      <p class="muted">Righe delle fatture ricevute: che cosa è stato comprato, quantità e prezzo (sola lettura).</p>
-      <label>Cerca nella descrizione<input id="ra-cerca" type="search" placeholder="es. farina"></label>
+      <p class="muted">Che cosa è stato comprato, da chi, quando e a quale prezzo (2019-2026, sola lettura). Tocca una riga per vedere come è cambiato il prezzo nel tempo.</p>
+      <div class="row">
+        <label>Cerca nella descrizione<input id="ra-cerca" type="search" placeholder="es. farina"></label>
+        <label>Fornitore o P.IVA<input id="ra-forn" type="search" placeholder="es. Kimbo"></label>
+        <label>Anno<select id="ra-anno"><option value="">Tutti gli anni</option></select></label>
+      </div>
+      <div id="ra-dettaglio"></div>
       <div id="ra-box"></div>
     </div>
     <div id="p-listini" hidden>
@@ -1295,6 +1300,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="app.js?v=9fd38499"></script>
+<script src="app.js?v=807a71dc"></script>
 </body>
 </html>

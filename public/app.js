@@ -154,10 +154,62 @@
   }
   function togliFiltroStato() { const b = $("fat-filtro-stato"); if (b) b.remove(); }
 
+  // Archivio storico (titolare, 10/12/2026): fatture ricevute prima del 2026, solo consultazione.
+  // Non entrano in da pagare, riconciliazione, pagamenti, prima nota né IVA: servono per andamento prezzi e volume d'affari.
+  async function caricaMesiStorico() {
+    const r = await tutteLePagine(() => db.from("fatture_archivio_mesi").select("*").order("mese", { ascending: false }));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    mesi = r.data || [];
+    const sel = $("mese"); sel.replaceChildren();
+    if (!mesi.length) { sel.append(el("option", { value: "" }, "Nessuna fattura")); righeMese = []; disegna(); return; }
+    const anni = [...new Set(mesi.map((m) => m.mese.slice(0, 4)))];
+    anni.forEach((a) => {
+      const g = el("optgroup", { label: a + " · " + mesi.filter((m) => m.mese.startsWith(a)).reduce((t, m) => t + Number(m.fatture), 0) + " fatture" });
+      mesi.filter((m) => m.mese.startsWith(a)).forEach((m) => g.append(el("option", { value: m.mese }, nomeMese(m.mese) + " (" + m.fatture + ")")));
+      sel.append(g);
+    });
+    await caricaMeseStorico();
+  }
+  async function caricaMeseStorico() {
+    const m = $("mese").value; if (!/^\d{4}-\d{2}/.test(m)) return;
+    const fine = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10);
+    const r = await tutteLePagine(() => db.from("fatture_archivio").select("*").gte("data", m + "-01").lte("data", fine).order("data", { ascending: false }).order("id"));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    righeMese = (r.data || []).map((x) => ({ ...x, denominazione: x.fornitore, partita_iva: x.piva_fornitore, importo: x.totale, totale_scritto: true, archivio: true }));
+    const t = mesi.find((x) => x.mese === m) || {};
+    $("n-mese").textContent = t.fatture ?? "–"; $("t-mese").textContent = euro(t.totale); $("i-mese").textContent = euro(t.imponibile); $("v-mese").textContent = euro(t.imposta);
+    $("nota-mese").textContent = "Archivio storico: solo consultazione. Queste fatture non sono da pagare e non entrano in riconciliazione, prima nota o IVA.";
+    disegna();
+  }
+  async function apriArchivio(f) {
+    mostra("v-dettaglio"); avviso("");
+    const t = $("d-testa"); t.replaceChildren();
+    t.append(el("h1", {}, f.denominazione || "Fornitore"));
+    t.append(el("p", { class: "muted" }, "P.IVA " + (f.partita_iva || "non indicata")));
+    t.append(el("p", {}, (f.nota_credito ? "Nota di credito" : "Fattura") + " n. " + f.numero + " del " + data(f.data) + " (" + f.tipo_documento + ")"));
+    t.append(el("div", { class: "msg" }, "Archivio storico: solo consultazione. Non è una fattura da pagare e non entra in prima nota."));
+    t.append(cifreGC([["Totale", euro(f.totale)], ["Imponibile", euro(f.imponibile)], ["IVA", euro(f.imposta)]]));
+    const az = el("div", { class: "row" });
+    if (f.xml_documento_id) az.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: originaleArchivioDocumentoUrl(f.xml_documento_id, null) }, "Apri originale XML"));
+    else az.append(el("span", { class: "muted" }, "Originale XML non ancora in archivio."));
+    az.append(pulsanteGC("Andamento prezzi di questo fornitore", () => { ricorda("ra_fornitore", f.partita_iva || ""); location.hash = "#/s2/righeacquisti"; }, "btn sec"));
+    t.append(az);
+    const hIva = $("d-iva").closest(".card").querySelector("h2"); hIva.textContent = "Volume d'affari con questo fornitore, per anno";
+    const [r, v] = await Promise.all([
+      f.xml_documento_id ? tutteLePagine(() => db.from("prezzi_acquisto_storico").select("*").eq("documento_id", f.xml_documento_id).order("corpo").order("linea")) : { data: [] },
+      f.partita_iva ? db.from("fornitori_volume_anni").select("*").eq("piva_fornitore", f.partita_iva).order("anno", { ascending: false }) : { data: [] },
+    ]);
+    if (r.error || v.error) avviso("Lettura non riuscita: " + (r.error || v.error).message);
+    tabella($("d-righe"), [["Descrizione"], ["Q.tà", 1], ["Prezzo", 1], ["Totale", 1], ["IVA", 1]],
+      (r.data || []).map((x) => [x.descrizione || "", num(x.quantita) + (x.unita_misura ? " " + x.unita_misura : ""), num(x.prezzo_unitario, 4), x.prezzo_totale === null ? "" : euro(x.prezzo_totale), x.aliquota_iva === null ? (x.natura || "") : num(x.aliquota_iva) + "%"]));
+    tabella($("d-iva"), [["Anno"], ["Fatture", 1], ["Totale", 1]], (v.data || []).map((x) => [String(x.anno), String(x.fatture), euro(x.totale)]));
+  }
+
   async function caricaMesi() {
     togliFiltroStato(); const statoDaAprire = ricorda("fat_stato"); if (statoDaAprire) ricorda("fat_stato", "");
     if (typeof caricaBannerFornitori === "function") caricaBannerFornitori();
     avviso("");
+    if (verso === "storico") return caricaMesiStorico();
     const { data: d, error } = await db.from("fatture_mesi").select("*").eq("verso", verso).order("mese", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     mesi = d || [];
@@ -176,6 +228,7 @@
 
   async function caricaMese() {
     togliFiltroStato();
+    if (verso === "storico") return caricaMeseStorico();
     const m = $("mese").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
@@ -205,11 +258,12 @@
       { t: verso === "emessa" ? "Cliente" : "Fornitore", v: (f) => f.denominazione },
       { t: "Stato", v: (f) => {
         const s = el("span", {});
+        if (f.archivio) s.append(el("span", { class: "tag neutro" }, "archivio"));
         if (f.nota_credito) s.append(el("span", { class: "tag giallo" }, "nota di credito"));
         if (!f.totale_scritto && f.importo !== null) s.append(el("span", { class: "tag neutro" }, "da riepilogo IVA"));
         return s.childNodes.length ? s : ""; } },
       { t: "Totale", n: true, v: (f) => el("b", { class: Number(f.importo) < 0 ? "neg" : "" }, euro(f.importo)) },
-    ], visibili, { clic: apri }));
+    ], visibili, { clic: verso === "storico" ? apriArchivio : apri }));
   }
 
   function tabella(t, intest, righe) {
@@ -377,6 +431,7 @@
 
   async function apri(f) {
     mostra("v-dettaglio"); avviso("");
+    $("d-iva").closest(".card").querySelector("h2").textContent = "IVA";
     const t = $("d-testa"); t.replaceChildren();
     t.append(el("h1", {}, f.denominazione));
     t.append(el("p", { class: "muted" }, "P.IVA " + (f.partita_iva || "non indicata") + (f.codice_fiscale && f.codice_fiscale !== f.partita_iva ? " · C.F. " + f.codice_fiscale : "")));
@@ -2167,6 +2222,21 @@
     }, "small sec");
     collegati.append(mostra, esitoCollegati);
     d.append(collegati);
+    // Volume d'affari per anno con questo fornitore (archivio storico + anno in corso): ogni anno apre l'andamento dei prezzi.
+    if (x.partita_iva) {
+      const vol = el("div", { class: "card", style: "margin-top:10px" }, el("b", {}, "Volume d'affari per anno"), el("p", { class: "muted" }, "Carico…"));
+      d.append(vol);
+      Promise.resolve(db.from("fornitori_volume_anni").select("*").eq("piva_fornitore", x.partita_iva).order("anno", { ascending: false })).then((r) => {
+        vol.querySelector("p").remove();
+        if (r.error || !(r.data || []).length) { vol.append(el("p", { class: "muted" }, r.error ? "Non disponibile: " + r.error.message : "Nessuna fattura in archivio.")); return; }
+        vol.append(tabellaGC([
+          { t: "Anno", v: (y) => String(y.anno), forte: true },
+          { t: "Fatture", n: true, v: (y) => String(y.fatture) },
+          { t: "Totale", n: true, v: (y) => euro(y.totale) },
+        ], r.data, { clic: (y) => { ricorda("ra_fornitore", x.partita_iva); location.hash = "#/s2/righeacquisti"; } }));
+        vol.append(el("p", { class: "muted" }, "Tocca un anno per vedere cosa hai comprato e come è cambiato il prezzo."));
+      });
+    }
     return d;
   }
   $("fo-cerca").addEventListener("input", disegnaFornitori); $("fo-filtro").addEventListener("change", disegnaFornitori);
@@ -11746,24 +11816,27 @@
   }
   let raRichiesta = 0, raTimer;
   const RA_PAGINA = 100;
+  // Andamento prezzi (titolare, 10/12/2026): righe di tutte le fatture ricevute, anche quelle dell'archivio storico.
   function caricaRigheAcquisti() {
-    const cerca = $("ra-cerca");
-    cerca.oninput = () => {
-      raRichiesta++;
-      clearTimeout(raTimer);
-      $("ra-box").textContent = "Cerco…";
-      raTimer = setTimeout(() => caricaPaginaAcquisti(0), 250);
-    };
+    const anno = $("ra-anno");
+    if (anno.options.length < 2) for (let a = 2026; a >= 2019; a--) anno.append(el("option", { value: String(a) }, String(a)));
+    const forn = $("ra-forn"); const daFatt = ricorda("ra_fornitore"); if (daFatt) { ricorda("ra_fornitore", ""); forn.value = daFatt; }
+    const rilancia = () => { raRichiesta++; clearTimeout(raTimer); $("ra-box").textContent = "Cerco…"; raTimer = setTimeout(() => caricaPaginaAcquisti(0), 250); };
+    $("ra-cerca").oninput = rilancia; forn.oninput = rilancia; anno.onchange = rilancia;
+    $("ra-dettaglio").replaceChildren();
     clearTimeout(raTimer);
     return caricaPaginaAcquisti(0);
   }
   async function caricaPaginaAcquisti(inizio) {
     const richiesta = ++raRichiesta;
     const box = $("ra-box"); box.textContent = "Carico…";
-    const testo = $("ra-cerca").value.trim();
-    let query = db.from("fatture_righe").select("id,descrizione,quantita,unita_misura,prezzo_unitario,prezzo_totale,aliquota_iva,fatture!inner(verso)").eq("fatture.verso", "ricevuta");
-    if (testo) query = query.ilike("descrizione", "%" + testo.replace(/[\\%_]/g, "\\$&") + "%");
-    const r = await query.order("id", { ascending: false }).range(inizio, inizio + RA_PAGINA);
+    const testo = $("ra-cerca").value.trim(), forn = $("ra-forn").value.trim(), anno = $("ra-anno").value;
+    const esc = (v) => v.replace(/[\\%_,()]/g, "\\$&");
+    let query = db.from("prezzi_acquisto_righe").select("*").eq("nota_credito", false);
+    if (testo) query = query.ilike("descrizione", "%" + esc(testo) + "%");
+    if (forn) query = /^\d{6,}$/.test(forn) ? query.eq("piva_fornitore", forn) : query.ilike("fornitore", "%" + esc(forn) + "%");
+    if (anno) query = query.gte("data", anno + "-01-01").lte("data", anno + "-12-31");
+    const r = await query.order("data", { ascending: false }).range(inizio, inizio + RA_PAGINA);
     if (richiesta !== raRichiesta) return;
     if (r.error) { box.textContent = "Lettura non riuscita: " + r.error.message; return; }
     const righe = r.data || [], sel = righe.slice(0, RA_PAGINA);
@@ -11775,17 +11848,49 @@
       if (righe.length > RA_PAGINA) nav.append(pulsanteGC("Successive", () => caricaPaginaAcquisti(inizio + RA_PAGINA), "small sec"));
       box.append(nav);
     }
-    if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga.")); return; }
+    if (!sel.length) { box.append(el("p", { class: "muted" }, "Nessuna riga con questa ricerca.")); return; }
     box.append(tabellaGC([
-      { t: "Descrizione", v: (x) => x.descrizione, forte: true },
-      { t: "Quantità", n: true, v: (x) => x.quantita ?? "" },
-      { t: "UM", v: (x) => x.unita_misura || "" },
+      { t: "Data", v: (x) => data(x.data) },
+      { t: "Fornitore", v: (x) => x.fornitore || "", forte: true },
+      { t: "Descrizione", v: (x) => x.descrizione },
+      { t: "Quantità", n: true, v: (x) => (x.quantita ?? "") + (x.unita_misura ? " " + x.unita_misura : "") },
       { t: "Prezzo", n: true, v: (x) => x.prezzo_unitario === null || x.prezzo_unitario === undefined ? "" : soldi(x.prezzo_unitario) },
-      { t: "IVA", n: true, v: (x) => x.aliquota_iva === null || x.aliquota_iva === undefined ? "–" : x.aliquota_iva + "%" },
       { t: "Totale", n: true, v: (x) => soldi(x.prezzo_totale) },
-    ], sel));
+      { t: "Fonte", v: (x) => x.fonte === "storico" ? etichettaGC("archivio", "neutro") : "" },
+    ], sel, { clic: apriAndamentoPrezzo }));
   }
-
+  // Andamento nel tempo dello stesso prodotto: stesso nome nostro (tutti i fornitori) oppure stessa descrizione dello stesso fornitore.
+  async function apriAndamentoPrezzo(x) {
+    const box = $("ra-dettaglio"); box.replaceChildren(el("p", { class: "muted" }, "Carico l'andamento…"));
+    let q = db.from("prezzi_acquisto_righe").select("*").eq("nota_credito", false).not("costo_netto", "is", null);
+    q = x.nome_nostro_id ? q.eq("nome_nostro_id", x.nome_nostro_id) : q.eq("chiave", x.chiave).eq("piva_fornitore", x.piva_fornitore);
+    const r = await tutteLePagine(() => q.order("data", { ascending: true }).order("numero"));
+    if (r.error) { box.replaceChildren(el("p", { class: "msg" }, "Lettura non riuscita: " + r.error.message)); return; }
+    const p = (r.data || []).filter((y) => Number(y.costo_netto) > 0);
+    const card = el("div", { class: "card" });
+    card.append(el("h2", { style: "margin-top:0" }, "Andamento prezzo: " + (x.nome_nostro || x.descrizione)));
+    card.append(el("p", { class: "muted" }, x.nome_nostro_id ? "Stesso prodotto da tutti i fornitori (prezzo netto per unità)." : "Stessa descrizione dello stesso fornitore (prezzo netto per unità)."));
+    if (p.length < 2) { card.append(el("p", {}, p.length ? "Una sola fattura: non c'è ancora un andamento." : "Nessun prezzo leggibile.")); card.append(pulsanteGC("Chiudi", () => box.replaceChildren(), "small sec")); box.replaceChildren(card); return; }
+    const v = p.map((y) => Number(y.costo_netto)), prima = v[0], ultima = v[v.length - 1], mn = Math.min(...v), mx = Math.max(...v);
+    const var_ = ((ultima - prima) / prima) * 100;
+    card.append(cifreGC([["Primo prezzo " + data(p[0].data), soldi(prima)], ["Ultimo prezzo " + data(p[p.length - 1].data), soldi(ultima)], ["Variazione", (var_ > 0 ? "+" : "") + var_.toFixed(1).replace(".", ",") + " %"], ["Minimo / massimo", soldi(mn) + " / " + soldi(mx)]]));
+    const W = 600, H = 140, pad = 8, t0 = new Date(p[0].data).getTime(), t1 = new Date(p[p.length - 1].data).getTime() || t0 + 1;
+    const X = (d) => pad + ((new Date(d).getTime() - t0) / Math.max(1, t1 - t0)) * (W - 2 * pad), Y = (c) => H - pad - ((c - mn) / Math.max(1e-9, mx - mn)) * (H - 2 * pad);
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Andamento del prezzo nel tempo"); svg.style.cssText = "width:100%;height:auto;max-height:180px";
+    const pl = document.createElementNS(ns, "polyline"); pl.setAttribute("fill", "none"); pl.setAttribute("stroke", "currentColor"); pl.setAttribute("stroke-width", "2"); pl.setAttribute("points", p.map((y) => X(y.data).toFixed(1) + "," + Y(Number(y.costo_netto)).toFixed(1)).join(" ")); svg.append(pl);
+    p.forEach((y) => { const c = document.createElementNS(ns, "circle"); c.setAttribute("cx", X(y.data).toFixed(1)); c.setAttribute("cy", Y(Number(y.costo_netto)).toFixed(1)); c.setAttribute("r", "3"); c.setAttribute("fill", "currentColor"); svg.append(c); });
+    card.append(svg);
+    card.append(tabellaGC([
+      { t: "Data", v: (y) => data(y.data) },
+      { t: "Fornitore", v: (y) => y.fornitore || "", forte: true },
+      { t: "Quantità", n: true, v: (y) => (y.quantita ?? "") + (y.unita_misura ? " " + y.unita_misura : "") },
+      { t: "Prezzo netto", n: true, v: (y) => soldi(y.costo_netto) },
+      { t: "Fattura", v: (y) => y.numero || "" },
+    ], p.slice().reverse().slice(0, 200)));
+    card.append(pulsanteGC("Chiudi", () => box.replaceChildren(), "small sec"));
+    box.replaceChildren(card); card.scrollIntoView({ block: "nearest" });
+  }
   // ── Listini dei fornitori (sola lettura): vista listini_elenco, migrazioni 0253-0260. Prezzi indicativi, non pagati. ──
   let liTutti = [], liNomi = [];
   const prezzoListino = (v) => v === null || v === undefined ? "—" : Number(v).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + " €";

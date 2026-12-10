@@ -162,3 +162,8 @@
 ## Fatture estere e italiane (titolare, 20/11/2026)
 - Il paese fiscale del fornitore viene dalla partita IVA letta nel documento. La decisione sull'identità usa il soggetto fiscale canonico.
 - Il backup delle fatture del titolare (`backup_fatture_ceraldi_*.json`) si usa per i dati mancanti (numero assegno, pagamenti di gruppo); il collegamento si fa solo se l'importo coincide al centesimo con il movimento in banca.
+
+## Archivio storico delle fatture (titolare, 10/12/2026)
+- Le fatture ricevute prima del 2026 (2019-2025, da Cassetto fiscale e XML in archivio) si consultano in Fatture › Archivio storico, in sola lettura. Non sono da pagare, non si riconciliano, non entrano in prima nota cassa o banca, IVA o avvisi: la contabilità parte dal 2026.
+- Servono per l’andamento dei prezzi (Righe acquisti) e per il volume d’affari per fornitore e per anno (scheda fornitore), anche per capire se una fattura manca in un anno.
+- Fonti: `cassetto_fatture_ricevute` (testate), `prezzi_acquisto_storico` (righe), viste `fatture_archivio`, `fatture_archivio_mesi`, `fornitori_volume_anni`, `prezzi_acquisto_righe` (storico + 2026). Il lettore delle fatture registrate resta dal 2026.

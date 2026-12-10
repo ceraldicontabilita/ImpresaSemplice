@@ -124,10 +124,62 @@
   }
   function togliFiltroStato() { const b = $("fat-filtro-stato"); if (b) b.remove(); }
 
+  // Archivio storico (titolare, 10/12/2026): fatture ricevute prima del 2026, solo consultazione.
+  // Non entrano in da pagare, riconciliazione, pagamenti, prima nota né IVA: servono per andamento prezzi e volume d'affari.
+  async function caricaMesiStorico() {
+    const r = await tutteLePagine(() => db.from("fatture_archivio_mesi").select("*").order("mese", { ascending: false }));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    mesi = r.data || [];
+    const sel = $("mese"); sel.replaceChildren();
+    if (!mesi.length) { sel.append(el("option", { value: "" }, "Nessuna fattura")); righeMese = []; disegna(); return; }
+    const anni = [...new Set(mesi.map((m) => m.mese.slice(0, 4)))];
+    anni.forEach((a) => {
+      const g = el("optgroup", { label: a + " · " + mesi.filter((m) => m.mese.startsWith(a)).reduce((t, m) => t + Number(m.fatture), 0) + " fatture" });
+      mesi.filter((m) => m.mese.startsWith(a)).forEach((m) => g.append(el("option", { value: m.mese }, nomeMese(m.mese) + " (" + m.fatture + ")")));
+      sel.append(g);
+    });
+    await caricaMeseStorico();
+  }
+  async function caricaMeseStorico() {
+    const m = $("mese").value; if (!/^\d{4}-\d{2}/.test(m)) return;
+    const fine = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10);
+    const r = await tutteLePagine(() => db.from("fatture_archivio").select("*").gte("data", m + "-01").lte("data", fine).order("data", { ascending: false }).order("id"));
+    if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
+    righeMese = (r.data || []).map((x) => ({ ...x, denominazione: x.fornitore, partita_iva: x.piva_fornitore, importo: x.totale, totale_scritto: true, archivio: true }));
+    const t = mesi.find((x) => x.mese === m) || {};
+    $("n-mese").textContent = t.fatture ?? "–"; $("t-mese").textContent = euro(t.totale); $("i-mese").textContent = euro(t.imponibile); $("v-mese").textContent = euro(t.imposta);
+    $("nota-mese").textContent = "Archivio storico: solo consultazione. Queste fatture non sono da pagare e non entrano in riconciliazione, prima nota o IVA.";
+    disegna();
+  }
+  async function apriArchivio(f) {
+    mostra("v-dettaglio"); avviso("");
+    const t = $("d-testa"); t.replaceChildren();
+    t.append(el("h1", {}, f.denominazione || "Fornitore"));
+    t.append(el("p", { class: "muted" }, "P.IVA " + (f.partita_iva || "non indicata")));
+    t.append(el("p", {}, (f.nota_credito ? "Nota di credito" : "Fattura") + " n. " + f.numero + " del " + data(f.data) + " (" + f.tipo_documento + ")"));
+    t.append(el("div", { class: "msg" }, "Archivio storico: solo consultazione. Non è una fattura da pagare e non entra in prima nota."));
+    t.append(cifreGC([["Totale", euro(f.totale)], ["Imponibile", euro(f.imponibile)], ["IVA", euro(f.imposta)]]));
+    const az = el("div", { class: "row" });
+    if (f.xml_documento_id) az.append(el("a", { class: "btn", target: "_blank", rel: "noopener", href: originaleArchivioDocumentoUrl(f.xml_documento_id, null) }, "Apri originale XML"));
+    else az.append(el("span", { class: "muted" }, "Originale XML non ancora in archivio."));
+    az.append(pulsanteGC("Andamento prezzi di questo fornitore", () => { ricorda("ra_fornitore", f.partita_iva || ""); location.hash = "#/s2/righeacquisti"; }, "btn sec"));
+    t.append(az);
+    const hIva = $("d-iva").closest(".card").querySelector("h2"); hIva.textContent = "Volume d'affari con questo fornitore, per anno";
+    const [r, v] = await Promise.all([
+      f.xml_documento_id ? tutteLePagine(() => db.from("prezzi_acquisto_storico").select("*").eq("documento_id", f.xml_documento_id).order("corpo").order("linea")) : { data: [] },
+      f.partita_iva ? db.from("fornitori_volume_anni").select("*").eq("piva_fornitore", f.partita_iva).order("anno", { ascending: false }) : { data: [] },
+    ]);
+    if (r.error || v.error) avviso("Lettura non riuscita: " + (r.error || v.error).message);
+    tabella($("d-righe"), [["Descrizione"], ["Q.tà", 1], ["Prezzo", 1], ["Totale", 1], ["IVA", 1]],
+      (r.data || []).map((x) => [x.descrizione || "", num(x.quantita) + (x.unita_misura ? " " + x.unita_misura : ""), num(x.prezzo_unitario, 4), x.prezzo_totale === null ? "" : euro(x.prezzo_totale), x.aliquota_iva === null ? (x.natura || "") : num(x.aliquota_iva) + "%"]));
+    tabella($("d-iva"), [["Anno"], ["Fatture", 1], ["Totale", 1]], (v.data || []).map((x) => [String(x.anno), String(x.fatture), euro(x.totale)]));
+  }
+
   async function caricaMesi() {
     togliFiltroStato(); const statoDaAprire = ricorda("fat_stato"); if (statoDaAprire) ricorda("fat_stato", "");
     if (typeof caricaBannerFornitori === "function") caricaBannerFornitori();
     avviso("");
+    if (verso === "storico") return caricaMesiStorico();
     const { data: d, error } = await db.from("fatture_mesi").select("*").eq("verso", verso).order("mese", { ascending: false });
     if (error) { avviso("Lettura non riuscita: " + error.message); return; }
     mesi = d || [];
@@ -146,6 +198,7 @@
 
   async function caricaMese() {
     togliFiltroStato();
+    if (verso === "storico") return caricaMeseStorico();
     const m = $("mese").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
@@ -175,11 +228,12 @@
       { t: verso === "emessa" ? "Cliente" : "Fornitore", v: (f) => f.denominazione },
       { t: "Stato", v: (f) => {
         const s = el("span", {});
+        if (f.archivio) s.append(el("span", { class: "tag neutro" }, "archivio"));
         if (f.nota_credito) s.append(el("span", { class: "tag giallo" }, "nota di credito"));
         if (!f.totale_scritto && f.importo !== null) s.append(el("span", { class: "tag neutro" }, "da riepilogo IVA"));
         return s.childNodes.length ? s : ""; } },
       { t: "Totale", n: true, v: (f) => el("b", { class: Number(f.importo) < 0 ? "neg" : "" }, euro(f.importo)) },
-    ], visibili, { clic: apri }));
+    ], visibili, { clic: verso === "storico" ? apriArchivio : apri }));
   }
 
   function tabella(t, intest, righe) {

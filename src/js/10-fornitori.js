@@ -153,6 +153,21 @@
     }, "small sec");
     collegati.append(mostra, esitoCollegati);
     d.append(collegati);
+    // Volume d'affari per anno con questo fornitore (archivio storico + anno in corso): ogni anno apre l'andamento dei prezzi.
+    if (x.partita_iva) {
+      const vol = el("div", { class: "card", style: "margin-top:10px" }, el("b", {}, "Volume d'affari per anno"), el("p", { class: "muted" }, "Carico…"));
+      d.append(vol);
+      Promise.resolve(db.from("fornitori_volume_anni").select("*").eq("piva_fornitore", x.partita_iva).order("anno", { ascending: false })).then((r) => {
+        vol.querySelector("p").remove();
+        if (r.error || !(r.data || []).length) { vol.append(el("p", { class: "muted" }, r.error ? "Non disponibile: " + r.error.message : "Nessuna fattura in archivio.")); return; }
+        vol.append(tabellaGC([
+          { t: "Anno", v: (y) => String(y.anno), forte: true },
+          { t: "Fatture", n: true, v: (y) => String(y.fatture) },
+          { t: "Totale", n: true, v: (y) => euro(y.totale) },
+        ], r.data, { clic: (y) => { ricorda("ra_fornitore", x.partita_iva); location.hash = "#/s2/righeacquisti"; } }));
+        vol.append(el("p", { class: "muted" }, "Tocca un anno per vedere cosa hai comprato e come è cambiato il prezzo."));
+      });
+    }
     return d;
   }
   $("fo-cerca").addEventListener("input", disegnaFornitori); $("fo-filtro").addEventListener("change", disegnaFornitori);
