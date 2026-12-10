@@ -14,6 +14,15 @@ La documentazione precedente è consultabile nella revisione Git [del 2 dicembre
 | Promemoria e quesiti fiscali storici | [Promemoria](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/PROMEMORIA_APERTI.md) · [Quesiti al commercialista](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/ELENCO_PER_COMMERCIALISTA.md) · [Riepilogo tributi](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/RIEPILOGO_TRIBUTI_E_DOCUMENTI.md) |
 | Prove storiche di impaginazione | [Primo collaudo](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/REGOLA_SPAZIO_PAGINE.md) |
 
+### 10/12/2026 — Regole comuni allineate all'architettura attuale
+
+| Regola archiviata | Testo storico | Regola vigente |
+| --- | --- | --- |
+| Riferimenti al backend Python: `Decimal`, router e DTO, `except Exception`, `correlation_id`, event loop, endpoint `DELETE /fatture/all` | [Regole comuni prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/AGENT_RULES.md) | [Architettura, dato mancante, errori e log](AGENT_RULES.md#architettura) |
+| Rimozioni con funzioni nominate (`rimuovi_f24_con_collegamenti`, `CascadeOperations.delete_fattura_cascade`, `rimuovi_busta_paga_con_collegamenti`) e tabelle `f24_rimossi`, `buste_paga_rimosse`, inesistenti nel progetto | [Regole comuni prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/AGENT_RULES.md#nessuna-cancellazione-della-storia) | [Nessuna cancellazione della storia](AGENT_RULES.md#nessuna-cancellazione-della-storia) |
+| Stato dei lavori lunghi in `sistema_stato` (tabella inesistente) | [Regole comuni prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/AGENT_RULES.md#idempotenza-e-retry) | [Idempotenza e retry](AGENT_RULES.md#idempotenza-e-retry) |
+| Dare/avere «da dicembre 2022» in banca, con rinvio al vecchio §6 | [Banca prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/regole/banca.md) | [Partitario per persona](regole/hr.md#partitario-dareavere) |
+
 ### 03/12/2026 — Riordino delle regole operative
 
 | Regola archiviata | Testo storico | Regola vigente |
