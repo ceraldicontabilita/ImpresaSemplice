@@ -1302,6 +1302,13 @@ body[data-cassa-dipendente] #avviso:not([hidden]){position:fixed;z-index:20;top:
   .tot > div.clic,.kpis > div.clic{cursor:pointer}
   .tot > div.clic:hover,.kpis > div.clic:hover{box-shadow:0 0 0 2px var(--accent,#2563eb) inset}
   .tot > div.clic:focus-visible{outline:2px solid var(--accent,#2563eb);outline-offset:2px}
+
+  /* Dizionario Lotti: ogni prodotto è una riga separata, la card del nome ha un contorno ben visibile */
+  .diz-card{border:2px solid var(--line,#c9c5b8);border-radius:14px;margin-bottom:14px}
+  .diz-card > .f{font-size:1.15em}
+  .diz-art{border:1px solid var(--line-soft,#dcd8cc);border-radius:10px;padding:10px 12px;margin-top:8px;background:var(--card,#fff)}
+  .diz-art:nth-of-type(even){background:rgba(0,0,0,.035)}
+  .diz-art > span:first-child{line-height:1.35}
 /* Revisione Figma 01/12/2026: componenti comuni a tutte le aree.
    Solo presentazione: nessun dato, stato o comando operativo viene sostituito.
    Le misure compatte e la conversione tabella/schede restano in stile.css. */

@@ -10146,17 +10146,40 @@
     if (error) { avviso("Questa pagina si attiva quando le tabelle dei Lotti sono nel database. (" + error.message + ")"); return; }
     dizionario = d || []; disegnaDizionario();
   }
+  // Spostare un prodotto-fornitore (o unire un nome) su un'altra card: tocca «Sposta» o «Unisci», poi «Metti qui» sulla card di arrivo.
+  // Da computer si può anche trascinare la riga sulla card.
+  let dizSposta = null;
+  async function dizMuovi(sorgente, nomeId) {
+    const r = sorgente.tipo === "nome"
+      ? await db.rpc("lotti_unisci_nome", { p_da: sorgente.id, p_a: nomeId })
+      : await db.rpc("lotti_sposta_articolo", { p_articolo: sorgente.id, p_nome_nostro: nomeId });
+    if (r.error) { avviso("Non spostato: " + r.error.message); return; }
+    dizSposta = null;
+    if (sorgente.tipo === "nome") avviso(r.data && r.data.nome_tolto ? "Nomi uniti: il vecchio nome è stato tolto." : "Prodotti spostati. Il vecchio nome resta perché è usato in ricette o schede.");
+    await caricaDizionario();
+  }
   function disegnaDizionario() {
     const q = $("diz-cerca").value.trim().toLowerCase();
     const l = $("diz-lista"); l.replaceChildren();
+    if (dizSposta) {
+      const ann = pulsanteGC("Annulla", () => { dizSposta = null; disegnaDizionario(); }, "small sec");
+      l.append(el("div", { class: "card", role: "status" }, el("b", {}, dizSposta.tipo === "nome" ? "Unisci «" + dizSposta.nome + "» in un altro nome" : "Sposti: " + dizSposta.testo), el("p", { class: "muted" }, "Tocca «Metti qui» sulla card di destinazione."), ann));
+    }
     const vis = dizionario.filter((x) => !q || x.nome.toLowerCase().includes(q) || lista(x.articoli).some((a) => (a.descrizione || "").toLowerCase().includes(q)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, dizionario.length ? "Nessun nome con questa ricerca." : "Il dizionario è vuoto: si riempie associando i prodotti.")); return; }
     vis.forEach((x) => {
-      const r = el("div", { class: "inv" });
+      const r = el("div", { class: "inv diz-card" });
       r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "text-align:right" }, x.fornitori + (x.fornitori === 1 ? " fornitore" : " fornitori")));
+      const arrivo = dizSposta && !(dizSposta.tipo === "nome" && dizSposta.id === x.id) && !(dizSposta.tipo === "articolo" && dizSposta.da === x.id);
+      if (arrivo) { const mq = pulsanteGC("Metti qui", (b) => { b.disabled = true; dizMuovi(dizSposta, x.id); }, "small"); mq.style.gridColumn = "1/-1"; r.append(mq); }
+      r.addEventListener("dragover", (e) => { if (e.dataTransfer && e.dataTransfer.types.includes("text/x-articolo")) e.preventDefault(); });
+      r.addEventListener("drop", (e) => { const id = e.dataTransfer && e.dataTransfer.getData("text/x-articolo"); if (!id) return; e.preventDefault(); dizMuovi({ tipo: "articolo", id }, x.id); });
       lista(x.articoli).forEach((a) => {
-        const riga = el("span", { class: "m", style: "grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center" });
+        const riga = el("span", { class: "m diz-art", style: "grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center" });
+        riga.draggable = true; riga.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/x-articolo", a.id); });
         riga.append(el("span", {}, a.descrizione + " — " + a.fornitore + (a.ultima ? ", ultima " + data(a.ultima) : "")));
+        const sp = el("button", { type: "button", class: "small sec" }, "Sposta");
+        sp.addEventListener("click", () => { dizSposta = { tipo: "articolo", id: a.id, da: x.id, testo: a.descrizione + " (" + a.fornitore + ")" }; disegnaDizionario(); window.scrollTo({ top: 0 }); });
         const b = el("button", { type: "button", class: "small sec" }, "Togli");
         b.addEventListener("click", async () => {
           b.disabled = true;
@@ -10164,8 +10187,9 @@
           if (error) { avviso("Non salvato: " + error.message); b.disabled = false; return; }
           caricaDizionario();
         });
-        riga.append(b); r.append(riga);
+        riga.append(el("span", { style: "display:flex;gap:6px" }, sp, b)); r.append(riga);
       });
+      if (!dizSposta && lista(x.articoli).length) { const un = pulsanteGC("Unisci in un altro nome", () => { dizSposta = { tipo: "nome", id: x.id, nome: x.nome }; disegnaDizionario(); window.scrollTo({ top: 0 }); }, "small sec"); un.style.gridColumn = "1/-1"; r.append(un); }
       l.append(r);
     });
   }

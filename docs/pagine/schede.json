@@ -239,7 +239,8 @@
       "Scegli «da decidere» per vedere solo i prodotti in attesa.",
       "Associa a un nome nostro esistente o creane uno nuovo.",
       "Scarta spese, buste, cancelleria e spese varie: non entrano nei lotti.",
-      "In coda entrano solo righe da fatture dal 2026 di fornitori classificati come merce."
+      "In coda entrano solo righe da fatture dal 2026 di fornitori classificati come merce.",
+      "Dizionario: «Sposta» su un prodotto, poi «Metti qui» sulla card di arrivo (da computer basta trascinare la riga). «Unisci in un altro nome» sposta tutti i prodotti e toglie il vecchio nome se nessuna ricetta lo usa."
     ]
   },
   "s14/cataloghi": {
