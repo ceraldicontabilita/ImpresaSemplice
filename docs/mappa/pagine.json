@@ -7,6 +7,7 @@
   "caricatore": "caricaGuardare",
   "file": "56-cose-da-guardare.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [
    "controllo_giornaliero_avanzamento",
@@ -39,6 +40,9 @@
   "caricatore": "caricaDashboard",
   "file": "74-dashboard-e-alert.js",
   "vuota": false,
+  "testo": [
+   "pn_registro"
+  ],
   "legge": [],
   "rpc": [
    "dashboard_riepilogo"
@@ -60,6 +64,10 @@
   "caricatore": "caricaAlert",
   "file": "74-dashboard-e-alert.js",
   "vuota": false,
+  "testo": [
+   "letti_documenti",
+   "letto_il"
+  ],
   "legge": [
    "documenti_alert_lettura"
   ],
@@ -83,6 +91,10 @@
   "caricatore": "caricaInserisci",
   "file": "72-inserisci.js",
   "vuota": false,
+  "testo": [
+   "annullato_il",
+   "creato_il"
+  ],
   "legge": [
    "prima_nota"
   ],
@@ -106,6 +118,7 @@
   "caricatore": "preparaFileImporta",
   "file": "73-importa.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -125,6 +138,24 @@
   "caricatore": "caricaMese",
   "file": "01-copia-locale-delle-liste-che-crescono.js",
   "vuota": false,
+  "testo": [
+   "aliquota_iva",
+   "corrispettivo_id",
+   "da_decidere",
+   "da_leggere",
+   "da_verificare",
+   "ddt_xml",
+   "documento_id",
+   "fattura_id",
+   "fatture_elenco",
+   "in_piu",
+   "message_id",
+   "nel_corrispettivo",
+   "numero_linea",
+   "pc_saldo",
+   "piva_fornitore",
+   "ra_fornitore"
+  ],
   "legge": [
    "corrispettivi_iva",
    "fatture",
@@ -173,6 +204,15 @@
   "caricatore": "caricaEstere",
   "file": "58-fatture-estere.js",
   "vuota": false,
+  "testo": [
+   "documento_id",
+   "drive_id",
+   "fatture_estere",
+   "fatture_estere_elenco",
+   "transaction_id",
+   "violazione_il",
+   "xml_sdi"
+  ],
   "legge": [
    "fatture_estere_autofattura_controllo",
    "fatture_estere_ravvedimento_proposto",
@@ -202,6 +242,7 @@
   "caricatore": "caricaEmesse",
   "file": "81-fatture-emesse.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "fatture_emesse"
   ],
@@ -227,6 +268,11 @@
   "caricatore": "caricaRigheAcquisti",
   "file": "75-corrispettivi-e-righe-acquisti.js",
   "vuota": false,
+  "testo": [
+   "nota_credito",
+   "piva_fornitore",
+   "ra_fornitore"
+  ],
   "legge": [
    "prezzi_acquisto_righe"
   ],
@@ -248,6 +294,10 @@
   "caricatore": "caricaCorrispettivi",
   "file": "75-corrispettivi-e-righe-acquisti.js",
   "vuota": false,
+  "testo": [
+   "pagato_contanti",
+   "pagato_elettronico"
+  ],
   "legge": [
    "corrispettivi"
   ],
@@ -269,6 +319,38 @@
   "caricatore": "caricaFornitori",
   "file": "10-fornitori.js",
   "vuota": false,
+  "testo": [
+   "agente_email",
+   "agente_nome",
+   "agente_telefono",
+   "consumo_diretto",
+   "creato_il",
+   "da_decidere",
+   "data_contabile",
+   "documento_id",
+   "email_agente",
+   "email_ordini",
+   "fat_stato",
+   "forn_filtro",
+   "fuori_magazzino",
+   "m_banca",
+   "m_cassa",
+   "m_misto",
+   "m_nessuno",
+   "m_nonsipaga",
+   "non_alimentare",
+   "non_merce",
+   "ordine_id",
+   "partita_iva",
+   "piva_fornitore",
+   "ra_fornitore",
+   "ricarica_id",
+   "saldo_cumulativo_documentato",
+   "servizi_utenze",
+   "soggetto_id",
+   "storico_pagata_da_verificare",
+   "ultima_fattura"
+  ],
   "legge": [
    "corrispettivi",
    "fatture_da_pagare",
@@ -314,6 +396,7 @@
   "caricatore": "caricaListini",
   "file": "76-listini-dei-fornitori.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "listini_elenco",
    "nomi_nostri"
@@ -342,6 +425,27 @@
   "caricatore": "caricaArchivioDoc",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "documento_id",
+   "nome_file",
+   "non_trovato",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_anni",
    "archivio_elenco",
@@ -376,6 +480,7 @@
   "caricatore": "caricaAtti",
   "file": "77-atti-amministrativi.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "avvisi"
   ],
@@ -406,6 +511,13 @@
   "caricatore": "caricaProtocollo",
   "file": "78-scheda-protocollo.js",
   "vuota": false,
+  "testo": [
+   "documento_id",
+   "id_elemento",
+   "nome_file",
+   "prima_nota",
+   "prima_nota_id"
+  ],
   "legge": [
    "avvisi",
    "collegamenti_bidirezionali",
@@ -435,6 +547,7 @@
   "caricatore": "caricaPosta",
   "file": "82-posta-in-arrivo.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "mittenti_attendibili"
   ],
@@ -458,6 +571,13 @@
   "caricatore": "caricaPostaLeggere",
   "file": "83-posta-da-leggere.js",
   "vuota": false,
+  "testo": [
+   "da_cestinare",
+   "da_elaborare",
+   "da_leggere",
+   "da_valutare",
+   "message_id"
+  ],
   "legge": [
    "impostazioni_leggibili",
    "posta_allegati",
@@ -498,6 +618,12 @@
   "caricatore": "caricaPrimaNota",
   "file": "39-prima-nota.js",
   "vuota": false,
+  "testo": [
+   "annullato_il",
+   "pn_registro",
+   "report_id",
+   "risolto_il"
+  ],
   "legge": [
    "prima_nota",
    "prima_nota_scarti"
@@ -522,6 +648,9 @@
   "caricatore": "caricaVerificaPN",
   "file": "79-verifica-prima-nota.js",
   "vuota": false,
+  "testo": [
+   "annullato_il"
+  ],
   "legge": [
    "prima_nota"
   ],
@@ -543,6 +672,7 @@
   "caricatore": "caricaBanca",
   "file": "02-pratica-aperta-da-un-indirizzo-esterno.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "conti_riepilogo"
   ],
@@ -564,6 +694,17 @@
   "caricatore": "caricaCollegare",
   "file": "04-da-collegare.js",
   "vuota": false,
+  "testo": [
+   "banca_da_collegare",
+   "cassa_da_verificare",
+   "data_fattura",
+   "fattura_id",
+   "misto_da_decidere",
+   "movimento_id",
+   "quote_da_ripartire",
+   "senza_metodo",
+   "storico_pagata_da_verificare"
+  ],
   "legge": [
    "banca_proposte_collegamento",
    "fatture_da_collegare_dettaglio",
@@ -593,6 +734,12 @@
   "caricatore": "caricaRiconc",
   "file": "80-riconciliazione-banca.js",
   "vuota": false,
+  "testo": [
+   "collegamento_id",
+   "data_contabile",
+   "data_fine",
+   "ripartizione_da_verificare"
+  ],
   "legge": [
    "banca_movimenti_spiegati",
    "banca_verifiche_elenco",
@@ -616,6 +763,17 @@
   "caricatore": "caricaCassa",
   "file": "02-pratica-aperta-da-un-indirizzo-esterno.js",
   "vuota": false,
+  "testo": [
+   "aliquota_iva",
+   "annullato_il",
+   "corrispettivi_elenco",
+   "corrispettivi_q",
+   "corrispettivo_id",
+   "da_decidere",
+   "da_verificare",
+   "in_piu",
+   "nel_corrispettivo"
+  ],
   "legge": [
    "cassa_riporti",
    "cassa_saldo_giornaliero",
@@ -655,6 +813,15 @@
   "caricatore": "caricaCoerenza",
   "file": "03-coerenza-pos.js",
   "vuota": false,
+  "testo": [
+   "chiusa_col_giorno_dopo",
+   "credito_aperto",
+   "da_verificare",
+   "fonte_bancaria_mancante",
+   "numia_letto",
+   "sumup_letto",
+   "xml_elettronico"
+  ],
   "legge": [
    "coerenza_pos_giornaliera",
    "pos_crediti_sumup",
@@ -678,6 +845,15 @@
   "caricatore": "caricaAssegni",
   "file": "38-assegni.js",
   "vuota": false,
+  "testo": [
+   "collegato_in_parte",
+   "data_consegna",
+   "documento_id",
+   "fattura_id",
+   "movimento_id",
+   "non_registrato",
+   "numero_assegno"
+  ],
   "legge": [
    "assegni_banca",
    "assegni_non_transitati",
@@ -719,6 +895,12 @@
   "caricatore": "caricaCarnet",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "aperto_importo",
+   "carnet_id",
+   "data_apertura",
+   "scheda_s3"
+  ],
   "legge": [
    "assegni_carnet_riepilogo",
    "assegni_registro",
@@ -750,6 +932,17 @@
   "caricatore": "caricaRegAssegni",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "assegno_id",
+   "collegamento_id",
+   "data_emissione",
+   "documento_mancante",
+   "movimento_id",
+   "pagato_riconciliato",
+   "scheda_s2",
+   "soggetto_id",
+   "stato_ciclo"
+  ],
   "legge": [
    "assegni",
    "assegni_banca",
@@ -809,6 +1002,12 @@
   "caricatore": "caricaDaPagare",
   "file": "16-da-pagare.js",
   "vuota": false,
+  "testo": [
+   "pagata_in_parte",
+   "saldo_cumulativo_documentato",
+   "senza_metodo",
+   "storico_pagata_da_verificare"
+  ],
   "legge": [
    "fatture_da_pagare"
   ],
@@ -832,6 +1031,10 @@
   "caricatore": "caricaPrevisione",
   "file": "85-previsione-di-cassa.js",
   "vuota": false,
+  "testo": [
+   "data_fine",
+   "pc_saldo"
+  ],
   "legge": [
    "estratti_quadratura",
    "previsione_cassa"
@@ -864,6 +1067,9 @@
   "caricatore": "caricaCartePers",
   "file": "23-carte-personali.js",
   "vuota": false,
+  "testo": [
+   "da_rimborsare"
+  ],
   "legge": [
    "carte_personali_elenco",
    "carte_personali_riepilogo",
@@ -892,6 +1098,9 @@
   "caricatore": "caricaEstrattiTutti",
   "file": "21-estratti.js",
   "vuota": false,
+  "testo": [
+   "documento_id"
+  ],
   "legge": [
    "documenti_originali_storage",
    "estratti_documenti"
@@ -927,6 +1136,21 @@
   "caricatore": "caricaPacchetto",
   "file": "20-pacchetto-mensile-per-il-commercialist.js",
   "vuota": false,
+  "testo": [
+   "anno_pagamento",
+   "assegni_registro",
+   "data_ricezione",
+   "data_versamento",
+   "descrizione_estratto",
+   "estratti_documenti",
+   "f24_elenco",
+   "fatture_estere_elenco",
+   "mese_pagamento",
+   "pacchetto_bonifici_emessi",
+   "prima_nota_cassa_libro",
+   "ritenute_fatture",
+   "ritenute_mese"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -946,6 +1170,7 @@
   "caricatore": "caricaRiconcStip",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -965,6 +1190,7 @@
   "caricatore": "caricaRiconcDoc",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -984,6 +1210,9 @@
   "caricatore": "caricaBonifici",
   "file": "37a-bonifici-e-regole-banca.js",
   "vuota": false,
+  "testo": [
+   "scheda_s3"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -1003,6 +1232,9 @@
   "caricatore": "caricaBonifici",
   "file": "37a-bonifici-e-regole-banca.js",
   "vuota": false,
+  "testo": [
+   "scheda_s3"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -1022,6 +1254,28 @@
   "caricatore": "caricaPagopa",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "data_pagamento",
+   "documento_id",
+   "nome_file",
+   "non_trovato",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1055,6 +1309,39 @@
   "caricatore": "caricaPaypal",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "codice_evento",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "documento_id",
+   "estratti_elenco",
+   "fatture_estere_elenco",
+   "finanziamento_id",
+   "movimenti_banca",
+   "movimento_id",
+   "nome_file",
+   "non_trovato",
+   "pagamento_id",
+   "paypal_api_osservazioni",
+   "paypal_elenco",
+   "paypal_movimenti",
+   "paypal_riscontri_certi",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "transaction_id",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1087,6 +1374,9 @@
   "caricatore": "caricaRegoleBanca",
   "file": "37a-bonifici-e-regole-banca.js",
   "vuota": false,
+  "testo": [
+   "data_contabile"
+  ],
   "legge": [
    "banca_movimenti_spiegati",
    "banca_regole"
@@ -1113,6 +1403,13 @@
   "caricatore": "caricaBilancio",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "data_chiusura",
+   "data_stampa",
+   "documento_id",
+   "letto_il",
+   "periodo_al"
+  ],
   "legge": [
    "bilanci_4sezioni_elenco",
    "bilanci_depositati_elenco",
@@ -1137,6 +1434,27 @@
   "caricatore": "caricaPianoConti",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "documento_id",
+   "nome_file",
+   "non_trovato",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1170,6 +1488,7 @@
   "caricatore": "caricaFinanziaria",
   "file": "84-finanziaria-e-controllo-mensile.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [
    "finanziaria_riepilogo"
@@ -1191,6 +1510,12 @@
   "caricatore": "caricaControlloMensile",
   "file": "84-finanziaria-e-controllo-mensile.js",
   "vuota": false,
+  "testo": [
+   "elettronico_xml",
+   "nessun_dato",
+   "pos_totale",
+   "sumup_credito_aperto"
+  ],
   "legge": [
    "controllo_mensile_giorni",
    "controllo_mensile_mesi",
@@ -1214,6 +1539,7 @@
   "caricatore": "caricaSoci",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -1233,6 +1559,10 @@
   "caricatore": "caricaAnalitiche",
   "file": "26-analitiche.js",
   "vuota": false,
+  "testo": [
+   "fat_mese",
+   "mancano_chiusure"
+  ],
   "legge": [],
   "rpc": [
    "mese_nota_salva"
@@ -1263,6 +1593,30 @@
   "caricatore": "caricaMutui",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "documento_id",
+   "interessi_pagati",
+   "n_addebiti_banca",
+   "nome_file",
+   "non_trovato",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "totale_addebiti_banca",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1295,6 +1649,11 @@
   "caricatore": "caricaTributi",
   "file": "59-tributi.js",
   "vuota": false,
+  "testo": [
+   "chiedere_commercialista",
+   "in_possesso",
+   "scaricare_dal_sito"
+  ],
   "legge": [
    "f24_unici",
    "tributi_pagina"
@@ -1328,6 +1687,7 @@
   "caricatore": "caricaCartelle",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -1347,6 +1707,28 @@
   "caricatore": "caricaPagopa",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "data_pagamento",
+   "documento_id",
+   "nome_file",
+   "non_trovato",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1380,6 +1762,18 @@
   "caricatore": "caricaF24",
   "file": "57-f24.js",
   "vuota": false,
+  "testo": [
+   "causale_inps",
+   "codice_atto",
+   "codice_tributo",
+   "data_contabile",
+   "data_versamento",
+   "f24_elenco",
+   "f24_id",
+   "f24_senza_doppi",
+   "movimento_id",
+   "voce_inail"
+  ],
   "legge": [
    "codici_tributo",
    "f24_banca_collegati",
@@ -1415,6 +1809,10 @@
   "caricatore": "carica770",
   "file": "60-770.js",
   "vuota": false,
+  "testo": [
+   "anno_imposta",
+   "data_invio"
+  ],
   "legge": [
    "controllo_770",
    "d770_quadri",
@@ -1438,6 +1836,7 @@
   "caricatore": "caricaIva",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -1457,6 +1856,7 @@
   "caricatore": "caricaInps",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -1476,6 +1876,10 @@
   "caricatore": "caricaRitenute",
   "file": "17-ritenute-d-acconto.js",
   "vuota": false,
+  "testo": [
+   "fattura_id",
+   "versato_f24"
+  ],
   "legge": [
    "ritenute_fatture",
    "ritenute_mese"
@@ -1498,6 +1902,7 @@
   "caricatore": "caricaCalendario",
   "file": "22-calendario-e-scadenze.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "calendario_scadenze"
   ],
@@ -1528,6 +1933,13 @@
   "caricatore": "caricaVeicoli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "data_fattura",
+   "data_pagamento",
+   "nome_file",
+   "numero_verbale",
+   "scheda_s8"
+  ],
   "legge": [
    "fatture_elenco",
    "noleggi_contratti",
@@ -1565,6 +1977,27 @@
   "caricatore": "caricaConducenti",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "documento_id",
+   "nome_file",
+   "non_trovato",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1597,6 +2030,33 @@
   "caricatore": "caricaVerbali",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "data_pagamento",
+   "data_violazione",
+   "documento_id",
+   "message_id",
+   "nome_file",
+   "non_trovato",
+   "numero_collegato",
+   "numero_verbale",
+   "ricevuta_bonifico_banco_bpm",
+   "ricevuta_da_trovare",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1635,6 +2095,13 @@
   "caricatore": "caricaVeicoli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "data_fattura",
+   "data_pagamento",
+   "nome_file",
+   "numero_verbale",
+   "scheda_s8"
+  ],
   "legge": [
    "fatture_elenco",
    "noleggi_contratti",
@@ -1672,6 +2139,28 @@
   "caricatore": "caricaControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "documento_id",
+   "nome_file",
+   "non_trovato",
+   "promemoria_aperti",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1704,6 +2193,27 @@
   "caricatore": "caricaUtentiAcc",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "annullato_il",
+   "avviso_addebito_inps",
+   "cartella_pagamento",
+   "cedolini_da_trovare",
+   "conducente_da_verificare",
+   "conducente_discordante",
+   "creato_il",
+   "da_associare",
+   "da_chiedere",
+   "documento_id",
+   "nome_file",
+   "non_trovato",
+   "ricevuta_bonifico_banco_bpm",
+   "riscontro_cedolino",
+   "scheda_avviso_cartella_inps",
+   "soggetto_id",
+   "tipo_documento",
+   "veicolo_personale"
+  ],
   "legge": [
    "archivio_elenco",
    "cataloghi_fornitori_articoli",
@@ -1736,6 +2246,7 @@
   "caricatore": "caricaCollegamenti",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [
    "collegamenti_stato"
@@ -1757,6 +2268,10 @@
   "caricatore": "caricaSistema",
   "file": "37b-sistema.js",
   "vuota": false,
+  "testo": [
+   "a_tabella",
+   "da_tabella"
+  ],
   "legge": [
    "mappa_collegamenti",
    "mappa_tabella_pagine"
@@ -1781,6 +2296,7 @@
   "caricatore": "caricaFonti",
   "file": "19-da-dove-arrivano-i-dati.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "fonti_dati"
   ],
@@ -1804,6 +2320,7 @@
   "caricatore": "caricaMittenti",
   "file": "18-mittenti-email-attendibili.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "mittenti_attendibili"
   ],
@@ -1825,6 +2342,7 @@
   "caricatore": "caricaDipendenti",
   "file": "28-hr-anagrafica-dei-collaboratori.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "anagrafica_collaboratori",
    "cedolini_elenco"
@@ -1861,6 +2379,12 @@
   "caricatore": "caricaDocPers",
   "file": "30-hr-documenti-personali.js",
   "vuota": false,
+  "testo": [
+   "anno_riferimento",
+   "creato_il",
+   "dipendente_id",
+   "documento_id"
+  ],
   "legge": [
    "anagrafica_collaboratori",
    "documenti_personali",
@@ -1886,6 +2410,7 @@
   "caricatore": "caricaHrContr",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "anagrafica_collaboratori",
    "contratti_modelli",
@@ -1909,6 +2434,10 @@
   "caricatore": "caricaHrPresenze",
   "file": "31-hr-foglio-presenze.js",
   "vuota": false,
+  "testo": [
+   "dipendente_id",
+   "inviato_il"
+  ],
   "legge": [
    "anagrafica_collaboratori",
    "presenze",
@@ -1936,6 +2465,7 @@
   "caricatore": "caricaHrTurni",
   "file": "32-hr-turni.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "anagrafica_collaboratori",
    "presenze",
@@ -1964,6 +2494,9 @@
   "caricatore": "caricaHrFerie",
   "file": "33-hr-ferie-e-permessi.js",
   "vuota": false,
+  "testo": [
+   "creata_il"
+  ],
   "legge": [
    "anagrafica_collaboratori",
    "presenze",
@@ -1987,6 +2520,7 @@
   "caricatore": "caricaHrTimb",
   "file": "34-hr-timbrature.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "anagrafica_collaboratori",
    "sedi",
@@ -2012,6 +2546,7 @@
   "caricatore": "caricaHrMiss",
   "file": "35-hr-missioni.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "anagrafica_collaboratori",
    "missioni"
@@ -2037,6 +2572,10 @@
   "caricatore": "caricaFascPaghe",
   "file": "29-hr-fascicolo-paghe.js",
   "vuota": false,
+  "testo": [
+   "partitario_id",
+   "riferimento_banca"
+  ],
   "legge": [
    "paghe_bonifici_estratto",
    "paghe_cedolini",
@@ -2060,6 +2599,11 @@
   "caricatore": "caricaCedolini",
   "file": "62-cedolini.js",
   "vuota": false,
+  "testo": [
+   "cedolini_elenco",
+   "da_vedere",
+   "documento_id"
+  ],
   "legge": [
    "rapporto_eventi"
   ],
@@ -2081,6 +2625,9 @@
   "caricatore": "caricaHrMens",
   "file": "36-hr-13a-e-14a-tfr-calcola-f24.js",
   "vuota": false,
+  "testo": [
+   "cedolino_id"
+  ],
   "legge": [
    "anagrafica_collaboratori",
    "cedolini_voci_elenco"
@@ -2103,6 +2650,9 @@
   "caricatore": "caricaHrTfr",
   "file": "36-hr-13a-e-14a-tfr-calcola-f24.js",
   "vuota": false,
+  "testo": [
+   "cedolino_id"
+  ],
   "legge": [
    "anagrafica_collaboratori",
    "cedolini_voci_elenco"
@@ -2125,6 +2675,10 @@
   "caricatore": "caricaHrF24",
   "file": "36-hr-13a-e-14a-tfr-calcola-f24.js",
   "vuota": false,
+  "testo": [
+   "cedolino_id",
+   "mese_scadenza"
+  ],
   "legge": [
    "anagrafica_collaboratori",
    "calcola_f24_modelli",
@@ -2149,6 +2703,9 @@
   "caricatore": "caricaHrPortale",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "creata_il"
+  ],
   "legge": [
    "anagrafica_collaboratori",
    "richieste_assenza",
@@ -2173,6 +2730,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2192,6 +2752,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2211,6 +2774,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2230,6 +2796,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2249,6 +2818,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2268,6 +2840,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2287,6 +2862,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2306,6 +2884,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2325,6 +2906,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2344,6 +2928,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2363,6 +2950,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2382,6 +2972,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2401,6 +2994,9 @@
   "caricatore": "caricaHrControlli",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "scheda_s22"
+  ],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2420,6 +3016,9 @@
   "caricatore": "caricaAssocia",
   "file": "65-schede-tecniche.js",
   "vuota": false,
+  "testo": [
+   "associa_modo"
+  ],
   "legge": [
    "lotti_coda"
   ],
@@ -2441,6 +3040,7 @@
   "caricatore": "caricaMagazzino",
   "file": "54-lotti-magazzino.js",
   "vuota": false,
+  "testo": [],
   "legge": [],
   "rpc": [],
   "scrive": [],
@@ -2460,6 +3060,10 @@
   "caricatore": "caricaRicezioneMerce",
   "file": "06b-ricezione-merce.js",
   "vuota": false,
+  "testo": [
+   "data_fattura",
+   "riga_id"
+  ],
   "legge": [
    "magazzino_lotti"
   ],
@@ -2481,6 +3085,11 @@
   "caricatore": "caricaRicette",
   "file": "68-lotti-ricette.js",
   "vuota": false,
+  "testo": [
+   "allergeni_matrice",
+   "da_verificare",
+   "ricetta_id"
+  ],
   "legge": [
    "nomi_nostri",
    "ricette_elenco",
@@ -2521,6 +3130,9 @@
   "caricatore": "caricaCostiAcquistati",
   "file": "76-listini-dei-fornitori.js",
   "vuota": false,
+  "testo": [
+   "nome_nostro"
+  ],
   "legge": [
    "prodotti_acquistati_costi"
   ],
@@ -2542,6 +3154,7 @@
   "caricatore": "caricaProduzione",
   "file": "05-produzione.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "produzioni",
    "ricette"
@@ -2566,6 +3179,11 @@
   "caricatore": "caricaBancoV",
   "file": "24-vendite-al-banco.js",
   "vuota": false,
+  "testo": [
+   "annullato_il",
+   "data_produzione",
+   "produzione_id"
+  ],
   "legge": [
    "banco_giornata_elenco",
    "banco_invii",
@@ -2597,6 +3215,9 @@
   "caricatore": "cpCarica",
   "file": "09b-cassa-pasticceria.js",
   "vuota": false,
+  "testo": [
+   "cassa_pasticceria_v1"
+  ],
   "legge": [],
   "rpc": [
    "cassa_pasticceria_leggi",
@@ -2628,6 +3249,22 @@
   "caricatore": "caricaOrdini",
   "file": "13-ordini-ai-fornitori-sul-database-di-im.js",
   "vuota": false,
+  "testo": [
+   "data_fattura",
+   "in_carrello",
+   "non_configurato",
+   "or_forn",
+   "ordine_id",
+   "prezzo_acquisto",
+   "prezzo_per_cartone",
+   "prezzo_per_collo",
+   "prezzo_per_confezione",
+   "prezzo_per_kg",
+   "prezzo_per_litro",
+   "prezzo_per_pezzo",
+   "rimossa_il",
+   "soggetto_id"
+  ],
   "legge": [
    "confronto_prezzi_fornitori",
    "fornitori_scheda",
@@ -2666,6 +3303,11 @@
   "caricatore": "caricaLavMag",
   "file": "54b-lavagna-magazzino.js",
   "vuota": false,
+  "testo": [
+   "da_prendere",
+   "nome_nostro_id",
+   "unita_saldo"
+  ],
   "legge": [
    "lavagna_magazzino",
    "magazzino_saldi_canonici",
@@ -2691,6 +3333,22 @@
   "caricatore": "caricaOrdini",
   "file": "13-ordini-ai-fornitori-sul-database-di-im.js",
   "vuota": false,
+  "testo": [
+   "data_fattura",
+   "in_carrello",
+   "non_configurato",
+   "or_forn",
+   "ordine_id",
+   "prezzo_acquisto",
+   "prezzo_per_cartone",
+   "prezzo_per_collo",
+   "prezzo_per_confezione",
+   "prezzo_per_kg",
+   "prezzo_per_litro",
+   "prezzo_per_pezzo",
+   "rimossa_il",
+   "soggetto_id"
+  ],
   "legge": [
    "confronto_prezzi_fornitori",
    "fornitori_scheda",
@@ -2729,6 +3387,7 @@
   "caricatore": "caricaCataloghi",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "cataloghi_fornitori_riepilogo"
   ],
@@ -2750,6 +3409,22 @@
   "caricatore": "caricaOrdini",
   "file": "13-ordini-ai-fornitori-sul-database-di-im.js",
   "vuota": false,
+  "testo": [
+   "data_fattura",
+   "in_carrello",
+   "non_configurato",
+   "or_forn",
+   "ordine_id",
+   "prezzo_acquisto",
+   "prezzo_per_cartone",
+   "prezzo_per_collo",
+   "prezzo_per_confezione",
+   "prezzo_per_kg",
+   "prezzo_per_litro",
+   "prezzo_per_pezzo",
+   "rimossa_il",
+   "soggetto_id"
+  ],
   "legge": [
    "confronto_prezzi_fornitori",
    "fornitori_scheda",
@@ -2788,6 +3463,9 @@
   "caricatore": "caricaScorte",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "soggetto_id"
+  ],
   "legge": [
    "fornitori_scheda",
    "nomi_nostri",
@@ -2813,6 +3491,7 @@
   "caricatore": "caricaAllergeni",
   "file": "07-libro-allergeni.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "allergeni",
    "menu_prodotti_elenco",
@@ -2836,6 +3515,17 @@
   "caricatore": "caricaHaccp",
   "file": "12-haccp.js",
   "vuota": false,
+  "testo": [
+   "chiusa_il",
+   "creato_il",
+   "misurata_il",
+   "non_conforme",
+   "non_valutabile",
+   "si_no",
+   "soglia_fonte",
+   "soglia_max",
+   "soglia_min"
+  ],
   "legge": [
    "haccp_anomalie",
    "haccp_punti",
@@ -2866,6 +3556,10 @@
   "caricatore": "caricaArchivio",
   "file": "06-lotti-e-archivio.js",
   "vuota": false,
+  "testo": [
+   "produzione_id",
+   "riga_id"
+  ],
   "legge": [
    "fatture_elenco",
    "produzioni",
@@ -2895,6 +3589,10 @@
   "caricatore": "caricaSmaltimenti",
   "file": "25-smaltimenti.js",
   "vuota": false,
+  "testo": [
+   "data_fattura",
+   "giacenza_insufficiente"
+  ],
   "legge": [
    "magazzino_lotti",
    "smaltimenti"
@@ -2920,6 +3618,13 @@
   "caricatore": "caricaEtichette",
   "file": "08-etichette-dei-lotti-prodotti.js",
   "vuota": false,
+  "testo": [
+   "et_h",
+   "et_w",
+   "produzione_id",
+   "ricetta_id",
+   "riga_id"
+  ],
   "legge": [
    "allergeni",
    "etichette_stampe",
@@ -2949,6 +3654,7 @@
   "caricatore": "caricaImpHaccp",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "lotti_haccp_stato"
   ],
@@ -2970,6 +3676,7 @@
   "caricatore": "caricaHomeReparti",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "lotti_haccp_stato"
   ],
@@ -2997,6 +3704,7 @@
   "caricatore": "caricaProdotti",
   "file": "67-menu-prodotti.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "allergeni",
    "menu_categorie",
@@ -3023,6 +3731,7 @@
   "caricatore": "caricaCartaQr",
   "file": "51-menu-carta-dei-clienti-e-qr.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "menu_prodotti_elenco"
   ],
@@ -3048,6 +3757,13 @@
   "caricatore": "caricaOrdiniLocale",
   "file": "37-hr-assunzione-e-contratti.js",
   "vuota": false,
+  "testo": [
+   "da_collegare",
+   "in_corso",
+   "numero_giorno",
+   "ordine_id",
+   "storna_consegna"
+  ],
   "legge": [
    "menu_ordini",
    "menu_ordini_righe",
@@ -3086,6 +3802,9 @@
   "caricatore": "caricaBbStrutture",
   "file": "41-b-b-strutture-borsellino-ricariche-e-r.js",
   "vuota": false,
+  "testo": [
+   "creato_il"
+  ],
   "legge": [
    "bb_borsellino",
    "bb_ricariche",
@@ -3127,6 +3846,7 @@
   "caricatore": "caricaBbCamere",
   "file": "45-b-b-camere.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "bb_camere",
    "bb_strutture"
@@ -3151,6 +3871,10 @@
   "caricatore": "caricaBbOfferte",
   "file": "42-b-b-offerte-colazione-collegate-al-men.js",
   "vuota": false,
+  "testo": [
+   "bb_offerte",
+   "prodotto_id"
+  ],
   "legge": [
    "bb_offerte_prodotti",
    "impostazioni_leggibili",
@@ -3176,6 +3900,11 @@
   "caricatore": "caricaBbOrdini",
   "file": "46-b-b-ordini-del-giorno.js",
   "vuota": false,
+  "testo": [
+   "creato_il",
+   "da_collegare",
+   "usato_il"
+  ],
   "legge": [
    "bb_asporto",
    "bb_voucher"
@@ -3201,6 +3930,11 @@
   "caricatore": "caricaBbRicariche",
   "file": "43-b-b-ricariche-e-rimborsi-da-seguire.js",
   "vuota": false,
+  "testo": [
+   "creato_il",
+   "da_verificare",
+   "in_attesa"
+  ],
   "legge": [
    "bb_ricariche",
    "bb_rimborsi"
@@ -3223,6 +3957,10 @@
   "caricatore": "caricaBbIncassi",
   "file": "47-b-b-incassi-e-consumi-per-mese.js",
   "vuota": false,
+  "testo": [
+   "consumi_asporto",
+   "consumi_qr"
+  ],
   "legge": [
    "bb_borsellino",
    "bb_riepilogo_mensile"
@@ -3245,6 +3983,9 @@
   "caricatore": "caricaBbBanco",
   "file": "55-banco.js",
   "vuota": false,
+  "testo": [
+   "usato_il"
+  ],
   "legge": [
    "bb_voucher"
   ],
@@ -3266,6 +4007,7 @@
   "caricatore": "caricaBbImpost",
   "file": "48-b-b-impostazioni-del-servizio.js",
   "vuota": false,
+  "testo": [],
   "legge": [
    "impostazioni_leggibili"
   ],
@@ -3289,6 +4031,10 @@
   "caricatore": "caricaBbAlb",
   "file": "49-b-b-area-dell-albergatore-vista-dal-ti.js",
   "vuota": false,
+  "testo": [
+   "letta_il",
+   "struttura_id"
+  ],
   "legge": [
    "bb_asporto",
    "bb_borsellino",
@@ -3318,6 +4064,10 @@
   "caricatore": "caricaBbOspite",
   "file": "50-b-b-pagine-pubbliche-e-dell-ospite.js",
   "vuota": false,
+  "testo": [
+   "bb_recensioni_link",
+   "creato_il"
+  ],
   "legge": [
    "bb_voucher",
    "impostazioni_leggibili"
