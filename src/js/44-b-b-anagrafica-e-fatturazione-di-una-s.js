@@ -38,7 +38,6 @@
   }
 
   const bbOraIt = (iso) => iso ? new Date(iso).toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-  const bbOggi = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
   const bbNaturale = (a, b) => String(a).localeCompare(String(b), "it", { numeric: true });
   const bbCopia = async (testo, bottone) => { try { await navigator.clipboard.writeText(testo); if (bottone) bottone.textContent = "Copiato"; } catch { window.prompt("Copia il testo", testo); } };
 

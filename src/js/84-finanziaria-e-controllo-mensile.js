@@ -105,7 +105,6 @@
   document.querySelectorAll(".indietro-elenco").forEach((b) => b.addEventListener("click", () => mostra("v-elenco")));
   $("b-indietro-conto").addEventListener("click", () => contoAperto ? apriConto(contoAperto) : mostra("v-elenco"));
   $("e-cerca").addEventListener("input", disegnaMovimenti);
-  $("b-aggiorna").addEventListener("click", caricaStato);
   $("mese").addEventListener("change", caricaMese);
   // Il browser può compilare da solo le caselle di ricerca con l'email salvata dell'accesso: filtrerebbe tutte le fatture e la lista sembrerebbe vuota.
   document.querySelectorAll('input[type="search"]').forEach((i) => { i.setAttribute("autocomplete", "off"); i.setAttribute("name", "ricerca_" + (i.id || "campo")); i.setAttribute("data-lpignore", "true"); i.setAttribute("data-form-type", "other"); });

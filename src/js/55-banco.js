@@ -1,5 +1,5 @@
   // ── Banco: lettura del QR ospite ──
-  let bancoOccupato = false, bancoVideo = null, bancoCicli = 0;
+  let bancoOccupato = false, bancoVideo = null;
   async function caricaBbBanco() {
     avviso("");
     const letture = await db.from("bb_voucher").select("codice,camera,importo,servizio,supplemento,usato_il,struttura:bb_strutture(nome)").eq("stato", "usato").order("usato_il", { ascending: false }).limit(30);
