@@ -50,7 +50,7 @@
     const caricare = el("div", {});
     daCaricare.then(({data, error}) => {
       if (error || !Array.isArray(data)) return;
-      if (!data.length) { caricare.replaceChildren(el("section", {class: "cg-card"}, el("h3", {}, "Da caricare"), el("p", {class: "muted"}, "Niente da caricare: la contabilità è aggiornata."))); return; }
+      if (!data.length) { caricare.replaceChildren(el("section", {class: "cg-card"}, el("h3", {}, "Da caricare"), el("p", {class: "muted"}, "Niente da caricare tra quello che il gestionale controlla qui: estratto bancario, corrispettivi, buste paga, fatture estere e lettura della posta."))); return; }
       const lista = el("ul", {class: "cg-coda"});
       data.forEach((x) => { const b = el("button", {type: "button", class: x.gravita === "rosso" ? "" : "sec"}, "Carica"); b.addEventListener("click", () => vaiA(x.pagina));
         lista.append(el("li", {class: x.gravita}, el("span", {class: "p", "aria-hidden": "true"}), el("div", {}, el("b", {}, x.titolo), el("span", {class: "d"}, x.dettaglio || "")), b)); });
