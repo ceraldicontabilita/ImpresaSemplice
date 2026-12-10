@@ -12671,6 +12671,30 @@
       { t: "Ultima", v: (x) => data(x.ultima) },
       { t: "Anagrafica", v: (x) => (x.collegato ? etichettaGC("in anagrafica", "fatto") : etichettaGC("manca partita IVA o codice fiscale", "giallo")) },
     ], clienti));
+    // Autofatture TD17/TD18/TD19 (10/12/2026): le emette la società ma l'XML la indica come cessionario,
+    // quindi dal portale arrivano tra le ricevute. Non sono ricavi: si mostrano a parte, collegate all'XML e alla fattura estera.
+    const af = await db.from("fatture_emesse_autofatture")
+      .select("autofattura_id,numero,data,inviata_il,tipo_documento,fattura_id,fornitore,fattura_estera_numero,fattura_estera_data,imponibile,imposta,totale,stato_autofattura,stato_xml")
+      .order("data", { ascending: false });
+    const autof = (af.data || []).sort((a, b) => (b.data || "").localeCompare(a.data || "") || (parseInt(String(b.numero).replace(/\D+/g, " ").trim().split(" ")[1] || 0) - parseInt(String(a.numero).replace(/\D+/g, " ").trim().split(" ")[1] || 0)));
+    box.append(el("h3", { style: "margin:16px 0 6px" }, "Autofatture estere (" + autof.length + ")"));
+    if (af.error) box.append(el("p", { class: "muted" }, "Autofatture non disponibili: " + af.error.message));
+    else if (!autof.length) box.append(el("p", { class: "muted" }, "Nessuna autofattura registrata."));
+    else {
+      const somma = (k) => autof.reduce((t, x) => t + Number(x[k] || 0), 0);
+      box.append(cifreGC([["Imponibile", soldi(somma("imponibile"))], ["IVA a debito e a credito", soldi(somma("imposta"))], ["XML da caricare", String(autof.filter((x) => !x.fattura_id).length)]]));
+      box.append(el("p", { class: "muted" }, "Non sono ricavi: l'IVA va sia a debito sia a credito. Clic sulla riga per aprire l'XML dello SdI; la fattura del fornitore è nella pagina Fatture estere."));
+      box.append(tabellaGC([
+        { t: "Numero", forte: true, v: (x) => x.numero },
+        { t: "Data", v: (x) => data(x.data) },
+        { t: "Tipo", v: (x) => el("span", { class: "tag neutro" }, x.tipo_documento || "") },
+        { t: "Fornitore estero", v: (x) => x.fornitore || "" },
+        { t: "Fattura del fornitore", v: (x) => [x.fattura_estera_numero, data(x.fattura_estera_data)].filter(Boolean).join(" del ") },
+        { t: "Totale", n: true, v: (x) => (x.totale == null ? "—" : soldi(x.totale)) },
+        { t: "Termini", v: (x) => etichettaGC(x.stato_autofattura || "", /ritardo|scaduta|collegare/.test(x.stato_autofattura || "") ? "giallo" : "fatto") },
+        { t: "XML", v: (x) => etichettaGC(x.stato_xml, x.fattura_id ? "fatto" : "rosso") },
+      ], autof, { clic: (x) => (x.fattura_id ? apriFatturaDelLotto(x.fattura_id) : avviso("XML dell'autofattura " + x.numero + " non ancora caricato: scaricalo da Aruba o dal portale.")) }));
+    }
   }
 
   // Stato della lettura della posta (funzione posta_stato): quanti messaggi mancano, quando finisce, cosa è bloccato.
