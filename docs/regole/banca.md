@@ -28,7 +28,7 @@ Per la scelta del metodo si applica la [regola dei fornitori](fatture.md#metodo-
 - Non si associa mai per solo importo: servono identita' e contesto.
 - Importo al centesimo, nessuna tolleranza. Importi diversi non si collegano da soli. Le commissioni documentate si sommano a parte. Vale anche per i bonifici cumulativi: le fatture tornano al centesimo e le commissioni bancarie si sommano a parte.
 - Scarto di date: fino a 3-4 giorni lavorativi per bonifici, F24 e POS. Weekend e festivi non contano (venerdi' festivo, accredito il lunedi'). La data compatibile non basta mai da sola.
-- La riconciliazione puo' usare dati bancari dal 2021 senza farli entrare in contabilita'. I calcoli dare/avere partono da dicembre 2022 (§6 «Partitario dare/avere»).
+- La riconciliazione puo' usare dati bancari dal 2021 senza farli entrare in contabilita'. Per gli stipendi il partitario dare/avere espone i cedolini dal 2011 e i bonifici dal 2018; «Solo da dicembre 2022» è solo un filtro ([partitario per persona](hr.md#partitario-dareavere)).
 
 ## Forza del collegamento
 - FORTE: identificativo univoco piu' importo coerente.
