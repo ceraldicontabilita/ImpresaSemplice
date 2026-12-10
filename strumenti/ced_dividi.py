@@ -1,4 +1,4 @@
-import json, re, subprocess, os, sys, unicodedata
+import json, re, subprocess, os, sys
 # Cartella dei PDF dei cedolini: primo argomento, oppure variabile CED_DIR, oppure ./ced
 DIR = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('CED_DIR', 'ced')
 M=json.load(open('ced_migliori.json'))

@@ -27,14 +27,13 @@ const rxF = /(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(|(?:const|let|var)\s
 for (const f of file) {
   const t = testi[f]; let m; rxF.lastIndex = 0;
   while ((m = rxF.exec(t))) {
-    const nome = m[1] || m[2]; const ini = t.indexOf('{', m.index + m[0].length - (m[0].endsWith('{') ? 1 : 0));
+    const nome = m[1] || m[2];
     let fine;
     if (m[0].endsWith('{')) fine = fineBlocco(t, m.index + m[0].length - 1);
     else if (m[1]) fine = fineBlocco(t, t.indexOf('{', m.index + m[0].length));
     else { fine = t.indexOf('\n', m.index); if (fine < 0) fine = t.length; }
     if (!funzioni[nome]) funzioni[nome] = { file: f, corpo: '' };
     funzioni[nome].corpo += t.slice(m.index, fine + 1) + '\n';
-    void ini;
   }
 }
 const nomi = Object.keys(funzioni);
@@ -71,11 +70,10 @@ function raggiungibili(inizio, soloFile) { // funzioni raggiunte dal loader; con
 
 // ── 3. pagine: sezioni, voci e caricatori ────────────────────────────────────
 const f69 = testi['69-sezioni-e-schede.js'], f71 = testi['71-navigazione-gestionalecloud.js'];
-const ini = f69.indexOf('const SEZIONI = ['); const finS = fineBlocco(f69, f69.indexOf('[', ini) - 0) ;
+const ini = f69.indexOf('const SEZIONI = [');
 let SEZIONI = [];
 try { const dentro = f69.slice(f69.indexOf('[', ini), (function () { let p = 0, k = f69.indexOf('[', ini); for (; k < f69.length; k++) { if (f69[k] === '[') p++; else if (f69[k] === ']') { p--; if (!p) break; } } return k + 1; })());
   SEZIONI = new Function('VUOTA', 'return ' + dentro)((titolo, cosa, fonte, stato) => ({ titolo, cosa, fonte, stato })); } catch (e) { console.error('SEZIONI non letto: ' + e.message); process.exit(1); }
-void finS;
 const caricatori = {};
 const bloccoCar = f71.match(/const caricatori = \{([\s\S]*?)\};/);
 if (bloccoCar) for (const m of bloccoCar[1].matchAll(/(?:"([\w-]+)"|([A-Za-z_$][\w$]*))\s*:\s*([A-Za-z_$][\w$]*)/g)) caricatori[m[1] || m[2]] = m[3];
