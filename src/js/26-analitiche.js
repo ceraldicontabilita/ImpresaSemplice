@@ -3,8 +3,9 @@
   const MESI_IT = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const etMese = (m) => MESI_IT[Number(m.slice(5, 7)) - 1] + " " + m.slice(2, 4);
   // Ogni scheda legge solo le sue fonti, una volta sola (tappa 2, 23/11/2026): vendite = mesi; prezzi = prezzi; acquisti = articoli; spreco = spreco + banco.
-  const AN_SERVE = { vendite: ["mesi"], prezzi: ["prezzi"], acquisti: ["articoli"], spreco: ["spreco", "banco"] };
+  const AN_SERVE = { vendite: ["mesi"], margine: ["conto"], prezzi: ["prezzi"], acquisti: ["articoli"], spreco: ["spreco", "banco"] };
   const AN_LEGGI = {
+    conto: async () => { const r = await db.from("conto_economico_mesi").select("*").order("mese", { ascending: true }); return { error: r.error, data: r.data || [] }; },
     mesi: async () => { const r = await db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48); return { error: r.error, data: (r.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)) }; },
     prezzi: () => tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")),
     articoli: () => tutteLePagine(() => db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).order("fornitore").order("descrizione")),
@@ -20,13 +21,30 @@
   }
   const anMostra = async () => { if (await anAssicura()) disegnaAnalitiche(); };
   async function caricaAnalitiche() {
-    avviso(""); anDati = { mesi: [], prezzi: [], articoli: [], spreco: [], banco: [] }; anCaricati = new Set();
+    avviso(""); anDati = { conto: [], mesi: [], prezzi: [], articoli: [], spreco: [], banco: [] }; anCaricati = new Set();
     await anMostra();
   }
   const barra = (v, max, col) => el("div", { style: "background:var(--line);border-radius:4px;height:14px;position:relative" }, el("div", { style: "background:" + col + ";height:100%;border-radius:4px;width:" + Math.max(0, Math.min(100, (Number(v) / (max || 1)) * 100)) + "%" }));
   function disegnaAnalitiche() {
     if (!anDati) return; $("an-tab").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === anTab));
     const c = $("an-corpo"); c.replaceChildren();
+    if (anTab === "margine") {
+      const m = anDati.conto, n = (v) => Number(v) || 0;
+      c.append(el("p", { class: "muted" }, "Conto economico gestionale del 2026, al netto dell'IVA. Ricavi = corrispettivi + fatture emesse. Costi = fatture ricevute (note di credito in meno): «merce» sono i fornitori che alimentano Lotti, «altri costi» tutto il resto (affitti, utenze, servizi, noleggi…). Non comprende stipendi, ammortamenti e imposte: è il margine prima del personale."));
+      if (!m.length) { c.append(el("p", { class: "muted" }, "Nessun dato.")); return; }
+      const tot = m.reduce((a, x) => ({ r: a.r + n(x.ricavi_corrispettivi) + n(x.ricavi_fatture), cm: a.cm + n(x.costi_merce), ca: a.ca + n(x.costi_altri) }), { r: 0, cm: 0, ca: 0 });
+      c.append(cifreGC([["Ricavi 2026", euro(tot.r), () => { location.hash = "#/s2/corrispettivi"; }], ["Costi merce", euro(tot.cm), () => { location.hash = "#/s2/fatture"; }], ["Altri costi", euro(tot.ca), () => { location.hash = "#/s2/fatture"; }], ["Margine prima del personale", euro(tot.r - tot.cm - tot.ca) + " · " + (tot.r ? Math.round(((tot.r - tot.cm - tot.ca) / tot.r) * 100) : 0) + " %"]]));
+      c.append(tabellaGC([
+        { t: "Mese", forte: true, v: (x) => etMese(x.mese) + (n(x.ricavi_corrispettivi) === 0 ? " · senza corrispettivi" : "") },
+        { t: "Ricavi", n: true, v: (x) => euro(n(x.ricavi_corrispettivi) + n(x.ricavi_fatture)) },
+        { t: "Merce", n: true, v: (x) => euro(x.costi_merce) },
+        { t: "Merce / ricavi", n: true, v: (x) => (n(x.ricavi_corrispettivi) + n(x.ricavi_fatture)) > 0 ? Math.round((n(x.costi_merce) / (n(x.ricavi_corrispettivi) + n(x.ricavi_fatture))) * 100) + " %" : "—" },
+        { t: "Altri costi", n: true, v: (x) => euro(x.costi_altri) },
+        { t: "Margine", n: true, v: (x) => { const mg = n(x.ricavi_corrispettivi) + n(x.ricavi_fatture) - n(x.costi_merce) - n(x.costi_altri); return el("b", { style: mg < 0 ? "color:#b3261e" : "" }, euro(mg)); } },
+      ], m.slice().reverse(), { clic: (x) => { ricorda("fat_mese", x.mese); location.hash = "#/s2/corrispettivi"; } }));
+      c.append(el("p", { class: "muted" }, "Tocca un mese per aprire i corrispettivi. Un mese senza corrispettivi mostra un margine falso: prima si controlla che le chiusure siano state caricate."));
+      return;
+    }
     if (anTab === "vendite") {
       const mesi = anDati.mesi.slice(-14); const max = Math.max(...mesi.map((x) => Math.max(Number(x.venduto_netto) || 0, Number(x.merce) || 0)), 1);
       c.append(el("p", { class: "muted" }, "Vendite al netto dell'IVA (dai corrispettivi) e acquisti di merce (righe di fattura dei fornitori «merce», IVA esclusa). Il rapporto è l'incidenza della merce sulle vendite: non è ancora il food cost, che richiede costo e vendite per ricetta."));
