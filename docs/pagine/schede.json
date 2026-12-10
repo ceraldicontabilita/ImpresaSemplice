@@ -1280,5 +1280,20 @@
       "Mostra il QR al banco; a colazione fatta vede il ringraziamento e, se impostato, il link per la recensione.",
       "Controlla indirizzi, recensioni e ultimi buoni."
     ]
+  },
+  "s3/previsione": {
+    "scopo": "Previsione di cassa: le uscite note (fatture da pagare, rate dei mutui, tributi) ordinate per scadenza, con il saldo che resterebbe partendo dal saldo del conto scritto dal titolare.",
+    "chi": "Titolare",
+    "legge": [
+      "previsione_cassa",
+      "fatture_scadenze",
+      "calendario_scadenze"
+    ],
+    "scrive": [],
+    "scaletta": [
+      "Scrivi il saldo del conto di oggi.",
+      "Leggi le uscite per scadenza e il saldo dopo ciascuna.",
+      "Tocca una riga per aprire la fattura, il mutuo o i tributi."
+    ]
   }
 }
