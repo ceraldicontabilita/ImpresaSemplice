@@ -323,7 +323,7 @@ Scaletta operativa:
 
 Indirizzo: `#/s3/riconc`
 
-Scopo: Mostrare i movimenti di banca dal 2026 senza spiegazione, per tipo. Avvisa quanti movimenti restano senza motivo da oltre 30 e 90 giorni e da quando (idea del ritardo di riconciliazione di Dolibarr).
+Scopo: Mostrare i movimenti di banca dal 2026 senza spiegazione, per tipo. Avvisa quanti movimenti restano senza motivo da oltre 30 e 90 giorni e da quando (idea del ritardo di riconciliazione di Dolibarr). Controlla la quadratura di ogni estratto (saldo iniziale + movimenti = saldo finale, e il saldo iniziale è il finale del precedente).
 
 Chi la usa: Titolare
 
@@ -417,7 +417,7 @@ Scaletta operativa:
 
 Indirizzo: `#/s3/previsione`
 
-Scopo: Previsione di cassa: le uscite note (fatture da pagare, rate dei mutui, tributi) ordinate per scadenza, con il saldo che resterebbe partendo dal saldo del conto scritto dal titolare.
+Scopo: Previsione di cassa: le uscite note (fatture da pagare, rate dei mutui, tributi) ordinate per scadenza, con il saldo che resterebbe partendo dal saldo dell'ultimo estratto di banca (modificabile).
 
 Chi la usa: Titolare
 
