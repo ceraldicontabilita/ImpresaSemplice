@@ -29,7 +29,7 @@
 - Si unificano le pagine e i controlli che svolgono la stessa funzione, conservando dati, permessi e collegamenti esistenti. Si misurano i passaggi e lo spazio prima del dato utile (titolare 09/11/2026).
 - I metadati semplici si salvano alla modifica con stato visibile e bozza conservata in caso di errore. Passare dal writer canonico e rispettare il controllo di versione. Importi, cancellazioni, pubblicazioni e invii richiedono una conferma esplicita. Aprire o ricaricare una pagina esegue soltanto letture.
 - Prima i comandi, la ricerca e i record su cui lavorare.
-- I bottoni di una pagina sono subito visibili: mai dentro un menu a tendina, un bottone che apre altri bottoni o una sottopagina (titolare 03/11/2026, sostituisce il menu unico «Operazioni» del 07/10). Le operazioni automatiche restano raccolte in un solo gruppo (`MenuOperazioni`), come riga di bottoni compatti che va a capo. Schede del hub tutte visibili, a pastiglia.
+- I bottoni di una pagina sono subito visibili: mai dentro un menu a tendina, un bottone che apre altri bottoni o una sottopagina (titolare 03/11/2026, sostituisce il menu unico «Operazioni» del 07/10). Le operazioni automatiche restano raccolte in un solo gruppo, come riga di bottoni compatti che va a capo. Schede del hub tutte visibili, a pastiglia.
 - Niente pareti di contatori, UUID o nomi di tabelle. I numeri servono a decidere: importi, scadenze, quantità.
 - Ogni azione ha un effetto reale, un nome completo e un bersaglio chiaro. Un numero non diventa un falso pulsante.
 - Errori, prove e permessi non si nascondono mai.
@@ -52,9 +52,9 @@
 - Se una chiave o password finisce nel codice, si sostituisce con una nuova. La cronologia di Git non si riscrive.
 
 ## Chiave Anthropic
-- Il titolare l'ha riattivata il 27/10/2026 con una chiave nuova (`ANTHROPIC_ENABLED=true`), con tetto prudente: `AI_TETTO_GIORNALIERO=200` chiamate al giorno in tutto (giorno di Roma). Alzare il tetto è una scelta del titolare. Esiste un secondo tetto, separato, per gli agenti documentali (`AGENTI_AI_TETTO_GIORNALIERO`, `render.yaml`). I valori in uso stanno solo nella dashboard Render: il default nel codice di `AI_TETTO_GIORNALIERO` è 1000.
+- Il titolare l'ha riattivata il 27/10/2026 con una chiave nuova e un tetto prudente di 200 chiamate al giorno in tutto (giorno di Roma). Alzare il tetto è una scelta del titolare. Gli agenti documentali hanno un tetto separato.
 - La chiave sta solo nelle variabili d'ambiente di Render: mai in chat, file, codice o repository.
-- `ANTHROPIC_ENABLED=false` resta l'interruttore per spegnerla; la credenziale non si cancella.
+- Per spegnerla si usa l'interruttore; la credenziale non si cancella.
 - L'AI propone soltanto: le regole di «L'IA propone, non scrive fatti contabili» restano invariate.
 - I lettori deterministici di documenti restano attivi e vengono prima dell'AI.
 

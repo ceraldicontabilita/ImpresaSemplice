@@ -14,6 +14,14 @@ La documentazione precedente è consultabile nella revisione Git [del 2 dicembre
 | Promemoria e quesiti fiscali storici | [Promemoria](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/PROMEMORIA_APERTI.md) · [Quesiti al commercialista](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/ELENCO_PER_COMMERCIALISTA.md) · [Riepilogo tributi](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/RIEPILOGO_TRIBUTI_E_DOCUMENTI.md) |
 | Prove storiche di impaginazione | [Primo collaudo](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/a2bbd8401db1740f0e3f12034b9e11f7c2f329e3/docs/REGOLA_SPAZIO_PAGINE.md) |
 
+### 10/12/2026 — Regole di dominio senza nomi del vecchio programma
+
+Dai nove file in `regole/` sono stati tolti 222 nomi tecnici che non esistono nel codice né nel database `qswbzkfyphpzivjogthe` (funzioni, tabelle, colonne, valori fissi e testo di funzioni, viste, vincoli e job verificati il 10/12/2026): funzioni e moduli Python, endpoint FastAPI, operatori MongoDB, costanti e variabili d'ambiente. Le regole restano uguali; gli stati sono scritti in parole. Il testo con i nomi vecchi è nella [revisione precedente](https://github.com/ceraldicontabilita/ImpresaSemplice/tree/fa98246/docs/regole).
+
+| Regola archiviata | Regola vigente |
+| --- | --- |
+| Fisco, fascicolo dividendi: «un movimento da export CSV/XLSX è provvisorio» | Fa fede l'estratto ufficiale o la lista movimenti dell'home banking ([banca](regole/banca.md)) |
+
 ### 10/12/2026 — Regole comuni allineate all'architettura attuale
 
 | Regola archiviata | Testo storico | Regola vigente |
