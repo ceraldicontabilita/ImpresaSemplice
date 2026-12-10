@@ -12504,7 +12504,11 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const righe = r.data || [], aperti = righe.filter((x) => !x.spiegazione);
     box.textContent = "";
-    box.append(cifreGC([["Movimenti dal 2026", String(righe.length)], ["Spiegati", String(righe.length - aperti.length)], ["Da chiarire", String(aperti.length)]]));
+    const giorniFa = (g) => new Date(Date.now() - g * 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+    const vaiAiAperti = () => { const u = box.lastElementChild; if (u) u.scrollIntoView({ block: "start" }); };
+    const oltre30 = aperti.filter((x) => x.data_contabile < giorniFa(30)), oltre90 = aperti.filter((x) => x.data_contabile < giorniFa(90));
+    const piuVecchio = aperti.length ? aperti.reduce((m, x) => (x.data_contabile < m ? x.data_contabile : m), aperti[0].data_contabile) : null;
+    box.append(cifreGC([["Movimenti dal 2026", String(righe.length)], ["Spiegati", String(righe.length - aperti.length)], ["Da chiarire", String(aperti.length), vaiAiAperti], ["Senza motivo da oltre 30 giorni", String(oltre30.length), vaiAiAperti], ["Senza motivo da oltre 90 giorni", String(oltre90.length), vaiAiAperti], ["Il più vecchio senza motivo", piuVecchio ? data(piuVecchio) : "nessuno"]]));
     // «Come si legge»: che cosa vuol dire «spiegato» e quanti ne spiega ogni regola
     const conteggio = {}; righe.forEach((x) => { if (x.spiegazione) conteggio[x.spiegazione] = (conteggio[x.spiegazione] || 0) + 1; });
     const aiuto = el("div", { class: "card", hidden: "" });
