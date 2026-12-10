@@ -41,12 +41,13 @@ const nomi = Object.keys(funzioni);
 
 // ── 2. oggetti del database toccati da un pezzo di codice ────────────────────
 function oggetti(corpo) {
-  const r = { leggeScrive: new Set(), rpc: new Set(), storage: new Set(), edge: new Set(), dinamici: 0 };
+  const r = { leggeScrive: new Set(), rpc: new Set(), storage: new Set(), edge: new Set(), testi: new Set(), dinamici: 0 };
   for (const m of corpo.matchAll(/db\s*\.\s*from\(\s*(["'`])([\w]+)\1/g)) r.leggeScrive.add(m[2]);
   for (const m of corpo.matchAll(/(?<![\w.])(?:db\s*\.\s*)?rpc\(\s*(["'`])([\w]+)\1/g)) r.rpc.add(m[2]);
   for (const m of corpo.matchAll(/db\s*\.\s*storage\s*\.\s*from\(\s*(["'`])([\w-]+)\1/g)) r.storage.add(m[2]);
   for (const m of corpo.matchAll(/functions\/v1\/([\w-]+)/g)) r.edge.add(m[1]);
   for (const m of corpo.matchAll(/(?:tutteLePagine|listaCopia|pagina)\(\s*(?:db\.from\(\s*)?(["'`])([\w]+)\1/g)) r.leggeScrive.add(m[2]);
+  for (const m of corpo.matchAll(/(["'`])([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\1/g)) r.testi.add(m[2]);
   r.dinamici = [...corpo.matchAll(/db\s*\.\s*from\(\s*[^"'`\s)]/g)].length + [...corpo.matchAll(/(?<![\w.])rpc\(\s*[^"'`\s)]/g)].length;
   return r;
 }
@@ -87,9 +88,9 @@ for (const z of SEZIONI) for (const s of z.schede) {
   const p = { k: chiave, sezione: z.nome, nome: s.nome, pannello: s.pannello || null, caricatore: car || null, file: car && funzioni[car] ? funzioni[car].file : null, vuota: !!s.vuota };
   if (car && funzioni[car]) {
     const stessi = raggiungibili(car, true), tutti = raggiungibili(car, false);
-    const agg = (insieme) => { const r = { tabelle: new Set(), rpc: new Set(), storage: new Set(), edge: new Set(), scrive: new Set(), dinamici: 0 }; for (const n of insieme) { const o = diretti[n]; o.leggeScrive.forEach((x) => r.tabelle.add(x)); o.rpc.forEach((x) => r.rpc.add(x)); o.storage.forEach((x) => r.storage.add(x)); o.edge.forEach((x) => r.edge.add(x)); scritture(funzioni[n].corpo).forEach((x) => r.scrive.add(x)); r.dinamici += o.dinamici; } return r; };
+    const agg = (insieme) => { const r = { tabelle: new Set(), rpc: new Set(), storage: new Set(), edge: new Set(), scrive: new Set(), testi: new Set(), dinamici: 0 }; for (const n of insieme) { const o = diretti[n]; o.leggeScrive.forEach((x) => r.tabelle.add(x)); o.rpc.forEach((x) => r.rpc.add(x)); o.storage.forEach((x) => r.storage.add(x)); o.edge.forEach((x) => r.edge.add(x)); o.testi.forEach((x) => r.testi.add(x)); scritture(funzioni[n].corpo).forEach((x) => r.scrive.add(x)); r.dinamici += o.dinamici; } return r; };
     const a = agg(stessi), b = agg(tutti);
-    p.legge = [...a.tabelle].sort(); p.rpc = [...a.rpc].sort(); p.scrive = [...a.scrive].sort(); p.storage = [...a.storage].sort(); p.edge = [...a.edge].sort(); p.dinamici = a.dinamici;
+    p.testo = [...a.testi].filter((x) => !a.tabelle.has(x) && !a.rpc.has(x)).sort(); p.legge = [...a.tabelle].sort(); p.rpc = [...a.rpc].sort(); p.scrive = [...a.scrive].sort(); p.storage = [...a.storage].sort(); p.edge = [...a.edge].sort(); p.dinamici = a.dinamici;
     p.altrove = { tabelle: [...b.tabelle].filter((x) => !a.tabelle.has(x)).sort(), rpc: [...b.rpc].filter((x) => !a.rpc.has(x)).sort() };
   }
   pagine.push(p);
@@ -124,6 +125,7 @@ for (const p of pagine) {
   if (p.rpc.length) md += `- Funzioni: ${p.rpc.map((x) => '`' + x + '()`').join(', ')}\n`;
   if (p.storage.length) md += `- File (storage): ${p.storage.join(', ')}\n`;
   if (p.edge.length) md += `- Edge function: ${p.edge.join(', ')}\n`;
+  if (p.testo && p.testo.length) md += `- Nomi citati nel codice (possibili tabelle o viste passate in una variabile): ${p.testo.map((x) => '`' + x + '`').join(', ')}\n`;
   if (p.dinamici) md += `- ${p.dinamici} accessi con nome dinamico\n`;
   const alt = [...p.altrove.tabelle.map((x) => '`' + x + '`'), ...p.altrove.rpc.map((x) => '`' + x + '()`')];
   if (alt.length) md += `- Anche via altre pagine: ${alt.join(', ')}\n`;
