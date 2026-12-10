@@ -1306,5 +1306,24 @@
       "Leggi le uscite per scadenza e il saldo dopo ciascuna.",
       "Tocca una riga per aprire la fattura, il mutuo o i tributi."
     ]
+  },
+  "s3/partita-doppia": {
+    "scopo": "Partita doppia: piano dei conti, scritture dare/avere generate dalle fatture ricevute e dai pagamenti (prima nota e banca) dal 2026, bilancio di verifica e confronto dei debiti verso fornitori con «Da pagare».",
+    "chi": "Titolare",
+    "legge": [
+      "bilancio_verifica",
+      "scritture_squadrate",
+      "partita_doppia_debiti",
+      "scritture_righe_elenco"
+    ],
+    "scrive": [
+      "scritture_genera"
+    ],
+    "scaletta": [
+      "Guarda i conti e i totali dare/avere.",
+      "Tocca un conto per vedere le scritture che lo compongono.",
+      "Tocca una scrittura per aprire la fattura.",
+      "Tocca «Differenze con Da pagare» per vedere dove il gestionale e le scritture non coincidono."
+    ]
   }
 }

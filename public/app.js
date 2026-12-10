@@ -11295,7 +11295,7 @@
       { id: "carnet", nome: "Carnet", pannello: "assegnicarnet", gruppo: "assegni", breve: "Carnet" },
       { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro", gruppo: "assegni", breve: "Registro" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
-      { id: "previsione", nome: "Previsione di cassa", pannello: "previsione" },
+      { id: "previsione", nome: "Previsione di cassa", pannello: "previsione" }, { id: "partita-doppia", nome: "Partita doppia", pannello: "partitadoppia" },
       { id: "cartepers", nome: "Carte personali", pannello: "cartepers" },
       { id: "estratti-tutti", nome: "Estratti", pannello: "estrattitutti" },
       { id: "pacchetto", nome: "Pacchetto commercialista", pannello: "pacchetto" },
@@ -11442,7 +11442,7 @@
   const MENU_ERP = [
     { nome: "Oggi", voci: ["s1/cose-da-guardare", "s1/dashboard", "s1/alert", "s1/inserisci", "s1/importa"] },
     { nome: "Fatture e fornitori", voci: ["s2/fatture", "s2/estere", "s2/emesse", "s2/righeacquisti", "s2/corrispettivi", "s2/fornitori", "s2/listini"] },
-    { nome: "Cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/previsione", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
+    { nome: "Cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/partita-doppia", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/previsione", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
     { nome: "Tributi e fisco", voci: ["s5/tributi", "s5/avvisi", "s5/pagopa", "s6/f24", "s6/770", "s6/iva", "s6/inps", "s6/ritenute", "s6/calendario", "s3/pacchetto"] },
     { nome: "Contabilità", voci: ["s4/bilancio", "s4/piano-dei-conti", "s4/finanziaria", "s4/controllomese", "s4/dividendi", "s4/analitiche", "s4/beni"] },
     { nome: "Documenti e posta", voci: ["s2/archivio", "s2/atti", "s2/protocollo", "s2/posta", "s2/posta-parole", "s3/estratti-tutti"] },
@@ -11609,7 +11609,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassapasticceria", "guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "magazzino", "ricezionemerce", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "previsione", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassapasticceria", "guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "magazzino", "ricezionemerce", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "previsione", "partitadoppia", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
@@ -11631,6 +11631,7 @@
     else if (s.pannello === "righeacquisti") caricaRigheAcquisti();
     else if (s.pannello === "listini") caricaListini();
     else if (s.pannello === "previsione") caricaPrevisione();
+    else if (s.pannello === "partitadoppia") caricaPartitaDoppia();
     else if (s.pannello === "atti") caricaAtti();
     else if (s.pannello === "protocollo") caricaProtocollo();
     else if (s.pannello === "emesse") caricaEmesse();
@@ -13034,6 +13035,55 @@
     box.append(el("label", {}, (saldoEstratto ? "Saldo di partenza: ultimo estratto, " + soldi(saldoEstratto.saldo_finale) + " al " + data(saldoEstratto.data_fine) + (saldoEstratto.provvisorio ? " (provvisorio)" : "") + ". Puoi scriverne un altro:" : "Saldo del conto oggi (scrivilo tu)"), inp));
     box.append(el("p", { class: "muted" }, "Elenco di tutte le uscite note ordinate per scadenza: fatture da pagare, rate dei mutui, tributi. Le righe già scadute sono in giallo e sono incluse. Non comprende stipendi e uscite non ancora registrate. Tocca una riga per aprire il documento."), tab);
     disegna();
+  }
+  // ── Partita doppia: bilancio di verifica, libro giornale e debiti verso fornitori ricostruiti dalle scritture.
+  //    Ogni numero apre le scritture che lo compongono, ogni scrittura apre la fattura. Parte dal 2026 (prima nota).
+  async function caricaPartitaDoppia() {
+    const box = $("pd-box"); box.textContent = "Carico…";
+    const [bv, sq, deb] = await Promise.all([
+      db.from("bilancio_verifica").select("*").order("codice"),
+      db.from("scritture_squadrate").select("id", { count: "exact", head: true }),
+      tutteLePagine(() => db.from("partita_doppia_debiti").select("*").order("data", { ascending: false })),
+    ]);
+    if (bv.error) { box.textContent = "Lettura non riuscita: " + bv.error.message; return; }
+    const conti = bv.data || [], debiti = deb.data || [];
+    const dare = conti.reduce((t, c) => t + Number(c.dare), 0), avere = conti.reduce((t, c) => t + Number(c.avere), 0);
+    const contoDebiti = conti.find((c) => c.codice === "200.01"); const debitoScritture = contoDebiti ? -Number(contoDebiti.saldo) : 0;
+    const diffs = debiti.filter((x) => Math.abs(Number(x.differenza)) > 0.005);
+    const dettaglio = el("div", { id: "pd-dettaglio" });
+    const apriConto = async (c) => {
+      dettaglio.replaceChildren(el("p", { class: "muted" }, "Carico le scritture di " + c.codice + "…"));
+      const r = await tutteLePagine(() => db.from("scritture_righe_elenco").select("*").eq("conto", c.codice).order("data", { ascending: false }));
+      if (r.error) { dettaglio.textContent = "Lettura non riuscita: " + r.error.message; return; }
+      dettaglio.replaceChildren(el("h3", {}, c.codice + " · " + c.descrizione + " — " + (r.data || []).length + " scritture"), tabellaGC([
+        { t: "Data", v: (x) => data(x.data) }, { t: "Causale", v: (x) => x.causale, forte: true }, { t: "Descrizione", v: (x) => x.descrizione || "" },
+        { t: "Dare", n: true, v: (x) => (Number(x.dare) ? soldi(x.dare) : "") }, { t: "Avere", n: true, v: (x) => (Number(x.avere) ? soldi(x.avere) : "") },
+      ], r.data || [], { clic: (x) => { if (x.fattura_id) apriFatturaDelLotto(x.fattura_id); } }));
+      dettaglio.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    const apriDifferenze = () => {
+      dettaglio.replaceChildren(el("h3", {}, "Debiti verso fornitori: scritture contro «Da pagare» — " + diffs.length + " fatture con differenza"), tabellaGC([
+        { t: "Data", v: (x) => data(x.data) }, { t: "Fornitore", v: (x) => x.fornitore || "", forte: true }, { t: "Fattura", v: (x) => x.numero || "" },
+        { t: "Residuo scritture", n: true, v: (x) => soldi(x.residuo_scritture) }, { t: "Da pagare nel gestionale", n: true, v: (x) => (x.importo_da_pagare === null ? "—" : soldi(x.importo_da_pagare)) },
+        { t: "Differenza", n: true, v: (x) => soldi(x.differenza) }, { t: "Come risulta nel gestionale", v: (x) => (x.stato_controllo || "nota di credito").replace(/_/g, " ") },
+      ], diffs, { clic: (x) => apriFatturaDelLotto(x.fattura_id) }));
+      dettaglio.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    box.replaceChildren(cifreGC([
+      ["Conti usati", String(conti.filter((c) => Number(c.scritture) > 0).length) + " su " + conti.length],
+      ["Totale dare", soldi(dare)], ["Totale avere", soldi(avere)],
+      ["Scritture che non quadrano", String(sq.count ?? 0)],
+      ["Debiti verso fornitori (scritture)", soldi(debitoScritture), apriConto.bind(null, contoDebiti || { codice: "200.01", descrizione: "Debiti verso fornitori" })],
+      ["Differenze con «Da pagare»", String(diffs.length), apriDifferenze],
+    ]));
+    box.append(el("p", { class: "muted" }, "Il bilancio di verifica nasce dalle scritture in partita doppia che il gestionale scrive da solo dalle fatture ricevute e dai pagamenti (prima nota e banca), dal 1/1/2026. Tocca un conto per vedere le scritture, una scrittura per aprire la fattura. I costi sono ancora tutti su «Costi da classificare»: serve la regola fornitore → conto."));
+    box.append(tabellaGC([
+      { t: "Conto", v: (c) => c.codice, forte: true }, { t: "Descrizione", v: (c) => c.descrizione }, { t: "Voce di bilancio", v: (c) => c.voce_bilancio },
+      { t: "Dare", n: true, v: (c) => soldi(c.dare) }, { t: "Avere", n: true, v: (c) => soldi(c.avere) }, { t: "Saldo", n: true, v: (c) => soldi(c.saldo) }, { t: "Scritture", n: true, v: (c) => String(c.scritture) },
+    ], conti, { clic: apriConto }));
+    const bt = el("button", { class: "btn" }, "Rigenera le scritture");
+    bt.addEventListener("click", async () => { bt.disabled = true; const r = await db.rpc("scritture_genera"); bt.disabled = false; if (r.error) avviso("Non riuscito: " + r.error.message); else { avviso("Scritture nuove: " + r.data); caricaPartitaDoppia(); } });
+    box.append(el("div", { class: "row" }, bt)); box.append(dettaglio);
   }
   // Controllo delle righe documentate nei versamenti F24
   {
