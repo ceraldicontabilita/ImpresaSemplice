@@ -168,6 +168,28 @@
         vol.append(el("p", { class: "muted" }, "Tocca un anno per vedere cosa hai comprato e come è cambiato il prezzo."));
       });
     }
+    // Fatture 2026 del fornitore con stato di pagamento: ogni riga apre la fattura (partite aperte del fornitore).
+    if (x.partita_iva) {
+      const fat = el("div", { class: "card", style: "margin-top:10px" }, el("b", {}, "Fatture del fornitore (2026) e cosa resta da pagare"), el("p", { class: "muted" }, "Carico…"));
+      d.append(fat);
+      Promise.all([
+        db.from("fatture_elenco").select("id,numero,data,importo,nota_credito").eq("verso", "ricevuta").eq("partita_iva", x.partita_iva).order("data", { ascending: false }).limit(60),
+        x.soggetto_id ? db.from("fatture_da_pagare").select("id,importo,stato").eq("soggetto_id", x.soggetto_id) : { data: [] },
+      ]).then(([fa, dp]) => {
+        fat.querySelector("p").remove();
+        if (fa.error || dp.error) { fat.append(el("p", { class: "muted" }, "Non disponibile: " + (fa.error || dp.error).message)); return; }
+        const aperte = new Map((dp.data || []).map((y) => [y.id, y]));
+        const tot = (dp.data || []).filter((y) => !["storico_pagata_da_verificare", "saldo_cumulativo_documentato"].includes(y.stato)).reduce((t, y) => t + Number(y.importo || 0), 0);
+        fat.append(cifreGC([["Fatture 2026", String((fa.data || []).length)], ["Da pagare", euro(tot), () => { ricorda("fat_stato", ""); location.hash = "#/s3/pagare"; }]]));
+        if (!(fa.data || []).length) { fat.append(el("p", { class: "muted" }, "Nessuna fattura 2026.")); return; }
+        fat.append(tabellaGC([
+          { t: "Data", v: (y) => data(y.data) },
+          { t: "Numero", forte: true, v: (y) => y.numero },
+          { t: "Importo", n: true, v: (y) => euro(y.importo) },
+          { t: "Pagamento", v: (y) => { const a = aperte.get(y.id); return a ? etichettaGC("Da pagare · " + euro(a.importo), "giallo") : etichettaGC(y.nota_credito ? "Nota di credito" : "Chiusa", "neutro"); } },
+        ], fa.data, { clic: (y) => apriFatturaDelLotto(y.id) }));
+      });
+    }
     return d;
   }
   $("fo-cerca").addEventListener("input", disegnaFornitori); $("fo-filtro").addEventListener("change", disegnaFornitori);
