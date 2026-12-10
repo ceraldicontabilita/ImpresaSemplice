@@ -41,7 +41,7 @@
         if (err) { b.disabled = false; avviso("Non collegato: " + err.message); return; }
         await caricaCollegare();
       }, "btn small"); return b; } },
-    ], lista);
+    ], lista, { clic: (p) => apriFatturaDelLotto(p.fattura_id) });
   }
   function disegnaCollegare() {
     const uniche = propCollegare.filter((p) => p.forza === "unico");
