@@ -757,11 +757,22 @@
     ]
   },
   "s10/sistema": {
-    "scopo": "Mostrare lo stato del sistema: controlli sui dati, letture, operazioni automatiche e dimensione del database.",
+    "scopo": "Mostrare lo stato del sistema: controlli sui dati, letture, operazioni automatiche, dimensione del database e la Mappa: quali pagine usano quali tabelle e come le tabelle sono legate.",
     "chi": "Titolare",
+    "legge": [
+      "mappa_tabelle",
+      "mappa_pagine_elenco",
+      "mappa_tabella_pagine",
+      "mappa_collegamenti"
+    ],
+    "scrive": [
+      "mappa_pagine_scrivi()"
+    ],
     "scaletta": [
       "Controlla nome, orario e ultimo esito di ogni operazione.",
-      "Non si vede mai il comando."
+      "Non si vede mai il comando.",
+      "Apri «Mappa»: le cifre dicono quante tabelle nessuna pagina mostra e quante non hanno collegamenti. Cerca una tabella per vedere da quali pagine si arriva e a quali tabelle è legata.",
+      "Dopo una modifica al codice, «Aggiorna la mappa dal codice» carica nel database la mappa nuova."
     ]
   },
   "s10/fonti-dati": {

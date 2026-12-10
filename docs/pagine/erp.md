@@ -906,13 +906,19 @@ Scaletta operativa:
 
 Indirizzo: `#/s10/sistema`
 
-Scopo: Mostrare lo stato del sistema: controlli sui dati, letture, operazioni automatiche e dimensione del database.
+Scopo: Mostrare lo stato del sistema: controlli sui dati, letture, operazioni automatiche, dimensione del database e la Mappa: quali pagine usano quali tabelle e come le tabelle sono legate.
 
 Chi la usa: Titolare
+
+Legge: `mappa_tabelle`, `mappa_pagine_elenco`, `mappa_tabella_pagine`, `mappa_collegamenti`
+
+Scrive: `mappa_pagine_scrivi()`
 
 Scaletta operativa:
 1. Controlla nome, orario e ultimo esito di ogni operazione.
 2. Non si vede mai il comando.
+3. Apri «Mappa»: le cifre dicono quante tabelle nessuna pagina mostra e quante non hanno collegamenti. Cerca una tabella per vedere da quali pagine si arriva e a quali tabelle è legata.
+4. Dopo una modifica al codice, «Aggiorna la mappa dal codice» carica nel database la mappa nuova.
 
 ### Da dove arrivano i dati
 
