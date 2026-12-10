@@ -1180,6 +1180,7 @@ Richiesta del titolare (06/11/2026): scheda dividendi per socio con il link all'
 - Disposizione e addebito della stessa operazione sono un solo pagamento, con un solo documento principale visibile. Le altre fonti restano come provenienza.
 
 - Un estratto con "beneficiari vari" prova un addebito, non un destinatario. Serve il dettaglio nominativo della distinta. Non attribuire righe per ordine, nome file o solo importo e data.
+- Distinta cumulativa (titolare, 10/12/2026): più righe del partitario possono stare sullo stesso movimento quando il dettaglio nominativo è documentato o dichiarato. Il trigger `partitario_movimento_capienza` blocca se la somma delle righe non escluse supera l'importo del bonifico. `partitario_associa_bonifico` collega ancora un bonifico a una sola persona.
 - Bonifici dubbi non aumentano il pagato. Una fonte mancante non vale zero.
 - Si confrontano importi in Decimal al centesimo, senza tolleranze. Differenze ed eccedenze restano visibili.
 - Commissioni, fatture, giroconti, rimborsi spese, TFR, prestiti, dividendi, utili e finanziamenti non diventano stipendi ordinari. Le causali originali prevalgono sull'etichetta di un file.

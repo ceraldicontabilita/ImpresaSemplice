@@ -25,15 +25,15 @@ Prima di chiedere qualcosa al titolare si verifica la voce sul database: una rig
 
 - **Estratto Nexi di ottobre 2026**: i movimenti della carta Nexi arrivano fino al 07/10.
 - **Estratto ufficiale BPM del quarto trimestre 2026**: sostituirà le due liste movimenti del 12/11 e del 20/11, che oggi sono l'unica fonte dei movimenti dal 01/10 al 18/11. Le liste si tolgono solo dopo.
+- **Estratto di estinzione del conto BPM 5627** (dal 01/01/2024 alla chiusura, saldo girato su 5462 il 19/02/2024): non è in archivio né su Drive. Serve a collegare la distinta stipendi del 07/02/2024 (4 acconti, 5.202,00 €).
 - **Buste paga di novembre 2026** di Ceraldi Vincenzo, Ceraldi Valerio e Russo Carmine.
 - **Due originali non verificati in Storage**: quadro ST del 770/2018 e `RISCONTRO_GIALLO_31-03-2026` (Drive risponde 404). La ricerca in posta, Drive e PC non li ha trovati.
 
 ## Dati da sistemare
 
-- **Acconti paghe senza movimento collegato**: 32 righe dal 13/04/2023 al 05/06/2025, 26.022,70 €. Non sono domande per il titolare: 20 (foglio Excel «Prima Nota Salari» e vecchio partitario 2024) le ha già dichiarate bonifici fatti; 12 fanno parte di distinte cumulative della banca (07/02/2024, 28/04/2025 da 3.439,00 e 4.961,94 €, 05/06/2025 da 2.469,00 €). Oggi un movimento si collega a una sola riga del partitario (indice unico su `movimento_id`): le altre righe della stessa distinta restano senza collegamento anche se il bonifico c'è. Da sistemare: collegamento di più righe a una distinta cumulativa. I 31 pagamenti dal conto SumUp di settembre-novembre 2026 hanno il movimento SumUp.
+- **Acconti paghe senza movimento collegato**: 24 righe dal 13/04/2023 al 28/02/2025, 19.828,76 €. 20 il titolare le ha già dichiarate bonifici fatti (foglio «Prima Nota Salari» e vecchio partitario 2024). 4 sono la distinta del 07/02/2024 sul conto BPM 5627 (Dias, Moscato, Parisi, Vespa): di quel conto il gestionale ha movimenti ed estratti solo fino al 31/12/2023. Le distinte del 2025 sono collegate (migrazione 20261210180510). I 31 pagamenti dal conto SumUp di settembre-novembre 2026 hanno il movimento SumUp.
 - **Bonifici 2023 che pagano stipendi di dicembre 2022**: per decisione del titolare restano nel perimetro come bonifici (5.199,00 €), mentre i 24 cedolini di dicembre 2022 degli altri dipendenti sono fuori. Nel partitario del 2023 quei dipendenti risultano pagati in più di quella somma.
 - **Noleggi e Cassetto**: 11 canoni Leasys HB411GV 2026 e 1 fattura Naturissime sono nel Cassetto ma l'XML non è nel gestionale: avviso in «Da caricare». Il file `Leasys_2026-02-09_canone-mar_239916.xml` è in archivio ma fu scartato come doppione l'11/11: va riletto.
-- **Lotti, fornitori Anatrella, Euromercato e Coni Galasso**: il lotto di associazioni degli articoli del 09/12 si è interrotto per timeout. Va ricontrollato su quali righe si è fermato.
 - **Dizionario**: 207 proposte aperte.
 - **Menu e ricette** (conteggi dell'08/12/2026): 248 schede del catalogo da confermare, 165 voci con verifica allergeni aperta, 167 valori nutrizionali da completare (per Aspritz servono composizione e dosi dell'infuso, referenza dello spumante e millilitri per calice). Una modifica a ricetta, ingredienti o composizione pubblica deve chiedere una nuova conferma.
 - **Contabilità**: per passare da Bilanci al libro giornale servono le scritture Dare/Avere con i riferimenti ai conti.
