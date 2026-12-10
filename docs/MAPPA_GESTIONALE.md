@@ -56,7 +56,7 @@ Pagine: 129 · con caricatore: 127 · vuote (solo scheda): 2 · oggetti del data
 
 ### s2/emesse · Fatture emesse
 - Si apre con `caricaEmesse()` in `src/js/81-fatture-emesse.js`
-- Legge: `fatture_emesse`
+- Legge: `fatture_emesse`, `fatture_emesse_autofatture` (autofatture TD17/TD18/TD19, collegate all'XML in `fatture` e alla fattura estera)
 - Funzioni: `fattura_emessa_corrispettivi()`
 - Anche via altre pagine: `fattura_emessa_decidi()`
 
