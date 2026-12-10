@@ -33,8 +33,9 @@ Scopo: Riepilogo dell'attività: ogni numero rimanda alla pagina che lo produce.
 Chi la usa: Titolare
 
 Scaletta operativa:
-1. Guarda i numeri del riepilogo.
-2. Tocca un numero per aprire la pagina che lo produce e controllarne l'origine.
+1. Guarda i numeri: fatture ricevute, chiusure di cassa, prima nota per registro, stato dei pagamenti.
+2. Tocca una carta o una riga: si apre l'elenco dei documenti che la compongono (Fatture, Corrispettivi, Prima nota).
+3. Per gli stati «Bonifico da collegare», «Metodo misto da decidere», «Fornitore senza metodo», «Cassa da verificare» usa «Collega i pagamenti».
 
 ### Alert
 
@@ -98,6 +99,7 @@ Scaletta operativa:
 1. Filtra per anno, fornitore o stato.
 2. Apri la fattura: l'originale XML è in Storage.
 3. Da qui vai al pagamento collegato o a «Da pagare» se è aperta.
+4. Arrivando dalla Dashboard con uno stato di pagamento, l'elenco mostra solo quelle fatture 2026 con la spiegazione; «Mostra tutte le fatture» toglie il filtro.
 
 ### Fatture estere
 

@@ -10,9 +10,10 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const d = r.data || {}; box.textContent = "";
     const pn = d.prima_nota_2026 || [], fs = d.fatture_stati || {};
+    box.append(el("p", { class: "muted" }, "Tocca una cifra o una riga per aprire i documenti che la compongono."));
     box.append(cifreGC([
-      ["Fatture ricevute 2026", String(d.fatture_ricevute_2026 ?? 0)],
-      ["Chiusure di cassa 2026", String(d.corrispettivi_2026 ?? 0)]
+      ["Fatture ricevute 2026", String(d.fatture_ricevute_2026 ?? 0), () => { location.hash = "#/s2/fatture"; }],
+      ["Chiusure di cassa 2026", String(d.corrispettivi_2026 ?? 0), () => { location.hash = "#/s2/corrispettivi"; }]
     ]));
     box.append(el("h2", {}, "Prima nota 2026"));
     if (!pn.length) box.append(el("p", { class: "muted" }, "Nessuna registrazione dal 01/01/2026."));
@@ -21,13 +22,14 @@
       { t: "Righe", n: true, v: (x) => x.righe },
       { t: "Entrate", n: true, v: (x) => soldi(x.entrate) },
       { t: "Uscite", n: true, v: (x) => soldi(x.uscite) },
-    ], pn));
+    ], pn, { clic: (x) => { ricorda("pn_registro", x.registro); location.hash = "#/s3/registrazioni"; } }));
     box.append(el("h2", {}, "Stato dei pagamenti delle fatture 2026"));
     if (!Object.keys(fs).length) box.append(el("p", { class: "muted" }, "Nessuna fattura."));
     else box.append(tabellaGC([
-      { t: "Stato", forte: true, v: ([k]) => k === "storico_pagata_da_verificare" ? "Pagamento da verificare" : k.replace(/_/g, " ") },
+      { t: "Stato", forte: true, v: ([k]) => el("span", {}, el("b", {}, nomeStatoFattura(k)), el("br"), el("span", { class: "muted" }, STATI_FATTURA[k] ? STATI_FATTURA[k][1] : "")) },
       { t: "Fatture", n: true, v: ([, n]) => el("b", {}, String(n)) },
-    ], Object.entries(fs).sort((a, b) => b[1] - a[1])));
+      { t: "Azione", az: true, v: ([k]) => pulsanteGC("Apri", () => apriFattureStato(k), "btn small") },
+    ], Object.entries(fs).sort((x, y) => y[1] - x[1]), { clic: ([k]) => apriFattureStato(k) }));
     const b = el("button", { type: "button", class: "btn" }, "Vedi gli alert (" + (d.alert ?? 0) + ")");
     b.onclick = () => vaiAPannello("alert");
     box.append(el("div", { class: "row", style: "margin-top:8px" }, b));

@@ -1297,3 +1297,8 @@ body[data-cassa-dipendente] #avviso:not([hidden]){position:fixed;z-index:20;top:
   body[data-cassa-dipendente] #p-cassapasticceria .cp-tastiera{grid-template-columns:repeat(2,minmax(0,1fr))}
   body[data-cassa-dipendente] #p-cassapasticceria .cp-barra strong{width:auto;flex:1 1 190px}
 }
+
+  /* ogni numero è un collegamento: la carta cliccabile apre i dati che la compongono */
+  .tot > div.clic,.kpis > div.clic{cursor:pointer}
+  .tot > div.clic:hover,.kpis > div.clic:hover{box-shadow:0 0 0 2px var(--accent,#2563eb) inset}
+  .tot > div.clic:focus-visible{outline:2px solid var(--accent,#2563eb);outline-offset:2px}

@@ -46,7 +46,8 @@
     "scaletta": [
       "Filtra per anno, fornitore o stato.",
       "Apri la fattura: l'originale XML è in Storage.",
-      "Da qui vai al pagamento collegato o a «Da pagare» se è aperta."
+      "Da qui vai al pagamento collegato o a «Da pagare» se è aperta.",
+      "Arrivando dalla Dashboard con uno stato di pagamento, l'elenco mostra solo quelle fatture 2026 con la spiegazione; «Mostra tutte le fatture» toglie il filtro."
     ]
   },
   "s2/estere": {
@@ -323,8 +324,9 @@
     "scopo": "Riepilogo dell'attività: ogni numero rimanda alla pagina che lo produce.",
     "chi": "Titolare",
     "scaletta": [
-      "Guarda i numeri del riepilogo.",
-      "Tocca un numero per aprire la pagina che lo produce e controllarne l'origine."
+      "Guarda i numeri: fatture ricevute, chiusure di cassa, prima nota per registro, stato dei pagamenti.",
+      "Tocca una carta o una riga: si apre l'elenco dei documenti che la compongono (Fatture, Corrispettivi, Prima nota).",
+      "Per gli stati «Bonifico da collegare», «Metodo misto da decidere», «Fornitore senza metodo», «Cassa da verificare» usa «Collega i pagamenti»."
     ]
   },
   "s1/alert": {
