@@ -20,6 +20,7 @@
     const errore = pn.error || sc.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     primaNota = pn.data || []; primaNotaScarti = sc.data || [];
+    const regScelto = ricorda("pn_registro"); if (regScelto) { ricorda("pn_registro", ""); if ([...$("pn-registro").options].some((o) => o.value === regScelto)) { $("pn-registro").value = regScelto; $("pn-mese").value = ""; pnRegPrec = null; } }
     disegnaPrimaNota();
   }
   const segnoEuro = (n) => (Number(n) >= 0 ? "+" : "-") + euro(Math.abs(Number(n)));

@@ -75,3 +75,10 @@
 - Provare nuove letture e migrazioni su dati isolati o in rollback. Controllare le policy e le viste già esistenti prima della modifica.
 - Sito `public/index.html` (pagina unica, funzioni in un solo ambito: controllare i nomi doppi). Per una scheda nuova serve la voce in `SEZIONI` con `pannello`, un `<div id="p-…">`, il nome nell'elenco di `scheda()` e il caricatore in `caricatori`. Le pagine leggono viste e non scrivono dati fiscali. Prova con Playwright e finto `window.supabase` a 390 e 840 px.
 - Caricamento fatture XML/ZIP: riquadro «Carica fatture XML» in Acquisti e vendite › Fatture, con conservazione dell’originale e controllo delle copie.
+
+## Ogni numero è un collegamento (titolare, 10/12/2026)
+- Ogni cifra, carta, riga di riepilogo o etichetta di stato che compare in una pagina si può toccare e apre l’elenco dei documenti che la compongono (stessa cifra, stessi documenti).
+- Uno stato (es. «banca da collegare», «misto da decidere») ha sempre una frase in italiano semplice che dice cosa significa e, se serve un’azione, un pulsante che porta alla pagina dove farla.
+- Il filtro passa da una pagina all’altra con `ricorda(chiave, valore)` e si legge una volta sola all’apertura; in cima all’elenco c’è sempre «Mostra tutte» per toglierlo.
+- Per le carte usare `cifreGC([[etichetta, valore, apri]])`, per le righe `tabellaGC(..., {clic})`. Un numero senza collegamento è un difetto da correggere.
+- Esempio fatto: Dashboard → Stato dei pagamenti delle fatture 2026 (`apriFattureStato` in `01-copia-locale-delle-liste-che-crescono.js`).

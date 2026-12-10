@@ -74,7 +74,12 @@
   // Cifre riassuntive in alto: [["Etichetta", "valore"], ...]
   function cifreGC(voci) {
     const box = el("div", { class: "tot" });
-    voci.forEach(([e, v], i) => box.append(el("div", i === 0 ? { class: "hero" } : {}, el("span", {}, e), el("b", {}, v))));
+    // voce = [etichetta, valore, apri]: con «apri» tutta la carta è un collegamento ai dati che compongono il numero
+    voci.forEach(([e, v, apri], i) => {
+      const c = el("div", i === 0 ? { class: "hero" } : {}, el("span", {}, e), el("b", {}, v));
+      if (apri) { c.classList.add("clic"); c.setAttribute("role", "link"); c.tabIndex = 0; c.addEventListener("click", apri); c.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); apri(); } }); }
+      box.append(c);
+    });
     return box;
   }
 

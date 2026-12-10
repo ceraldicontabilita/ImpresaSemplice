@@ -112,7 +112,50 @@
     return { data: righe };
   }
 
+  // Stati di pagamento delle fatture ricevute 2026 (vista fatture_pagamento_controllo): nome in parole semplici e cosa vuol dire.
+  const STATI_FATTURA = {
+    pagata_in_banca: ["Pagate in banca", "Il bonifico è collegato e copre tutto l'importo."],
+    pagata_dichiarata: ["Pagate, dichiarate in prima nota", "Pagamento dichiarato in prima nota (contanti o carta), senza un movimento di banca che lo provi."],
+    compensata_nota_credito: ["Compensate con nota di credito", "L'importo è coperto da una nota di credito."],
+    pagata_carta_personale: ["Pagate con carta personale", "Le ha pagate una persona con la propria carta: la società le deve il rimborso."],
+    pagata_differenza_minima: ["Pagate con differenza minima", "Pagate, con uno scarto fino a 10 centesimi."],
+    saldo_cumulativo_documentato: ["Saldo cumulativo documentato", "Incluse in una distinta di pagamento cumulativa, con conferma nei documenti."],
+    pagata_in_parte: ["Pagate in parte", "C'è un pagamento ma non copre tutto l'importo."],
+    pagata_contanti: ["Pagate in contanti", "Contanti dichiarati dal titolare."],
+    non_da_pagare: ["Non da pagare", "Il fornitore è segnato «non si paga»."],
+    storico_pagata_da_verificare: ["Pagamento da verificare", "Lo storico dice che è pagata in contanti: manca la prova, da verificare."],
+    cassa_da_verificare: ["Cassa da verificare", "Il fornitore si paga in cassa ma non c'è nessun pagamento registrato."],
+    senza_metodo: ["Fornitore senza metodo di pagamento", "Il fornitore non ha il metodo di pagamento: scegli cassa o banca nella scheda del fornitore."],
+    misto_da_decidere: ["Metodo misto da decidere", "Il fornitore è «misto»: per ogni fattura decidi se si paga in cassa o in banca."],
+    banca_da_collegare: ["Bonifico da collegare", "Il fornitore si paga in banca ma nessun movimento è collegato alla fattura."],
+  };
+  const STATI_DA_COLLEGARE = new Set(["banca_da_collegare", "misto_da_decidere", "senza_metodo", "cassa_da_verificare"]);
+  const nomeStatoFattura = (k) => (STATI_FATTURA[k] ? STATI_FATTURA[k][0] : String(k).replace(/_/g, " "));
+  // Da qualunque pagina: apre l'elenco delle fatture ricevute 2026 con quello stato di pagamento.
+  function apriFattureStato(stato) { ricorda("fat_stato", stato); location.hash = "#/s2/fatture"; }
+  async function applicaFiltroStato(stato) {
+    const ids = await tutteLePagine(() => db.from("fatture_pagamento_controllo").select("id").eq("stato", stato).order("id"));
+    if (ids.error) { avviso("Lettura non riuscita: " + ids.error.message); return; }
+    const set = new Set((ids.data || []).map((x) => String(x.id)));
+    verso = "ricevuta"; $("fat-verso").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.verso === "ricevuta"));
+    const copia = await listaCopia({ nome: "fatture_ricevuta", lista: "fatture", tabella: "fatture_elenco", colData: "data", colChiave: "id", filtro: (q) => q.eq("verso", "ricevuta") });
+    if (copia.error) { avviso("Lettura non riuscita: " + copia.error.message); return; }
+    righeMese = copia.data.filter((x) => set.has(String(x.id))).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+    $("n-mese").textContent = String(righeMese.length);
+    $("t-mese").textContent = euro(righeMese.reduce((t, x) => t + Number(x.importo || 0), 0)); $("i-mese").textContent = "–"; $("v-mese").textContent = "–";
+    const spiega = STATI_FATTURA[stato] ? STATI_FATTURA[stato][1] : "";
+    $("nota-mese").textContent = "";
+    const banda = el("div", { class: "card", id: "fat-filtro-stato", role: "status" }, el("b", {}, "Fatture 2026: " + nomeStatoFattura(stato) + " (" + righeMese.length + ")"), el("p", { class: "muted" }, spiega));
+    const togli = el("button", { type: "button", class: "btn sec small" }, "Mostra tutte le fatture"); togli.onclick = () => { caricaMesi(); };
+    banda.append(el("div", { class: "row" }, togli));
+    if (STATI_DA_COLLEGARE.has(stato)) { const v = el("a", { class: "btn small", href: "#/s3/collegare" }, "Collega i pagamenti"); banda.querySelector(".row").append(v); }
+    $("nota-mese").before(banda);
+    disegna();
+  }
+  function togliFiltroStato() { const b = $("fat-filtro-stato"); if (b) b.remove(); }
+
   async function caricaMesi() {
+    togliFiltroStato(); const statoDaAprire = ricorda("fat_stato"); if (statoDaAprire) ricorda("fat_stato", "");
     if (typeof caricaBannerFornitori === "function") caricaBannerFornitori();
     avviso("");
     const { data: d, error } = await db.from("fatture_mesi").select("*").eq("verso", verso).order("mese", { ascending: false });
@@ -128,9 +171,11 @@
     }
     mesi.forEach((m) => sel.append(el("option", { value: m.mese }, nomeMese(m.mese) + " (" + m.fatture + ")")));
     await caricaMese();
+    if (statoDaAprire) await applicaFiltroStato(statoDaAprire);
   }
 
   async function caricaMese() {
+    togliFiltroStato();
     const m = $("mese").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
@@ -265,7 +310,12 @@
   // Cifre riassuntive in alto: [["Etichetta", "valore"], ...]
   function cifreGC(voci) {
     const box = el("div", { class: "tot" });
-    voci.forEach(([e, v], i) => box.append(el("div", i === 0 ? { class: "hero" } : {}, el("span", {}, e), el("b", {}, v))));
+    // voce = [etichetta, valore, apri]: con «apri» tutta la carta è un collegamento ai dati che compongono il numero
+    voci.forEach(([e, v, apri], i) => {
+      const c = el("div", i === 0 ? { class: "hero" } : {}, el("span", {}, e), el("b", {}, v));
+      if (apri) { c.classList.add("clic"); c.setAttribute("role", "link"); c.tabIndex = 0; c.addEventListener("click", apri); c.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); apri(); } }); }
+      box.append(c);
+    });
     return box;
   }
 
@@ -7479,6 +7529,7 @@
     const errore = pn.error || sc.error;
     if (errore) { avviso("Lettura non riuscita: " + errore.message); return; }
     primaNota = pn.data || []; primaNotaScarti = sc.data || [];
+    const regScelto = ricorda("pn_registro"); if (regScelto) { ricorda("pn_registro", ""); if ([...$("pn-registro").options].some((o) => o.value === regScelto)) { $("pn-registro").value = regScelto; $("pn-mese").value = ""; pnRegPrec = null; } }
     disegnaPrimaNota();
   }
   const segnoEuro = (n) => (Number(n) >= 0 ? "+" : "-") + euro(Math.abs(Number(n)));
@@ -11584,9 +11635,10 @@
     if (r.error) { box.textContent = "Non riuscito: " + r.error.message; return; }
     const d = r.data || {}; box.textContent = "";
     const pn = d.prima_nota_2026 || [], fs = d.fatture_stati || {};
+    box.append(el("p", { class: "muted" }, "Tocca una cifra o una riga per aprire i documenti che la compongono."));
     box.append(cifreGC([
-      ["Fatture ricevute 2026", String(d.fatture_ricevute_2026 ?? 0)],
-      ["Chiusure di cassa 2026", String(d.corrispettivi_2026 ?? 0)]
+      ["Fatture ricevute 2026", String(d.fatture_ricevute_2026 ?? 0), () => { location.hash = "#/s2/fatture"; }],
+      ["Chiusure di cassa 2026", String(d.corrispettivi_2026 ?? 0), () => { location.hash = "#/s2/corrispettivi"; }]
     ]));
     box.append(el("h2", {}, "Prima nota 2026"));
     if (!pn.length) box.append(el("p", { class: "muted" }, "Nessuna registrazione dal 01/01/2026."));
@@ -11595,13 +11647,14 @@
       { t: "Righe", n: true, v: (x) => x.righe },
       { t: "Entrate", n: true, v: (x) => soldi(x.entrate) },
       { t: "Uscite", n: true, v: (x) => soldi(x.uscite) },
-    ], pn));
+    ], pn, { clic: (x) => { ricorda("pn_registro", x.registro); location.hash = "#/s3/registrazioni"; } }));
     box.append(el("h2", {}, "Stato dei pagamenti delle fatture 2026"));
     if (!Object.keys(fs).length) box.append(el("p", { class: "muted" }, "Nessuna fattura."));
     else box.append(tabellaGC([
-      { t: "Stato", forte: true, v: ([k]) => k === "storico_pagata_da_verificare" ? "Pagamento da verificare" : k.replace(/_/g, " ") },
+      { t: "Stato", forte: true, v: ([k]) => el("span", {}, el("b", {}, nomeStatoFattura(k)), el("br"), el("span", { class: "muted" }, STATI_FATTURA[k] ? STATI_FATTURA[k][1] : "")) },
       { t: "Fatture", n: true, v: ([, n]) => el("b", {}, String(n)) },
-    ], Object.entries(fs).sort((a, b) => b[1] - a[1])));
+      { t: "Azione", az: true, v: ([k]) => pulsanteGC("Apri", () => apriFattureStato(k), "btn small") },
+    ], Object.entries(fs).sort((x, y) => y[1] - x[1]), { clic: ([k]) => apriFattureStato(k) }));
     const b = el("button", { type: "button", class: "btn" }, "Vedi gli alert (" + (d.alert ?? 0) + ")");
     b.onclick = () => vaiAPannello("alert");
     box.append(el("div", { class: "row", style: "margin-top:8px" }, b));
