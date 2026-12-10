@@ -30,7 +30,7 @@ Prima di chiedere qualcosa al titolare si verifica la voce sul database: una rig
 
 ## Dati da sistemare
 
-- **Acconti paghe senza movimento bancario**: 32 righe dal 13/04/2023 al 05/06/2025, 26.022,70 € (19 dal foglio Excel «Prima Nota Salari», 12 da distinte o avvisi della banca, 1 dal vecchio partitario 2024). I 31 pagamenti dal conto SumUp di settembre-novembre 2026 hanno invece il movimento SumUp.
+- **Acconti paghe senza movimento collegato**: 32 righe dal 13/04/2023 al 05/06/2025, 26.022,70 €. Non sono domande per il titolare: 20 (foglio Excel «Prima Nota Salari» e vecchio partitario 2024) le ha già dichiarate bonifici fatti; 12 fanno parte di distinte cumulative della banca (07/02/2024, 28/04/2025 da 3.439,00 e 4.961,94 €, 05/06/2025 da 2.469,00 €). Oggi un movimento si collega a una sola riga del partitario (indice unico su `movimento_id`): le altre righe della stessa distinta restano senza collegamento anche se il bonifico c'è. Da sistemare: collegamento di più righe a una distinta cumulativa. I 31 pagamenti dal conto SumUp di settembre-novembre 2026 hanno il movimento SumUp.
 - **Bonifici 2023 che pagano stipendi di dicembre 2022**: per decisione del titolare restano nel perimetro come bonifici (5.199,00 €), mentre i 24 cedolini di dicembre 2022 degli altri dipendenti sono fuori. Nel partitario del 2023 quei dipendenti risultano pagati in più di quella somma.
 - **Cartelle**: 20 risultano chiuse senza ricevuta individuale.
 - **Noleggi**: 9 costi su 36 senza fattura collegata.
