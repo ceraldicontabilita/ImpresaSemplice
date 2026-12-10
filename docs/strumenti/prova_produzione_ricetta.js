@@ -109,6 +109,7 @@ window.supabase.createClient = () => {
       await p.getByText("Apri etichetta",{exact:true}).click();
       await p.waitForURL("**/s15/etichette");
       assert.equal(await p.locator("#et-cerca").inputValue(),"P-PROVA");
+      await p.waitForFunction(() => document.querySelector("#et-w")?.value === "80");
       assert.equal(await p.locator("#et-w").inputValue(),"80");
       await p.goto("http://localhost:8790/index.html#/s14/ricette");
       await p.locator(".sc-ric").filter({hasText:"Bagna per dolci"}).click();
