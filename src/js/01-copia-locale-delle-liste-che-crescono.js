@@ -126,10 +126,12 @@
 
   // Archivio storico (titolare, 10/12/2026): fatture ricevute prima del 2026, solo consultazione.
   // Non entrano in da pagare, riconciliazione, pagamenti, prima nota né IVA: servono per andamento prezzi e volume d'affari.
+  let mesiArch = [];
+  const meseInArchivio = () => verso === "storico" || ($("mese").value && $("mese").value < "2026-01");
   async function caricaMesiStorico() {
     const r = await tutteLePagine(() => db.from("fatture_archivio_mesi").select("*").order("mese", { ascending: false }));
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
-    mesi = r.data || [];
+    mesi = r.data || []; mesiArch = mesi;
     const sel = $("mese"); sel.replaceChildren();
     if (!mesi.length) { sel.append(el("option", { value: "" }, "Nessuna fattura")); righeMese = []; disegna(); return; }
     const anni = [...new Set(mesi.map((m) => m.mese.slice(0, 4)))];
@@ -146,7 +148,7 @@
     const r = await tutteLePagine(() => db.from("fatture_archivio").select("*").gte("data", m + "-01").lte("data", fine).order("data", { ascending: false }).order("id"));
     if (r.error) { avviso("Lettura non riuscita: " + r.error.message); return; }
     righeMese = (r.data || []).map((x) => ({ ...x, denominazione: x.fornitore, partita_iva: x.piva_fornitore, importo: x.totale, totale_scritto: true, archivio: true }));
-    const t = mesi.find((x) => x.mese === m) || {};
+    const t = mesiArch.find((x) => x.mese === m) || {};
     $("n-mese").textContent = t.fatture ?? "–"; $("t-mese").textContent = euro(t.totale); $("i-mese").textContent = euro(t.imponibile); $("v-mese").textContent = euro(t.imposta);
     $("nota-mese").textContent = "Archivio storico: solo consultazione. Queste fatture non sono da pagare e non entrano in riconciliazione, prima nota o IVA.";
     disegna();
@@ -192,13 +194,22 @@
       return;
     }
     mesi.forEach((m) => sel.append(el("option", { value: m.mese }, nomeMese(m.mese) + " (" + m.fatture + ")")));
+    if (verso === "ricevuta") {
+      const ar = await tutteLePagine(() => db.from("fatture_archivio_mesi").select("*").lt("mese", "2026-01").order("mese", { ascending: false }));
+      mesiArch = ar.data || [];
+      [...new Set(mesiArch.map((m) => m.mese.slice(0, 4)))].forEach((a) => {
+        const g = el("optgroup", { label: a + " · archivio storico (solo consultazione)" });
+        mesiArch.filter((m) => m.mese.startsWith(a)).forEach((m) => g.append(el("option", { value: m.mese }, nomeMese(m.mese) + " (" + m.fatture + ")")));
+        sel.append(g);
+      });
+    }
     await caricaMese();
     if (statoDaAprire) await applicaFiltroStato(statoDaAprire);
   }
 
   async function caricaMese() {
     togliFiltroStato();
-    if (verso === "storico") return caricaMeseStorico();
+    if (meseInArchivio()) return caricaMeseStorico();
     const m = $("mese").value; if (!/^\d{4}-\d{2}/.test(m)) return;
     const a = Number(m.slice(0, 4)), me = Number(m.slice(5, 7));
     const fine = new Date(Date.UTC(a, me, 0)).toISOString().slice(0, 10);
@@ -233,7 +244,7 @@
         if (!f.totale_scritto && f.importo !== null) s.append(el("span", { class: "tag neutro" }, "da riepilogo IVA"));
         return s.childNodes.length ? s : ""; } },
       { t: "Totale", n: true, v: (f) => el("b", { class: Number(f.importo) < 0 ? "neg" : "" }, euro(f.importo)) },
-    ], visibili, { clic: verso === "storico" ? apriArchivio : apri }));
+    ], visibili, { clic: (x) => x.archivio ? apriArchivio(x) : apri(x) }));
   }
 
   function tabella(t, intest, righe) {
