@@ -126,6 +126,7 @@
 
 ## Partitario dare/avere
 - Perimetro contabile (titolare, 10/12/2026): da dicembre 2022 solo Ceraldi Vincenzo e Ceraldi Valerio (mensile e tredicesima, elenco `cedolini_da_12_2022`); dal 01/01/2023 tutti i dipendenti in forza. I cedolini degli altri dipendenti di dicembre 2022 sono storici; i bonifici del 2023 che li pagano restano nel perimetro come bonifici.
+- Dal 2023 lo studio include la tredicesima nel cedolino di dicembre (titolare, 10/12/2026): un cedolino di tredicesima separato non è atteso. I mesi senza cedolino dichiarati dal titolare (in forza ma non retribuiti, cessazione con liquidazione nel mese dopo) stanno in `cedolini_non_dovuti` e i controlli non li chiedono.
 - Il partitario espone i cedolini dal 2011 e i bonifici censiti dal 2018. «Solo da dicembre 2022» è un filtro. Il dovuto dei periodi senza copertura bancaria resta visibile e distinto dal residuo.
 
 - DARE: dovuto da buste, tredicesima, quattordicesima, conciliazioni non bonus.
