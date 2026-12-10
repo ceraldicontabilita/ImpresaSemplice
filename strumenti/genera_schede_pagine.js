@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Genera docs/pagine/*.md: una scheda per ogni pagina del gestionale (scopo, chi, dati, scaletta operativa).
+// Genera docs/PAGINE.md: una scheda per ogni pagina del gestionale (scopo, chi, dati, scaletta operativa).
 // L'elenco delle pagine viene dal codice (src/js/69 e 71); il contenuto scritto a mano sta in docs/pagine/schede.json.
 // Uso: node strumenti/genera_schede_pagine.js [--controlla]
 const fs = require("fs"), path = require("path");
@@ -27,7 +27,7 @@ if (orfane.length) { console.error("Schede senza pagina nel codice: " + orfane.j
 const righe = (t) => (t.length ? t.map((x) => "`" + x + "`").join(", ") : "nessuno");
 function scheda(z, s) {
   const k = z.id + "/" + s.id, m = manuali[k];
-  const out = ["### " + s.nome, "", "Indirizzo: `#/" + k + "`" + (s.pannello ? "" : " (pagina ancora senza pannello)"), ""];
+  const out = ["#### " + s.nome, "", "Indirizzo: `#/" + k + "`" + (s.pannello ? "" : " (pagina ancora senza pannello)"), ""];
   if (!m) { out.push("Stato: scheda da compilare (scopo, scaletta e dati si scrivono in `docs/pagine/schede.json` prima di cambiare la pagina).", ""); return out; }
   out.push("Scopo: " + m.scopo, "", "Chi la usa: " + m.chi, "");
   if (m.legge) out.push("Legge: " + righe(m.legge), "");
@@ -38,26 +38,26 @@ function scheda(z, s) {
   return out;
 }
 let totale = 0, compilate = 0;
-const file = {};
+const ancora = (t) => t.toLowerCase().replace(/[`*_]/g, "").split("").filter((c) => /[\p{L}\p{N} -]/u.test(c)).join("").replace(/ /g, "-");
+const corpo = [];
+const tabella = [];
 for (const a of aree) {
-  const dest = "docs/pagine/" + (a.id === "bb" ? "bb" : a.id) + ".md";
-  const out = ["# Pagine: " + a.nome, "", "[Indice delle pagine](INDICE.md) · [Regole comuni](../AGENT_RULES.md)", "",
-    "File generato da `strumenti/genera_schede_pagine.js`. Non si modifica a mano: si scrive in `docs/pagine/schede.json`.", ""];
+  const titolo = "Pagine: " + a.nome;
+  corpo.push("## " + titolo, "");
+  let n = 0, c = 0;
   for (const id of a.sezioni) {
     const z = sezioni.find((x) => x.id === id); if (!z) continue;
-    out.push("## " + z.nome, "");
-    for (const s of z.schede) { totale++; if (manuali[z.id + "/" + s.id]) compilate++; out.push(...scheda(z, s)); }
+    corpo.push("### " + z.nome, "");
+    for (const s of z.schede) { totale++; n++; if (manuali[z.id + "/" + s.id]) { compilate++; c++; } corpo.push(...scheda(z, s)); }
   }
-  file[dest] = out.join("\n").replace(/\n+$/, "\n");
+  tabella.push("| [" + a.nome + "](#" + ancora(titolo) + ") | " + c + " | " + n + " |");
 }
-const indice = ["# Schede delle pagine", "", "Ogni pagina del gestionale ha una scheda: scopo, chi la usa, dati letti e scritti, scaletta operativa. Si scrive prima di cambiare la pagina ([piano](../progetto/PIANO.md)).", "",
-  "| Area | Schede compilate | Pagine |", "| --- | --- | --- |"];
-for (const a of aree) {
-  const ids = a.sezioni.flatMap((id) => (sezioni.find((x) => x.id === id)?.schede || []).map((s) => id + "/" + s.id));
-  indice.push("| [" + a.nome + "](" + a.id + ".md) | " + ids.filter((k) => manuali[k]).length + " | " + ids.length + " |");
-}
-indice.push("", "Totale: " + compilate + " schede compilate su " + totale + " pagine.", "");
-file["docs/pagine/INDICE.md"] = indice.join("\n");
+const testa = ["# Schede delle pagine", "",
+  "Ogni pagina del gestionale ha una scheda: scopo, chi la usa, dati letti e scritti, scaletta operativa. Si scrive prima di cambiare la pagina ([piano](PROGETTO.md#piano-di-implementazione-lordine-in-cui-si-costruisce)). [Regole comuni](AGENT_RULES.md).", "",
+  "File generato da `strumenti/genera_schede_pagine.js`. Non si modifica a mano: si scrive in `docs/pagine/schede.json`.", "",
+  "| Area | Schede compilate | Pagine |", "| --- | --- | --- |", ...tabella, "",
+  "Totale: " + compilate + " schede compilate su " + totale + " pagine.", ""];
+const file = { "docs/PAGINE.md": [...testa, ...corpo].join("\n").replace(/\n+$/, "\n") };
 
 let ko = 0;
 for (const [p, t] of Object.entries(file)) {
@@ -66,5 +66,5 @@ for (const [p, t] of Object.entries(file)) {
     if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== t) { console.error("Da rigenerare: " + p); ko = 1; }
   } else fs.writeFileSync(f, t);
 }
-console.log((process.argv.includes("--controlla") ? "controllate " : "scritte ") + Object.keys(file).length + " pagine di schede: " + compilate + "/" + totale + " compilate");
+console.log((process.argv.includes("--controlla") ? "controllato " : "scritto ") + "docs/PAGINE.md: " + compilate + "/" + totale + " schede compilate");
 process.exit(ko);

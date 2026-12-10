@@ -20,7 +20,7 @@ Dai nove file in `regole/` sono stati tolti 222 nomi tecnici che non esistono ne
 
 | Regola archiviata | Regola vigente |
 | --- | --- |
-| Fisco, fascicolo dividendi: «un movimento da export CSV/XLSX è provvisorio» | Fa fede l'estratto ufficiale o la lista movimenti dell'home banking ([banca](regole/banca.md)) |
+| Fisco, fascicolo dividendi: «un movimento da export CSV/XLSX è provvisorio» | Fa fede l'estratto ufficiale o la lista movimenti dell'home banking ([banca](AGENT_RULES.md#banca-pagamenti-e-riconciliazione)) |
 
 ### 10/12/2026 — Regole comuni allineate all'architettura attuale
 
@@ -29,15 +29,15 @@ Dai nove file in `regole/` sono stati tolti 222 nomi tecnici che non esistono ne
 | Riferimenti al backend Python: `Decimal`, router e DTO, `except Exception`, `correlation_id`, event loop, endpoint `DELETE /fatture/all` | [Regole comuni prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/AGENT_RULES.md) | [Architettura, dato mancante, errori e log](AGENT_RULES.md#architettura) |
 | Rimozioni con funzioni nominate (`rimuovi_f24_con_collegamenti`, `CascadeOperations.delete_fattura_cascade`, `rimuovi_busta_paga_con_collegamenti`) e tabelle `f24_rimossi`, `buste_paga_rimosse`, inesistenti nel progetto | [Regole comuni prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/AGENT_RULES.md#nessuna-cancellazione-della-storia) | [Nessuna cancellazione della storia](AGENT_RULES.md#nessuna-cancellazione-della-storia) |
 | Stato dei lavori lunghi in `sistema_stato` (tabella inesistente) | [Regole comuni prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/AGENT_RULES.md#idempotenza-e-retry) | [Idempotenza e retry](AGENT_RULES.md#idempotenza-e-retry) |
-| Dare/avere «da dicembre 2022» in banca, con rinvio al vecchio §6 | [Banca prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/regole/banca.md) | [Partitario per persona](regole/hr.md#partitario-dareavere) |
+| Dare/avere «da dicembre 2022» in banca, con rinvio al vecchio §6 | [Banca prima del 10/12](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/b15ed18/docs/regole/banca.md) | [Partitario per persona](AGENT_RULES.md#partitario-dareavere) |
 
 ### 03/12/2026 — Riordino delle regole operative
 
 | Regola archiviata | Testo storico | Regola vigente |
 | --- | --- | --- |
-| Liste movimenti trattate come provvisorie | [Movimenti bancari e decisioni del 6 novembre](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#movimenti-bancari) | [Prova bancaria e saldo certificato](regole/banca.md) |
-| Taglio dello storico HR e abbinamenti fra cedolini e singoli bonifici | [Regole HR precedenti](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#stipendio-pagamento-e-prova) | [Partitario per persona](regole/hr.md) |
-| Pulsante Salva anche per i metadati semplici | [Vecchi passaggi di consegne](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#12-regole-dai-vecchi-passaggi-di-consegne-portate-qui-il-16112026) | [Salvataggio nell'interfaccia](regole/interfaccia.md#semplicità-duso) |
+| Liste movimenti trattate come provvisorie | [Movimenti bancari e decisioni del 6 novembre](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#movimenti-bancari) | [Prova bancaria e saldo certificato](AGENT_RULES.md#banca-pagamenti-e-riconciliazione) |
+| Taglio dello storico HR e abbinamenti fra cedolini e singoli bonifici | [Regole HR precedenti](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#stipendio-pagamento-e-prova) | [Partitario per persona](AGENT_RULES.md#personale-cedolini-e-paghe) |
+| Pulsante Salva anche per i metadati semplici | [Vecchi passaggi di consegne](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md#12-regole-dai-vecchi-passaggi-di-consegne-portate-qui-il-16112026) | [Salvataggio nell'interfaccia](AGENT_RULES.md#semplicità-duso) |
 | Percorsi Python, vecchi servizi, istruzioni di collaudo e riepiloghi datati | [Testo integrale prima del riordino](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/AGENT_RULES.md) | [Regole comuni e domini](AGENT_RULES.md) |
 
 ### 02/12/2026 — Catalogo Menu unificato
