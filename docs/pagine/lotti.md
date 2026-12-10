@@ -23,6 +23,7 @@ Scaletta operativa:
 2. Associa a un nome nostro esistente o creane uno nuovo.
 3. Scarta spese, buste, cancelleria e spese varie: non entrano nei lotti.
 4. In coda entrano solo righe da fatture dal 2026 di fornitori classificati come merce.
+5. Dizionario: «Sposta» su un prodotto, poi «Metti qui» sulla card di arrivo (da computer basta trascinare la riga). «Unisci in un altro nome» sposta tutti i prodotti e toglie il vecchio nome se nessuna ricetta lo usa.
 
 ### Magazzino
 
