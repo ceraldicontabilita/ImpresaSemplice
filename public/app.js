@@ -11266,6 +11266,7 @@
       { id: "carnet", nome: "Carnet", pannello: "assegnicarnet", gruppo: "assegni", breve: "Carnet" },
       { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro", gruppo: "assegni", breve: "Registro" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
+      { id: "previsione", nome: "Previsione di cassa", pannello: "previsione" },
       { id: "cartepers", nome: "Carte personali", pannello: "cartepers" },
       { id: "estratti-tutti", nome: "Estratti", pannello: "estrattitutti" },
       { id: "pacchetto", nome: "Pacchetto commercialista", pannello: "pacchetto" },
@@ -11412,7 +11413,7 @@
   const MENU_ERP = [
     { nome: "Oggi", voci: ["s1/cose-da-guardare", "s1/dashboard", "s1/alert", "s1/inserisci", "s1/importa"] },
     { nome: "Fatture e fornitori", voci: ["s2/fatture", "s2/estere", "s2/emesse", "s2/righeacquisti", "s2/corrispettivi", "s2/fornitori", "s2/listini"] },
-    { nome: "Cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
+    { nome: "Cassa e banca", voci: ["s3/registrazioni", "s3/verificapn", "s3/conti", "s3/collegare", "s3/riconc", "s3/cassa", "s3/coerenza", "s3/assegni", "s3/pagare", "s3/previsione", "s3/cartepers", "s3/riconc-stipendi", "s3/riconc-documenti", "s3/bonifici", "s3/distinta-bonifici", "s3/paypal", "s3/regole-banca"] },
     { nome: "Tributi e fisco", voci: ["s5/tributi", "s5/avvisi", "s5/pagopa", "s6/f24", "s6/770", "s6/iva", "s6/inps", "s6/ritenute", "s6/calendario", "s3/pacchetto"] },
     { nome: "Contabilità", voci: ["s4/bilancio", "s4/piano-dei-conti", "s4/finanziaria", "s4/controllomese", "s4/dividendi", "s4/analitiche", "s4/beni"] },
     { nome: "Documenti e posta", voci: ["s2/archivio", "s2/atti", "s2/protocollo", "s2/posta", "s2/posta-parole", "s3/estratti-tutti"] },
@@ -11579,7 +11580,7 @@
       });
     }
     $("p-fatture").hidden = s.pannello !== "fatture";
-    ["cassapasticceria", "guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "magazzino", "ricezionemerce", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
+    ["cassapasticceria", "guardare", "cassa", "coerenza", "collegare", "assegni", "primanota", "inserisci", "importa", "dashboard", "alert", "corrispettivi", "righeacquisti", "atti", "protocollo", "emesse", "posta", "postaleggere", "verificapn", "riconc", "finanziaria", "controllomese", "bbstrutture", "bbbanco", "bboff", "bbricariche", "bbcamere", "bbordini", "bbincassi", "bbimpost", "bbalb", "bbospite", "cartaqr", "magazzino", "ricezionemerce", "produzione", "archivio", "collegamenti", "conducenti", "imphaccp", "homerep", "assegnicarnet", "assegniregistro", "archiviodolce", "archiviodoc", "controlli", "utentiacc", "sistema", "mutui", "allergeni", "etichette", "esterno", "ordini", "dapagare", "previsione", "cartepers", "pacchetto", "fonti", "estrattitutti", "ritenute", "mittenti", "calendario", "bancov", "smaltimenti", "analitiche", "dipendenti", "lavmag", "scorte", "haccp", "fornitori", "banca", "stato", "f24", "tributi", "estere", "770", "cedolini", "fascpaghe", "docpers", "hrpresenze", "hrturni", "hrferie", "hrtimb", "hrmiss", "hrmens", "hrtfr", "hrf24", "hrcontr", "hrportale", "iva", "inps", "pagopa", "veicoli", "verbali", "paypal", "soci", "cartelle", "bonifici", "regolebanca", "riconcstip", "riconcdoc", "cataloghi", "ordinilocale", "bilancio", "pianoconti", "hrcontrolli", "associa", "prodotti", "ricette", "listini", "costiacq"].forEach((p) => $("p-" + p).hidden = s.pannello !== p);
     $("p-vuota").hidden = !s.vuota;
     disegnaTestata(z, s);
     avviso("");
@@ -11600,6 +11601,7 @@
     else if (s.pannello === "corrispettivi") caricaCorrispettivi();
     else if (s.pannello === "righeacquisti") caricaRigheAcquisti();
     else if (s.pannello === "listini") caricaListini();
+    else if (s.pannello === "previsione") caricaPrevisione();
     else if (s.pannello === "atti") caricaAtti();
     else if (s.pannello === "protocollo") caricaProtocollo();
     else if (s.pannello === "emesse") caricaEmesse();
@@ -12949,6 +12951,37 @@
     else mostra("v-accesso");
   });
   db.auth.getSession().then(({ data: s }) => { if (!s.session) mostra("v-accesso"); });
+  // ── Previsione di cassa: le uscite note ordinate per scadenza, con il saldo che resterebbe (logica «operazioni previste» di Dolibarr) ──
+  async function caricaPrevisione() {
+    const box = $("pc-box"); box.textContent = "Carico…";
+    const r = await tutteLePagine(() => db.from("previsione_cassa").select("*").order("scadenza", { ascending: true }));
+    if (r.error) { box.textContent = "Lettura non riuscita: " + r.error.message; return; }
+    const oggi = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+    const righe = (r.data || []).filter((x) => x.scadenza).map((x) => ({ ...x, importo: Number(x.importo) || 0, scaduta: x.scadenza < oggi }));
+    const dentro = (g) => righe.filter((x) => !x.scaduta && x.scadenza <= new Date(Date.now() + g * 86400000).toLocaleDateString("sv-SE"));
+    const somma = (a) => a.reduce((t, x) => t + x.importo, 0);
+    const scadute = righe.filter((x) => x.scaduta);
+    let saldo0 = null; try { const v = localStorage.getItem("pc_saldo"); if (v !== null && v !== "") saldo0 = Number(v); } catch (e) { /* senza memoria locale */ }
+    box.replaceChildren();
+    box.append(cifreGC([["Già scadute", soldi(somma(scadute)) + " · " + scadute.length, () => { const e = document.getElementById("pc-tab"); if (e) e.scrollIntoView(); }], ["Entro 30 giorni", soldi(somma(dentro(30)))], ["Entro 60 giorni", soldi(somma(dentro(60)))], ["Entro 90 giorni", soldi(somma(dentro(90)))]]));
+    const inp = el("input", { type: "number", step: "0.01", value: saldo0 === null ? "" : String(saldo0), placeholder: "es. 12000", "aria-label": "Saldo del conto oggi" });
+    const tab = el("div", { id: "pc-tab" });
+    const disegna = () => {
+      const s = inp.value === "" ? null : Number(inp.value); try { localStorage.setItem("pc_saldo", inp.value); } catch (e) { /* ok */ }
+      let corrente = s;
+      tab.replaceChildren(tabellaGC([
+        { t: "Scadenza", v: (x) => data(x.scadenza) + (x.scaduta ? " · scaduta" : "") },
+        { t: "Cosa", v: (x) => x.origine, forte: true },
+        { t: "Dettaglio", v: (x) => x.titolo || "" },
+        { t: "Uscita", n: true, v: (x) => soldi(x.importo) },
+        { t: "Saldo dopo", n: true, v: (x) => { if (corrente === null) return "—"; corrente -= x.importo; return el("b", { style: corrente < 0 ? "color:#b3261e" : "" }, soldi(corrente)); } },
+      ], righe, { clic: (x) => { if (x.tipo === "fattura") apriFatturaDelLotto(x.riferimento); else if (x.tipo === "mutui") location.hash = "#/s4/beni"; else location.hash = "#/s5/tributi"; }, classe: (x) => (x.scaduta ? "giallo" : "") }));
+    };
+    inp.addEventListener("input", disegna);
+    box.append(el("label", {}, "Saldo del conto oggi (lo scrivi tu: il gestionale non conosce il saldo reale della banca)", inp));
+    box.append(el("p", { class: "muted" }, "Elenco di tutte le uscite note ordinate per scadenza: fatture da pagare, rate dei mutui, tributi. Le righe già scadute sono in giallo e sono incluse. Non comprende stipendi e uscite non ancora registrate. Tocca una riga per aprire il documento."), tab);
+    disegna();
+  }
   // Controllo delle righe documentate nei versamenti F24
   {
     const pannello = $("f24-controllo-ravvedimento");

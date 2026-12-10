@@ -33,6 +33,7 @@
       { id: "carnet", nome: "Carnet", pannello: "assegnicarnet", gruppo: "assegni", breve: "Carnet" },
       { id: "registro-assegni", nome: "Registro assegni", pannello: "assegniregistro", gruppo: "assegni", breve: "Registro" },
       { id: "pagare", nome: "Da pagare", pannello: "dapagare" },
+      { id: "previsione", nome: "Previsione di cassa", pannello: "previsione" },
       { id: "cartepers", nome: "Carte personali", pannello: "cartepers" },
       { id: "estratti-tutti", nome: "Estratti", pannello: "estrattitutti" },
       { id: "pacchetto", nome: "Pacchetto commercialista", pannello: "pacchetto" },

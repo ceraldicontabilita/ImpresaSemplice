@@ -413,6 +413,23 @@ Scaletta operativa:
 2. Paga in banca o in cassa: il pagamento si collega quando entra nell'estratto.
 3. La fattura si chiude solo con il pagamento riscontrato.
 
+### Previsione di cassa
+
+Indirizzo: `#/s3/previsione`
+
+Scopo: Previsione di cassa: le uscite note (fatture da pagare, rate dei mutui, tributi) ordinate per scadenza, con il saldo che resterebbe partendo dal saldo del conto scritto dal titolare.
+
+Chi la usa: Titolare
+
+Legge: `previsione_cassa`, `fatture_scadenze`, `calendario_scadenze`
+
+Scrive: nessuno
+
+Scaletta operativa:
+1. Scrivi il saldo del conto di oggi.
+2. Leggi le uscite per scadenza e il saldo dopo ciascuna.
+3. Tocca una riga per aprire la fattura, il mutuo o i tributi.
+
 ### Carte personali
 
 Indirizzo: `#/s3/cartepers`
