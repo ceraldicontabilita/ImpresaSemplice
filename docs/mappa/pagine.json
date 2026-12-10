@@ -1060,6 +1060,35 @@
   }
  },
  {
+  "k": "s3/partita-doppia",
+  "sezione": "Cassa, banca e pagamenti",
+  "nome": "Partita doppia",
+  "pannello": "partitadoppia",
+  "caricatore": "caricaPartitaDoppia",
+  "file": "86-partita-doppia.js",
+  "vuota": false,
+  "testo": [],
+  "legge": [
+   "bilancio_verifica",
+   "partita_doppia_debiti",
+   "scritture_righe_elenco",
+   "scritture_squadrate"
+  ],
+  "rpc": [
+   "scritture_genera"
+  ],
+  "scrive": [],
+  "storage": [],
+  "edge": [],
+  "dinamici": 0,
+  "altrove": {
+   "tabelle": [
+    "fatture_elenco"
+   ],
+   "rpc": []
+  }
+ },
+ {
   "k": "s3/cartepers",
   "sezione": "Cassa, banca e pagamenti",
   "nome": "Carte personali",

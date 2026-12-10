@@ -430,6 +430,24 @@ Scaletta operativa:
 2. Leggi le uscite per scadenza e il saldo dopo ciascuna.
 3. Tocca una riga per aprire la fattura, il mutuo o i tributi.
 
+### Partita doppia
+
+Indirizzo: `#/s3/partita-doppia`
+
+Scopo: Partita doppia: piano dei conti, scritture dare/avere generate dalle fatture ricevute e dai pagamenti (prima nota e banca) dal 2026, bilancio di verifica e confronto dei debiti verso fornitori con «Da pagare».
+
+Chi la usa: Titolare
+
+Legge: `bilancio_verifica`, `scritture_squadrate`, `partita_doppia_debiti`, `scritture_righe_elenco`
+
+Scrive: `scritture_genera`
+
+Scaletta operativa:
+1. Guarda i conti e i totali dare/avere.
+2. Tocca un conto per vedere le scritture che lo compongono.
+3. Tocca una scrittura per aprire la fattura.
+4. Tocca «Differenze con Da pagare» per vedere dove il gestionale e le scritture non coincidono.
+
 ### Carte personali
 
 Indirizzo: `#/s3/cartepers`

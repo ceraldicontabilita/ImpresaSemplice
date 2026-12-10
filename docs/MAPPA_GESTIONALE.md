@@ -6,7 +6,7 @@ Fonte: il codice in `src/js`. I dati per pagina sono in `docs/mappa/pagine.json`
 
 **Come si legge.** «Legge» = tabelle o viste interrogate dalla pagina o dalle funzioni del suo stesso file. «Scrive» = tabelle con insert/update/upsert/delete. «Funzioni» = RPC chiamate. «Anche via» = oggetti raggiunti passando da funzioni di altri file (per esempio il clic che apre una fattura). `dinamico` = il nome è in una variabile e non si legge dal codice.
 
-Pagine: 128 · con caricatore: 126 · vuote (solo scheda): 2 · oggetti del database usati dalle pagine: 206 · funzioni del database chiamate: 121
+Pagine: 129 · con caricatore: 127 · vuote (solo scheda): 2 · oggetti del database usati dalle pagine: 210 · funzioni del database chiamate: 122
 
 
 ## Pagine iniziali
@@ -189,6 +189,12 @@ Pagine: 128 · con caricatore: 126 · vuote (solo scheda): 2 · oggetti del data
 - Legge: `estratti_quadratura`, `previsione_cassa`
 - Nomi citati nel codice (possibili tabelle o viste passate in una variabile): `data_fine`, `pc_saldo`
 - Anche via altre pagine: `corrispettivi_iva`, `fatture_elenco`, `posta_allegati`, `posta_messaggi`, `f24_collega_banca_manuale()`, `f24_movimenti_candidati()`, `f24_scollega_banca()`, `fattura_emessa_decidi()`
+
+### s3/partita-doppia · Partita doppia
+- Si apre con `caricaPartitaDoppia()` in `src/js/86-partita-doppia.js`
+- Legge: `bilancio_verifica`, `partita_doppia_debiti`, `scritture_righe_elenco`, `scritture_squadrate`
+- Funzioni: `scritture_genera()`
+- Anche via altre pagine: `fatture_elenco`
 
 ### s3/cartepers · Carte personali
 - Si apre con `caricaCartePers()` in `src/js/23-carte-personali.js`
