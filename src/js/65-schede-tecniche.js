@@ -177,14 +177,14 @@
     const vis = dizionario.filter((x) => !q || x.nome.toLowerCase().includes(q) || lista(x.articoli).some((a) => (a.descrizione || "").toLowerCase().includes(q)));
     if (!vis.length) { l.append(el("p", { class: "muted" }, dizionario.length ? "Nessun nome con questa ricerca." : "Il dizionario è vuoto: si riempie associando i prodotti.")); return; }
     vis.forEach((x) => {
-      const r = el("div", { class: "inv" });
+      const r = el("div", { class: "inv diz-card" });
       r.append(el("span", { class: "f" }, x.nome), el("span", { class: "m", style: "text-align:right" }, x.fornitori + (x.fornitori === 1 ? " fornitore" : " fornitori")));
       const arrivo = dizSposta && !(dizSposta.tipo === "nome" && dizSposta.id === x.id) && !(dizSposta.tipo === "articolo" && dizSposta.da === x.id);
       if (arrivo) { const mq = pulsanteGC("Metti qui", (b) => { b.disabled = true; dizMuovi(dizSposta, x.id); }, "small"); mq.style.gridColumn = "1/-1"; r.append(mq); }
       r.addEventListener("dragover", (e) => { if (e.dataTransfer && e.dataTransfer.types.includes("text/x-articolo")) e.preventDefault(); });
       r.addEventListener("drop", (e) => { const id = e.dataTransfer && e.dataTransfer.getData("text/x-articolo"); if (!id) return; e.preventDefault(); dizMuovi({ tipo: "articolo", id }, x.id); });
       lista(x.articoli).forEach((a) => {
-        const riga = el("span", { class: "m", style: "grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center" });
+        const riga = el("span", { class: "m diz-art", style: "grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center" });
         riga.draggable = true; riga.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/x-articolo", a.id); });
         riga.append(el("span", {}, a.descrizione + " — " + a.fornitore + (a.ultima ? ", ultima " + data(a.ultima) : "")));
         const sp = el("button", { type: "button", class: "small sec" }, "Sposta");
