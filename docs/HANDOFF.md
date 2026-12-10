@@ -23,7 +23,7 @@ Prima di chiedere qualcosa al titolare si verifica la voce sul database: una rig
 
 ## Documenti da caricare
 
-- **Estratto Nexi di ottobre 2026**: i movimenti della carta arrivano fino al 07/10. Serve anche per la fattura Flaschenland RE2026-151672, pagata con carta il 26/10 (279,70 €).
+- **Estratto Nexi di ottobre 2026**: i movimenti della carta Nexi arrivano fino al 07/10.
 - **Estratto ufficiale BPM del quarto trimestre 2026**: sostituirà le due liste movimenti del 12/11 e del 20/11, che oggi sono l'unica fonte dei movimenti dal 01/10 al 18/11. Le liste si tolgono solo dopo.
 - **Buste paga di novembre 2026** di Ceraldi Vincenzo, Ceraldi Valerio e Russo Carmine.
 - **Due originali non verificati in Storage**: quadro ST del 770/2018 e `RISCONTRO_GIALLO_31-03-2026` (Drive risponde 404). La ricerca in posta, Drive e PC non li ha trovati.
