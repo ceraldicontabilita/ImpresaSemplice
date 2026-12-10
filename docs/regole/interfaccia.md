@@ -82,3 +82,8 @@
 - Il filtro passa da una pagina all’altra con `ricorda(chiave, valore)` e si legge una volta sola all’apertura; in cima all’elenco c’è sempre «Mostra tutte» per toglierlo.
 - Per le carte usare `cifreGC([[etichetta, valore, apri]])`, per le righe `tabellaGC(..., {clic})`. Un numero senza collegamento è un difetto da correggere.
 - Esempio fatto: Dashboard → Stato dei pagamenti delle fatture 2026 (`apriFattureStato` in `01-copia-locale-delle-liste-che-crescono.js`).
+
+## Le spiegazioni del titolare restano nel gestionale (10/12/2026)
+
+- Quando il titolare spiega un fatto (un mese chiuso, una fattura gia nei corrispettivi, un metodo di pagamento) la spiegazione si scrive nel gestionale, in un campo che resta, e la pagina la mostra. Non vale una risposta in chat: il titolare non deve ripetere la stessa cosa.
+- Esempi gia fatti: nota per mese in Analitiche (tabella mesi_note); scelta Gia nei corrispettivi / Aggiungi ai corrispettivi sulle fatture emesse (colonna nei_corrispettivi).

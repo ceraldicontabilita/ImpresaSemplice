@@ -3441,14 +3441,14 @@
   // Ogni scheda legge solo le sue fonti, una volta sola (tappa 2, 23/11/2026): vendite = mesi; prezzi = prezzi; acquisti = articoli; spreco = spreco + banco.
   const AN_SERVE = { vendite: ["mesi"], margine: ["conto"], prezzi: ["prezzi"], acquisti: ["articoli"], spreco: ["spreco", "banco"] };
   const AN_LEGGI = {
-    conto: async () => { const r = await db.from("conto_economico_mesi").select("*").order("mese", { ascending: true }); return { error: r.error, data: r.data || [] }; },
+    conto: async () => { const [r, nt] = await Promise.all([db.from("conto_economico_mesi").select("*").order("mese", { ascending: true }), db.from("mesi_note").select("*")]); anNote = new Map((nt.data || []).map((x) => [x.mese, x])); return { error: r.error || nt.error, data: r.data || [] }; },
     mesi: async () => { const r = await db.from("analitiche_mesi").select("*").order("mese", { ascending: false }).limit(48); return { error: r.error, data: (r.data || []).filter((x) => x.mese >= "2025-01").sort((x, y) => (x.mese < y.mese ? -1 : 1)) }; },
     prezzi: () => tutteLePagine(() => db.from("analitiche_prezzi").select("*").order("fornitore").order("descrizione").order("unita")),
     articoli: () => tutteLePagine(() => db.from("analitiche_articoli").select("*").order("spesa", { ascending: false }).order("fornitore").order("descrizione")),
     spreco: () => tutteLePagine(() => db.from("smaltimenti").select("*").is("annullato_il", null).order("id")),
     banco: () => tutteLePagine(() => db.from("banco_vendite_elenco").select("*").order("data").order("ricetta_id")),
   };
-  let anCaricati = new Set();
+  let anCaricati = new Set(), anNote = new Map();
   async function anAssicura() {
     const mancano = (AN_SERVE[anTab] || []).filter((k) => !anCaricati.has(k));
     const r = await Promise.all(mancano.map((k) => AN_LEGGI[k]()));
@@ -3471,12 +3471,23 @@
       const tot = m.reduce((a, x) => ({ r: a.r + n(x.ricavi_corrispettivi) + n(x.ricavi_fatture), cm: a.cm + n(x.costi_merce), ca: a.ca + n(x.costi_altri) }), { r: 0, cm: 0, ca: 0 });
       c.append(cifreGC([["Ricavi 2026", euro(tot.r), () => { location.hash = "#/s2/corrispettivi"; }], ["Costi merce", euro(tot.cm), () => { location.hash = "#/s2/fatture"; }], ["Altri costi", euro(tot.ca), () => { location.hash = "#/s2/fatture"; }], ["Margine prima del personale", euro(tot.r - tot.cm - tot.ca) + " · " + (tot.r ? Math.round(((tot.r - tot.cm - tot.ca) / tot.r) * 100) : 0) + " %"]]));
       c.append(tabellaGC([
-        { t: "Mese", forte: true, v: (x) => etMese(x.mese) + (n(x.ricavi_corrispettivi) === 0 ? " · senza corrispettivi" : "") },
+        { t: "Mese", forte: true, v: (x) => etMese(x.mese) + (n(x.ricavi_corrispettivi) === 0 && !(anNote.get(x.mese) || {}).stato ? " · senza corrispettivi" : "") },
         { t: "Ricavi", n: true, v: (x) => euro(n(x.ricavi_corrispettivi) + n(x.ricavi_fatture)) },
         { t: "Merce", n: true, v: (x) => euro(x.costi_merce) },
         { t: "Merce / ricavi", n: true, v: (x) => (n(x.ricavi_corrispettivi) + n(x.ricavi_fatture)) > 0 ? Math.round((n(x.costi_merce) / (n(x.ricavi_corrispettivi) + n(x.ricavi_fatture))) * 100) + " %" : "—" },
         { t: "Altri costi", n: true, v: (x) => euro(x.costi_altri) },
         { t: "Margine", n: true, v: (x) => { const mg = n(x.ricavi_corrispettivi) + n(x.ricavi_fatture) - n(x.costi_merce) - n(x.costi_altri); return el("b", { style: mg < 0 ? "color:#b3261e" : "" }, euro(mg)); } },
+        { t: "Spiegazione del mese (resta registrata)", az: true, v: (x) => {
+          const att = anNote.get(x.mese) || {};
+          const sel = el("select", { "aria-label": "Stato di " + x.mese }, ...[["", "— nessuna —"], ["chiuso", "Mese chiuso (attività ferma)"], ["mancano_chiusure", "Mancano le chiusure"], ["altro", "Altro"]].map(([v, t]) => el("option", { value: v }, t)));
+          sel.value = att.stato || "";
+          const nota = el("input", { type: "text", value: att.nota || "", placeholder: "nota", autocomplete: "off", "aria-label": "Nota di " + x.mese });
+          const esito = el("span", { class: "muted" }, att.aggiornato_da ? "scritto da " + att.aggiornato_da + " il " + data(att.aggiornato_il.slice(0, 10)) : "");
+          const salva = async () => { const e = await db.rpc("mese_nota_salva", { p_mese: x.mese, p_stato: sel.value, p_nota: nota.value }); if (e.error) { esito.textContent = "Non salvato: " + e.error.message; return; } esito.textContent = "Salvato"; if (sel.value) anNote.set(x.mese, { mese: x.mese, stato: sel.value, nota: nota.value, aggiornato_il: new Date().toISOString() }); else anNote.delete(x.mese); };
+          sel.addEventListener("change", salva); nota.addEventListener("change", salva);
+          [sel, nota].forEach((i) => i.addEventListener("click", (e) => e.stopPropagation()));
+          return el("div", {}, sel, nota, esito);
+        } },
       ], m.slice().reverse(), { clic: (x) => { ricorda("fat_mese", x.mese); location.hash = "#/s2/corrispettivi"; } }));
       c.append(el("p", { class: "muted" }, "Tocca un mese per aprire i corrispettivi. Un mese senza corrispettivi mostra un margine falso: prima si controlla che le chiusure siano state caricate."));
       return;
