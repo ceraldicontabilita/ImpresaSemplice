@@ -323,7 +323,7 @@ Scaletta operativa:
 
 Indirizzo: `#/s3/riconc`
 
-Scopo: Mostrare i movimenti di banca dal 2026 senza spiegazione, per tipo.
+Scopo: Mostrare i movimenti di banca dal 2026 senza spiegazione, per tipo. Avvisa quanti movimenti restano senza motivo da oltre 30 e 90 giorni e da quando (idea del ritardo di riconciliazione di Dolibarr).
 
 Chi la usa: Titolare
 
