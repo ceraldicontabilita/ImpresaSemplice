@@ -33,8 +33,8 @@ Il controllo del database restituisce **zero errori strutturali**. Le chiavi est
 | Tabella | Chiave | Righe ancora da verificare |
 | --- | --- | --- |
 | `preventivi_pagamenti` | `soggetto_id` | 96 prive di prova fiscale sufficiente |
-| `prima_nota_excel_pagamenti` | `dipendente_id` | 2 senza identità certa |
-| `categorie_proposte` | `documento_id` | 1 riferimento orfano nello storico |
+
+Il 10/12/2026, con l'OK del titolare, sono state eliminate le 2 righe vuote del foglio paghe senza persona (anno 0, importo 0) e la proposta di categoria del documento che non esiste più; il vincolo `categorie_proposte_documento_id_albero_fk` è ora convalidato.
 
 Il risultato corrente si legge con `select * from public.albero_controllo();`. La fotografia precedente resta nella [revisione Git](https://github.com/ceraldicontabilita/ImpresaSemplice/blob/5409fd518d28fb82ce751afc8b11b4a8113872e2/docs/ALBERO_RELAZIONI.md).
 
